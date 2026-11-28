@@ -24,8 +24,8 @@ export function useServerConnection(
       );
       if (!controller.signal.aborted)
         await onConnected(normalizedAddress, token.trim());
-    } catch (reason) {
-      if (!controller.signal.aborted) setError(reason);
+    } catch (error_) {
+      if (!controller.signal.aborted) setError(error_);
     } finally {
       if (!controller.signal.aborted) {
         active.current = null;

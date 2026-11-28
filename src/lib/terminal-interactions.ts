@@ -83,7 +83,7 @@ export function encodeTerminalInteraction(
         )
           .replaceAll("+", "-")
           .replaceAll("/", "_")
-          .replace(/=+$/u, "");
+          .replace(/[=]+$/u, "");
   return PRIVATE_PREFIX + payload + TERMINATOR;
 }
 

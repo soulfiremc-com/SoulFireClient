@@ -22,12 +22,12 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
     const onStorage = (event: StorageEvent) => {
       if (event.key === null || event.key === consentKey) {
         // Reinitialize the SDK so another tab's choice also clears old identity.
-        window.location.reload();
+        globalThis.location.reload();
       }
     };
-    window.addEventListener("storage", onStorage);
+    globalThis.addEventListener("storage", onStorage);
     return () => {
-      window.removeEventListener("storage", onStorage);
+      globalThis.removeEventListener("storage", onStorage);
     };
   }, []);
 

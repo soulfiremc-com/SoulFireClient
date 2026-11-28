@@ -38,8 +38,7 @@ export function ComplexityScore() {
       if (hasLoopPort) loopNodes++;
     }
 
-    const s =
-      nodes.length * 1 + edges.length * 0.5 + loopNodes * 3 + maxFanOut * 2;
+    const s = nodes.length + edges.length * 0.5 + loopNodes * 3 + maxFanOut * 2;
     const c =
       s < 50
         ? "text-success"

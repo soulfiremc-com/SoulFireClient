@@ -102,9 +102,9 @@ export function createSupportReminder({
     } catch {
       // Preferences still apply in this app session when storage is unavailable.
     }
-    listeners.forEach((listener) => {
+    for (const listener of listeners) {
       listener();
-    });
+    }
   }
 
   function synchronize() {
@@ -112,9 +112,9 @@ export function createSupportReminder({
     const saved = readState(storage);
     if (JSON.stringify(state) === JSON.stringify(saved)) return;
     state = saved;
-    listeners.forEach((listener) => {
+    for (const listener of listeners) {
       listener();
-    });
+    }
   }
 
   function recordUse() {

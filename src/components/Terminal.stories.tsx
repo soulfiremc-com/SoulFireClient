@@ -86,10 +86,10 @@ const meta = {
   render: () => <TerminalHarness />,
   beforeEach: () => {
     const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
-    const originalFetch = window.fetch;
+    const originalFetch = globalThis.fetch;
     writeClipboard.mockClear();
     uploadLog.mockClear();
-    window.fetch = (input, init) =>
+    globalThis.fetch = (input, init) =>
       input === "https://api.mclo.gs/1/log"
         ? uploadLog(init?.body)
         : originalFetch(input, init);
@@ -98,7 +98,7 @@ const meta = {
       value: { writeText: writeClipboard },
     });
     return () => {
-      window.fetch = originalFetch;
+      globalThis.fetch = originalFetch;
       if (original) Object.defineProperty(navigator, "clipboard", original);
       else Reflect.deleteProperty(navigator, "clipboard");
     };

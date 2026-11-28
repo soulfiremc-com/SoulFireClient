@@ -54,9 +54,9 @@ function DataTableActionBar<TData extends RowData>({
       table.toggleAllRowsSelected(false);
     }
 
-    window.addEventListener("keydown", onKeyDown);
+    globalThis.addEventListener("keydown", onKeyDown);
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
+      globalThis.removeEventListener("keydown", onKeyDown);
     };
   }, [table]);
 

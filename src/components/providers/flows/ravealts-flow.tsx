@@ -226,13 +226,13 @@ export function RavealtsFlow({
                         setCredits(result.available_credits);
                       })
                       .catch(() => undefined);
-                  } catch (cause) {
+                  } catch (error_) {
                     if (
-                      !(cause instanceof RavealtsApiError) &&
-                      isUncertainPurchase(cause)
+                      !(error_ instanceof RavealtsApiError) &&
+                      isUncertainPurchase(error_)
                     )
                       setUncertain(true);
-                    throw cause;
+                    throw error_;
                   }
                 })
               }

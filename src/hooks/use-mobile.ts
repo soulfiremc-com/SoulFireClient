@@ -11,7 +11,7 @@ function subscribeToMobileQuery(onChange: () => void) {
     return () => {};
   }
 
-  const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
+  const mql = globalThis.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
   mql.addEventListener("change", onChange);
   return () => {
     mql.removeEventListener("change", onChange);

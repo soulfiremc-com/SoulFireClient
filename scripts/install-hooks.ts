@@ -1,9 +1,13 @@
 import { spawnSync } from "node:child_process";
 
-// Published archives do not need local Git hooks.
-if (
-  spawnSync("git", ["rev-parse", "--git-dir"], { stdio: "ignore" }).status === 0
-) {
+function installHooks(): number {
+  // Published archives do not need local Git hooks.
+  if (
+    spawnSync("git", ["rev-parse", "--git-dir"], { stdio: "ignore" }).status !==
+    0
+  ) {
+    return 0;
+  }
   const hooksPath = spawnSync(
     "git",
     ["config", "--local", "--get", "core.hooksPath"],
@@ -21,10 +25,12 @@ if (
         stdio: "inherit",
       },
     );
-    if (result.status !== 0) process.exit(result.status ?? 1);
+    if (result.status !== 0) return result.status ?? 1;
   }
 
   const result = spawnSync("lefthook", ["install"], { stdio: "inherit" });
   if (result.error) console.error(result.error.message);
-  process.exit(result.status ?? 1);
+  return result.status ?? 1;
 }
+
+process.exitCode = installHooks();

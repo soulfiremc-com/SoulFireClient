@@ -117,7 +117,7 @@ test("invalid URL pagination falls back to usable, finite pagination", () => {
     0,
     -1,
     1.5,
-    NaN,
+    Number.NaN,
     Infinity,
     Number.MAX_SAFE_INTEGER + 1,
   ]) {

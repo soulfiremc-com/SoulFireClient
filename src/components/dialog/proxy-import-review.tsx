@@ -92,9 +92,9 @@ export function ProxyImportReview({
         current.rejectedLines.length,
         current.alreadyInProject,
       );
-    } catch (reason) {
+    } catch (error_) {
       // The demo notice already explains a demo write.
-      if (!isDemoReadOnlyError(reason)) setError(reason);
+      if (!isDemoReadOnlyError(error_)) setError(error_);
     } finally {
       setPending(false);
     }

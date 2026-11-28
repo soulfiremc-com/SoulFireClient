@@ -22,17 +22,11 @@ import type {
 } from "@/lib/desktop-api";
 
 declare global {
-  interface Window {
-    soulfireElectron?: SoulFireDesktopApi | undefined;
-  }
+  var soulfireElectron: SoulFireDesktopApi | undefined;
 }
 
 function getDesktopRuntime(): SoulFireDesktopApi | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  return window.soulfireElectron ?? null;
+  return globalThis.soulfireElectron ?? null;
 }
 
 function requireDesktopRuntime(): SoulFireDesktopApi {

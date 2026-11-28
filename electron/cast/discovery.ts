@@ -24,16 +24,16 @@ export interface ServiceRecord {
 interface BonjourBindings {
   readonly server: {
     readonly mdns: {
-      on(event: "error", callback: (error: Error) => void): void;
+      on: (event: "error", callback: (error: Error) => void) => void;
     };
   };
-  destroy(): void;
-  find(
+  destroy: () => void;
+  find: (
     options: { type: string },
     callback: (service: ServiceRecord) => void,
-  ): {
-    on(event: "down", callback: (service: ServiceRecord) => void): void;
-    stop(): void;
+  ) => {
+    on: (event: "down", callback: (service: ServiceRecord) => void) => void;
+    stop: () => void;
   };
 }
 

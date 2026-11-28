@@ -103,10 +103,10 @@ test("permission and authentication errors do not retry; transient RPC errors ca
     [Code.Unavailable, true],
   ] as const) {
     const f = await fixture(code);
-    const error = await f.read().then(
-      () => null,
-      (failure: unknown) => failure,
-    );
+    const error = await f
+      .read()
+      .then(() => null)
+      .catch((error_: unknown) => error_);
     expect(error).toMatchObject({ retryable });
     expect(f.requests).toHaveLength(1);
   }

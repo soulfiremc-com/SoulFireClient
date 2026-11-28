@@ -107,8 +107,8 @@ export function usePovStream({
       decoder?.close();
     };
     const presentationWindow = () =>
-      canvasRef.current?.ownerDocument.defaultView ?? window;
-    let frameWindow = window;
+      canvasRef.current?.ownerDocument.defaultView ?? globalThis.window;
+    let frameWindow = globalThis.window;
     const presenter = new PovPresenter(
       (frame, metadata) => {
         const target = canvasRef.current;
@@ -197,10 +197,10 @@ export function usePovStream({
           openMinecraftUrl(value, presentationWindow(), release);
         },
       );
-    } catch (reason) {
+    } catch (error) {
       actions.setError(
-        reason instanceof Error
-          ? reason.message
+        error instanceof Error
+          ? error.message
           : tRef.current("instance:bots.pov.startError"),
       );
     }

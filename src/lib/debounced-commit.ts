@@ -45,7 +45,10 @@ export function flushWhenPageHides(
     Document,
     "addEventListener" | "removeEventListener" | "visibilityState"
   > = document,
-  pageTarget: Pick<Window, "addEventListener" | "removeEventListener"> = window,
+  pageTarget: Pick<
+    Window,
+    "addEventListener" | "removeEventListener"
+  > = globalThis,
 ): () => void {
   const onVisibilityChange = () => {
     if (target.visibilityState === "hidden") saver.flush();

@@ -5,16 +5,16 @@ const SESSION_KEY = "query-session:v1";
 const SESSION_CHANGE_EVENT = "soulfire:query-session-change";
 
 export function getQuerySessionId() {
-  const saved = window.localStorage.getItem(SESSION_KEY);
+  const saved = globalThis.localStorage.getItem(SESSION_KEY);
   if (saved) return saved;
   const id = crypto.randomUUID();
-  window.localStorage.setItem(SESSION_KEY, id);
+  globalThis.localStorage.setItem(SESSION_KEY, id);
   return id;
 }
 
 export function resetQuerySession() {
-  window.localStorage.setItem(SESSION_KEY, crypto.randomUUID());
-  window.dispatchEvent(new Event(SESSION_CHANGE_EVENT));
+  globalThis.localStorage.setItem(SESSION_KEY, crypto.randomUUID());
+  globalThis.dispatchEvent(new Event(SESSION_CHANGE_EVENT));
 }
 
 /**
@@ -37,16 +37,16 @@ export function synchronizeQuerySession(queryClient: QueryClient) {
   };
   const onStorage = (event: StorageEvent) => {
     if (
-      event.storageArea !== window.localStorage ||
+      event.storageArea !== globalThis.localStorage ||
       (event.key !== SESSION_KEY && event.key !== null)
     )
       return;
-    if (discardPreviousSession()) window.location.reload();
+    if (discardPreviousSession()) globalThis.location.reload();
   };
-  window.addEventListener(SESSION_CHANGE_EVENT, onLocalChange);
-  window.addEventListener("storage", onStorage);
+  globalThis.addEventListener(SESSION_CHANGE_EVENT, onLocalChange);
+  globalThis.addEventListener("storage", onStorage);
   return () => {
-    window.removeEventListener(SESSION_CHANGE_EVENT, onLocalChange);
-    window.removeEventListener("storage", onStorage);
+    globalThis.removeEventListener(SESSION_CHANGE_EVENT, onLocalChange);
+    globalThis.removeEventListener("storage", onStorage);
   };
 }

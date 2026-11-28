@@ -30,9 +30,9 @@ export function createAnalyticsConsent(
     client.set_config({
       person_profiles: getStatus() === "granted" ? "identified_only" : "never",
     });
-    listeners.forEach((listener) => {
+    for (const listener of listeners) {
       listener();
-    });
+    }
   }
 
   // `restore` re-applies an earlier choice, which must not record a new

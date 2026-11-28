@@ -2,7 +2,10 @@ import { toast } from "sonner";
 import { desktop, isDesktopApp } from "@/lib/desktop";
 import { t } from "i18next";
 
-export async function copyMinecraftText(text: string, win: Window = window) {
+export async function copyMinecraftText(
+  text: string,
+  win: Window = globalThis.window,
+) {
   try {
     await win.navigator.clipboard.writeText(text);
   } catch {
@@ -12,7 +15,7 @@ export async function copyMinecraftText(text: string, win: Window = window) {
 
 export function openMinecraftUrl(
   value: string,
-  win: Window = window,
+  win: Window = globalThis.window,
   beforeOpen?: () => void,
 ) {
   let url: URL;

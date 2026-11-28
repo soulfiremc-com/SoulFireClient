@@ -179,9 +179,9 @@ function DataTableSortListContent<TData extends RowData>({
       }
     }
 
-    window.addEventListener("keydown", onKeyDown);
+    globalThis.addEventListener("keydown", onKeyDown);
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
+      globalThis.removeEventListener("keydown", onKeyDown);
     };
   }, []);
 

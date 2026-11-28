@@ -263,10 +263,7 @@ export function NavAccount() {
                       }}
                       className="grid grid-cols-1 md:grid-cols-2"
                     >
-                      {(i18n.options.supportedLngs
-                        ? i18n.options.supportedLngs
-                        : []
-                      )
+                      {(i18n.options.supportedLngs || [])
                         .filter((lang) => lang !== "cimode")
                         .map((lang) => (
                           <DropdownMenuRadioItem key={lang} value={lang}>

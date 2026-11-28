@@ -274,8 +274,8 @@ export const PointerActionsAndSelection: Story = {
     );
     const range = document.createRange();
     range.selectNodeContents(text);
-    window.getSelection()?.removeAllRanges();
-    window.getSelection()?.addRange(range);
+    globalThis.getSelection()?.removeAllRanges();
+    globalThis.getSelection()?.addRange(range);
     host.dispatchEvent(
       new PointerEvent("pointerdown", { bubbles: true, ...coords }),
     );
@@ -283,7 +283,7 @@ export const PointerActionsAndSelection: Story = {
       new MouseEvent("click", { bubbles: true, detail: 1, ...coords }),
     );
     await expect(commands).toHaveBeenCalledTimes(1);
-    window.getSelection()?.removeAllRanges();
+    globalThis.getSelection()?.removeAllRanges();
     await userEvent.keyboard("{Control>}");
     await userEvent.pointer({ target: host, coords, keys: "[MouseLeft]" });
     await userEvent.keyboard("{/Control}");
@@ -316,7 +316,7 @@ export const HistoryWrapAndResize: Story = {
       expect(host.scrollHeight).toBeGreaterThan(host.clientHeight),
     );
     const reveal = () => {
-      const height = parseFloat(
+      const height = Number.parseFloat(
         getComputedStyle(host).getPropertyValue("--term-row-height"),
       );
       host.scrollTop = 60 * height;

@@ -27,7 +27,7 @@ export function useProductActivation(userId: string, enabled: boolean) {
 
     let storage: Storage | undefined;
     try {
-      storage = window.localStorage;
+      storage = globalThis.localStorage;
     } catch {
       // Tracking can continue without persistence when storage is unavailable.
     }

@@ -66,7 +66,7 @@ export function CustomContextMenu() {
         return;
       }
 
-      const selection = window.getSelection();
+      const selection = globalThis.getSelection();
       const selectedText = selection?.toString() ?? "";
       if (selectedText.length === 0) {
         dismiss();

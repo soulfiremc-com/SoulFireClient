@@ -13,9 +13,7 @@ export default mergeConfig(
           extends: true,
           plugins: [
             storybookTest({
-              configDir: fileURLToPath(
-                new URL("./.storybook", import.meta.url),
-              ),
+              configDir: fileURLToPath(new URL(".storybook", import.meta.url)),
               storybookScript: "bun run storybook --no-open",
             }),
           ],

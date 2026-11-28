@@ -82,8 +82,8 @@ export class PovVideoDecoder {
       }
       try {
         this.reconfigure(chunk, acceleration);
-      } catch (reason) {
-        this.recover(reason);
+      } catch (error) {
+        this.recover(error);
         return;
       }
       this.configuration = configuration;
@@ -115,8 +115,8 @@ export class PovVideoDecoder {
           data: chunk.data,
         }),
       );
-    } catch (reason) {
-      this.recover(reason);
+    } catch (error) {
+      this.recover(error);
     }
   }
 
@@ -183,11 +183,9 @@ export class PovVideoDecoder {
       this.createDecoder(config, generation);
       // Frames arriving during capability detection were discarded. Resume at a fresh IDR.
       this.requestKey();
-    } catch (reason) {
+    } catch (error) {
       if (!this.closed && generation === this.generation)
-        this.error(
-          reason instanceof Error ? reason : new Error(String(reason)),
-        );
+        this.error(error instanceof Error ? error : new Error(String(error)));
     }
   }
 

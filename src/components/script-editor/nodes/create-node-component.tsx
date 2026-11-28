@@ -28,7 +28,7 @@ function definitionHasTypeVars(def: NodeDefinition): boolean {
 export function createNodeComponent(definition: NodeDefinition) {
   const hasGenericPorts = definitionHasTypeVars(definition);
 
-  const NodeComponent = (props: NodeProps) => {
+  function NodeComponent(props: NodeProps) {
     const { edges, updateNodeData } = useNodeEditing();
     const { getNodes } = useReactFlow();
 
@@ -94,7 +94,7 @@ export function createNodeComponent(definition: NodeDefinition) {
         typeBindings={typeBindings}
       />
     );
-  };
+  }
   NodeComponent.displayName = `${definition.type}Node`;
   return memo(NodeComponent);
 }

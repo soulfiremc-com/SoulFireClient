@@ -85,13 +85,12 @@ export class PovStreamMetrics {
       ...this.decoder?.(),
     };
     this.started = now;
-    this.received =
-      this.drawn =
-      this.bytes =
-      this.keys =
-      this.drawMs =
-      this.timedDraws =
-        0;
+    this.received = 0;
+    this.drawn = 0;
+    this.bytes = 0;
+    this.keys = 0;
+    this.drawMs = 0;
+    this.timedDraws = 0;
     return snapshot;
   }
 }

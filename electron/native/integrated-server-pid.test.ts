@@ -32,10 +32,9 @@ async function setup(context: { after: (fn: () => unknown) => void }) {
 }
 
 const fileExists = (filePath: string) =>
-  stat(filePath).then(
-    () => true,
-    () => false,
-  );
+  stat(filePath)
+    .then(() => true)
+    .catch(() => false);
 
 test(
   "a server left running by an earlier session is stopped before the next start",

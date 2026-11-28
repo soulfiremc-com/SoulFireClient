@@ -159,7 +159,7 @@ function getPresenceForPath(
   pathname: string,
   botInfo: string | undefined,
 ): { state: string; details?: string | undefined } {
-  const instanceMatch = pathname.match(INSTANCE_PATH);
+  const instanceMatch = INSTANCE_PATH.exec(pathname);
   if (instanceMatch) {
     const subPage = instanceMatch[2] ?? "";
 
@@ -201,7 +201,7 @@ function getPresenceForPath(
 
 function DiscordPresenceUpdater() {
   const { pathname } = useLocation();
-  const instanceId = pathname.match(INSTANCE_PATH)?.[1];
+  const instanceId = INSTANCE_PATH.exec(pathname)?.[1];
   // Read the metrics that the instance pages poll, without fetching them here,
   // so the bot count follows each poll.
   const { data: botInfo } = useQuery({

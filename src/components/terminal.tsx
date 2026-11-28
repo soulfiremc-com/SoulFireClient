@@ -91,10 +91,14 @@ export function TerminalView({
     const registry = outputRef.current?.interactions;
     if (!host || !core || !registry) return;
     const style = getComputedStyle(host);
-    const width = parseFloat(style.getPropertyValue("--term-cell-width"));
-    const height = parseFloat(style.getPropertyValue("--term-row-height"));
-    const top = parseFloat(style.paddingTop) || 0;
-    const left = parseFloat(style.paddingLeft) || 0;
+    const width = Number.parseFloat(
+      style.getPropertyValue("--term-cell-width"),
+    );
+    const height = Number.parseFloat(
+      style.getPropertyValue("--term-row-height"),
+    );
+    const top = Number.parseFloat(style.paddingTop) || 0;
+    const left = Number.parseFloat(style.paddingLeft) || 0;
     if (!(width > 0 && height > 0)) return;
     metrics.current = { width, height, top, left };
     const first = Math.floor((host.scrollTop - top) / height);

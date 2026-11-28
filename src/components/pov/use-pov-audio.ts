@@ -78,11 +78,11 @@ export function usePovAudio(sessionRef: RefObject<PovSession | null>) {
       playerRef.current = player;
       setEnabled(true);
       sessionRef.current.audio(true);
-    } catch (reason) {
+    } catch (error) {
       if (current === generation.current)
         toast.error(
-          reason instanceof Error
-            ? reason.message
+          error instanceof Error
+            ? error.message
             : t("instance:bots.pov.audioError"),
         );
     } finally {

@@ -64,7 +64,7 @@ export function getEnumEntries<E extends object>(
   value: E[keyof E];
 }[] {
   return Object.entries(enumObj)
-    .filter(([key]) => Number.isNaN(parseInt(key, 10)))
+    .filter(([key]) => Number.isNaN(Number.parseInt(key, 10)))
     .map(([key, value]) => ({
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- generic enum helpers cannot express that Object.entries keys and values belong to the enum type
       key: key as keyof E,

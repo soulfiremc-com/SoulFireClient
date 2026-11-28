@@ -39,7 +39,7 @@ test("decimal drafts retain their precision and respect inclusive bounds", () =>
 
 test("numeric server values preserve large numbers and reject non-finite or fractional integers", () => {
   assert.equal(getNumericSettingValue(1e21, 0, Number.MAX_VALUE, false), 1e21);
-  for (const value of [NaN, Infinity, -Infinity]) {
+  for (const value of [Number.NaN, Infinity, -Infinity]) {
     assert.equal(
       getNumericSettingValue(value, -Number.MAX_VALUE, Number.MAX_VALUE, false),
       undefined,

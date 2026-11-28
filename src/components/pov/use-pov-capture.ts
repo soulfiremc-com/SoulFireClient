@@ -7,7 +7,7 @@ import type { PovSession } from "@/lib/pov-session";
 import type { PovPlayerStore } from "@/stores/pov-player-store";
 
 export type KeyboardCapture = Navigator & {
-  keyboard?: { lock(keys?: string[]): Promise<void>; unlock(): void };
+  keyboard?: { lock: (keys?: string[]) => Promise<void>; unlock: () => void };
 };
 
 /** Keys that Keyboard Lock keeps from the browser so Minecraft receives them. */
@@ -115,16 +115,16 @@ export function usePovCapture({
         | undefined;
       // Where supported, allow Minecraft to receive Escape in fullscreen.
       void navigator?.keyboard?.lock(POV_LOCKED_KEYS).catch(() => {});
-    } catch (cause) {
+    } catch (error) {
       if (!actions.isCurrentCapture(attempt)) return;
       release();
       actions.setCaptureError(
-        cause instanceof PovPointerLockError && cause.reason === "cooldown"
+        error instanceof PovPointerLockError && error.reason === "cooldown"
           ? t("instance:bots.pov.captureCooldown")
-          : cause instanceof PovPointerLockError && cause.reason === "timeout"
+          : error instanceof PovPointerLockError && error.reason === "timeout"
             ? t("instance:bots.pov.captureTimeout")
-            : cause instanceof Error && !(cause instanceof PovPointerLockError)
-              ? `${cause.message} ${t("instance:bots.pov.captureHint")}`
+            : error instanceof Error && !(error instanceof PovPointerLockError)
+              ? `${error.message} ${t("instance:bots.pov.captureHint")}`
               : t("instance:bots.pov.captureHint"),
       );
     }

@@ -44,7 +44,7 @@ const CredenzaContext = React.createContext<{ isDesktop: boolean }>({
 // The context has a default value, so components also work outside Credenza.
 const useCredenzaContext = () => React.use(CredenzaContext);
 
-const Credenza = ({ children, ...props }: RootCredenzaProps) => {
+function Credenza({ children, ...props }: RootCredenzaProps) {
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const Credenza = isDesktop ? Dialog : Drawer;
   const contextValue = React.useMemo(() => ({ isDesktop }), [isDesktop]);
@@ -56,13 +56,13 @@ const Credenza = ({ children, ...props }: RootCredenzaProps) => {
       </Credenza>
     </CredenzaContext>
   );
-};
+}
 
-const CredenzaTrigger = ({
+function CredenzaTrigger({
   className,
   children,
   ...props
-}: React.ComponentProps<typeof DialogTrigger>) => {
+}: React.ComponentProps<typeof DialogTrigger>) {
   const { isDesktop } = useCredenzaContext();
   const CredenzaTrigger = isDesktop ? DialogTrigger : DrawerTrigger;
 
@@ -71,13 +71,13 @@ const CredenzaTrigger = ({
       {children}
     </CredenzaTrigger>
   );
-};
+}
 
-const CredenzaClose = ({
+function CredenzaClose({
   className,
   children,
   ...props
-}: React.ComponentProps<typeof DialogClose>) => {
+}: React.ComponentProps<typeof DialogClose>) {
   const { isDesktop } = useCredenzaContext();
   const CredenzaClose = isDesktop ? DialogClose : DrawerClose;
 
@@ -86,9 +86,9 @@ const CredenzaClose = ({
       {children}
     </CredenzaClose>
   );
-};
+}
 
-const CredenzaContent = ({ className, children, ...props }: CredenzaProps) => {
+function CredenzaContent({ className, children, ...props }: CredenzaProps) {
   const { isDesktop } = useCredenzaContext();
   const CredenzaContent = isDesktop ? DialogContent : DrawerContent;
 
@@ -103,13 +103,13 @@ const CredenzaContent = ({ className, children, ...props }: CredenzaProps) => {
       {children}
     </CredenzaContent>
   );
-};
+}
 
-const CredenzaDescription = ({
+function CredenzaDescription({
   className,
   children,
   ...props
-}: CredenzaProps) => {
+}: CredenzaProps) {
   const { isDesktop } = useCredenzaContext();
   const CredenzaDescription = isDesktop ? DialogDescription : DrawerDescription;
 
@@ -118,9 +118,9 @@ const CredenzaDescription = ({
       {children}
     </CredenzaDescription>
   );
-};
+}
 
-const CredenzaHeader = ({ className, children, ...props }: CredenzaProps) => {
+function CredenzaHeader({ className, children, ...props }: CredenzaProps) {
   const { isDesktop } = useCredenzaContext();
   const CredenzaHeader = isDesktop ? DialogHeader : DrawerHeader;
 
@@ -129,9 +129,9 @@ const CredenzaHeader = ({ className, children, ...props }: CredenzaProps) => {
       {children}
     </CredenzaHeader>
   );
-};
+}
 
-const CredenzaTitle = ({ className, children, ...props }: CredenzaProps) => {
+function CredenzaTitle({ className, children, ...props }: CredenzaProps) {
   const { isDesktop } = useCredenzaContext();
   const CredenzaTitle = isDesktop ? DialogTitle : DrawerTitle;
 
@@ -140,13 +140,15 @@ const CredenzaTitle = ({ className, children, ...props }: CredenzaProps) => {
       {children}
     </CredenzaTitle>
   );
-};
+}
 
-const CredenzaBody = ({ className, children, ...props }: CredenzaProps) => <div className={cn("px-4 md:px-0", className)} {...props}>
+function CredenzaBody({ className, children, ...props }: CredenzaProps) {
+ return <div className={cn("px-4 md:px-0", className)} {...props}>
       {children}
-    </div>;
+    </div>
+}
 
-const CredenzaFooter = ({ className, children, ...props }: CredenzaProps) => {
+function CredenzaFooter({ className, children, ...props }: CredenzaProps) {
   const { isDesktop } = useCredenzaContext();
   const CredenzaFooter = isDesktop ? DialogFooter : DrawerFooter;
 
@@ -155,7 +157,7 @@ const CredenzaFooter = ({ className, children, ...props }: CredenzaProps) => {
       {children}
     </CredenzaFooter>
   );
-};
+}
 
 export {
   Credenza,

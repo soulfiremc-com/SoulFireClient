@@ -146,7 +146,9 @@ export async function getSoulFireServerVersion(
     if (version.length > 0) {
       return version;
     }
-  } catch {}
+  } catch {
+    // Fall back when the version file is missing or unreadable.
+  }
 
   return fallbackVersion;
 }

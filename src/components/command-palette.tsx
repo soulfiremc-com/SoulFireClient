@@ -835,7 +835,7 @@ function CommandPaletteContent({
         case "copy-project-id": {
           const value =
             command.action === "copy-url"
-              ? window.location.href
+              ? globalThis.location.href
               : command.projectId;
           if (!value) return;
           await navigator.clipboard.writeText(value);

@@ -32,8 +32,8 @@ export function useProviderTask({
     setError(null);
     try {
       await task(request.signal);
-    } catch (cause) {
-      if (!request.signal.aborted) setError(describeError(cause));
+    } catch (error_) {
+      if (!request.signal.aborted) setError(describeError(error_));
     } finally {
       if (controller.current === request) controller.current = null;
       if (!request.signal.aborted) {

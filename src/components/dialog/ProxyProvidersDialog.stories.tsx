@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, mocked, type userEvent, waitFor } from "storybook/test";
 
-type UserEvent = ReturnType<typeof userEvent.setup>;
 import { ProxyProto_Type } from "@/generated/soulfire/common_pb";
 import ProxyProvidersDialog from "./proxy-providers-dialog.tsx";
 import { settledDialog } from "./provider-story-helpers.ts";
+
+type UserEvent = ReturnType<typeof userEvent.setup>;
 
 function requestUrl(input: RequestInfo | URL): string {
   return input instanceof Request ? input.url : input.toString();

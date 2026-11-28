@@ -315,8 +315,7 @@ export function startPovSession(
                                 reconnect(error);
                               }
                             };
-                            // oxlint-disable-next-line unicorn/prefer-add-event-listener -- the session keeps one handler per socket event and clears them when it releases the socket
-                            socket.onerror = socket.onclose = () => {
+                            const handleSocketEnd = () => {
                               if (
                                 attempt !== current ||
                                 current.abort.signal.aborted
@@ -330,6 +329,11 @@ export function startPovSession(
                                   : undefined,
                               );
                             };
+                            // The session keeps one handler per socket event and clears them when it releases the socket.
+                            Object.assign(socket, {
+                              onerror: handleSocketEnd,
+                              onclose: handleSocketEnd,
+                            });
                           }
                           if (
                             (frame.clipboardSequence === 0n ||

@@ -14,7 +14,7 @@ import { test, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const script = fileURLToPath(
-  new URL("./prepare-crowdin-upload.ts", import.meta.url),
+  new URL("prepare-crowdin-upload.ts", import.meta.url),
 );
 
 // readdirSync returns entries in filesystem order, which differs between

@@ -113,7 +113,7 @@ function VisuallyHiddenInput<T = InputValue>(
     const input = inputRef.current;
     if (!input) return;
 
-    const inputProto = window.HTMLInputElement.prototype;
+    const inputProto = globalThis.HTMLInputElement.prototype;
     const propertyKey = isCheckInput ? "checked" : "value";
     const eventType = isCheckInput ? "click" : "input";
     const currentValue = isCheckInput ? checked : value;

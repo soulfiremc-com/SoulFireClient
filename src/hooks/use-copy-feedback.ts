@@ -6,18 +6,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
  */
 export function useCopyFeedback(durationMs = 2000) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const timer = useRef<number | undefined>(undefined);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(
     () => () => {
-      window.clearTimeout(timer.current);
+      globalThis.clearTimeout(timer.current);
     },
     [],
   );
   const markCopied = useCallback(
     (key: string) => {
-      window.clearTimeout(timer.current);
+      globalThis.clearTimeout(timer.current);
       setCopiedKey(key);
-      timer.current = window.setTimeout(() => {
+      timer.current = globalThis.setTimeout(() => {
         setCopiedKey(null);
       }, durationMs);
     },
