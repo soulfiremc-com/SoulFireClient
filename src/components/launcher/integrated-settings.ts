@@ -1,4 +1,5 @@
 import type { DesktopIntegratedServerJarSource } from "@/lib/desktop-api.ts";
+import type { LocalServerStartContext } from "@/lib/local-server-analytics.ts";
 
 export const AUTO_START_KEY = "auto-start-integrated-server";
 export const SOFTWARE_RENDERING_KEY = "force-software-rendering";
@@ -43,5 +44,16 @@ export function getIntegratedRunOptions(storage: SettingsStorage) {
     forceSoftwareRendering: storage.getItem(SOFTWARE_RENDERING_KEY) === "true",
     jarSource,
     jvmArgs: jvmArgs.split(/\s+/u).filter((arg) => arg !== ""),
+  };
+}
+
+/** Startup settings that explain failures, without the values themselves. */
+export function getLocalServerStartContext(
+  storage: SettingsStorage,
+): LocalServerStartContext {
+  const jvmArgs = storage.getItem(JVM_ARGS_KEY);
+  return {
+    jar_source: getIntegratedJarSource(storage)?.type ?? "missing",
+    custom_jvm_args: jvmArgs !== null && jvmArgs.trim() !== DEFAULT_JVM_ARGS,
   };
 }

@@ -6,7 +6,10 @@ import { ConnectionChoices } from "@/components/launcher/connection-choices.tsx"
 import { DedicatedMenu } from "@/components/launcher/dedicated-menu.tsx";
 import { EmailCodeMenu } from "@/components/launcher/email-code-menu.tsx";
 import { IntegratedMenu } from "@/components/launcher/integrated-menu.tsx";
-import { integratedStartup } from "@/components/launcher/integrated-startup.ts";
+import {
+  integratedStartup,
+  localServerStartTracker,
+} from "@/components/launcher/integrated-startup.ts";
 import {
   AUTO_START_KEY,
   getIntegratedJarSource,
@@ -142,6 +145,7 @@ function Index() {
                 onReady={onIntegratedReady}
                 setLoginType={setLoginType}
                 startup={integratedStartup}
+                tracker={localServerStartTracker}
               />
             )}
             {loginType === "DEDICATED" && (

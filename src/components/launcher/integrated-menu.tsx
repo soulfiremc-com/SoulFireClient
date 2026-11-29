@@ -44,14 +44,26 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible.tsx";
-import { useIntegratedDiagnostics } from "@/hooks/use-integrated-diagnostics.ts";
-import type { DesktopIntegratedServerCredentials } from "@/lib/desktop-api.ts";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { getLocalServerStartContext } from "@/components/launcher/integrated-settings.ts";
+import {
+  integratedDiagnosticsQueryOptions,
+  useIntegratedDiagnostics,
+} from "@/hooks/use-integrated-diagnostics.ts";
+import type {
+  DesktopIntegratedServerCredentials,
+  DesktopIntegratedServerDiagnostics,
+} from "@/lib/desktop-api.ts";
 import { desktop } from "@/lib/desktop.ts";
 import type { IntegratedStartup } from "@/lib/integrated-startup.ts";
 import {
   diagnoseLauncherFailure,
   getLauncherStartupStage,
 } from "@/lib/launcher-startup.ts";
+import type {
+  LocalServerStartTracker,
+  LocalServerStartTrigger,
+} from "@/lib/local-server-analytics.ts";
 
 type IntegratedState = "configure" | "loading" | "error";
 
@@ -61,13 +73,16 @@ export function IntegratedMenu({
   onReady,
   setLoginType,
   startup,
+  tracker,
 }: {
   autoStart: boolean;
   onAutoStart: () => void;
   onReady: (credentials: DesktopIntegratedServerCredentials) => Promise<void>;
   setLoginType: (type: LoginType) => void;
   startup: IntegratedStartup;
+  tracker: LocalServerStartTracker;
 }) {
+  const queryClient = useQueryClient();
   const hasAutoStarted = useRef(false);
   const [integratedState, setIntegratedState] = useState<IntegratedState>(
     autoStart ? "loading" : "configure",
@@ -76,21 +91,45 @@ export function IntegratedMenu({
   const [failedAttempts, setFailedAttempts] = useState(0);
   // Only sets state from the startup callbacks, so the auto-start effect can
   // call it.
-  const launch = useCallback(() => {
-    startup.start({
-      onReady,
-      onError: () => {
-        setFailedAttempts((count) => count + 1);
-        setIntegratedState("error");
-      },
-    });
-  }, [onReady, startup]);
+  const launch = useCallback(
+    (trigger: LocalServerStartTrigger) => {
+      // A start while one runs does nothing, so it is not a new attempt.
+      if (!tracker.running) {
+        tracker.begin(trigger, getLocalServerStartContext(localStorage));
+      }
+      startup.start({
+        onReady: async (credentials) => {
+          tracker.succeed(cachedDiagnostics(queryClient));
+          await onReady(credentials);
+        },
+        onError: () => {
+          setFailedAttempts((count) => count + 1);
+          setIntegratedState("error");
+          // Read the newest output, so the failure category sees the crash.
+          void tracker.fail(freshDiagnostics(queryClient));
+        },
+      });
+    },
+    [onReady, queryClient, startup, tracker],
+  );
   useEffect(() => {
     if (!autoStart || hasAutoStarted.current) return;
     hasAutoStarted.current = true;
     onAutoStart();
-    launch();
+    launch("auto");
   }, [autoStart, onAutoStart, launch]);
+  useEffect(() => {
+    if (integratedState !== "loading") return undefined;
+    // Closing the window during a slow first start is the most common way
+    // people give up, and nothing else reports it.
+    const onPageHide = () => {
+      tracker.abandon(cachedDiagnostics(queryClient));
+    };
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+    };
+  }, [integratedState, queryClient, tracker]);
 
   switch (integratedState) {
     case "configure": {
@@ -102,7 +141,7 @@ export function IntegratedMenu({
           onStart={() => {
             setFailedAttempts(0);
             setIntegratedState("loading");
-            launch();
+            launch("manual");
           }}
         />
       );
@@ -112,6 +151,7 @@ export function IntegratedMenu({
         <IntegratedLoadingMenu
           cancelStartup={async () => {
             await startup.cancel();
+            tracker.cancel(cachedDiagnostics(queryClient));
             setIntegratedState("configure");
           }}
         />
@@ -127,7 +167,7 @@ export function IntegratedMenu({
           }}
           onRetry={() => {
             setIntegratedState("loading");
-            launch();
+            launch("retry");
           }}
         />
       );
@@ -135,6 +175,20 @@ export function IntegratedMenu({
     default: {
       return integratedState satisfies never;
     }
+  }
+}
+
+function cachedDiagnostics(queryClient: QueryClient) {
+  return queryClient.getQueryData<DesktopIntegratedServerDiagnostics>(
+    integratedDiagnosticsQueryOptions.queryKey,
+  );
+}
+
+async function freshDiagnostics(queryClient: QueryClient) {
+  try {
+    return await queryClient.fetchQuery(integratedDiagnosticsQueryOptions);
+  } catch {
+    return cachedDiagnostics(queryClient);
   }
 }
 
