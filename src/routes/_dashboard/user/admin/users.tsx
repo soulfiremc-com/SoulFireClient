@@ -18,9 +18,10 @@ import {
   TextIcon,
   TrashIcon,
   UserIcon,
+  UsersIcon,
   VenetianMaskIcon,
 } from "lucide-react";
-import { createContext, use, useEffect, useState } from "react";
+import { createContext, use, useState } from "react";
 import { ConfirmDialog } from "@/components/dialog/confirm-dialog.tsx";
 import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -48,6 +49,11 @@ import { CopyInfoButton } from "@/components/info-buttons.tsx";
 import UserPageLayout from "@/components/nav/user/user-page-layout.tsx";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
 import { SFTimeAgo } from "@/components/sf-timeago.tsx";
+import {
+  StatTile,
+  StatTileGrid,
+  StatTileSkeleton,
+} from "@/components/stat-tile.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -65,9 +71,10 @@ import { UserService } from "@/generated/soulfire/user_pb";
 import { useContextMenu } from "@/hooks/use-context-menu.ts";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard.ts";
 import { useDataTable } from "@/hooks/use-data-table.ts";
-import { useIsMobile } from "@/hooks/use-mobile.ts";
 import { calendarDateRangeFilter } from "@/lib/calendar-date-range-filter";
 import type { dataTableFeatures } from "@/lib/data-table-features";
+import { formatNumber } from "@/lib/format.ts";
+import { generateN } from "@/lib/generate-n.ts";
 import i18n from "@/lib/i18n";
 import { dataTableValidateSearch } from "@/lib/parsers.ts";
 import { staticRouteChrome } from "@/lib/route-title.ts";
@@ -82,6 +89,7 @@ import {
   timestampToDate,
 } from "@/lib/utils.tsx";
 import { settleEach } from "@/lib/settle-each.ts";
+import { summarizeUsers } from "@/lib/user-stats.ts";
 import { startImpersonation } from "@/lib/web-rpc.ts";
 
 export const Route = createFileRoute("/_dashboard/user/admin/users")({
@@ -222,6 +230,7 @@ const columns: ColumnDef<typeof dataTableFeatures, UserListResponse_User>[] = [
       },
       variant: "text",
       icon: TextIcon,
+      primary: true,
     },
     enableColumnFilter: true,
   },
@@ -272,11 +281,15 @@ const columns: ColumnDef<typeof dataTableFeatures, UserListResponse_User>[] = [
         return i18n.t("admin:users.table.role");
       },
       variant: "multiSelect",
-      options: getEnumEntries(UserRole).map((type) => ({
-        label: roleLabel(type.key),
-        value: type.key,
-        icon: roleToIcon(type.key),
-      })),
+      // A getter, so the labels use the language that is active when the
+      // filter renders instead of the one at module load.
+      get options() {
+        return getEnumEntries(UserRole).map((type) => ({
+          label: roleLabel(type.key),
+          value: type.key,
+          icon: roleToIcon(type.key),
+        }));
+      },
     },
     filterFn: "arrHas",
     enableColumnFilter: true,
@@ -348,7 +361,7 @@ const columns: ColumnDef<typeof dataTableFeatures, UserListResponse_User>[] = [
         <ImpersonateUserButton row={row} />
       </div>
     ),
-    size: 64,
+    size: 220,
     enableSorting: false,
     enableHiding: false,
   },
@@ -369,16 +382,18 @@ function UpdateUserButton(props: {
 
   return (
     <Button
-      aria-label={t("users.contextMenu.editUser")}
-      title={t("users.contextMenu.editUser")}
+      aria-label={t("users.actions.editLabel", {
+        username: props.row.original.username,
+      })}
       disabled={!isManageableUser(props.row.original, permissions.clientInfo)}
-      variant="secondary"
+      variant="outline"
       size="sm"
       onClick={() => {
         editUser(props.row.original);
       }}
     >
-      <PencilIcon />
+      <PencilIcon data-icon="inline-start" />
+      {t("users.actions.edit")}
     </Button>
   );
 }
@@ -392,16 +407,18 @@ function ImpersonateUserButton(props: {
   if (!permissions.impersonate) return null;
   return (
     <Button
-      aria-label={t("users.contextMenu.impersonate")}
-      title={t("users.contextMenu.impersonate")}
+      aria-label={t("users.actions.impersonateLabel", {
+        username: props.row.original.username,
+      })}
       disabled={!isManageableUser(props.row.original, permissions.clientInfo)}
-      variant="secondary"
+      variant="outline"
       size="sm"
       onClick={() => {
         void impersonate(props.row.original.id);
       }}
     >
-      <VenetianMaskIcon />
+      <VenetianMaskIcon data-icon="inline-start" />
+      {t("users.actions.impersonate")}
     </Button>
   );
 }
@@ -417,13 +434,12 @@ function AddButton() {
       <Button
         variant="outline"
         size="sm"
-        aria-label={t("users.addUserDialog.title")}
-        title={t("users.addUserDialog.title")}
         onClick={() => {
           setCreateOpen(true);
         }}
       >
-        <PlusIcon />
+        <PlusIcon data-icon="inline-start" />
+        {t("users.addUser")}
       </Button>
       <ManageUserDialog mode="add" open={createOpen} setOpen={setCreateOpen} />
     </>
@@ -576,6 +592,11 @@ function ExtraHeader(props: {
 function UsersSkeleton() {
   return (
     <div className="container flex size-full grow flex-col gap-4">
+      <StatTileGrid className="grid-cols-2 lg:grid-cols-4">
+        {generateN(4).map((slot) => (
+          <StatTileSkeleton key={slot} />
+        ))}
+      </StatTileGrid>
       <DataTableSkeleton
         columnCount={7}
         filterCount={4}
@@ -605,12 +626,6 @@ function Users() {
   );
 }
 
-// Phones hide the date columns so the username, email, and role fit on screen.
-// The view options menu that could restore them only shows on wide screens.
-function phoneColumnVisibility(isMobile: boolean) {
-  return { createdAt: !isMobile, minIssuedAt: !isMobile };
-}
-
 function Content() {
   const { t } = useTranslation("admin");
   const permissions = useUserPermissions();
@@ -632,6 +647,46 @@ function Content() {
   return <UsersTable />;
 }
 
+function UserStats({ users }: { users: readonly UserListResponse_User[] }) {
+  const { t } = useTranslation("admin");
+  const stats = summarizeUsers(
+    users.map((user) => ({
+      admin: user.role === UserRole.ADMIN,
+      createdAt: user.createdAt ? timestampToDate(user.createdAt) : undefined,
+    })),
+  );
+  const share = (part: number) =>
+    t("users.stats.share", {
+      value: formatNumber(stats.total === 0 ? 0 : part / stats.total, {
+        style: "percent",
+      }),
+    });
+
+  return (
+    <StatTileGrid className="grid-cols-2 lg:grid-cols-4">
+      <StatTile
+        label={t("users.stats.total")}
+        value={formatNumber(stats.total)}
+      />
+      <StatTile
+        label={t("users.stats.admins")}
+        value={formatNumber(stats.admins)}
+        footer={share(stats.admins)}
+      />
+      <StatTile
+        label={t("users.stats.users")}
+        value={formatNumber(stats.users)}
+        footer={share(stats.users)}
+      />
+      <StatTile
+        label={t("users.stats.recent")}
+        value={formatNumber(stats.recent)}
+        footer={t("users.stats.recentDetail")}
+      />
+    </StatTileGrid>
+  );
+}
+
 function UsersTable() {
   const { t } = useTranslation(["admin", "common"]);
   const { usersQueryOptions } = Route.useRouteContext();
@@ -639,25 +694,15 @@ function UsersTable() {
   const { clientInfo } = permissions;
   const { data: userList } = useSuspenseQuery(usersQueryOptions);
   const impersonate = useImpersonateUser();
-  const isMobile = useIsMobile();
   const { table } = useDataTable({
     data: userList.users,
     columns,
-    initialState: {
-      columnVisibility: phoneColumnVisibility(isMobile),
-    },
     // Selection only serves the bulk actions, so it needs one of them.
     enableRowSelection: (row) =>
       (permissions.remove || permissions.invalidate) &&
       isManageableUser(row.original, clientInfo),
     getRowId: (row) => row.id,
   });
-  useEffect(() => {
-    table.setColumnVisibility((visibility) => ({
-      ...visibility,
-      ...phoneColumnVisibility(isMobile),
-    }));
-  }, [table, isMobile]);
   const { contextMenu, handleContextMenu, dismiss, menuRef } =
     useContextMenu<UserListResponse_User>();
   const copyToClipboard = useCopyToClipboard();
@@ -670,9 +715,15 @@ function UsersTable() {
   return (
     <EditUserContext value={setEditUser}>
       <div className="container flex size-full grow flex-col gap-4">
+        <UserStats users={userList.users} />
         <DataTable
           table={table}
           onRowContextMenu={handleContextMenu}
+          emptyState={{
+            icon: <UsersIcon />,
+            title: t("users.emptyState.title"),
+            description: t("users.emptyState.description"),
+          }}
           actionBar={
             <DataTableActionBar table={table}>
               <ExtraHeader table={table} />

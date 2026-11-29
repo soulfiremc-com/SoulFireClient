@@ -78,6 +78,25 @@
         }
       }
     },
+    "addUser": "Add user",
+    "actions": {
+      "edit": "Edit",
+      "editLabel": "Edit {{username}}",
+      "impersonate": "Impersonate",
+      "impersonateLabel": "Impersonate {{username}}"
+    },
+    "emptyState": {
+      "title": "No users yet",
+      "description": "Add a user to give someone access to this server."
+    },
+    "stats": {
+      "total": "Users",
+      "admins": "Admins",
+      "users": "Regular users",
+      "share": "{{value}} of users",
+      "recent": "New users",
+      "recentDetail": "Last 30 days"
+    },
     "addUserDialog": {
       "title": "Add a new user",
       "description": "Add a user to this SoulFire server.",
@@ -129,12 +148,12 @@
       "email": "Email",
       "role": "Role",
       "createdAt": "Created",
-      "minIssuedAt": "Sessions valid since",
+      "minIssuedAt": "Sessions reset",
       "actions": "Actions",
       "searchUsernames": "Search usernames...",
       "searchEmails": "Search emails...",
       "searchCreatedAts": "Search creation dates...",
-      "searchMinIssuedAts": "Search session dates..."
+      "searchMinIssuedAts": "Search session reset dates..."
     },
     "removeSelectedTooltip": "Remove selected users",
     "logOutSelectedTooltip": "Sign out selected users",
