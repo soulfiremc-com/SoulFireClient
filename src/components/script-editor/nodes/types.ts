@@ -511,7 +511,7 @@ export function protoNodeTypeToLocal(
     type: proto.type,
     label: proto.displayName,
     category: proto.category,
-    icon: proto.icon || "Circle",
+    icon: proto.icon || "circle",
     inputs: proto.inputs.map(protoPortToLocal),
     outputs: proto.outputs.map(protoPortToLocal),
     defaultData: Object.keys(defaultData).length > 0 ? defaultData : undefined,
@@ -782,7 +782,7 @@ export function protoCategoryToLocal(
   return {
     id: proto.id,
     name: proto.displayName,
-    icon: proto.icon || "Circle",
+    icon: proto.icon || "circle",
     description: proto.description || undefined,
     sortOrder: proto.sortOrder,
   };

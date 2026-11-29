@@ -8,6 +8,7 @@ import {
   demoInstancePlugins,
   demoInstanceSettings,
   demoInstanceSettingsDefinitions,
+  demoNodeTypes,
   demoServerSettings,
   demoServerSettingsDefinitions,
 } from "./demo-data.ts";
@@ -16,6 +17,10 @@ import {
   InstancePermission,
 } from "./generated/soulfire/common_pb.js";
 import { InstanceInfoSchema } from "./generated/soulfire/instance_pb.js";
+import {
+  isTemplateSupported,
+  SCRIPT_TEMPLATES,
+} from "./lib/script-templates.ts";
 
 const catalogs = [
   { pages: demoInstanceSettings, definitions: demoInstanceSettingsDefinitions },
@@ -156,4 +161,26 @@ test("demo settings and plugin metadata survive protocol serialization", () => {
     toBinary(InstanceInfoSchema, info),
   );
   assert.deepEqual(decoded, info);
+});
+
+test("demo script nodes can build every starter template", () => {
+  for (const template of SCRIPT_TEMPLATES) {
+    assert.equal(
+      isTemplateSupported(template, demoNodeTypes.nodeTypes),
+      true,
+      template.id,
+    );
+  }
+});
+
+test("demo script nodes have a category and a Lucide icon", () => {
+  const categories = new Set(demoNodeTypes.categories.map((c) => c.id));
+  for (const category of demoNodeTypes.categories) {
+    assert.ok(category.icon in dynamicIconImports, category.id);
+  }
+  for (const node of demoNodeTypes.nodeTypes) {
+    assert.ok(categories.has(node.category), node.type);
+    assert.ok(node.icon in dynamicIconImports, node.type);
+  }
+  assert.ok(demoNodeTypes.nodeTypes.some((node) => node.isTrigger));
 });

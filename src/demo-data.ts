@@ -1,4 +1,4 @@
-import { create } from "@bufbuild/protobuf";
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { TimestampSchema } from "@bufbuild/protobuf/wkt";
 import {
   BotConnectionPhase,
@@ -28,6 +28,20 @@ import {
   GetServerMetricsResponseSchema,
   MetricsDistributionsSchema,
 } from "@/generated/soulfire/metrics_pb";
+import {
+  CategoryDefinitionSchema,
+  EdgeStyle,
+  type GetNodeTypesResponse,
+  GetNodeTypesResponseSchema,
+  HandleShape,
+  type NodeTypeDefinition,
+  NodeTypeDefinitionSchema,
+  type PortDefinition,
+  PortDefinitionSchema,
+  PortType,
+  PortTypeMetadataSchema,
+  TypeDescriptorSchema,
+} from "@/generated/soulfire/script_pb";
 import { getEnumEntries } from "@/lib/types.ts";
 
 export const demoInstancePermissions = getEnumEntries(InstancePermission).map(
@@ -1845,3 +1859,554 @@ export const demoServerSettingsDefinitions = [
     id: { namespace: "dev", key: "other-debug" },
   },
 ] as SettingsDefinition[];
+
+// A subset of the server's script nodes, so the demo editor can build a
+// working graph and every starter template. Port IDs and defaults match the
+// SoulFire server.
+const execIn = create(PortDefinitionSchema, {
+  id: "in",
+  displayName: "In",
+  portType: PortType.EXEC,
+  description: "Execution input",
+});
+const execOut = create(PortDefinitionSchema, {
+  id: "out",
+  displayName: "Out",
+  portType: PortType.EXEC,
+  description: "Execution output",
+});
+const botIn = create(PortDefinitionSchema, {
+  id: "bot",
+  displayName: "Bot",
+  portType: PortType.BOT,
+  description:
+    "The bot to use (auto-provided by execution context if not connected)",
+});
+
+function demoPort(
+  id: string,
+  displayName: string,
+  portType: PortType,
+  description: string,
+  defaultValue?: string,
+): PortDefinition {
+  return create(PortDefinitionSchema, {
+    id,
+    displayName,
+    portType,
+    description,
+    defaultValue,
+  });
+}
+
+function demoBotListPort(description: string): PortDefinition {
+  return create(PortDefinitionSchema, {
+    id: "bots",
+    displayName: "Bots",
+    portType: PortType.LIST,
+    elementType: PortType.BOT,
+    description,
+    typeDescriptor: create(TypeDescriptorSchema, {
+      kind: {
+        case: "parameterized",
+        value: {
+          base: PortType.LIST,
+          params: [
+            create(TypeDescriptorSchema, {
+              kind: { case: "simple", value: PortType.BOT },
+            }),
+          ],
+        },
+      },
+    }),
+  });
+}
+
+// The server lets most nodes be muted. Branching nodes opt out.
+function demoNode(
+  init: MessageInitShape<typeof NodeTypeDefinitionSchema>,
+): NodeTypeDefinition {
+  return create(NodeTypeDefinitionSchema, { supportsMuting: true, ...init });
+}
+
+const demoCategoryRows: [string, string, string, string][] = [
+  ["triggers", "Triggers", "zap", "Event triggers that start script execution"],
+  ["actions", "Actions", "play", "Nodes that perform bot actions"],
+  ["data", "Data", "database", "Nodes that read game data"],
+  [
+    "flow",
+    "Flow Control",
+    "git-branch",
+    "Control execution flow and branching",
+  ],
+  ["logic", "Logic", "toggle-left", "Boolean logic operations"],
+  ["math", "Math", "calculator", "Mathematical operations"],
+  ["string", "String", "type", "Text manipulation operations"],
+];
+
+const demoCategories = demoCategoryRows.map(
+  ([id, displayName, icon, description], sortOrder) =>
+    create(CategoryDefinitionSchema, {
+      id,
+      displayName,
+      icon,
+      description,
+      sortOrder,
+    }),
+);
+
+const demoNodeTypeDefinitions = [
+  demoNode({
+    type: "trigger.on_join",
+    displayName: "On player ready",
+    description:
+      "Fires when the bot has fully joined and the player is ready to interact",
+    category: "triggers",
+    icon: "log-in",
+    isTrigger: true,
+    keywords: ["On Join", "join", "connect", "login", "server", "spawn"],
+    outputs: [
+      execOut,
+      demoPort("bot", "Bot", PortType.BOT, "The bot that joined"),
+      demoPort(
+        "serverAddress",
+        "Server Address",
+        PortType.STRING,
+        "The server address",
+      ),
+      demoPort("username", "Username", PortType.STRING, "The bot's username"),
+    ],
+  }),
+  demoNode({
+    type: "trigger.on_chat",
+    displayName: "On Chat",
+    description: "Fires when a chat message is received",
+    category: "triggers",
+    icon: "message-square",
+    isTrigger: true,
+    keywords: ["chat", "message", "text", "say", "talk", "receive"],
+    outputs: [
+      execOut,
+      demoPort("bot", "Bot", PortType.BOT, "The bot that received the message"),
+      demoPort(
+        "message",
+        "Message",
+        PortType.ANY,
+        "The chat message component",
+      ),
+      demoPort(
+        "messagePlainText",
+        "Message (Plain Text)",
+        PortType.STRING,
+        "The chat message as plain text",
+      ),
+      demoPort(
+        "timestamp",
+        "Timestamp",
+        PortType.NUMBER,
+        "Timestamp when the message was received",
+      ),
+    ],
+  }),
+  demoNode({
+    type: "trigger.on_death",
+    displayName: "On Death",
+    description: "Fires when the bot dies",
+    category: "triggers",
+    icon: "skull",
+    isTrigger: true,
+    keywords: ["death", "die", "dead", "killed", "respawn"],
+    outputs: [
+      execOut,
+      demoPort("bot", "Bot", PortType.BOT, "The bot that died"),
+      demoPort(
+        "shouldRespawn",
+        "Should Respawn",
+        PortType.BOOLEAN,
+        "Whether the bot should respawn",
+      ),
+    ],
+  }),
+  demoNode({
+    type: "trigger.on_interval",
+    displayName: "On Interval",
+    description: "Fires at a configurable interval",
+    category: "triggers",
+    icon: "timer",
+    isTrigger: true,
+    keywords: ["interval", "timer", "repeat", "periodic", "schedule"],
+    inputs: [
+      demoPort(
+        "intervalMs",
+        "Interval (ms)",
+        PortType.NUMBER,
+        "Interval in milliseconds between executions",
+        "1000",
+      ),
+    ],
+    outputs: [
+      execOut,
+      demoPort(
+        "executionCount",
+        "Execution Count",
+        PortType.NUMBER,
+        "Number of times this trigger has fired",
+      ),
+    ],
+  }),
+  demoNode({
+    type: "action.send_chat",
+    displayName: "Send Chat",
+    description: "Sends a chat message or command",
+    category: "actions",
+    icon: "send",
+    keywords: ["chat", "message", "send", "say", "command"],
+    inputs: [
+      execIn,
+      botIn,
+      demoPort(
+        "message",
+        "Message",
+        PortType.STRING,
+        "The message to send",
+        '""',
+      ),
+    ],
+    outputs: [execOut],
+  }),
+  demoNode({
+    type: "action.wait",
+    displayName: "Wait",
+    description:
+      "Delays execution for a specified duration with optional random jitter",
+    category: "actions",
+    icon: "clock",
+    isExpensive: true,
+    keywords: ["wait", "delay", "sleep", "pause", "timer", "jitter"],
+    inputs: [
+      execIn,
+      demoPort(
+        "baseMs",
+        "Duration (ms)",
+        PortType.NUMBER,
+        "Base delay in milliseconds",
+        "1000",
+      ),
+      demoPort(
+        "jitterMs",
+        "Jitter (ms)",
+        PortType.NUMBER,
+        "Random jitter +/- this value (0 = no jitter)",
+        "0",
+      ),
+    ],
+    outputs: [
+      execOut,
+      demoPort("actualMs", "Actual (ms)", PortType.NUMBER, "Actual delay used"),
+    ],
+  }),
+  demoNode({
+    type: "action.respawn",
+    displayName: "Respawn",
+    description: "Respawns the bot after death",
+    category: "actions",
+    icon: "repeat",
+    keywords: ["respawn", "death", "revive", "alive"],
+    inputs: [execIn, botIn],
+    outputs: [execOut],
+  }),
+  demoNode({
+    type: "action.print",
+    displayName: "Log message",
+    description: "Logs a message for debugging purposes",
+    category: "actions",
+    icon: "terminal",
+    keywords: ["Print", "print", "log", "debug", "console", "output"],
+    inputs: [
+      execIn,
+      create(PortDefinitionSchema, {
+        id: "message",
+        displayName: "Message",
+        portType: PortType.ANY,
+        description: "The message to log",
+        required: true,
+      }),
+      demoPort(
+        "level",
+        "Level",
+        PortType.STRING,
+        "Log level (debug, info, warn, error)",
+        '"info"',
+      ),
+    ],
+    outputs: [execOut],
+  }),
+  demoNode({
+    type: "data.get_bots",
+    displayName: "Get Bots",
+    description: "Returns all connected bots in the instance",
+    category: "data",
+    icon: "users",
+    keywords: ["bots", "all", "list", "connections"],
+    inputs: [execIn],
+    outputs: [execOut, demoBotListPort("List of all connected bots")],
+  }),
+  demoNode({
+    type: "data.get_health",
+    displayName: "Get Health",
+    description: "Gets the bot's current health and max health",
+    category: "data",
+    icon: "heart",
+    keywords: ["health", "hp", "hearts", "life"],
+    inputs: [execIn, botIn],
+    outputs: [
+      execOut,
+      demoPort("health", "Health", PortType.NUMBER, "Current health"),
+      demoPort("maxHealth", "Max Health", PortType.NUMBER, "Maximum health"),
+    ],
+  }),
+  demoNode({
+    type: "flow.branch",
+    displayName: "Branch",
+    description: "Branches execution based on a boolean condition",
+    category: "flow",
+    icon: "git-branch",
+    supportsMuting: false,
+    keywords: ["branch", "if", "condition", "switch", "split"],
+    inputs: [
+      execIn,
+      demoPort(
+        "condition",
+        "Condition",
+        PortType.BOOLEAN,
+        "Condition to evaluate",
+        "false",
+      ),
+    ],
+    outputs: [
+      demoPort(
+        "exec_true",
+        "True",
+        PortType.EXEC,
+        "Executes if condition is true",
+      ),
+      demoPort(
+        "exec_false",
+        "False",
+        PortType.EXEC,
+        "Executes if condition is false",
+      ),
+    ],
+  }),
+  demoNode({
+    type: "flow.foreach_bot",
+    displayName: "For Each Bot",
+    description: "Iterates over each bot in a list",
+    category: "flow",
+    icon: "users-round",
+    supportsMuting: false,
+    keywords: ["foreach", "bot", "iterate", "loop"],
+    inputs: [execIn, demoBotListPort("List of bots to iterate")],
+    outputs: [
+      demoPort("exec_loop", "Loop", PortType.EXEC, "Executes for each bot"),
+      demoPort(
+        "exec_done",
+        "Done",
+        PortType.EXEC,
+        "Executes when iteration completes",
+      ),
+      demoPort("bot", "Bot", PortType.BOT, "Current bot in iteration"),
+      demoPort("index", "Index", PortType.NUMBER, "Current bot index"),
+    ],
+  }),
+  demoNode({
+    type: "logic.compare",
+    displayName: "Compare",
+    description: "Compares two values using a specified operator",
+    category: "logic",
+    icon: "scale",
+    keywords: ["compare", "equal", "greater", "less", "equals"],
+    inputs: [
+      demoPort("a", "A", PortType.NUMBER, "First value", "0"),
+      demoPort("b", "B", PortType.NUMBER, "Second value", "0"),
+      demoPort(
+        "operator",
+        "Operator",
+        PortType.STRING,
+        "Comparison operator (==, !=, <, >, <=, >=)",
+        '"=="',
+      ),
+    ],
+    outputs: [
+      demoPort("result", "Result", PortType.BOOLEAN, "Comparison result"),
+    ],
+  }),
+  demoNode({
+    type: "logic.not",
+    displayName: "Not",
+    description: "Inverts a boolean value",
+    category: "logic",
+    icon: "x",
+    keywords: ["not", "negate", "invert", "logic"],
+    inputs: [
+      demoPort(
+        "value",
+        "Value",
+        PortType.BOOLEAN,
+        "Boolean to negate",
+        "false",
+      ),
+    ],
+    outputs: [demoPort("result", "Result", PortType.BOOLEAN, "NOT value")],
+  }),
+  demoNode({
+    type: "math.add",
+    displayName: "Add",
+    description: "Adds two numbers together",
+    category: "math",
+    icon: "plus",
+    keywords: ["add", "plus", "sum", "arithmetic"],
+    inputs: [
+      demoPort("a", "A", PortType.NUMBER, "First number", "0"),
+      demoPort("b", "B", PortType.NUMBER, "Second number", "0"),
+    ],
+    outputs: [demoPort("result", "Result", PortType.NUMBER, "Sum of A and B")],
+  }),
+  demoNode({
+    type: "math.random",
+    displayName: "Random",
+    description: "Generates a random number within a range",
+    category: "math",
+    icon: "shuffle",
+    keywords: ["random", "rand", "chance", "dice"],
+    inputs: [
+      demoPort("min", "Min", PortType.NUMBER, "Minimum value", "0"),
+      demoPort("max", "Max", PortType.NUMBER, "Maximum value", "1"),
+    ],
+    outputs: [
+      demoPort(
+        "result",
+        "Result",
+        PortType.NUMBER,
+        "Random number between min and max",
+      ),
+    ],
+  }),
+  demoNode({
+    type: "string.contains",
+    displayName: "String Contains",
+    description: "Checks if a string contains a substring",
+    category: "string",
+    icon: "text-search",
+    keywords: ["string", "contains", "includes", "has", "search", "find"],
+    inputs: [
+      demoPort(
+        "text",
+        "Text",
+        PortType.STRING,
+        "Input string to search in",
+        '""',
+      ),
+      demoPort(
+        "search",
+        "Search",
+        PortType.STRING,
+        "Substring to search for",
+        '""',
+      ),
+      demoPort(
+        "ignoreCase",
+        "Ignore Case",
+        PortType.BOOLEAN,
+        "Whether to ignore case when searching",
+        "false",
+      ),
+    ],
+    outputs: [
+      demoPort(
+        "result",
+        "Result",
+        PortType.BOOLEAN,
+        "True if text contains search string",
+      ),
+    ],
+  }),
+];
+
+const ALL_PORT_TYPES = [
+  PortType.ANY,
+  PortType.NUMBER,
+  PortType.STRING,
+  PortType.BOOLEAN,
+  PortType.VECTOR3,
+  PortType.BOT,
+  PortType.LIST,
+  PortType.EXEC,
+  PortType.BLOCK,
+  PortType.ENTITY,
+  PortType.ITEM,
+  PortType.MAP,
+  PortType.SET,
+  PortType.COLLECTION,
+];
+
+// Mirrors the server's type compatibility table: which source types each
+// target type accepts.
+function demoCompatibleFrom(target: PortType): PortType[] {
+  const result = new Set<PortType>();
+  if (target !== PortType.EXEC && target !== PortType.ANY) {
+    result.add(PortType.ANY);
+  }
+  if (target === PortType.STRING || target === PortType.ANY) {
+    for (const source of ALL_PORT_TYPES) {
+      if (source !== PortType.EXEC && source !== target) result.add(source);
+    }
+  }
+  const extra: Partial<Record<PortType, PortType[]>> = {
+    [PortType.NUMBER]: [PortType.STRING, PortType.BOOLEAN],
+    [PortType.BOOLEAN]: [PortType.NUMBER, PortType.STRING],
+    [PortType.VECTOR3]: [PortType.LIST, PortType.MAP, PortType.SET],
+    [PortType.LIST]: [PortType.SET, PortType.COLLECTION],
+    [PortType.SET]: [PortType.LIST, PortType.COLLECTION],
+    [PortType.COLLECTION]: [PortType.LIST, PortType.SET, PortType.COLLECTION],
+  };
+  for (const source of extra[target] ?? []) result.add(source);
+  return [...result];
+}
+
+const demoPortTypeDisplay: [PortType, string, string, HandleShape][] = [
+  [PortType.EXEC, "#ffffff", "Execution", HandleShape.SQUARE],
+  [PortType.NUMBER, "#22c55e", "Number", HandleShape.CIRCLE],
+  [PortType.BOOLEAN, "#ef4444", "Boolean", HandleShape.CIRCLE],
+  [PortType.STRING, "#eab308", "String", HandleShape.CIRCLE],
+  [PortType.VECTOR3, "#3b82f6", "Vector3", HandleShape.CIRCLE],
+  [PortType.ENTITY, "#a855f7", "Entity", HandleShape.CIRCLE],
+  [PortType.BOT, "#f97316", "Bot", HandleShape.CIRCLE],
+  [PortType.BLOCK, "#06b6d4", "Block", HandleShape.CIRCLE],
+  [PortType.ITEM, "#ec4899", "Item", HandleShape.CIRCLE],
+  [PortType.LIST, "#8b5cf6", "List", HandleShape.CIRCLE],
+  [PortType.MAP, "#14b8a6", "Map", HandleShape.DIAMOND],
+  [PortType.SET, "#0ea5e9", "Set", HandleShape.DIAMOND],
+  [PortType.COLLECTION, "#6366f1", "Collection", HandleShape.DIAMOND],
+  [PortType.ANY, "#6b7280", "Any", HandleShape.CIRCLE],
+];
+
+export const demoNodeTypes: GetNodeTypesResponse = create(
+  GetNodeTypesResponseSchema,
+  {
+    nodeTypes: demoNodeTypeDefinitions,
+    categories: demoCategories,
+    portTypeMetadata: demoPortTypeDisplay.map(
+      ([portType, color, displayName, handleShape]) =>
+        create(PortTypeMetadataSchema, {
+          portType,
+          color,
+          displayName,
+          handleShape,
+          edgeStyle:
+            portType === PortType.EXEC ? EdgeStyle.ANIMATED : EdgeStyle.DEFAULT,
+          compatibleFrom: demoCompatibleFrom(portType),
+        }),
+    ),
+  },
+);

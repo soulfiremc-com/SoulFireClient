@@ -30,6 +30,7 @@ import {
   ScriptService,
 } from "@/generated/soulfire/script_pb";
 import { nodeDataBoolean, nodeDataString } from "@/lib/script-node-data";
+import { demoNodeTypes } from "@/demo-data.ts";
 
 export type { ScriptData, ScriptEdge, ScriptNode };
 // Re-export for convenience
@@ -130,7 +131,7 @@ export function nodeTypesQueryOptions(
     ],
     queryFn: async ({ signal }) => {
       if (!transport) {
-        return { nodeTypes: [], categories: [], portTypeMetadata: [] };
+        return demoNodeTypes;
       }
       const client = createRpcClient(ScriptService, transport);
       const result = await Effect.runPromise(
