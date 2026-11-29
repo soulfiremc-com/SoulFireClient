@@ -99,6 +99,7 @@ import type { InstanceListResponse_Instance } from "@/generated/soulfire/instanc
 import { InstanceService } from "@/generated/soulfire/instance_pb";
 import { useContextMenu } from "@/hooks/use-context-menu.ts";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard.ts";
+import { useFirstProject } from "@/hooks/use-first-project.ts";
 import i18n from "@/lib/i18n";
 import {
   createInstanceNameSchema,
@@ -464,6 +465,13 @@ function Content() {
     clientInfo,
     GlobalPermission.CREATE_INSTANCE,
   );
+  const creatingFirstProject = useFirstProject({
+    instanceCount: instanceList.instances.length,
+    canCreate: canCreateInstance,
+    installationId: clientInfo.serverInfo?.installationId,
+    userId: clientInfo.id,
+    instanceListQueryKey: instanceListQueryOptions.queryKey,
+  });
   // One set of items for the right-click menu and the card's actions button.
   const renderInstanceActions = (
     instance: InstanceListResponse_Instance,
@@ -577,16 +585,28 @@ function Content() {
           <Empty className="m-auto max-w-md border-0">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <FolderPlusIcon />
+                {creatingFirstProject ? (
+                  <LoaderCircleIcon className="animate-spin" />
+                ) : (
+                  <FolderPlusIcon />
+                )}
               </EmptyMedia>
-              <EmptyTitle>{t("noInstancesFound")}</EmptyTitle>
-              <EmptyDescription>
-                {canCreateInstance
-                  ? t("noInstancesDescription")
-                  : t("noInstancesNoPermission")}
+              <EmptyTitle>
+                {creatingFirstProject
+                  ? t("firstProject.creating")
+                  : t("noInstancesFound")}
+              </EmptyTitle>
+              <EmptyDescription aria-live="polite">
+                {creatingFirstProject
+                  ? t("firstProject.creatingDescription")
+                  : canCreateInstance
+                    ? t("noInstancesDescription")
+                    : t("noInstancesNoPermission")}
               </EmptyDescription>
             </EmptyHeader>
-            {createButton && <EmptyContent>{createButton}</EmptyContent>}
+            {createButton && !creatingFirstProject && (
+              <EmptyContent>{createButton}</EmptyContent>
+            )}
           </Empty>
         </div>
       ) : (

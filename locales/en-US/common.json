@@ -728,6 +728,12 @@
   "instanceCount_other": "{{count}} projects",
   "noInstancesDescription": "Create a project to add accounts, proxies, and bots.",
   "noInstancesNoPermission": "Ask a server admin to give you access to a project.",
+  "firstProject": {
+    "name": "My first project",
+    "creating": "Creating your first project",
+    "creatingDescription": "SoulFire sets up a project for you, then opens the guide to start your first bot.",
+    "error": "Could not create your first project"
+  },
   "pageName": {
     "terminal": "Terminal",
     "logs": "Logs",
