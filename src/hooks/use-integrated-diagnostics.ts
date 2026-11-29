@@ -1,4 +1,8 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  queryOptions,
+  useQuery,
+} from "@tanstack/react-query";
 import type { DesktopIntegratedServerDiagnostics } from "@/lib/desktop-api";
 import { desktop, isDesktopApp } from "@/lib/desktop";
 import {
@@ -31,4 +35,20 @@ export function useIntegratedDiagnostics() {
     ...integratedDiagnosticsQueryOptions,
     refetchInterval: 1000,
   });
+}
+
+/** The latest polled diagnostics, without waiting for the server. */
+export function readCachedIntegratedDiagnostics(queryClient: QueryClient) {
+  return queryClient.getQueryData<DesktopIntegratedServerDiagnostics>(
+    integratedDiagnosticsQueryOptions.queryKey,
+  );
+}
+
+/** Reads the newest output, so a failure category sees the final crash. */
+export async function fetchIntegratedDiagnostics(queryClient: QueryClient) {
+  try {
+    return await queryClient.fetchQuery(integratedDiagnosticsQueryOptions);
+  } catch {
+    return readCachedIntegratedDiagnostics(queryClient);
+  }
 }

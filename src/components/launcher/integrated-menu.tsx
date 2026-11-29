@@ -44,16 +44,14 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible.tsx";
-import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { getLocalServerStartContext } from "@/components/launcher/integrated-settings.ts";
 import {
-  integratedDiagnosticsQueryOptions,
+  fetchIntegratedDiagnostics,
+  readCachedIntegratedDiagnostics,
   useIntegratedDiagnostics,
 } from "@/hooks/use-integrated-diagnostics.ts";
-import type {
-  DesktopIntegratedServerCredentials,
-  DesktopIntegratedServerDiagnostics,
-} from "@/lib/desktop-api.ts";
+import type { DesktopIntegratedServerCredentials } from "@/lib/desktop-api.ts";
 import { desktop } from "@/lib/desktop.ts";
 import type { IntegratedStartup } from "@/lib/integrated-startup.ts";
 import {
@@ -99,14 +97,14 @@ export function IntegratedMenu({
       }
       startup.start({
         onReady: async (credentials) => {
-          tracker.succeed(cachedDiagnostics(queryClient));
+          tracker.succeed(readCachedIntegratedDiagnostics(queryClient));
           await onReady(credentials);
         },
         onError: () => {
           setFailedAttempts((count) => count + 1);
           setIntegratedState("error");
           // Read the newest output, so the failure category sees the crash.
-          void tracker.fail(freshDiagnostics(queryClient));
+          void tracker.fail(fetchIntegratedDiagnostics(queryClient));
         },
       });
     },
@@ -123,7 +121,7 @@ export function IntegratedMenu({
     // Closing the window during a slow first start is the most common way
     // people give up, and nothing else reports it.
     const onPageHide = () => {
-      tracker.abandon(cachedDiagnostics(queryClient));
+      tracker.abandon(readCachedIntegratedDiagnostics(queryClient));
     };
     window.addEventListener("pagehide", onPageHide);
     return () => {
@@ -151,7 +149,7 @@ export function IntegratedMenu({
         <IntegratedLoadingMenu
           cancelStartup={async () => {
             await startup.cancel();
-            tracker.cancel(cachedDiagnostics(queryClient));
+            tracker.cancel(readCachedIntegratedDiagnostics(queryClient));
             setIntegratedState("configure");
           }}
         />
@@ -175,20 +173,6 @@ export function IntegratedMenu({
     default: {
       return integratedState satisfies never;
     }
-  }
-}
-
-function cachedDiagnostics(queryClient: QueryClient) {
-  return queryClient.getQueryData<DesktopIntegratedServerDiagnostics>(
-    integratedDiagnosticsQueryOptions.queryKey,
-  );
-}
-
-async function freshDiagnostics(queryClient: QueryClient) {
-  try {
-    return await queryClient.fetchQuery(integratedDiagnosticsQueryOptions);
-  } catch {
-    return cachedDiagnostics(queryClient);
   }
 }
 

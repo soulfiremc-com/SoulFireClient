@@ -1,4 +1,8 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  redirect as routeRedirect,
+  useNavigate,
+} from "@tanstack/react-router";
 import { use, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CircuitBackground } from "@/components/launcher/circuit-background.tsx";
@@ -28,6 +32,7 @@ import { isDesktopApp } from "@/lib/desktop.ts";
 import i18n from "@/lib/i18n";
 import { SOULFIRE_LOGO_ICON, staticRouteChrome } from "@/lib/route-title.ts";
 import { isDemo } from "@/lib/utils.tsx";
+import { shouldShowWelcome } from "@/lib/welcome.ts";
 import {
   getServerAddress,
   getServerType,
@@ -37,8 +42,24 @@ import {
 
 export const Route = createFileRoute("/")({
   validateSearch: parseLauncherSearch,
-  beforeLoad: () =>
-    staticRouteChrome(() => i18n.t("login:connect.title"), SOULFIRE_LOGO_ICON),
+  beforeLoad: ({ search }) => {
+    if (
+      shouldShowWelcome({
+        desktop: isDesktopApp(),
+        demo: isDemo(),
+        authenticated: isAuthenticated(),
+        configure: search.configure === "true",
+        storage: localStorage,
+      })
+    ) {
+      // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router handles a thrown redirect
+      throw routeRedirect({ to: "/welcome" });
+    }
+    return staticRouteChrome(
+      () => i18n.t("login:connect.title"),
+      SOULFIRE_LOGO_ICON,
+    );
+  },
   component: Index,
 });
 

@@ -7,7 +7,7 @@ import {
 } from "@/lib/launcher-startup";
 
 /** How the user began this startup attempt. */
-export type LocalServerStartTrigger = "manual" | "retry" | "auto";
+export type LocalServerStartTrigger = "manual" | "retry" | "auto" | "welcome";
 
 export type LocalServerStartEvent =
   | "local_server_start_requested"

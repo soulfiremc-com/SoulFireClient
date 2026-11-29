@@ -195,5 +195,98 @@
     "preview": "Looking for preview?",
     "production": "Looking for production?",
     "helpTranslate": "Translate SoulFire"
+  },
+  "welcome": {
+    "documentTitle": "Set up SoulFire",
+    "stepCount": "Step {{current}} of {{total}}",
+    "continue": "Continue",
+    "back": "Back",
+    "skip": "Skip setup and open the launcher",
+    "goal": {
+      "title": "What do you want your bots to do?",
+      "description": "SoulFire runs Minecraft bots on the real game client. Pick where to start. You can do the others later.",
+      "automate": {
+        "title": "Automate gameplay",
+        "description": "Bots mine, farm, trade, or stay online on a server that allows bots."
+      },
+      "test": {
+        "title": "Stress test my server",
+        "description": "Join many bots at once to see how your server handles load."
+      },
+      "build": {
+        "title": "Build with the SDK",
+        "description": "Write your own bot logic in TypeScript or Python, or call the API."
+      }
+    },
+    "server": {
+      "title": "Which Minecraft server should the bots join?",
+      "label": "Server address",
+      "placeholder": "play.example.com",
+      "description": "Add the port after a colon if it is not 25565.",
+      "invalid": "Enter a server address, like play.example.com or 127.0.0.1:25565.",
+      "thisComputer": "Use a server on this computer",
+      "rules": {
+        "automate": "Use bots only on servers whose rules allow them.",
+        "test": "Run stress tests only on servers you own or have permission to test."
+      }
+    },
+    "accounts": {
+      "title": "Which accounts should the bots use?",
+      "offline": {
+        "title": "Offline accounts",
+        "description": "SoulFire makes them for you. They join only servers with online mode turned off, which is common for test servers."
+      },
+      "microsoft": {
+        "title": "Microsoft accounts",
+        "description": "Most public servers require them. You sign in or import them after setup."
+      },
+      "count": "Number of bots",
+      "countInvalid": "Enter a whole number from 1 to {{max}}."
+    },
+    "review": {
+      "title": {
+        "bots": "Start your bots",
+        "project": "Create your project",
+        "build": "Create a project for the SDK"
+      },
+      "buildDescription": "SoulFire creates a project and opens the SDK quickstart, with the connection details your code needs.",
+      "goal": "Goal",
+      "server": "Server",
+      "accounts": "Accounts",
+      "offlineAccounts_one": "{{count}} offline account",
+      "offlineAccounts_other": "{{count}} offline accounts",
+      "microsoftAccounts": "Microsoft accounts, added after setup",
+      "startBots_one": "Start {{count}} bot",
+      "startBots_other": "Start {{count}} bots",
+      "createProject": "Create project",
+      "retry": "Try again",
+      "openProject": "Open the project",
+      "queued": {
+        "title": "Waiting for SoulFire to start",
+        "description": "Setup continues as soon as the local server is ready."
+      }
+    },
+    "setup": {
+      "project": "Creating your project",
+      "server": "Saving the server address",
+      "accounts_one": "Making {{count}} offline account",
+      "accounts_other": "Making {{count}} offline accounts",
+      "bots_one": "Starting {{count}} bot",
+      "bots_other": "Starting {{count}} bots",
+      "error": {
+        "project": "Could not create the project",
+        "server": "Could not save the server address",
+        "accounts": "Could not make the offline accounts",
+        "bots": "Could not start the bots",
+        "description": "Try again to continue from this step. The steps before it are already saved."
+      }
+    },
+    "rail": {
+      "title": "Getting SoulFire ready",
+      "description": "SoulFire runs a local server that controls your bots. The first start downloads it and a Java runtime, which can take a few minutes. Answer the questions while it works.",
+      "readyTitle": "SoulFire is ready",
+      "readyDescription": "The local server is running on this computer.",
+      "running": "Local server running"
+    }
   }
 }
