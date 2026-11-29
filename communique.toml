@@ -2,7 +2,7 @@
 # The release workflow runs it with the OPENROUTER_API_KEY secret.
 
 context = """
-SoulFireClient is the desktop and web frontend for SoulFire, an advanced Minecraft bot tool. It runs on Windows, macOS, and Linux and bundles a SoulFire server. Readers are people who use the app to run Minecraft bots.
+SoulFireClient is the SoulFire app for desktop, web, and mobile. SoulFire is a Minecraft bot platform whose bots run the real game client. The desktop app runs on Windows, macOS, and Linux and bundles a SoulFire server. Readers are people who use the app to run Minecraft bots.
 """
 
 system_extra = """

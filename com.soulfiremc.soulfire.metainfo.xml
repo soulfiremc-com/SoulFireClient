@@ -3,7 +3,7 @@
   <id>com.soulfiremc.soulfire</id>
 
   <name>SoulFire</name>
-  <summary>Advanced Minecraft Bot Tool</summary>
+  <summary>Minecraft bots that run the real game client</summary>
 
   <metadata_license>FSFAP</metadata_license>
   <project_license>AGPL-3.0-or-later</project_license>
@@ -16,7 +16,9 @@
 
   <description>
     <p>
-      Advanced Minecraft Bot Tool. Deploy bots for testing, automation, and server development.
+      SoulFire is a Minecraft bot platform. Its bots run Minecraft's own client code, so they move and connect like real players.
+      Use them to automate tasks on servers that allow bots, or to stress test your own servers with many clients at once.
+      Control them from the desktop, web, or mobile app, the CLI, visual scripts, the TypeScript and Python SDKs, or the API.
     </p>
   </description>
 

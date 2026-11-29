@@ -1,7 +1,7 @@
 {
   "name": "soulfire",
   "version": "2.10.8",
-  "description": "Frontend client for SoulFire.",
+  "description": "The SoulFire app for desktop, web, and mobile.",
   "author": "Pistonmaster",
   "desktopName": "soulfire.desktop",
   "main": "dist-electron/main.cjs",
@@ -211,7 +211,7 @@
     },
     "linux": {
       "category": "Development",
-      "description": "Advanced Minecraft bot tool for testing, automation, and server development.",
+      "description": "Minecraft bots that run the real game client. Automate gameplay, stress test servers, and build bots from an app, CLI, SDK, or API.",
       "desktop": {
         "entry": {
           "StartupWMClass": "soulfire",
@@ -221,7 +221,7 @@
       "executableName": "soulfire",
       "icon": "build/icons/icon.png",
       "maintainer": "SoulFire <security@soulfiremc.com>",
-      "synopsis": "Advanced Minecraft bot tool",
+      "synopsis": "Minecraft bots that run the real game client",
       "target": [
         "AppImage",
         "deb",

@@ -1,6 +1,7 @@
 {
   "name": "SoulFire",
   "short_name": "SoulFire",
+  "description": "Minecraft bots that run the real game client. Automate gameplay, stress test servers, and build bots from an app, CLI, SDK, or API.",
   "icons": [
     {
       "src": "/icons/web-app-manifest-192x192.png",

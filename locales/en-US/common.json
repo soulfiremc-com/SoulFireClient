@@ -62,7 +62,7 @@
   "dialog": {
     "about": {
       "title": "About SoulFire",
-      "description": "You are running version {{version}} of the SoulFire client.",
+      "description": "You are running version {{version}} of the SoulFire app.",
       "type": "Type",
       "value": "Value",
       "fields": {

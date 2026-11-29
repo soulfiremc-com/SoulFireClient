@@ -4,17 +4,27 @@
 
 # SoulFireClient
 
-This is a frontend for the [SoulFire server](https://github.com/soulfiremc-com/SoulFire).
-It is now packaged as a desktop app with Electron while still using the official SoulFire gRPC API.
+The SoulFire app for desktop, web, and mobile.
+
+SoulFire is a Minecraft bot platform. Its bots run Minecraft's own client code, so they move and connect like real players.
+Use them to automate tasks on servers that allow bots, or to stress test your own servers with many clients at once.
+Control them from the desktop, web, or mobile app, the CLI, visual scripts, the TypeScript and Python SDKs, or the API.
+
+This repository contains the SoulFire app. It controls bots on a [SoulFire server](https://github.com/soulfiremc-com/SoulFire) through the SoulFire API. The desktop app uses Electron.
 
 > [!NOTE]
 > For more info about SoulFire, take a look at the main [SoulFire repository](https://github.com/soulfiremc-com/SoulFire).
 
-## About the client
+## About the app
 
-Built using latest web tech to consistently work on both web, desktop and mobile.
-The client is the GUI for the SoulFire server, but it uses the official SoulFire gRPC API.
-Anything that can be done using the SF client can also be done using gRPC HTTP API calls directly.
+The app uses one web codebase for desktop, web, and mobile.
+It talks to the SoulFire server only through the official SoulFire API, which uses gRPC-Web.
+Anything you can do in the app, you can also do with direct API calls.
+
+## Responsible use
+
+Follow the rules of every server you join. Use bots only where the server allows them.
+Run stress tests only on servers you own or have permission to test. You are responsible for how you use SoulFire.
 
 ## Support reminders
 
