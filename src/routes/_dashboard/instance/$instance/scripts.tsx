@@ -25,6 +25,7 @@ import { usePostHog } from "posthog-js/react";
 import { use, useDeferredValue, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { GroupPill } from "@/components/group-pill.tsx";
 import { ContextMenuPortal } from "@/components/context-menu-portal.tsx";
 import {
   DropdownMenuItem,
@@ -497,23 +498,17 @@ function Content() {
                     aria-label={tInstance(`scripts.filter.${group}`)}
                     className="flex flex-col gap-3"
                   >
-                    <h3 className="inline-flex items-center gap-1.5 self-start rounded-full border bg-card px-2.5 py-1 text-xs font-medium">
-                      {group === "on" ? (
-                        <ZapIcon
-                          aria-hidden="true"
-                          className="size-3.5 text-success-emphasis"
-                        />
-                      ) : (
-                        <SquareIcon
-                          aria-hidden="true"
-                          className="size-3.5 text-muted-foreground"
-                        />
-                      )}
-                      {tInstance(`scripts.filter.${group}`)}
-                      <span className="font-mono text-muted-foreground tabular-nums">
-                        {groupScripts.length}
-                      </span>
-                    </h3>
+                    <GroupPill
+                      level={3}
+                      icon={group === "on" ? ZapIcon : SquareIcon}
+                      iconClassName={
+                        group === "on"
+                          ? "text-success-emphasis"
+                          : "text-muted-foreground"
+                      }
+                      label={tInstance(`scripts.filter.${group}`)}
+                      total={groupScripts.length}
+                    />
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                       {groupScripts.map((script) => (
                         <ScriptCard

@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { BlocksIcon, SearchIcon } from "lucide-react";
+import { BlocksIcon, PlugIcon, PlugZapIcon, SearchIcon } from "lucide-react";
+import { GroupPill } from "@/components/group-pill.tsx";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { InstancePluginInfoCard } from "@/components/instance-plugin-info-card.tsx";
@@ -276,17 +277,23 @@ function Content() {
       )}
       {enabled.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-sm font-medium">
-            {t("discover.enabledHeading")}
-          </h2>
+          <GroupPill
+            icon={PlugZapIcon}
+            iconClassName="text-success-emphasis"
+            label={t("discover.enabledHeading")}
+            total={enabled.length}
+          />
           <PluginGrid entries={enabled} sectionEnabled />
         </section>
       )}
       {available.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-sm font-medium">
-            {t("discover.availableHeading")}
-          </h2>
+          <GroupPill
+            icon={PlugIcon}
+            iconClassName="text-muted-foreground"
+            label={t("discover.availableHeading")}
+            total={available.length}
+          />
           <PluginGrid entries={available} sectionEnabled={false} />
         </section>
       )}

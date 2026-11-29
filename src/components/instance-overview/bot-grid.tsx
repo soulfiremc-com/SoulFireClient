@@ -33,6 +33,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ContextMenuPortal } from "@/components/context-menu-portal.tsx";
+import { GroupPill } from "@/components/group-pill.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
   DropdownMenu,
@@ -667,20 +668,15 @@ export function BotGrid({
                   aria-label={t(`bots.displayState.${group.state}`)}
                   className="flex flex-col gap-3"
                 >
-                  <h2 className="inline-flex items-center gap-1.5 self-start rounded-full border bg-card px-2.5 py-1 text-xs font-medium">
-                    <meta.icon
-                      aria-hidden="true"
-                      className={cn(
-                        "size-3.5",
-                        meta.text,
-                        meta.spin && "motion-safe:animate-spin",
-                      )}
-                    />
-                    {t(`bots.displayState.${group.state}`)}
-                    <span className="font-mono text-muted-foreground tabular-nums">
-                      {groupCounts.get(group.state) ?? 0}
-                    </span>
-                  </h2>
+                  <GroupPill
+                    icon={meta.icon}
+                    iconClassName={cn(
+                      meta.text,
+                      meta.spin && "motion-safe:animate-spin",
+                    )}
+                    label={t(`bots.displayState.${group.state}`)}
+                    total={groupCounts.get(group.state) ?? 0}
+                  />
                   <ul className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4">
                     {group.accounts.map((account) => (
                       <BotCard
