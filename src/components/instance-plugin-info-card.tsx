@@ -18,7 +18,7 @@ import {
   SlidersHorizontalIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { use, useMemo } from "react";
+import { use, useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ContextMenuPortal } from "@/components/context-menu-portal.tsx";
 import {
@@ -34,6 +34,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card.tsx";
+import {
+  SettingsContent,
+  SettingSwitchLayout,
+} from "@/components/settings/setting-layout.tsx";
+import { FieldContent, FieldLabel } from "@/components/ui/field.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
 import type {
   ServerPlugin,
@@ -71,83 +76,94 @@ function PluginInfoCardContent(props: {
     useContextMenu<null>();
   const copyToClipboard = useCopyToClipboard();
   // On the plugin's own settings page the page heading already names it, so
-  // the card drops its title and the links back to that page.
+  // it renders as a settings row without the title and the links back to
+  // that page.
   const onOwnPage = useRouterState({
     select: (state) =>
       props.settingsUrl !== undefined &&
       state.location.pathname === props.settingsUrl,
   });
   const settingsUrl = onOwnPage ? undefined : props.settingsUrl;
+  const switchId = useId();
+
+  const enableLabel = t("pluginCard.enable", {
+    name: props.settingsEntry.pageName,
+  });
+  const metaLine = <PluginMetaLine plugin={props.plugin} />;
+  const note = props.note && (
+    <output className="block text-xs text-muted-foreground">
+      {props.note}
+    </output>
+  );
 
   return (
     <>
-      <Card
-        {...(props.cardSize && { size: props.cardSize })}
-        onContextMenu={(e) => {
-          handleContextMenu(e, null);
-        }}
-      >
-        <CardHeader>
-          <div className="flex flex-row items-start justify-between gap-3">
-            {onOwnPage ? (
-              <CardDescription className="whitespace-pre-line">
-                {props.plugin.description}
-              </CardDescription>
-            ) : (
-              props.link
-            )}
-            <Switch
-              aria-label={t("pluginCard.enable", {
-                name: props.settingsEntry.pageName,
-              })}
-              checked={props.enabledValue}
-              onCheckedChange={props.onEnabledChange}
+      {onOwnPage ? (
+        // On its own page, the plugin header is the first settings row, so it
+        // shares the width and layout of the settings below it.
+        <SettingsContent>
+          <div
+            onContextMenu={(e) => {
+              handleContextMenu(e, null);
+            }}
+          >
+            <SettingSwitchLayout
+              title={
+                <FieldContent>
+                  <FieldLabel htmlFor={switchId}>{enableLabel}</FieldLabel>
+                  <p className="text-sm whitespace-pre-line text-muted-foreground">
+                    {props.plugin.description}
+                  </p>
+                  {metaLine}
+                  {note}
+                </FieldContent>
+              }
+              control={
+                <Switch
+                  id={switchId}
+                  checked={props.enabledValue}
+                  onCheckedChange={props.onEnabledChange}
+                />
+              }
             />
           </div>
-          {!onOwnPage && (
+        </SettingsContent>
+      ) : (
+        <Card
+          {...(props.cardSize && { size: props.cardSize })}
+          onContextMenu={(e) => {
+            handleContextMenu(e, null);
+          }}
+        >
+          <CardHeader>
+            <div className="flex flex-row items-start justify-between gap-3">
+              {props.link}
+              <Switch
+                aria-label={enableLabel}
+                checked={props.enabledValue}
+                onCheckedChange={props.onEnabledChange}
+              />
+            </div>
             <CardDescription className="whitespace-pre-line">
               {props.plugin.description}
             </CardDescription>
-          )}
-          <p className="mt-1 text-xs text-muted-foreground select-text">
-            {t("pluginCard.meta", {
-              version: props.plugin.version,
-              author: props.plugin.author,
-              license: props.plugin.license,
-            })}
-            {props.plugin.website && (
-              <>
-                {" "}
-                <ExternalLink
-                  href={props.plugin.website}
-                  className="inline-flex items-center underline underline-offset-3"
-                >
-                  {t("pluginCard.website", {
-                    website: props.plugin.website,
-                  })}
-                </ExternalLink>
-              </>
+            {metaLine}
+            {note}
+            {settingsUrl && props.enabledValue && (
+              <Button
+                className="mt-2 w-fit"
+                size="sm"
+                variant="outline"
+                nativeButton={false}
+                render={<Link to={settingsUrl} />}
+              >
+                <SlidersHorizontalIcon data-icon="inline-start" />
+                {t("pluginCard.configure")}
+              </Button>
             )}
-          </p>
-          {props.note && (
-            <output className="block text-xs text-muted-foreground">
-              {props.note}
-            </output>
-          )}
-          {settingsUrl && props.enabledValue && (
-            <Button
-              className="mt-2 w-fit"
-              size="sm"
-              variant="outline"
-              nativeButton={false}
-              render={<Link to={settingsUrl} />}
-            >
-              <SlidersHorizontalIcon data-icon="inline-start" />
-              {t("pluginCard.configure")}
-            </Button>
-          )}
-        </CardHeader>
-      </Card>
+          </CardHeader>
+        </Card>
+      )}
       {contextMenu && (
         <ContextMenuPortal
           onClose={dismiss}
@@ -213,6 +229,32 @@ function PluginInfoCardContent(props: {
         </ContextMenuPortal>
       )}
     </>
+  );
+}
+
+function PluginMetaLine(props: { plugin: ServerPlugin }) {
+  const { t } = useTranslation("common");
+  return (
+    <p className="mt-1 text-xs text-muted-foreground select-text">
+      {t("pluginCard.meta", {
+        version: props.plugin.version,
+        author: props.plugin.author,
+        license: props.plugin.license,
+      })}
+      {props.plugin.website && (
+        <>
+          {" "}
+          <ExternalLink
+            href={props.plugin.website}
+            className="inline-flex items-center underline underline-offset-3"
+          >
+            {t("pluginCard.website", {
+              website: props.plugin.website,
+            })}
+          </ExternalLink>
+        </>
+      )}
+    </p>
   );
 }
 

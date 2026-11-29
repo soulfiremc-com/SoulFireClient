@@ -170,7 +170,7 @@ function Content() {
       ]}
       pageName={settingsPageName(settingsEntry, t)}
     >
-      <div className="flex w-full flex-col gap-5">
+      <div className="flex w-full flex-col gap-8">
         {plugin && (
           <InstancePluginInfoCard
             settingsEntry={settingsEntry}
