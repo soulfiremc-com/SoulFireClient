@@ -362,19 +362,36 @@ function Content() {
       {/* Scripts Grid */}
       {scripts.length === 0 ? (
         <>
-          {/* Explains the terms once. The editor toolbar repeats it later. */}
-          <dl className="grid max-w-5xl gap-3 text-sm sm:grid-cols-3">
-            {(["saved", "on", "run"] as const).map((term) => (
-              <div key={term}>
-                <dt className="font-medium">
-                  {tInstance(`scripts.lifecycle.${term}.term`)}
-                </dt>
-                <dd className="text-muted-foreground">
-                  {tInstance(`scripts.lifecycle.${term}.description`)}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <section
+            aria-labelledby="script-empty-title"
+            className="flex max-w-5xl flex-col gap-4 rounded-lg border bg-card p-5"
+          >
+            <div className="flex flex-col gap-1">
+              <h3 id="script-empty-title" className="text-base font-semibold">
+                {tInstance("scripts.empty.title")}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {tInstance("scripts.empty.description")}
+              </p>
+            </div>
+            {/* Explains the terms once. The editor toolbar repeats it later. */}
+            <dl className="grid gap-3 sm:grid-cols-3">
+              {(["saved", "on", "run"] as const).map((term, index) => (
+                <div
+                  key={term}
+                  className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-3"
+                >
+                  <dt className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
+                    {`0${index + 1} · `}
+                    {tInstance(`scripts.lifecycle.${term}.term`)}
+                  </dt>
+                  <dd className="text-sm text-muted-foreground">
+                    {tInstance(`scripts.lifecycle.${term}.description`)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
           {/* The header already offers a blank script, so this section only
               appears when there are templates to pick from. */}
           {templates.length > 0 && (
@@ -468,28 +485,61 @@ function Content() {
               {tInstance("scripts.noMatches")}
             </output>
           ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {visibleScripts.map((script) => (
-                <ScriptCard
-                  key={script.id}
-                  script={script}
-                  instanceId={instanceInfo.id}
-                  onDelete={() => {
-                    setDeleteTarget(script);
-                  }}
-                  onTogglePaused={(isPaused) => {
-                    handleTogglePaused(script.id, isPaused);
-                  }}
-                  isDeleting={
-                    deleteMutation.isPending &&
-                    deleteMutation.variables === script.id
-                  }
-                  isToggling={togglingScriptId === script.id}
-                  onContextMenu={(e) => {
-                    handleContextMenu(e, script);
-                  }}
-                />
-              ))}
+            <div className="flex flex-col gap-6">
+              {(["on", "off"] as const).map((group) => {
+                const groupScripts = visibleScripts.filter(
+                  (script) => script.paused === (group === "off"),
+                );
+                if (groupScripts.length === 0) return null;
+                return (
+                  <section
+                    key={group}
+                    aria-label={tInstance(`scripts.filter.${group}`)}
+                    className="flex flex-col gap-3"
+                  >
+                    <h3 className="inline-flex items-center gap-1.5 self-start rounded-full border bg-card px-2.5 py-1 text-xs font-medium">
+                      {group === "on" ? (
+                        <ZapIcon
+                          aria-hidden="true"
+                          className="size-3.5 text-success-emphasis"
+                        />
+                      ) : (
+                        <SquareIcon
+                          aria-hidden="true"
+                          className="size-3.5 text-muted-foreground"
+                        />
+                      )}
+                      {tInstance(`scripts.filter.${group}`)}
+                      <span className="font-mono text-muted-foreground tabular-nums">
+                        {groupScripts.length}
+                      </span>
+                    </h3>
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                      {groupScripts.map((script) => (
+                        <ScriptCard
+                          key={script.id}
+                          script={script}
+                          instanceId={instanceInfo.id}
+                          onDelete={() => {
+                            setDeleteTarget(script);
+                          }}
+                          onTogglePaused={(isPaused) => {
+                            handleTogglePaused(script.id, isPaused);
+                          }}
+                          isDeleting={
+                            deleteMutation.isPending &&
+                            deleteMutation.variables === script.id
+                          }
+                          isToggling={togglingScriptId === script.id}
+                          onContextMenu={(e) => {
+                            handleContextMenu(e, script);
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
             </div>
           )}
         </>

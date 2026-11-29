@@ -100,6 +100,8 @@ import {
   mapUnionToValue,
   type ProfileProxy,
 } from "@/lib/types.ts";
+import { StatTile, StatTileGrid } from "@/components/stat-tile.tsx";
+import { formatNumber } from "@/lib/format.ts";
 import {
   addInstanceProxiesBatch,
   removeInstanceProxyEntries,
@@ -877,6 +879,42 @@ function ProxySettings() {
   );
 }
 
+/** How many proxies there are, by type, and how many need a login. */
+function ProxyStats({ proxies }: { proxies: readonly ProfileProxy[] }) {
+  const { t } = useTranslation("instance");
+  if (proxies.length === 0) return null;
+  const share = (matching: number) =>
+    t("proxy.stats.share", {
+      value: formatNumber(matching / proxies.length, { style: "percent" }),
+    });
+  const withLogin = proxies.filter((proxy) => proxy.username).length;
+
+  return (
+    <StatTileGrid className="grid-cols-2 lg:grid-cols-5">
+      <StatTile
+        label={t("proxy.stats.total")}
+        value={formatNumber(proxies.length)}
+      />
+      {getEnumEntries(ProxyProto_Type).map(({ key, value }) => {
+        const ofType = proxies.filter((proxy) => proxy.type === value).length;
+        return (
+          <StatTile
+            key={key}
+            label={key}
+            value={formatNumber(ofType)}
+            footer={share(ofType)}
+          />
+        );
+      })}
+      <StatTile
+        label={t("proxy.stats.withLogin")}
+        value={formatNumber(withLogin)}
+        footer={share(withLogin)}
+      />
+    </StatTileGrid>
+  );
+}
+
 function Content() {
   const { t } = useTranslation("instance");
   const { instanceInfoQueryOptions } = Route.useRouteContext();
@@ -965,24 +1003,27 @@ function Content() {
 
   return (
     <div className="container flex size-full grow flex-col gap-8">
-      <DataTable
-        table={table}
-        onRowContextMenu={handleContextMenu}
-        actionBar={
-          <DataTableActionBar table={table}>
-            <ExtraHeader
-              table={table}
-              checkProxies={checkProxies}
-              removeProxies={removeProxyEntriesMutation}
-            />
-          </DataTableActionBar>
-        }
-      >
-        <DataTableToolbar table={table}>
-          <DataTableSortList table={table} />
-          <AddButton checkProxies={checkProxies} />
-        </DataTableToolbar>
-      </DataTable>
+      <div className="flex flex-col gap-4">
+        <ProxyStats proxies={profile.proxies} />
+        <DataTable
+          table={table}
+          onRowContextMenu={handleContextMenu}
+          actionBar={
+            <DataTableActionBar table={table}>
+              <ExtraHeader
+                table={table}
+                checkProxies={checkProxies}
+                removeProxies={removeProxyEntriesMutation}
+              />
+            </DataTableActionBar>
+          }
+        >
+          <DataTableToolbar table={table}>
+            <DataTableSortList table={table} />
+            <AddButton checkProxies={checkProxies} />
+          </DataTableToolbar>
+        </DataTable>
+      </div>
       <section
         aria-labelledby="proxy-settings-heading"
         className="flex flex-col gap-4 border-t pt-6"

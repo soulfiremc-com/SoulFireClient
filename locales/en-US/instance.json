@@ -200,7 +200,12 @@
       "confirm": "Remove proxy"
     },
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "stats": {
+      "total": "Proxies",
+      "withLogin": "With login",
+      "share": "{{value}} of proxies"
+    }
   },
   "account": {
     "getAccounts": "Account providers",
@@ -393,6 +398,12 @@
       "title_other": "Remove {{count}} accounts?",
       "description": "This removes the selected accounts, their saved credentials, and their bots from this project. You cannot undo this.",
       "confirm": "Remove accounts"
+    },
+    "stats": {
+      "total": "Accounts",
+      "connected_one": "{{count}} bot connected",
+      "connected_other": "{{count}} bots connected",
+      "share": "{{value}} of accounts"
     }
   },
   "instanceMetadata": {
@@ -1159,7 +1170,11 @@
       "description": "This permanently deletes \"{{name}}\". You cannot undo this.",
       "descriptionUnnamed": "This permanently deletes the script. You cannot undo this."
     },
-    "executionStats": "Execution stats: {{executed}}/{{max}} nodes executed"
+    "executionStats": "Execution stats: {{executed}}/{{max}} nodes executed",
+    "empty": {
+      "title": "No scripts yet",
+      "description": "Create a blank script with the button at the top of the page."
+    }
   },
   "metadataValidation": {
     "invalidNamespace": "Use lowercase letters, digits, underscores, periods, or hyphens.",

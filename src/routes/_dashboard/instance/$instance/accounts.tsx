@@ -1,5 +1,6 @@
 import {
   useMutation,
+  useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
@@ -68,6 +69,9 @@ import {
   type InstanceInfoQueryData,
   type ProfileAccount,
 } from "@/lib/types.ts";
+import { StatTile, StatTileGrid } from "@/components/stat-tile.tsx";
+import { botStatusQueryOptions } from "@/lib/bot-status-query.ts";
+import { formatNumber } from "@/lib/format.ts";
 import { toastMutation } from "@/lib/error-toast.ts";
 import { removeInstanceAccountsBatch } from "@/lib/utils.tsx";
 
@@ -367,6 +371,55 @@ function AccountSettings() {
   );
 }
 
+/** How many accounts there are, how many bots use them, and their types. */
+function AccountStats({
+  instanceId,
+  accounts,
+}: {
+  instanceId: string;
+  accounts: readonly ProfileAccount[];
+}) {
+  const { t, i18n: i18nInstance } = useTranslation("instance");
+  const { data: botStatus } = useQuery(botStatusQueryOptions(instanceId));
+  if (accounts.length === 0) return null;
+  const connected = botStatus?.bots.filter((bot) => bot.isOnline).length;
+  const typeCounts = new Map<MinecraftAccountProto_AccountTypeProto, number>();
+  for (const account of accounts) {
+    typeCounts.set(account.type, (typeCounts.get(account.type) ?? 0) + 1);
+  }
+  // The most common types get their own tile. Rare ones stay in the total.
+  const topTypes = [...typeCounts].toSorted((a, b) => b[1] - a[1]).slice(0, 3);
+
+  return (
+    <StatTileGrid className="grid-cols-2 lg:grid-cols-4">
+      <StatTile
+        label={t("account.stats.total")}
+        value={formatNumber(accounts.length)}
+        footer={
+          connected === undefined
+            ? undefined
+            : t("account.stats.connected", { count: connected })
+        }
+      />
+      {topTypes.map(([type, typeTotal]) => (
+        <StatTile
+          key={type}
+          label={translateAccountType(
+            i18nInstance,
+            getEnumKeyByValue(MinecraftAccountProto_AccountTypeProto, type),
+          )}
+          value={formatNumber(typeTotal)}
+          footer={t("account.stats.share", {
+            value: formatNumber(typeTotal / accounts.length, {
+              style: "percent",
+            }),
+          })}
+        />
+      ))}
+    </StatTileGrid>
+  );
+}
+
 function Content() {
   const { t } = useTranslation("instance");
   const { instanceInfoQueryOptions } = Route.useRouteContext();
@@ -407,20 +460,26 @@ function Content() {
   return (
     <div className="container flex size-full grow flex-col gap-8">
       <AccountDialogsContext value={accountDialogs}>
-        <DataTable
-          table={table}
-          onRowContextMenu={handleContextMenu}
-          actionBar={
-            <DataTableActionBar table={table}>
-              <ExtraHeader table={table} />
-            </DataTableActionBar>
-          }
-        >
-          <DataTableToolbar table={table}>
-            <DataTableSortList table={table} />
-            <AddAccountsMenu guide={guide} />
-          </DataTableToolbar>
-        </DataTable>
+        <div className="flex flex-col gap-4">
+          <AccountStats
+            instanceId={instanceInfo.id}
+            accounts={profile.accounts}
+          />
+          <DataTable
+            table={table}
+            onRowContextMenu={handleContextMenu}
+            actionBar={
+              <DataTableActionBar table={table}>
+                <ExtraHeader table={table} />
+              </DataTableActionBar>
+            }
+          >
+            <DataTableToolbar table={table}>
+              <DataTableSortList table={table} />
+              <AddAccountsMenu guide={guide} />
+            </DataTableToolbar>
+          </DataTable>
+        </div>
       </AccountDialogsContext>
       <section
         aria-labelledby="account-settings-heading"
