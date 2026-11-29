@@ -31,12 +31,12 @@ import {
   CommandList,
 } from "@/components/ui/command.tsx";
 import {
-  Field,
-  FieldError,
-  FieldDescription,
-  FieldLabel,
-  FieldTitle,
-} from "@/components/ui/field.tsx";
+  ComponentTitle,
+  SettingInputLayout,
+  SettingsContent,
+  SettingsSection,
+} from "@/components/settings/setting-layout.tsx";
+import { FieldError } from "@/components/ui/field.tsx";
 import {
   InputGroup,
   InputGroupAddon,
@@ -77,33 +77,32 @@ export const Route = createFileRoute("/_dashboard/instance/$instance/meta")({
 function MetaSettingsSkeleton() {
   const { t } = useTranslation("common");
   return (
-    <div className="container flex size-full grow flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <Field>
-          <FieldTitle>
-            {t("dialog.createInstance.form.friendlyName.label")}
-          </FieldTitle>
-          <Skeleton className="h-9 w-full" />
-        </Field>
-        <Field className="max-w-xl">
-          <FieldTitle>{t("instanceIcon.label")}</FieldTitle>
-          <Skeleton className="h-9 w-full" />
-        </Field>
-      </div>
-      {/* Metadata editor */}
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-4 w-32" />
-        <Skeleton className="h-4 w-48" />
-        <div className="rounded-lg border p-4">
-          <div className="flex flex-row gap-2">
-            <Skeleton className="h-9 flex-1" />
-            <Skeleton className="h-9 flex-1" />
-            <Skeleton className="h-9 flex-1" />
-            <Skeleton className="size-9" />
-          </div>
-        </div>
-      </div>
-    </div>
+    <SettingsContent>
+      <SettingsSection>
+        <SettingInputLayout
+          title={
+            <ComponentTitle
+              title={t("dialog.createInstance.form.friendlyName.label")}
+              description={t(
+                "dialog.createInstance.form.friendlyName.description",
+              )}
+            />
+          }
+        >
+          <Skeleton className="h-8 w-full" />
+        </SettingInputLayout>
+        <SettingInputLayout
+          title={
+            <ComponentTitle
+              title={t("instanceIcon.label")}
+              description={t("instanceIcon.description")}
+            />
+          }
+        >
+          <Skeleton className="h-8 w-full" />
+        </SettingInputLayout>
+      </SettingsSection>
+    </SettingsContent>
   );
 }
 
@@ -161,7 +160,6 @@ function InstanceNameField({
   });
   return (
     <form
-      className="max-w-xl"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -175,13 +173,20 @@ function InstanceNameField({
               const invalid =
                 field.state.meta.isTouched && !field.state.meta.isValid;
               return (
-                <Field
-                  data-invalid={invalid}
-                  data-disabled={disabled || isSubmitting}
+                <SettingInputLayout
+                  invalid={invalid}
+                  disabled={disabled || isSubmitting}
+                  title={
+                    <ComponentTitle
+                      inputId={id}
+                      descriptionId={`${id}-description`}
+                      title={t("dialog.createInstance.form.friendlyName.label")}
+                      description={t(
+                        "dialog.createInstance.form.friendlyName.description",
+                      )}
+                    />
+                  }
                 >
-                  <FieldLabel htmlFor={id}>
-                    {t("dialog.createInstance.form.friendlyName.label")}
-                  </FieldLabel>
                   <InputGroup>
                     <InputGroupInput
                       id={id}
@@ -191,6 +196,7 @@ function InstanceNameField({
                         "dialog.createInstance.form.friendlyName.placeholder",
                       )}
                       aria-invalid={invalid}
+                      aria-describedby={`${id}-description`}
                       disabled={disabled || isSubmitting}
                       onChange={(event) => {
                         field.handleChange(event.currentTarget.value);
@@ -209,11 +215,8 @@ function InstanceNameField({
                       </InputGroupAddon>
                     )}
                   </InputGroup>
-                  <FieldDescription>
-                    {t("dialog.createInstance.form.friendlyName.description")}
-                  </FieldDescription>
                   {invalid && <FieldError errors={field.state.meta.errors} />}
-                </Field>
+                </SettingInputLayout>
               );
             }}
           </form.Field>
@@ -250,8 +253,17 @@ function InstanceIconField({
   const hiddenCount = results ? results.total - results.names.length : 0;
 
   return (
-    <Field data-disabled={disabled} className="max-w-xl">
-      <FieldLabel htmlFor={id}>{t("instanceIcon.label")}</FieldLabel>
+    <SettingInputLayout
+      disabled={disabled}
+      title={
+        <ComponentTitle
+          inputId={id}
+          descriptionId={`${id}-description`}
+          title={t("instanceIcon.label")}
+          description={t("instanceIcon.description")}
+        />
+      }
+    >
       <Popover
         open={open}
         onOpenChange={(next) => {
@@ -267,6 +279,7 @@ function InstanceIconField({
               // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role, jsx-a11y/role-has-required-aria-props -- custom combobox with a filtered popup list, which a native select cannot provide; PopoverTrigger adds aria-controls for the popup it opens
               role="combobox"
               aria-expanded={open}
+              aria-describedby={`${id}-description`}
               aria-busy={pending || undefined}
               className="w-full justify-between"
               disabled={disabled}
@@ -331,8 +344,7 @@ function InstanceIconField({
           </Command>
         </PopoverContent>
       </Popover>
-      <FieldDescription>{t("instanceIcon.description")}</FieldDescription>
-    </Field>
+    </SettingInputLayout>
   );
 }
 
@@ -398,8 +410,10 @@ function Content() {
   );
 
   return (
-    <div className="container flex size-full grow flex-col gap-4">
-      <div className="flex flex-col gap-2">
+    <SettingsContent>
+      <SettingsSection
+        title={canEditMeta ? t("settingsPage.generalSection") : undefined}
+      >
         <InstanceNameField
           key={instanceInfo.id}
           value={instanceInfo.friendlyName}
@@ -420,14 +434,14 @@ function Content() {
             });
           }}
         />
-      </div>
+      </SettingsSection>
       {canEditMeta && (
         <InstanceMetadataSection
           key={instanceInfo.id}
           instanceId={instanceInfo.id}
         />
       )}
-    </div>
+    </SettingsContent>
   );
 }
 
@@ -461,12 +475,11 @@ function InstanceMetadataSection({ instanceId }: { instanceId: string }) {
   }, [transport, instanceId]);
 
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-sm font-medium">{t("instanceMetadata.title")}</h2>
-      <p className="text-sm text-muted-foreground">
-        {t("instanceMetadata.description")}
-      </p>
+    <SettingsSection
+      title={t("instanceMetadata.title")}
+      description={t("instanceMetadata.description")}
+    >
       <MetadataEditor adapter={adapter} />
-    </section>
+    </SettingsSection>
   );
 }

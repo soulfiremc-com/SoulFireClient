@@ -398,6 +398,7 @@
       "server": "Server-wide settings for every project."
     },
     "minMaxLegend": "Minimum and maximum settings",
+    "generalSection": "General",
     "onThisPage": "On this page",
     "otherSection": "Other settings",
     "rangeValue": "{{min}} to {{max}}"

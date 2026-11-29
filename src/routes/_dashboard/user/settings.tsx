@@ -15,15 +15,13 @@ import { Trans, useTranslation } from "react-i18next";
 import { ExternalLink } from "@/components/external-link.tsx";
 import UserPageLayout from "@/components/nav/user/user-page-layout.tsx";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
-import { ComponentTitle } from "@/components/settings/setting-layout.tsx";
 import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldTitle,
-} from "@/components/ui/field.tsx";
+  ComponentTitle,
+  SettingInputLayout,
+  SettingsContent,
+  SettingsSection,
+} from "@/components/settings/setting-layout.tsx";
+import { FieldError } from "@/components/ui/field.tsx";
 import {
   InputGroup,
   InputGroupAddon,
@@ -95,11 +93,11 @@ function ProfileFieldSkeleton({
   description: string;
 }) {
   return (
-    <Field>
-      <FieldTitle>{label}</FieldTitle>
-      <Skeleton className="h-9 w-full" />
-      <FieldDescription>{description}</FieldDescription>
-    </Field>
+    <SettingInputLayout
+      title={<ComponentTitle title={label} description={description} />}
+    >
+      <Skeleton className="h-8 w-full" />
+    </SettingInputLayout>
   );
 }
 
@@ -172,29 +170,32 @@ function Content() {
   });
 
   return (
-    <div className="container flex size-full grow flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <div className="flex max-w-xl flex-col gap-1">
-          <ComponentTitle
-            title={t("userSettings.avatar.title")}
-            description={
-              <Trans
-                i18nKey="common:userSettings.avatar.hint"
-                components={{
-                  link: (
-                    <ExternalLink
-                      className="font-semibold underline-offset-4 hover:underline"
-                      href="https://gravatar.com"
-                    />
-                  ),
-                }}
-              />
-            }
-          />
+    <SettingsContent>
+      <SettingsSection>
+        <SettingInputLayout
+          title={
+            <ComponentTitle
+              title={t("userSettings.avatar.title")}
+              description={
+                <Trans
+                  i18nKey="common:userSettings.avatar.hint"
+                  components={{
+                    link: (
+                      <ExternalLink
+                        className="font-semibold underline-offset-4 hover:underline"
+                        href="https://gravatar.com"
+                      />
+                    ),
+                  }}
+                />
+              }
+            />
+          }
+        >
           <Suspense fallback={<SelfAvatarSkeleton />}>
             <SelfAvatar />
           </Suspense>
-        </div>
+        </SettingInputLayout>
         <Suspense
           fallback={
             <ProfileFieldSkeleton
@@ -235,8 +236,8 @@ function Content() {
             onSave={setEmailMutation.mutateAsync}
           />
         </Suspense>
-      </div>
-    </div>
+      </SettingsSection>
+    </SettingsContent>
   );
 }
 
@@ -311,76 +312,83 @@ function ProfileField({
     >
       <form.Subscribe selector={(state) => state.isSubmitting}>
         {(isSubmitting) => (
-          <FieldGroup>
-            <form.Field name="value">
-              {(field) => {
-                const rejected =
-                  saveError?.value === field.state.value
-                    ? saveError
-                    : undefined;
-                const invalid =
-                  (field.state.meta.isTouched && !field.state.meta.isValid) ||
-                  rejected !== undefined;
-                return (
-                  <Field data-invalid={invalid} data-disabled={disabled}>
-                    <FieldLabel htmlFor={id}>{label}</FieldLabel>
-                    <InputGroup>
-                      <InputGroupInput
-                        id={id}
-                        name={name}
-                        type={name === "email" ? "email" : "text"}
-                        autoComplete={name}
-                        value={field.state.value}
-                        maxLength={name === "username" ? 32 : 255}
-                        onChange={(event) => {
-                          field.handleChange(event.currentTarget.value);
-                        }}
-                        onBlur={() => {
-                          field.handleBlur();
-                          if (form.state.isSubmitting) return;
-                          void form.handleSubmit();
-                        }}
-                        disabled={disabled}
-                        // Read-only keeps focus in the field while it saves.
-                        readOnly={isSubmitting}
-                        aria-busy={isSubmitting}
-                        aria-invalid={invalid}
-                        aria-describedby={
-                          invalid
-                            ? `${id}-description ${id}-error`
-                            : `${id}-description`
-                        }
-                      />
-                      {isSubmitting && (
-                        <InputGroupAddon align="inline-end">
-                          <LoaderCircleIcon
-                            className="animate-spin"
-                            aria-label={t("saving")}
-                          />
-                        </InputGroupAddon>
-                      )}
-                    </InputGroup>
-                    <FieldDescription id={`${id}-description`}>
-                      {description}{" "}
-                      {disabled
-                        ? t("userSettings.noPermission")
-                        : t("userSettings.autoSave")}
-                    </FieldDescription>
-                    {invalid ? (
-                      <FieldError
-                        id={`${id}-error`}
-                        errors={
-                          rejected
-                            ? [{ message: rejected.message }]
-                            : field.state.meta.errors
-                        }
-                      />
-                    ) : null}
-                  </Field>
-                );
-              }}
-            </form.Field>
-          </FieldGroup>
+          <form.Field name="value">
+            {(field) => {
+              const rejected =
+                saveError?.value === field.state.value ? saveError : undefined;
+              const invalid =
+                (field.state.meta.isTouched && !field.state.meta.isValid) ||
+                rejected !== undefined;
+              return (
+                <SettingInputLayout
+                  invalid={invalid}
+                  disabled={disabled}
+                  title={
+                    <ComponentTitle
+                      inputId={id}
+                      descriptionId={`${id}-description`}
+                      title={label}
+                      description={
+                        <>
+                          {description}{" "}
+                          {disabled
+                            ? t("userSettings.noPermission")
+                            : t("userSettings.autoSave")}
+                        </>
+                      }
+                    />
+                  }
+                >
+                  <InputGroup>
+                    <InputGroupInput
+                      id={id}
+                      name={name}
+                      type={name === "email" ? "email" : "text"}
+                      autoComplete={name}
+                      value={field.state.value}
+                      maxLength={name === "username" ? 32 : 255}
+                      onChange={(event) => {
+                        field.handleChange(event.currentTarget.value);
+                      }}
+                      onBlur={() => {
+                        field.handleBlur();
+                        if (form.state.isSubmitting) return;
+                        void form.handleSubmit();
+                      }}
+                      disabled={disabled}
+                      // Read-only keeps focus in the field while it saves.
+                      readOnly={isSubmitting}
+                      aria-busy={isSubmitting}
+                      aria-invalid={invalid}
+                      aria-describedby={
+                        invalid
+                          ? `${id}-description ${id}-error`
+                          : `${id}-description`
+                      }
+                    />
+                    {isSubmitting && (
+                      <InputGroupAddon align="inline-end">
+                        <LoaderCircleIcon
+                          className="animate-spin"
+                          aria-label={t("saving")}
+                        />
+                      </InputGroupAddon>
+                    )}
+                  </InputGroup>
+                  {invalid ? (
+                    <FieldError
+                      id={`${id}-error`}
+                      errors={
+                        rejected
+                          ? [{ message: rejected.message }]
+                          : field.state.meta.errors
+                      }
+                    />
+                  ) : null}
+                </SettingInputLayout>
+              );
+            }}
+          </form.Field>
         )}
       </form.Subscribe>
     </form>
