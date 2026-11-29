@@ -1,22 +1,12 @@
-import { createRpcClient } from "@/lib/rpc";
-import { Effect } from "effect";
-import { create } from "@bufbuild/protobuf";
-
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Trans, useTranslation } from "react-i18next";
 import { SFTimeAgo } from "@/components/sf-timeago.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
-import {
-  type InstanceAuditLogResponse,
-  InstanceAuditLogResponse_AuditLogEntryType,
-  InstanceAuditLogResponseSchema,
-  InstanceService,
-} from "@/generated/soulfire/instance_pb";
-import { queryKeys } from "@/lib/query-keys.ts";
+import { InstanceAuditLogResponse_AuditLogEntryType } from "@/generated/soulfire/instance_pb";
+import { instanceAuditLogQueryOptions } from "@/lib/audit-log-query.ts";
 import { timestampToDate } from "@/lib/utils.tsx";
-import { createTransport } from "@/lib/web-rpc.ts";
 
 const MAX_TIMELINE_ENTRIES = 3;
 const LOADING_ROWS = ["action-1", "action-2", "action-3"];
@@ -53,18 +43,8 @@ export function ActivityTimeline({
 }) {
   const { t } = useTranslation("instance");
   const { data, isPending, isError } = useQuery({
-    queryKey: queryKeys.instanceAuditLog(instanceId),
+    ...instanceAuditLogQueryOptions(instanceId),
     enabled: canView,
-    queryFn: async ({ signal }): Promise<InstanceAuditLogResponse> => {
-      const transport = createTransport();
-      if (transport === null) {
-        return create(InstanceAuditLogResponseSchema, { entry: [] });
-      }
-      const service = createRpcClient(InstanceService, transport);
-      return Effect.runPromise(
-        service.getAuditLog({ id: instanceId }, { signal }),
-      );
-    },
     refetchInterval: 5000,
   });
 

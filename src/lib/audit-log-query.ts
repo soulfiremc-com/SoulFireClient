@@ -1,0 +1,29 @@
+import { Effect } from "effect";
+import { queryOptions } from "@tanstack/react-query";
+import { demoAuditLog } from "@/demo-data.ts";
+import {
+  type InstanceAuditLogResponse,
+  InstanceService,
+} from "@/generated/soulfire/instance_pb";
+import { queryKeys } from "@/lib/query-keys.ts";
+import { createRpcClient } from "@/lib/rpc";
+import { createTransport } from "@/lib/web-rpc.ts";
+
+/// Shared query options for the audit log of an instance. The audit log page
+/// and the overview read the same cache entry. Demo mode returns demo entries.
+export function instanceAuditLogQueryOptions(instanceId: string) {
+  return queryOptions({
+    queryKey: queryKeys.instanceAuditLog(instanceId),
+    queryFn: async ({ signal }): Promise<InstanceAuditLogResponse> => {
+      const transport = createTransport();
+      if (transport === null) {
+        return demoAuditLog(Date.now());
+      }
+
+      const instanceService = createRpcClient(InstanceService, transport);
+      return Effect.runPromise(
+        instanceService.getAuditLog({ id: instanceId }, { signal }),
+      );
+    },
+  });
+}

@@ -2,12 +2,18 @@ import { Schema, Result } from "effect";
 import {
   createParser,
   createStandardSchemaV1,
+  parseAsArrayOf,
   parseAsInteger,
   parseAsString,
   parseAsStringLiteral,
 } from "nuqs/server";
 
 import { dataTableConfig } from "@/config/data-table";
+import {
+  AUDIT_LOG_TYPES,
+  formatLocalDay,
+  parseLocalDay,
+} from "@/lib/audit-log";
 
 import type { ExtendedColumnSort } from "@/types/data-table";
 
@@ -131,6 +137,37 @@ export const botListValidateSearch = createStandardSchemaV1(
       "stopped",
     ]),
     bot: parseAsString,
+  },
+  { partialOutput: true },
+);
+
+/** A calendar day in the URL as YYYY-MM-DD, read in local time. */
+const parseAsLocalDay = createParser({
+  parse: parseLocalDay,
+  serialize: formatLocalDay,
+  eq: (a, b) => a.getTime() === b.getTime(),
+});
+
+/** Typed parsers for the audit log filters. The page reads them with nuqs. */
+export const auditLogFilterParsers = {
+  type: parseAsArrayOf(parseAsStringLiteral(AUDIT_LOG_TYPES)).withDefault([]),
+  from: parseAsLocalDay,
+  to: parseAsLocalDay,
+};
+
+/**
+ * Search params of the audit log: filters and the selected entry. The router
+ * validates raw strings, because the standard schema serializes its input
+ * before it parses it. The page parses the typed values with
+ * auditLogFilterParsers.
+ */
+export const auditLogValidateSearch = createStandardSchemaV1(
+  {
+    user: parseAsString,
+    type: parseAsString,
+    from: parseAsString,
+    to: parseAsString,
+    entry: parseAsString,
   },
   { partialOutput: true },
 );

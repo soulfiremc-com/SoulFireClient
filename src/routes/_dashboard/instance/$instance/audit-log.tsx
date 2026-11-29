@@ -1,95 +1,109 @@
-import { createRpcClient } from "@/lib/rpc";
-import { Effect } from "effect";
-import { create } from "@bufbuild/protobuf";
-
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import type { ColumnDef } from "@tanstack/react-table";
 import {
-  BotIcon,
-  ClipboardCopyIcon,
+  queryOptions,
+  useQuery,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import {
+  CalendarIcon,
+  ChevronDownIcon,
+  FilterXIcon,
+  HistoryIcon,
   LockIcon,
-  PlugIcon,
   RefreshCwIcon,
-  SquareTerminalIcon,
-  TextIcon,
+  SearchIcon,
+  XIcon,
 } from "lucide-react";
-import { Trans, useTranslation } from "react-i18next";
-import { ContextMenuPortal } from "@/components/context-menu-portal.tsx";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu.tsx";
-import { DataTable } from "@/components/data-table/data-table.tsx";
-import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header.tsx";
-import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton.tsx";
-import { DataTableSortList } from "@/components/data-table/data-table-sort-list.tsx";
-import { DataTableToolbar } from "@/components/data-table/data-table-toolbar.tsx";
+import { parseAsString, throttle, useQueryState, useQueryStates } from "nuqs";
+import {
+  memo,
+  Suspense,
+  useCallback,
+  useDeferredValue,
+  useMemo,
+  useState,
+} from "react";
+import { useTranslation } from "react-i18next";
+import {
+  AuditLogSentence,
+  AuditLogTypeChip,
+} from "@/components/audit-log/audit-log-entry-parts.tsx";
+import { AUDIT_LOG_TYPE_ICONS } from "@/components/audit-log/audit-log-type-icons.ts";
+import { AuditLogDetailPane } from "@/components/audit-log/audit-log-detail-pane.tsx";
 import InstancePageLayout from "@/components/nav/instance/instance-page-layout.tsx";
-import { SFTimeAgo } from "@/components/sf-timeago.tsx";
-import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { ButtonGroup } from "@/components/ui/button-group.tsx";
+import { Calendar } from "@/components/ui/calendar.tsx";
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty.tsx";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group.tsx";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover.tsx";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet.tsx";
+import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { Toggle } from "@/components/ui/toggle.tsx";
 import { UserAvatar } from "@/components/user-avatar.tsx";
 import { InstancePermission } from "@/generated/soulfire/common_pb";
+import type { InstanceAuditLogResponse_AuditLogEntry } from "@/generated/soulfire/instance_pb";
+import { useChangingData } from "@/hooks/use-changing-value.ts";
+import { useMediaQuery } from "@/hooks/use-media-query.tsx";
 import {
-  type InstanceAuditLogResponse,
-  type InstanceAuditLogResponse_AuditLogEntry,
-  InstanceAuditLogResponse_AuditLogEntryType,
-  InstanceAuditLogResponseSchema,
-  InstanceService,
-} from "@/generated/soulfire/instance_pb";
-import { useContextMenu } from "@/hooks/use-context-menu.ts";
-import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard.ts";
-import { useDataTable } from "@/hooks/use-data-table.ts";
-import { calendarDateRangeFilter } from "@/lib/calendar-date-range-filter";
-import type { dataTableFeatures } from "@/lib/data-table-features";
+  AUDIT_LOG_TYPES,
+  type AuditLogDay,
+  type AuditLogFilter,
+  type AuditLogTypeKey,
+  auditLogEntryTime,
+  auditLogSummary,
+  countAuditLogTypes,
+  failedPluginCallStatus,
+  filterAuditLogByType,
+  filterAuditLogByUserAndTime,
+  formatLocalDay,
+  groupAuditLogByDay,
+  parseAuditLogDetails,
+  parseLocalDay,
+  relativeDay,
+} from "@/lib/audit-log.ts";
+import { instanceAuditLogQueryOptions } from "@/lib/audit-log-query.ts";
+import { formatDate, formatShortTime } from "@/lib/format.ts";
 import i18n from "@/lib/i18n";
-import { dataTableValidateSearch } from "@/lib/parsers.ts";
-import { queryKeys } from "@/lib/query-keys.ts";
-import { staticRouteChrome } from "@/lib/route-title.ts";
 import {
-  getEnumEntries,
-  getEnumKeyByValue,
-  mapUnionToValue,
-} from "@/lib/types.ts";
-import { hasInstancePermission, timestampToDate } from "@/lib/utils.tsx";
-import { createTransport } from "@/lib/web-rpc.ts";
-import { requireField } from "@/lib/require-field";
+  auditLogFilterParsers,
+  auditLogValidateSearch,
+} from "@/lib/parsers.ts";
+import { staticRouteChrome } from "@/lib/route-title.ts";
+import { cn, hasInstancePermission } from "@/lib/utils.tsx";
+
+/// The log arrives whole. Render it in pages so long logs stay responsive.
+const PAGE_SIZE = 50;
+const SKELETON_ROWS = ["row-1", "row-2", "row-3", "row-4", "row-5", "row-6"];
 
 export const Route = createFileRoute(
   "/_dashboard/instance/$instance/audit-log",
 )({
-  validateSearch: dataTableValidateSearch,
+  validateSearch: auditLogValidateSearch,
   beforeLoad: (props) => {
     const { instance } = props.params;
-    const auditLogQueryOptions = queryOptions({
-      queryKey: queryKeys.instanceAuditLog(instance),
-      queryFn: async (context): Promise<InstanceAuditLogResponse> => {
-        const transport = createTransport();
-        if (transport === null) {
-          return create(InstanceAuditLogResponseSchema, {
-            entry: [],
-          });
-        }
-
-        const instanceService = createRpcClient(InstanceService, transport);
-        const result = await Effect.runPromise(
-          instanceService.getAuditLog(
-            {
-              id: instance,
-            },
-            {
-              signal: context.signal,
-            },
-          ),
-        );
-
-        return result;
-      },
+    const pageAuditLogQueryOptions = queryOptions({
+      ...instanceAuditLogQueryOptions(instance),
       // The server returns the whole audit log on every request, so poll
       // rarely. Focus and the refresh button pick up new entries sooner.
       refetchInterval: 30_000,
@@ -97,11 +111,11 @@ export const Route = createFileRoute(
     });
     props.abortController.signal.addEventListener("abort", () => {
       void props.context.queryClient.cancelQueries({
-        queryKey: auditLogQueryOptions.queryKey,
+        queryKey: pageAuditLogQueryOptions.queryKey,
       });
     });
     return {
-      auditLogQueryOptions,
+      auditLogQueryOptions: pageAuditLogQueryOptions,
       ...staticRouteChrome(() => i18n.t("common:pageName.audit-log"), {
         kind: "dynamic",
         name: "text-search",
@@ -130,176 +144,22 @@ export const Route = createFileRoute(
   component: AuditLog,
 });
 
-function toI18nKey(type: InstanceAuditLogResponse_AuditLogEntryType) {
-  switch (type) {
-    case InstanceAuditLogResponse_AuditLogEntryType.EXECUTE_COMMAND: {
-      return "auditLog.executedCommand";
-    }
-    case InstanceAuditLogResponse_AuditLogEntryType.BOT_DESIRED_STATE_CHANGE: {
-      return "auditLog.changedBotDesiredState";
-    }
-    case InstanceAuditLogResponse_AuditLogEntryType.BOT_RESTART: {
-      return "auditLog.restartedBots";
-    }
-    case InstanceAuditLogResponse_AuditLogEntryType.PLUGIN_RPC: {
-      return "auditLog.calledPluginRpc";
-    }
-    default: {
-      return type satisfies never;
-    }
-  }
-}
-
-const logTypeToIcon = (
-  type: keyof typeof InstanceAuditLogResponse_AuditLogEntryType,
-) =>
-  mapUnionToValue(type, (key) => {
-    switch (key) {
-      case "BOT_DESIRED_STATE_CHANGE": {
-        return BotIcon;
-      }
-      case "BOT_RESTART": {
-        return RefreshCwIcon;
-      }
-      case "EXECUTE_COMMAND": {
-        return SquareTerminalIcon;
-      }
-      case "PLUGIN_RPC": {
-        return PlugIcon;
-      }
-      default: {
-        return BotIcon;
-      }
-    }
-  });
-
-const columns: ColumnDef<
-  typeof dataTableFeatures,
-  InstanceAuditLogResponse_AuditLogEntry
->[] = [
-  {
-    id: "user",
-    accessorFn: (row) => `${row.user?.username} ${row.user?.email}`,
-    accessorKey: "user",
-    header: ({ column }) => (
-      <DataTableColumnHeader
-        column={column}
-        label={i18n.t("common:auditLog.user")}
-      />
-    ),
-    cell: ({ row }) => (
-      <div className="flex flex-row items-center justify-start gap-2">
-        <UserAvatar
-          username={row.original.user?.username || i18n.t("common:unknown")}
-          email={row.original.user?.email || ""}
-          className="size-8"
-        />
-        {row.original.user?.username}
-      </div>
-    ),
-    meta: {
-      get label() {
-        return i18n.t("common:auditLog.user");
-      },
-      get placeholder() {
-        return i18n.t("common:auditLog.searchUsers");
-      },
-      variant: "text",
-      icon: TextIcon,
-    },
-    enableColumnFilter: true,
-  },
-  {
-    id: "type",
-    accessorFn: (row) =>
-      getEnumKeyByValue(InstanceAuditLogResponse_AuditLogEntryType, row.type),
-    accessorKey: "type",
-    header: ({ column }) => (
-      <DataTableColumnHeader
-        column={column}
-        label={i18n.t("common:auditLog.type")}
-      />
-    ),
-    cell: ({ row }) => {
-      const Icon = logTypeToIcon(
-        getEnumKeyByValue(
-          InstanceAuditLogResponse_AuditLogEntryType,
-          row.original.type,
-        ),
-      );
-
-      return (
-        <Badge variant="outline">
-          <Icon />
-          <Trans
-            i18nKey={toI18nKey(row.original.type)}
-            values={{
-              data: row.original.data,
-            }}
-          />
-        </Badge>
-      );
-    },
-    meta: {
-      get label() {
-        return i18n.t("common:auditLog.type");
-      },
-      variant: "multiSelect",
-      options: getEnumEntries(InstanceAuditLogResponse_AuditLogEntryType).map(
-        (type) => ({
-          get label() {
-            return i18n.t(`common:auditLog.types.${type.key}`);
-          },
-          value: type.key,
-          icon: logTypeToIcon(type.key),
-        }),
-      ),
-    },
-    filterFn: "arrHas",
-    enableColumnFilter: true,
-  },
-  {
-    id: "timestamp",
-    accessorFn: (row) =>
-      timestampToDate(requireField(row.timestamp, "an audit log timestamp")),
-    accessorKey: "timestamp",
-    header: ({ column }) => (
-      <DataTableColumnHeader
-        column={column}
-        label={i18n.t("common:auditLog.timestamp")}
-      />
-    ),
-    cell: ({ row }) => (
-      <SFTimeAgo
-        date={timestampToDate(
-          requireField(row.original.timestamp, "an audit log timestamp"),
-        )}
-      />
-    ),
-    enableGlobalFilter: false,
-    sortFn: "datetime",
-    meta: {
-      get label() {
-        return i18n.t("common:auditLog.timestamp");
-      },
-      get placeholder() {
-        return i18n.t("common:auditLog.searchTimestamps");
-      },
-      variant: "dateRange",
-    },
-    filterFn: calendarDateRangeFilter,
-    enableColumnFilter: true,
-  },
-];
-
-function AuditLogSkeleton() {
+function TimelineSkeleton() {
   return (
-    <div className="container flex size-full grow flex-col gap-4">
-      <DataTableSkeleton
-        columnCount={3}
-        filterCount={3}
-        cellWidths={["auto", "auto", "8rem"]}
-      />
+    <div className="flex flex-col gap-3">
+      <Skeleton className="h-4 w-24" />
+      <div className="flex flex-col divide-y rounded-lg border bg-card">
+        {SKELETON_ROWS.map((id) => (
+          <div key={id} className="flex items-start gap-3 p-3">
+            <Skeleton className="size-7 rounded-full" />
+            <div className="flex flex-1 flex-col gap-2">
+              <Skeleton className="h-4 w-48 max-w-full" />
+              <Skeleton className="h-4 w-32" />
+            </div>
+            <Skeleton className="h-4 w-10" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -316,7 +176,11 @@ function AuditLog() {
         },
       ]}
       pageName={t("pageName.audit-log")}
-      loadingSkeleton={<AuditLogSkeleton />}
+      loadingSkeleton={
+        <div className="container flex size-full grow flex-col gap-4">
+          <TimelineSkeleton />
+        </div>
+      }
     >
       <Content />
     </InstancePageLayout>
@@ -347,77 +211,519 @@ function Content() {
       </Empty>
     );
   }
-  return <AuditLogTable />;
+  return <AuditLogView />;
 }
 
-function AuditLogTable() {
+function AuditLogView() {
   const { t } = useTranslation("common");
+  const { instance } = Route.useParams();
   const { auditLogQueryOptions } = Route.useRouteContext();
-  const {
-    data: auditLog,
-    refetch,
-    isFetching,
-  } = useSuspenseQuery(auditLogQueryOptions);
-  const { table } = useDataTable({
-    data: auditLog.entry,
-    columns,
-    getRowId: (row) => row.id,
+  const [filters, setFilters] = useQueryStates(auditLogFilterParsers, {
+    clearOnDefault: true,
+    shallow: true,
   });
-  const { contextMenu, handleContextMenu, dismiss, menuRef } =
-    useContextMenu<InstanceAuditLogResponse_AuditLogEntry>();
-  const copyToClipboard = useCopyToClipboard();
+  const [user, setUser] = useQueryState(
+    "user",
+    parseAsString.withDefault("").withOptions({
+      clearOnDefault: true,
+      shallow: true,
+      limitUrlUpdates: throttle(300),
+    }),
+  );
+  const [selectedId, setSelectedId] = useQueryState(
+    "entry",
+    parseAsString.withOptions({ shallow: true }),
+  );
+  // Wide screens show the details next to the timeline. Narrow ones use a sheet.
+  const wide = useMediaQuery("(min-width: 64rem)");
+  const select = useCallback(
+    (entryId: string) => {
+      void setSelectedId((current) => (current === entryId ? null : entryId));
+    },
+    [setSelectedId],
+  );
+  const close = useCallback(() => {
+    void setSelectedId(null);
+  }, [setSelectedId]);
+
+  // Typing and filter clicks update the controls first. The timeline follows
+  // without blocking input.
+  const filter: AuditLogFilter = useDeferredValue(
+    useMemo(
+      () => ({
+        user,
+        types: filters.type,
+        from: filters.from,
+        to: filters.to,
+      }),
+      [user, filters.type, filters.from, filters.to],
+    ),
+  );
+  const clearFilters = useCallback(() => {
+    void setUser(null);
+    void setFilters({ type: null, from: null, to: null });
+  }, [setFilters, setUser]);
+
+  const { data, refetch, isFetching } = useQuery(auditLogQueryOptions);
+  const typeCounts = useMemo(
+    () =>
+      data
+        ? countAuditLogTypes(
+            filterAuditLogByUserAndTime(data.entry, {
+              user,
+              from: filters.from,
+              to: filters.to,
+            }),
+          )
+        : undefined,
+    [data, user, filters.from, filters.to],
+  );
+  const toggleType = (type: AuditLogTypeKey, pressed: boolean) => {
+    void setFilters((current) => ({
+      type: pressed
+        ? [...current.type, type]
+        : current.type.filter((selected) => selected !== type),
+    }));
+  };
 
   return (
     <div className="container flex size-full grow flex-col gap-4">
-      <DataTable table={table} onRowContextMenu={handleContextMenu}>
-        <DataTableToolbar table={table}>
-          <DataTableSortList table={table} />
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={isFetching}
-            onClick={() => {
-              void refetch();
-            }}
-          >
-            <RefreshCwIcon data-icon="inline-start" />
-            {t("auditLog.refresh")}
-          </Button>
-        </DataTableToolbar>
-      </DataTable>
-      {contextMenu && (
-        <ContextMenuPortal
-          onClose={dismiss}
-          x={contextMenu.position.x}
-          y={contextMenu.position.y}
-          menuRef={menuRef}
-        >
-          {contextMenu.data.user?.username && (
-            <DropdownMenuItem
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <InputGroup className="max-w-sm min-w-56 flex-1">
+            <InputGroupAddon>
+              <SearchIcon className="text-muted-foreground" />
+            </InputGroupAddon>
+            <InputGroupInput
+              type="search"
+              aria-label={t("auditLog.searchUsers")}
+              placeholder={t("auditLog.searchUsers")}
+              value={user}
+              onChange={(e) => void setUser(e.target.value)}
+            />
+          </InputGroup>
+          <div className="flex items-center gap-2">
+            <TimeRangeFilter
+              from={filters.from}
+              to={filters.to}
+              onChange={(from, to) => void setFilters({ from, to })}
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isFetching}
               onClick={() => {
-                void copyToClipboard(contextMenu.data.user?.username ?? "");
-                dismiss();
+                void refetch();
               }}
             >
-              <ClipboardCopyIcon />
-              {t("auditLog.contextMenu.copyUsername")}
-            </DropdownMenuItem>
-          )}
-          {contextMenu.data.type ===
-            InstanceAuditLogResponse_AuditLogEntryType.EXECUTE_COMMAND &&
-            contextMenu.data.data && (
-              <DropdownMenuItem
-                onClick={() => {
-                  void copyToClipboard(contextMenu.data.data);
-                  dismiss();
+              <RefreshCwIcon
+                data-icon="inline-start"
+                className={cn(isFetching && "motion-safe:animate-spin")}
+              />
+              {t("auditLog.refresh")}
+            </Button>
+          </div>
+        </div>
+        <fieldset className="flex min-w-0 flex-wrap gap-1.5">
+          <legend className="sr-only">{t("auditLog.typeFilter")}</legend>
+          <Toggle
+            variant="outline"
+            size="sm"
+            pressed={filters.type.length === 0}
+            onPressedChange={(pressed) => {
+              if (pressed) void setFilters({ type: null });
+            }}
+          >
+            {t("auditLog.allTypes")}
+          </Toggle>
+          {AUDIT_LOG_TYPES.map((type) => {
+            const Icon = AUDIT_LOG_TYPE_ICONS[type];
+            return (
+              <Toggle
+                key={type}
+                variant="outline"
+                size="sm"
+                pressed={filters.type.includes(type)}
+                onPressedChange={(pressed) => {
+                  toggleType(type, pressed);
                 }}
               >
-                <ClipboardCopyIcon />
-                {t("auditLog.contextMenu.copyCommand")}
-              </DropdownMenuItem>
-            )}
-        </ContextMenuPortal>
+                <Icon data-icon="inline-start" />
+                {t(`auditLog.types.${type}`)}
+                {typeCounts && (
+                  <span className="font-mono text-muted-foreground tabular-nums">
+                    {typeCounts[type]}
+                  </span>
+                )}
+              </Toggle>
+            );
+          })}
+        </fieldset>
+      </div>
+
+      <div
+        className={cn(
+          "grid grid-cols-1 items-start gap-6",
+          selectedId !== null &&
+            wide &&
+            "grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem]",
+        )}
+      >
+        <Suspense fallback={<TimelineSkeleton />}>
+          <TimelineContainer
+            filter={filter}
+            selectedId={selectedId}
+            onSelect={select}
+            onClearFilters={clearFilters}
+          />
+        </Suspense>
+        {selectedId !== null && wide && (
+          <aside
+            aria-label={t("auditLog.detail.title")}
+            className="sticky top-0 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-lg border bg-card p-4"
+          >
+            <DetailPaneContainer
+              instanceId={instance}
+              entryId={selectedId}
+              onClose={close}
+            />
+          </aside>
+        )}
+      </div>
+      {!wide && (
+        <Sheet
+          open={selectedId !== null}
+          onOpenChange={(open) => {
+            if (!open) close();
+          }}
+        >
+          <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+            <SheetHeader className="sr-only">
+              <SheetTitle>{t("auditLog.detail.title")}</SheetTitle>
+            </SheetHeader>
+            <div className="p-4">
+              {selectedId !== null && (
+                <DetailPaneContainer
+                  instanceId={instance}
+                  entryId={selectedId}
+                />
+              )}
+            </div>
+          </SheetContent>
+        </Sheet>
       )}
     </div>
   );
 }
+
+function TimeRangeFilter({
+  from,
+  to,
+  onChange,
+}: {
+  from: Date | null;
+  to: Date | null;
+  onChange: (from: Date | null, to: Date | null) => void;
+}) {
+  const { t } = useTranslation("common");
+  const hasRange = from !== null || to !== null;
+  const shortDate = { month: "short", year: undefined } as const;
+  const label =
+    from && to
+      ? `${formatDate(from, shortDate)} - ${formatDate(to, shortDate)}`
+      : formatDate(from ?? to ?? undefined, shortDate);
+
+  return (
+    <Popover>
+      <ButtonGroup aria-label={t("auditLog.timeRange")}>
+        <PopoverTrigger render={<Button variant="outline" size="sm" />}>
+          <CalendarIcon data-icon="inline-start" />
+          {hasRange ? label : t("auditLog.anyTime")}
+          <ChevronDownIcon data-icon="inline-end" />
+        </PopoverTrigger>
+        {hasRange && (
+          <Button
+            variant="outline"
+            size="icon-sm"
+            aria-label={t("auditLog.clearTimeRange")}
+            onClick={() => {
+              onChange(null, null);
+            }}
+          >
+            <XIcon />
+          </Button>
+        )}
+      </ButtonGroup>
+      <PopoverContent
+        aria-label={t("auditLog.timeRange")}
+        className="w-auto p-0"
+        align="start"
+      >
+        <Calendar
+          autoFocus
+          mode="range"
+          selected={{ from: from ?? undefined, to: to ?? undefined }}
+          onSelect={(range) => {
+            onChange(range?.from ?? null, range?.to ?? null);
+          }}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function DetailPaneContainer({
+  instanceId,
+  entryId,
+  onClose,
+}: {
+  instanceId: string;
+  entryId: string;
+  onClose?: () => void;
+}) {
+  const { auditLogQueryOptions } = Route.useRouteContext();
+  const { data, isPending } = useQuery(auditLogQueryOptions);
+  if (isPending) return <Skeleton className="h-64 w-full" />;
+  return (
+    <AuditLogDetailPane
+      instanceId={instanceId}
+      entry={data?.entry.find((entry) => entry.id === entryId)}
+      {...(onClose && { onClose })}
+    />
+  );
+}
+
+const TimelineContainer = memo(function TimelineContainer({
+  filter,
+  selectedId,
+  onSelect,
+  onClearFilters,
+}: {
+  filter: AuditLogFilter;
+  selectedId: string | null;
+  onSelect: (entryId: string) => void;
+  onClearFilters: () => void;
+}) {
+  const { t } = useTranslation("common");
+  const { auditLogQueryOptions } = Route.useRouteContext();
+  const { data } = useSuspenseQuery(auditLogQueryOptions);
+  const days = useMemo(
+    () =>
+      groupAuditLogByDay(
+        filterAuditLogByType(
+          filterAuditLogByUserAndTime(data.entry, filter),
+          filter.types,
+        ),
+      ),
+    [data, filter],
+  );
+
+  if (data.entry.length === 0) {
+    return (
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <HistoryIcon />
+          </EmptyMedia>
+          <EmptyTitle>{t("auditLog.empty.title")}</EmptyTitle>
+          <EmptyDescription>{t("auditLog.empty.description")}</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  }
+
+  if (days.length === 0) {
+    return (
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <FilterXIcon />
+          </EmptyMedia>
+          <EmptyTitle>{t("auditLog.filteredEmpty.title")}</EmptyTitle>
+          <EmptyDescription>
+            {t("auditLog.filteredEmpty.description")}
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button variant="outline" onClick={onClearFilters}>
+            {t("auditLog.filteredEmpty.clear")}
+          </Button>
+        </EmptyContent>
+      </Empty>
+    );
+  }
+
+  return (
+    <Timeline
+      // A new filter starts again at the first page.
+      key={JSON.stringify(filter)}
+      days={days}
+      selectedId={selectedId}
+      onSelect={onSelect}
+    />
+  );
+});
+
+function Timeline({
+  days,
+  selectedId,
+  onSelect,
+}: {
+  days: AuditLogDay<InstanceAuditLogResponse_AuditLogEntry>[];
+  selectedId: string | null;
+  onSelect: (entryId: string) => void;
+}) {
+  const { t } = useTranslation("common");
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  // Checked every minute, so "Today" moves on at midnight.
+  const todayKey = useChangingData(() => formatLocalDay(new Date()), 60_000);
+  const now = parseLocalDay(todayKey) ?? new Date(0);
+  const total = days.reduce((sum, day) => sum + day.entries.length, 0);
+
+  // Cut the days down to the first `limit` entries.
+  const visibleDays: typeof days = [];
+  let remaining = limit;
+  for (const day of days) {
+    if (remaining <= 0) break;
+    visibleDays.push({ ...day, entries: day.entries.slice(0, remaining) });
+    remaining -= day.entries.length;
+  }
+  const shown = Math.min(limit, total);
+
+  return (
+    <div className="flex min-w-0 flex-col gap-6">
+      {visibleDays.map((day) => {
+        const relative = relativeDay(day.date, now);
+        const fullDay = days.find((candidate) => candidate.key === day.key);
+        return (
+          <section
+            key={day.key}
+            aria-labelledby={`audit-day-${day.key}`}
+            className="flex flex-col gap-2"
+          >
+            <h2
+              id={`audit-day-${day.key}`}
+              className="flex items-center gap-2 font-mono text-xs tracking-wider text-muted-foreground uppercase"
+            >
+              <span>
+                {relative === "today"
+                  ? t("auditLog.today")
+                  : relative === "yesterday"
+                    ? t("auditLog.yesterday")
+                    : formatDate(day.date, {
+                        weekday: "short",
+                        month: "short",
+                        year:
+                          day.date.getFullYear() === now.getFullYear()
+                            ? undefined
+                            : "numeric",
+                      })}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="tabular-nums">
+                {t("auditLog.dayCount", {
+                  count: fullDay?.entries.length ?? day.entries.length,
+                })}
+              </span>
+            </h2>
+            <ol className="flex flex-col divide-y overflow-hidden rounded-lg border bg-card">
+              {day.entries.map((entry) => (
+                <TimelineRow
+                  key={entry.id}
+                  entry={entry}
+                  selected={entry.id === selectedId}
+                  onSelect={onSelect}
+                />
+              ))}
+            </ol>
+          </section>
+        );
+      })}
+      <div className="flex flex-col items-center gap-2 pb-4">
+        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+          {t("auditLog.showingCount", { shown, total })}
+        </span>
+        {shown < total && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setLimit((current) => current + PAGE_SIZE);
+            }}
+          >
+            {t("auditLog.showMore")}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const TimelineRow = memo(function TimelineRow({
+  entry,
+  selected,
+  onSelect,
+}: {
+  entry: InstanceAuditLogResponse_AuditLogEntry;
+  selected: boolean;
+  onSelect: (entryId: string) => void;
+}) {
+  const { t } = useTranslation("common");
+  const details = parseAuditLogDetails(entry);
+  const summary = auditLogSummary(details);
+  const failedStatus = failedPluginCallStatus(details);
+  const time = new Date(auditLogEntryTime(entry));
+  const username = entry.user?.username || t("auditLog.unknownUser");
+
+  return (
+    <li>
+      <button
+        type="button"
+        aria-pressed={selected}
+        onClick={() => {
+          onSelect(entry.id);
+        }}
+        className={cn(
+          "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 px-3 py-2.5 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+          selected && "bg-muted hover:bg-muted",
+        )}
+      >
+        <UserAvatar
+          username={username}
+          email={entry.user?.email ?? ""}
+          className="size-7"
+        />
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="text-sm wrap-anywhere text-muted-foreground">
+            <AuditLogSentence entry={entry} details={details} />
+          </span>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <AuditLogTypeChip entry={entry} />
+            {summary && (
+              <code className="min-w-0 truncate font-mono text-xs text-foreground">
+                {summary}
+              </code>
+            )}
+            {failedStatus && (
+              <span className="font-mono text-xs text-destructive">
+                {failedStatus}
+              </span>
+            )}
+          </div>
+        </div>
+        <time
+          dateTime={time.toISOString()}
+          title={formatDate(time, {
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          })}
+          className="pt-0.5 font-mono text-xs text-muted-foreground tabular-nums"
+        >
+          {formatShortTime(time)}
+        </time>
+      </button>
+    </li>
+  );
+});

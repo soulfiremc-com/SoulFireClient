@@ -20,7 +20,12 @@ import {
   StringSetting_InputType,
   UserRole,
 } from "@/generated/soulfire/common_pb";
-import { InstancePermissionStateSchema } from "@/generated/soulfire/instance_pb";
+import {
+  type InstanceAuditLogResponse,
+  InstanceAuditLogResponse_AuditLogEntryType,
+  InstanceAuditLogResponseSchema,
+  InstancePermissionStateSchema,
+} from "@/generated/soulfire/instance_pb";
 import {
   type GetInstanceMetricsResponse,
   GetInstanceMetricsResponseSchema,
@@ -208,6 +213,111 @@ export const demoBotInfo = create(BotInfoResponseSchema, {
   status: demoBotList.bots[0]?.status,
   liveState: demoLiveState,
 }) satisfies BotInfoResponse;
+
+const DEMO_BOT_ID = "607d30e7-115b-3838-914a-e4229c2b985d";
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+
+const demoAuditUsers = {
+  root: {
+    id: demoClientData.id,
+    username: demoClientData.username,
+    email: demoClientData.email,
+  },
+  steve: {
+    id: "8c3f2a10-5d4e-4b7a-9f21-3e6d7c8b9a01",
+    username: "steve",
+    email: "steve@soulfiremc.com",
+  },
+};
+
+function demoBotChange(state: string, botIds: string[]) {
+  return JSON.stringify({ state, count: botIds.length, botIds });
+}
+
+function demoPluginRpc(method: string, status: string) {
+  return JSON.stringify({
+    pluginId: "chat-logger",
+    service: "soulfire.plugin.chatlogger.v1.ChatLoggerService",
+    method,
+    botId: DEMO_BOT_ID,
+    taskId: "",
+    status,
+  });
+}
+
+/**
+ * A few days of project activity by two people, so the audit log and the
+ * overview have entries without a server. Times count back from now.
+ */
+export function demoAuditLog(now: number): InstanceAuditLogResponse {
+  const Type = InstanceAuditLogResponse_AuditLogEntryType;
+  const entries = [
+    [12 * MINUTE_MS, "root", Type.EXECUTE_COMMAND, "say Hello from SoulFire"],
+    [
+      38 * MINUTE_MS,
+      "root",
+      Type.BOT_DESIRED_STATE_CHANGE,
+      demoBotChange("BOT_DESIRED_STATE_RUNNING", [DEMO_BOT_ID]),
+    ],
+    [
+      HOUR_MS + 5 * MINUTE_MS,
+      "steve",
+      Type.PLUGIN_RPC,
+      demoPluginRpc("GetRecentMessages", "OK"),
+    ],
+    [2 * HOUR_MS, "steve", Type.EXECUTE_COMMAND, "walk xyz 120 64 -40"],
+    [
+      3 * HOUR_MS + 20 * MINUTE_MS,
+      "root",
+      Type.BOT_RESTART,
+      demoBotChange("BOT_DESIRED_STATE_RUNNING", [DEMO_BOT_ID]),
+    ],
+    [26 * HOUR_MS, "root", Type.EXECUTE_COMMAND, "help"],
+    [
+      27 * HOUR_MS + 30 * MINUTE_MS,
+      "steve",
+      Type.PLUGIN_RPC,
+      demoPluginRpc("ClearMessages", "PERMISSION_DENIED"),
+    ],
+    [
+      29 * HOUR_MS,
+      "root",
+      Type.BOT_DESIRED_STATE_CHANGE,
+      demoBotChange("BOT_DESIRED_STATE_STOPPED", [DEMO_BOT_ID]),
+    ],
+    [50 * HOUR_MS, "steve", Type.EXECUTE_COMMAND, "stop"],
+    [
+      51 * HOUR_MS + 15 * MINUTE_MS,
+      "steve",
+      Type.BOT_RESTART,
+      demoBotChange("BOT_DESIRED_STATE_RUNNING", [DEMO_BOT_ID]),
+    ],
+    [
+      74 * HOUR_MS,
+      "root",
+      Type.BOT_DESIRED_STATE_CHANGE,
+      demoBotChange("BOT_DESIRED_STATE_RUNNING", [DEMO_BOT_ID]),
+    ],
+    [
+      75 * HOUR_MS + 40 * MINUTE_MS,
+      "root",
+      Type.EXECUTE_COMMAND,
+      "plugins enable chat-logger",
+    ],
+  ] as const;
+  return create(InstanceAuditLogResponseSchema, {
+    entry: entries.map(([age, user, type, data], index) => ({
+      id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+      user: demoAuditUsers[user],
+      type,
+      timestamp: create(TimestampSchema, {
+        seconds: BigInt(Math.floor((now - age) / 1000)),
+      }),
+      data,
+    })),
+  });
+}
 
 export const demoInstancePlugins = [
   create(ServerPluginSchema, {

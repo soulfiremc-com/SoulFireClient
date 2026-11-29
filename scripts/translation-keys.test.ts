@@ -26,7 +26,6 @@ const dynamicAllowlist = [
   "src/routes/_dashboard/user/admin/settings/$pageId.tsx key",
   // Switch over audit log entry types that returns literal keys.
   "src/components/instance-overview/activity-timeline.tsx entryTypeI18nKey(entry.type)",
-  "src/routes/_dashboard/instance/$instance/audit-log.tsx toI18nKey(row.original.type)",
   // Lookup tables of literal `labelKey` values.
   "src/components/instance-overview/fleet-status.tsx fix.labelKey",
   "src/components/instance-setup/first-bot-setup.tsx fix.labelKey",
