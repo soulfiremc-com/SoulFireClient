@@ -50,6 +50,20 @@ export function formatDate(
   }
 }
 
+/// Formats a time of day with seconds, such as the last update of live data.
+export function formatTimeOfDay(date: Date | number): string {
+  return dateFormat({
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).format(date);
+}
+
+/// Formats a time of day without seconds, such as an axis label.
+export function formatShortTime(date: Date | number): string {
+  return dateFormat({ hour: "2-digit", minute: "2-digit" }).format(date);
+}
+
 function formatUnit(
   value: number,
   unit: string,

@@ -640,13 +640,6 @@
     "empty": {
       "noData": "Žiadne údaje"
     },
-    "summary": {
-      "online": "Pripojené",
-      "packetsPerSecond": "Pkt/s",
-      "traffic": "Prenos",
-      "health": "Zdravie",
-      "tick": "Tick"
-    },
     "botsOnline": {
       "title": "Pripojení boti",
       "online": "Pripojené",

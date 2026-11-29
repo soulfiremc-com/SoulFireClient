@@ -10,7 +10,7 @@ import {
   RotateCwIcon,
   SquareIcon,
 } from "lucide-react";
-import { type ReactNode, use } from "react";
+import { use } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
@@ -36,6 +36,7 @@ import {
 } from "@/lib/bot-fleet.ts";
 import { botStatusQueryOptions } from "@/lib/bot-status-query.ts";
 import { botDisplayName } from "@/lib/bot-with-status.ts";
+import { formatTimeOfDay } from "@/lib/format.ts";
 import type { InstanceInfoQueryData } from "@/lib/types.ts";
 import { BOT_STATE_META, getFailureFix } from "./fleet-status-meta.ts";
 import { cn, hasInstancePermission } from "@/lib/utils.tsx";
@@ -168,17 +169,38 @@ function FailureGroupRow({
   );
 }
 
+/** Shows that the status keeps updating, with the time of the last update. */
+function LivePill({ updatedAt, stale }: { updatedAt: number; stale: boolean }) {
+  const { t } = useTranslation("instance");
+  return (
+    <span className="inline-flex shrink-0 items-center gap-2 rounded-full border bg-background px-2.5 py-1 font-mono text-xs tracking-wider text-muted-foreground uppercase">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "size-1.5 rounded-full",
+          stale ? "bg-warning-strong" : "bg-success motion-safe:animate-pulse",
+        )}
+      />
+      {stale ? t("fleet.live.stale") : t("fleet.live.live")}
+      <span aria-hidden="true">·</span>
+      <time
+        dateTime={new Date(updatedAt).toISOString()}
+        className="tabular-nums"
+      >
+        {formatTimeOfDay(updatedAt)}
+      </time>
+    </span>
+  );
+}
+
 /** Explains desired state against connection readiness and what to do next. */
 export function FleetStatus({
   instanceInfo,
-  aside,
 }: {
   instanceInfo: InstanceInfoQueryData;
-  /** Extra details shown on the headline row, such as live metrics. */
-  aside?: ReactNode;
 }) {
   const { t } = useTranslation("instance");
-  const { data, isPending, isError } = useQuery(
+  const { data, isPending, isError, dataUpdatedAt } = useQuery(
     botStatusQueryOptions(instanceInfo.id),
   );
   const accountsById = new Map(
@@ -193,7 +215,7 @@ export function FleetStatus({
   );
 
   if (isPending) {
-    return <Skeleton className="h-14 w-full" />;
+    return <Skeleton className="h-16 w-full rounded-lg" />;
   }
 
   // Without a status list every bot would look stopped, so say that the
@@ -227,17 +249,28 @@ export function FleetStatus({
   );
   // With one state the headline already says everything the bar would show.
   const presentStates = STATE_ORDER.filter((state) => counts[state] > 0);
+  const needsAttention = counts.failed + counts.retrying;
+  const pings = bots.flatMap((bot) =>
+    bot.isOnline && bot.pingMs !== undefined ? [bot.pingMs] : [],
+  );
+  const averagePing =
+    pings.length === 0
+      ? undefined
+      : Math.round(pings.reduce((sum, ping) => sum + ping, 0) / pings.length);
 
-  // The dot repeats the headline's tone. A stopped fleet uses the stopping
-  // color because the stopped one matches the background.
+  // The icon repeats the headline's tone. A stopped fleet uses the stopped
+  // icon in a muted color.
   const headlineState: BotDisplayState =
     counts.desired === 0
-      ? "stopping"
-      : counts.connected === counts.desired
-        ? "connected"
-        : counts.starting > 0
-          ? "starting"
-          : "retrying";
+      ? "stopped"
+      : counts.failed > 0
+        ? "failed"
+        : counts.connected === counts.desired
+          ? "connected"
+          : counts.starting > 0
+            ? "starting"
+            : "retrying";
+  const headlineMeta = BOT_STATE_META[headlineState];
   const headline =
     counts.desired === 0
       ? t("fleet.headline.noneRunning", { count: counts.total })
@@ -252,31 +285,48 @@ export function FleetStatus({
               connected: counts.connected,
               count: counts.desired,
             });
+  const details = [
+    t("fleet.summary.connected", {
+      connected: counts.connected,
+      total: counts.total,
+    }),
+    needsAttention > 0
+      ? t("fleet.summary.attention", { count: needsAttention })
+      : t("fleet.summary.noAttention"),
+    averagePing !== undefined && t("fleet.summary.ping", { ms: averagePing }),
+  ].filter(Boolean);
 
   return (
     <section
       aria-labelledby="fleet-status-title"
       className="flex min-w-0 flex-col gap-3"
     >
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <h2
-            id="fleet-status-title"
-            className="flex items-center gap-2 text-lg font-semibold"
+      <div className="flex flex-col gap-3 rounded-lg border bg-card p-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <span
+            aria-hidden="true"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full border bg-muted/40"
           >
-            <span
-              aria-hidden="true"
+            <headlineMeta.icon
               className={cn(
-                "size-2 shrink-0 rounded-full",
-                BOT_STATE_META[headlineState].bar,
+                "size-4.5",
+                headlineMeta.text,
+                headlineMeta.spin && "motion-safe:animate-spin",
               )}
             />
-            {headline}
-          </h2>
-          {aside}
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <h2 id="fleet-status-title" className="text-base font-semibold">
+              {headline}
+            </h2>
+            <p className="font-mono text-xs text-muted-foreground tabular-nums">
+              {details.join(" · ")}
+            </p>
+          </div>
+          <LivePill updatedAt={dataUpdatedAt} stale={isError} />
         </div>
         {presentStates.length > 1 && (
-          <>
+          <div className="flex flex-col gap-2">
             <div
               aria-hidden="true"
               className="flex h-2 w-full gap-px overflow-hidden rounded-sm bg-muted"
@@ -312,7 +362,7 @@ export function FleetStatus({
                           meta.spin && "motion-safe:animate-spin",
                         )}
                       />
-                      <span className="font-medium tabular-nums">
+                      <span className="font-mono font-medium tabular-nums">
                         {counts[state]}
                       </span>
                       <span className="text-muted-foreground">
@@ -323,7 +373,7 @@ export function FleetStatus({
                 );
               })}
             </ul>
-          </>
+          </div>
         )}
       </div>
       {counts.starting > 0 && (

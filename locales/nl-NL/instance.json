@@ -634,13 +634,6 @@
     "empty": {
       "noData": "Geen gegevens"
     },
-    "summary": {
-      "online": "Verbonden",
-      "packetsPerSecond": "Pkt/s",
-      "traffic": "Verkeer",
-      "health": "Gezondheid",
-      "tick": "Tick"
-    },
     "botsOnline": {
       "title": "Verbonden bots",
       "online": "Verbonden",

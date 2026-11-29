@@ -634,13 +634,6 @@
     "empty": {
       "noData": "Aucune donnée"
     },
-    "summary": {
-      "online": "Connecté",
-      "packetsPerSecond": "Paq/s",
-      "traffic": "Trafic",
-      "health": "Santé",
-      "tick": "Tick"
-    },
     "botsOnline": {
       "title": "Bots connectés",
       "online": "Connecté",

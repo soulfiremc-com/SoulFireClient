@@ -640,13 +640,6 @@
     "empty": {
       "noData": "Нет данных"
     },
-    "summary": {
-      "online": "Подключён",
-      "packetsPerSecond": "Пакетов/с",
-      "traffic": "Трафик",
-      "health": "Здоровье",
-      "tick": "Тик"
-    },
     "botsOnline": {
       "title": "Подключённые боты",
       "online": "Подключён",

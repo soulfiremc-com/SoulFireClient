@@ -631,13 +631,6 @@
     "empty": {
       "noData": "데이터 없음"
     },
-    "summary": {
-      "online": "연결됨",
-      "packetsPerSecond": "패킷/초",
-      "traffic": "트래픽",
-      "health": "체력",
-      "tick": "틱"
-    },
     "botsOnline": {
       "title": "연결된 봇",
       "online": "연결됨",

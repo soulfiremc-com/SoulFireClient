@@ -631,13 +631,6 @@
     "empty": {
       "noData": "Tidak ada data"
     },
-    "summary": {
-      "online": "Terhubung",
-      "packetsPerSecond": "Pkt/d",
-      "traffic": "Lalu lintas",
-      "health": "Kesehatan",
-      "tick": "Tick"
-    },
     "botsOnline": {
       "title": "Bot terhubung",
       "online": "Terhubung",

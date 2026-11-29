@@ -631,13 +631,6 @@
     "empty": {
       "noData": "Không có dữ liệu"
     },
-    "summary": {
-      "online": "Đã kết nối",
-      "packetsPerSecond": "Pkt/s",
-      "traffic": "Lưu lượng",
-      "health": "Máu",
-      "tick": "Tick"
-    },
     "botsOnline": {
       "title": "Bot đã kết nối",
       "online": "Đã kết nối",

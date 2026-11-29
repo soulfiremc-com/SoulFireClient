@@ -634,13 +634,6 @@
     "empty": {
       "noData": "कोई डेटा नहीं"
     },
-    "summary": {
-      "online": "कनेक्टेड",
-      "packetsPerSecond": "Pkt/s",
-      "traffic": "ट्रैफिक",
-      "health": "स्वास्थ्य",
-      "tick": "टिक"
-    },
     "botsOnline": {
       "title": "कनेक्टेड बॉट्स",
       "online": "कनेक्टेड",

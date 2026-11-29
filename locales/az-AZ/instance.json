@@ -634,13 +634,6 @@
     "empty": {
       "noData": "Məlumat yoxdur"
     },
-    "summary": {
-      "online": "Qoşulub",
-      "packetsPerSecond": "Paket/s",
-      "traffic": "Trafik",
-      "health": "Sağlamlıq",
-      "tick": "Tik"
-    },
     "botsOnline": {
       "title": "Qoşulmuş botlar",
       "online": "Qoşulub",

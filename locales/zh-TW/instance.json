@@ -631,13 +631,6 @@
     "empty": {
       "noData": "無數據"
     },
-    "summary": {
-      "online": "已連線",
-      "packetsPerSecond": "封包/秒",
-      "traffic": "流量",
-      "health": "生命值",
-      "tick": "Tick"
-    },
     "botsOnline": {
       "title": "已連線的機器人",
       "online": "已連線",

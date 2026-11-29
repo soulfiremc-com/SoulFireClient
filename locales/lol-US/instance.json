@@ -634,13 +634,6 @@
     "empty": {
       "noData": "No dataz"
     },
-    "summary": {
-      "online": "Catnectd",
-      "packetsPerSecond": "Pkt/s",
-      "traffic": "Trafik",
-      "health": "Helth",
-      "tick": "Tick"
-    },
     "botsOnline": {
       "title": "Botz catnectd",
       "online": "Catnectd",

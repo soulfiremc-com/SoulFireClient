@@ -634,13 +634,6 @@
     "empty": {
       "noData": "Ei tietoja"
     },
-    "summary": {
-      "online": "Yhdistetty",
-      "packetsPerSecond": "Pkt/s",
-      "traffic": "Liikenne",
-      "health": "Terveys",
-      "tick": "Tick"
-    },
     "botsOnline": {
       "title": "Yhdistetyt botit",
       "online": "Yhdistetty",

@@ -634,13 +634,6 @@
     "empty": {
       "noData": "Veri yok"
     },
-    "summary": {
-      "online": "Bağlı",
-      "packetsPerSecond": "Pkt/sn",
-      "traffic": "Trafik",
-      "health": "Can",
-      "tick": "Tick"
-    },
     "botsOnline": {
       "title": "Bağlı botlar",
       "online": "Bağlı",

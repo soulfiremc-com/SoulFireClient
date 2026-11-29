@@ -64,7 +64,28 @@
       "title": "Detailed metrics",
       "composition": "World composition"
     },
-    "loadError": "Could not load the latest data."
+    "loadError": "Could not load the latest data.",
+    "stats": {
+      "connected": "Connected",
+      "traffic": "Traffic",
+      "tick": "Tick time",
+      "packets": "Packets/s",
+      "peak": "Peak {{value}}"
+    },
+    "fleetTimeline": {
+      "title": "Fleet timeline",
+      "connected": "Online",
+      "now": "Now",
+      "range": "{{from}} to {{to}}",
+      "underMinute": "under a minute",
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min",
+      "segmentLabel": "{{name}}: {{state}}, {{range}}",
+      "openBot": "Open bot",
+      "empty": "No bots ran in the last 30 minutes.",
+      "more_one": "{{count}} more bot on the Bots page",
+      "more_other": "{{count}} more bots on the Bots page"
+    }
   },
   "proxy": {
     "transport": {
@@ -717,10 +738,6 @@
   "metrics": {
     "empty": {
       "noData": "No data"
-    },
-    "summary": {
-      "traffic": "Traffic",
-      "tick": "Tick"
     },
     "bandwidth": {
       "title": "Bandwidth",
@@ -1553,7 +1570,18 @@
     "connectingHint_one": "{{count}} bot is still joining. Bots join one after another, so keep them running.",
     "connectingHint_other": "{{count}} bots are still joining. Bots join one after another, so keep them running.",
     "startHint": "Use Start bots to connect them to the Minecraft server.",
-    "startHintNoPermission": "You can view these bots, but you do not have permission to start them."
+    "startHintNoPermission": "You can view these bots, but you do not have permission to start them.",
+    "summary": {
+      "connected": "{{connected}} of {{total}} connected",
+      "attention_one": "{{count}} needs attention",
+      "attention_other": "{{count}} need attention",
+      "noAttention": "Nothing needs attention",
+      "ping": "{{ms}} ms average ping"
+    },
+    "live": {
+      "live": "Live",
+      "stale": "Reconnecting"
+    }
   },
   "setup": {
     "title": "Connect your first bot",

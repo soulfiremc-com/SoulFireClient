@@ -12,9 +12,10 @@ import ControlsMenu from "@/components/controls-menu.tsx";
 import { ActivityTimeline } from "@/components/instance-overview/activity-timeline.tsx";
 import { BotListPreview } from "@/components/instance-overview/bot-list-preview.tsx";
 import { DetailedMetrics } from "@/components/instance-overview/detailed-metrics.tsx";
+import { FleetStatCards } from "@/components/instance-overview/fleet-stat-cards.tsx";
 import { FleetStatus } from "@/components/instance-overview/fleet-status.tsx";
+import { FleetTimeline } from "@/components/instance-overview/fleet-timeline.tsx";
 import { FirstBotSetup } from "@/components/instance-setup/first-bot-setup.tsx";
-import { OverviewSummary } from "@/components/instance-overview/overview-summary.tsx";
 import { LiveFeed } from "@/components/instance-overview/live-feed.tsx";
 import { PluginStatsPanel } from "@/components/instance-overview/plugin-stats-panel.tsx";
 import InstancePageLayout from "@/components/nav/instance/instance-page-layout.tsx";
@@ -97,20 +98,17 @@ function OverviewContentSkeleton() {
   const { t } = useTranslation("instance");
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <Skeleton className="h-7 w-56" />
-        <dl className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs">
-          {(["traffic", "tick"] as const).map((metric) => (
-            <div key={metric} className="flex items-center gap-2">
-              <dt className="text-muted-foreground">
-                {t(`metrics.summary.${metric}`)}
-              </dt>
-              <dd>
-                <Skeleton className="h-4 w-12" />
-              </dd>
-            </div>
-          ))}
-        </dl>
+      <Skeleton className="h-16 w-full rounded-lg" />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {(["connected", "traffic", "tick", "packets"] as const).map((id) => (
+          <div key={id} className="flex flex-col gap-2 rounded-xl border p-3">
+            <span className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
+              {t(`overview.stats.${id}`)}
+            </span>
+            <Skeleton className="h-8 w-20" />
+            <Skeleton className="h-8 w-full" />
+          </div>
+        ))}
       </div>
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] xl:grid-cols-[minmax(0,1fr)_18rem]">
         <section className="flex min-w-0 flex-col gap-3">
@@ -221,7 +219,6 @@ function OverviewContentSection() {
     ...metricsQueryOptions,
     enabled: canReadBots,
   });
-  const latest = metricsData?.snapshots.at(-1);
   const {
     data: botStatus,
     isPending: botStatusPending,
@@ -253,10 +250,13 @@ function OverviewContentSection() {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       {canReadBots && !showSetup && (
-        <FleetStatus
-          instanceInfo={instanceInfo}
-          aside={<OverviewSummary latest={latest} metricsPending={isPending} />}
-        />
+        <>
+          <FleetStatus instanceInfo={instanceInfo} />
+          <FleetStatCards
+            snapshots={metricsData?.snapshots}
+            pending={isPending}
+          />
+        </>
       )}
       {transport && !isImpersonating() && (
         <SupportReminder
@@ -285,11 +285,19 @@ function OverviewContentSection() {
             }}
           />
         ) : (
-          <LiveFeed
-            key={instanceInfo.id}
-            instanceId={instanceInfo.id}
-            canWatch={canReadBots}
-          />
+          <div className="flex min-w-0 flex-col gap-6">
+            <LiveFeed
+              key={instanceInfo.id}
+              instanceId={instanceInfo.id}
+              canWatch={canReadBots}
+            />
+            {canReadBots && (
+              <FleetTimeline
+                instanceInfo={instanceInfo}
+                snapshots={metricsData?.snapshots}
+              />
+            )}
+          </div>
         )}
         {(canReadBots || canViewAuditLog) && (
           <div className="flex min-w-0 flex-col gap-6">

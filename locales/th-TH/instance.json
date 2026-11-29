@@ -631,13 +631,6 @@
     "empty": {
       "noData": "ไม่มีข้อมูล"
     },
-    "summary": {
-      "online": "เชื่อมต่อแล้ว",
-      "packetsPerSecond": "แพ็กเก็ต/วินาที",
-      "traffic": "ทราฟฟิก",
-      "health": "พลังชีวิต",
-      "tick": "ติ๊ก"
-    },
     "botsOnline": {
       "title": "บอทที่เชื่อมต่อ",
       "online": "เชื่อมต่อแล้ว",

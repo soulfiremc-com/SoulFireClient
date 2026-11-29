@@ -631,13 +631,6 @@
     "empty": {
       "noData": "データなし"
     },
-    "summary": {
-      "online": "接続済み",
-      "packetsPerSecond": "Pkt/s",
-      "traffic": "トラフィック",
-      "health": "体力",
-      "tick": "ティック"
-    },
     "botsOnline": {
       "title": "接続中のボット",
       "online": "接続済み",

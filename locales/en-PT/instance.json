@@ -634,13 +634,6 @@
     "empty": {
       "noData": "Nothin' in the hold"
     },
-    "summary": {
-      "online": "Aboard",
-      "packetsPerSecond": "Pkt/s (Packets fer second, ya landlubber!)",
-      "traffic": "Ship's Traffic",
-      "health": "Vigor",
-      "tick": "Tick o' the Clock"
-    },
     "botsOnline": {
       "title": "Crew aboard",
       "online": "Aboard",
