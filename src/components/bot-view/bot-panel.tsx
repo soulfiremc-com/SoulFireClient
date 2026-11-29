@@ -24,9 +24,9 @@ export function BotPanel({
       <div className="flex flex-wrap items-center gap-2">
         <h3
           id={headingId}
-          className="flex items-center gap-2 text-sm font-medium"
+          className="flex items-center gap-2 font-mono text-xs tracking-wider text-muted-foreground uppercase"
         >
-          <Icon className="size-4" />
+          <Icon aria-hidden="true" className="size-3.5" />
           {title}
         </h3>
         {actions && (
