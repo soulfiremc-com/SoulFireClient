@@ -733,6 +733,21 @@
         "stopping": "Stopping the bot.",
         "stopped": "The bot is stopped. Start it to see what it sees."
       }
+    },
+    "detail": {
+      "title": "Bot details",
+      "close": "Close details",
+      "open": "Open bot",
+      "actions": "Actions",
+      "missing": "This bot no longer exists.",
+      "since": "Since",
+      "type": "Type",
+      "ping": "Ping",
+      "health": "Health",
+      "food": "Food",
+      "position": "Position",
+      "lastError": "Last error",
+      "activity": "Recent activity"
     }
   },
   "metrics": {

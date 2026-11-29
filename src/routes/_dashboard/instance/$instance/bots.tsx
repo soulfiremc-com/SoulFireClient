@@ -7,13 +7,22 @@ import {
   throttle,
   useQueryState,
 } from "nuqs";
-import { memo, Suspense, useDeferredValue, useMemo } from "react";
+import { memo, Suspense, useCallback, useDeferredValue, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
   BotCardSkeleton,
   BotGrid,
 } from "@/components/instance-overview/bot-grid.tsx";
+import { BotDetailPane } from "@/components/instance-overview/bot-detail-pane.tsx";
 import InstancePageLayout from "@/components/nav/instance/instance-page-layout.tsx";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet.tsx";
+import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { useMediaQuery } from "@/hooks/use-media-query.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import {
   InputGroup,
@@ -30,6 +39,7 @@ import {
 import { botListValidateSearch } from "@/lib/parsers.ts";
 import { staticRouteChrome } from "@/lib/route-title.ts";
 import { isOneOf } from "@/lib/is-one-of";
+import { cn } from "@/lib/utils.tsx";
 
 const BOT_SKELETON_IDS = [
   "bot-1",
@@ -64,10 +74,12 @@ export const Route = createFileRoute("/_dashboard/instance/$instance/bots")({
 
 function BotGridSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {BOT_SKELETON_IDS.map((id) => (
-        <BotCardSkeleton key={id} />
-      ))}
+    <div className="@container">
+      <div className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4">
+        {BOT_SKELETON_IDS.map((id) => (
+          <BotCardSkeleton key={id} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -110,6 +122,21 @@ function Content() {
   const deferredSearch = useDeferredValue(search);
   const deferredStatus = useDeferredValue(status);
   const counts = useFleetCounts();
+  const [selectedId, setSelectedId] = useQueryState(
+    "bot",
+    parseAsString.withOptions({ shallow: true }),
+  );
+  // Wide screens show the details next to the list. Narrow ones use a sheet.
+  const wide = useMediaQuery("(min-width: 64rem)");
+  const select = useCallback(
+    (botId: string) => {
+      void setSelectedId((current) => (current === botId ? null : botId));
+    },
+    [setSelectedId],
+  );
+  const close = useCallback(() => {
+    void setSelectedId(null);
+  }, [setSelectedId]);
 
   return (
     <div className="container flex size-full grow flex-col gap-4">
@@ -156,10 +183,73 @@ function Content() {
         </div>
       </div>
 
-      <Suspense fallback={<BotGridSkeleton />}>
-        <BotGridContainer search={deferredSearch} status={deferredStatus} />
-      </Suspense>
+      <div
+        className={cn(
+          "grid grid-cols-1 items-start gap-6",
+          selectedId !== null &&
+            wide &&
+            "grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem]",
+        )}
+      >
+        <Suspense fallback={<BotGridSkeleton />}>
+          <BotGridContainer
+            search={deferredSearch}
+            status={deferredStatus}
+            selectedId={selectedId}
+            onSelect={select}
+          />
+        </Suspense>
+        {selectedId !== null && wide && (
+          <aside
+            aria-label={t("bots.detail.title")}
+            className="sticky top-0 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-lg border bg-card p-4"
+          >
+            <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+              <DetailPaneContainer botId={selectedId} onClose={close} />
+            </Suspense>
+          </aside>
+        )}
+      </div>
+      {!wide && (
+        <Sheet
+          open={selectedId !== null}
+          onOpenChange={(open) => {
+            if (!open) close();
+          }}
+        >
+          <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+            <SheetHeader className="sr-only">
+              <SheetTitle>{t("bots.detail.title")}</SheetTitle>
+            </SheetHeader>
+            <div className="p-4">
+              {selectedId !== null && (
+                <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+                  <DetailPaneContainer botId={selectedId} />
+                </Suspense>
+              )}
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
     </div>
+  );
+}
+
+function DetailPaneContainer({
+  botId,
+  onClose,
+}: {
+  botId: string;
+  onClose?: () => void;
+}) {
+  const { instanceInfoQueryOptions } = Route.useRouteContext();
+  const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
+  return (
+    <BotDetailPane
+      instanceInfo={instanceInfo}
+      botId={botId}
+      {...(onClose && { onClose })}
+    />
   );
 }
 
@@ -190,13 +280,25 @@ function FilterCount({ count }: { count: number | undefined }) {
 const BotGridContainer = memo(function BotGridContainer({
   search,
   status,
+  selectedId,
+  onSelect,
 }: {
   search: string;
   status: BotDisplayState | null;
+  selectedId: string | null;
+  onSelect: (botId: string) => void;
 }) {
   const { instanceInfoQueryOptions } = Route.useRouteContext();
   const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
   return (
-    <BotGrid instanceInfo={instanceInfo} search={search} status={status} />
+    <div className="flex min-w-0 flex-col">
+      <BotGrid
+        instanceInfo={instanceInfo}
+        search={search}
+        status={status}
+        selectedId={selectedId}
+        onSelect={onSelect}
+      />
+    </div>
   );
 });

@@ -88,6 +88,16 @@ import { MinecraftHead } from "../minecraft/minecraft-head.tsx";
 
 const PAGE_SIZE = 50;
 
+/** Groups on the bots page. Bots that need attention come first. */
+const GROUP_ORDER: readonly BotDisplayState[] = [
+  "failed",
+  "retrying",
+  "starting",
+  "connected",
+  "stopping",
+  "stopped",
+];
+
 /// One status per bot, so "should run" never reads as "connected".
 export function BotStateBadge({
   bot,
@@ -176,13 +186,15 @@ function BotCardActions({
 const BotCard = memo(function BotCard({
   account,
   entry,
-  instanceId,
+  selected,
+  onSelect,
   onContextMenu,
   renderActions,
 }: {
   account: InstanceInfoQueryData["profile"]["accounts"][number];
   entry: BotListEntry | undefined;
-  instanceId: string;
+  selected: boolean;
+  onSelect: (botId: string) => void;
   onContextMenu: (event: React.MouseEvent, bot: BotWithStatus) => void;
   renderActions: BotActionsRenderer;
 }) {
@@ -198,9 +210,17 @@ const BotCard = memo(function BotCard({
 
   return (
     <li className="relative">
-      <Link
-        to="/instance/$instance/bot/$botId"
-        params={{ instance: instanceId, botId: bot.profileId }}
+      {/* Selecting shows the details next to the list. The pane links to the bot page. */}
+      <button
+        type="button"
+        aria-pressed={selected}
+        className={cn(
+          "block size-full rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          selected && "ring-2 ring-primary",
+        )}
+        onClick={() => {
+          onSelect(bot.profileId);
+        }}
         onContextMenu={(event) => {
           onContextMenu(event, bot);
         }}
@@ -259,7 +279,7 @@ const BotCard = memo(function BotCard({
             </CardContent>
           )}
         </Card>
-      </Link>
+      </button>
       {/* Touch screens cannot open the right-click menu, so the same actions live here. */}
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -485,10 +505,14 @@ export function BotGrid({
   instanceInfo,
   search,
   status,
+  selectedId,
+  onSelect,
 }: {
   instanceInfo: InstanceInfoQueryData;
   search: string;
   status?: BotDisplayState | null;
+  selectedId: string | null;
+  onSelect: (botId: string) => void;
 }) {
   const { t } = useTranslation("instance");
   const { data: botStatus } = useSuspenseQuery(
@@ -504,17 +528,34 @@ export function BotGrid({
     [botStatus.bots],
   );
 
+  // Sorted by state, so each state forms one group. The sort is stable and
+  // keeps the account order inside a group.
   const filteredAccounts = useMemo(() => {
     const searchLower = search.trim().toLowerCase();
-    return instanceInfo.profile.accounts.filter(
-      (account) =>
-        botDisplayName(account, statusMap.get(account.profileId))
-          .toLowerCase()
-          .includes(searchLower) &&
-        (!status ||
-          getBotDisplayState(statusMap.get(account.profileId)) === status),
-    );
+    return instanceInfo.profile.accounts
+      .filter(
+        (account) =>
+          botDisplayName(account, statusMap.get(account.profileId))
+            .toLowerCase()
+            .includes(searchLower) &&
+          (!status ||
+            getBotDisplayState(statusMap.get(account.profileId)) === status),
+      )
+      .map((account) => ({
+        account,
+        state: getBotDisplayState(statusMap.get(account.profileId)),
+      }))
+      .toSorted(
+        (a, b) => GROUP_ORDER.indexOf(a.state) - GROUP_ORDER.indexOf(b.state),
+      );
   }, [instanceInfo.profile.accounts, search, status, statusMap]);
+  const groupCounts = useMemo(() => {
+    const counts = new Map<BotDisplayState, number>();
+    for (const { state } of filteredAccounts) {
+      counts.set(state, (counts.get(state) ?? 0) + 1);
+    }
+    return counts;
+  }, [filteredAccounts]);
 
   // Show one more page each time the end of the grid scrolls into view. A new
   // search or filter starts again at the first page, but status polls do not.
@@ -526,13 +567,24 @@ export function BotGrid({
   const visibleCount = paging.key === pagingKey ? paging.count : PAGE_SIZE;
   const hasNextPage = visibleCount < filteredAccounts.length;
 
-  const visibleAccounts = useMemo(
-    () => filteredAccounts.slice(0, visibleCount),
-    [filteredAccounts, visibleCount],
-  );
+  const visibleGroups = useMemo(() => {
+    const groups: {
+      state: BotDisplayState;
+      accounts: InstanceInfoQueryData["profile"]["accounts"];
+    }[] = [];
+    for (const { account, state } of filteredAccounts.slice(0, visibleCount)) {
+      const last = groups.at(-1);
+      if (last?.state === state) {
+        last.accounts.push(account);
+      } else {
+        groups.push({ state, accounts: [account] });
+      }
+    }
+    return groups;
+  }, [filteredAccounts, visibleCount]);
 
   const totalCount = filteredAccounts.length;
-  const loadedCount = visibleAccounts.length;
+  const loadedCount = Math.min(visibleCount, totalCount);
 
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
@@ -606,18 +658,46 @@ export function BotGrid({
     <>
       <BotContextMenu instanceId={instanceInfo.id} canControl={canControl}>
         {(onContextMenu, renderActions) => (
-          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {visibleAccounts.map((account) => (
-              <BotCard
-                key={account.profileId}
-                account={account}
-                entry={statusMap.get(account.profileId)}
-                instanceId={instanceInfo.id}
-                onContextMenu={onContextMenu}
-                renderActions={renderActions}
-              />
-            ))}
-          </ul>
+          <div className="@container flex flex-col gap-6">
+            {visibleGroups.map((group) => {
+              const meta = BOT_STATE_META[group.state];
+              return (
+                <section
+                  key={group.state}
+                  aria-label={t(`bots.displayState.${group.state}`)}
+                  className="flex flex-col gap-3"
+                >
+                  <h2 className="inline-flex items-center gap-1.5 self-start rounded-full border bg-card px-2.5 py-1 text-xs font-medium">
+                    <meta.icon
+                      aria-hidden="true"
+                      className={cn(
+                        "size-3.5",
+                        meta.text,
+                        meta.spin && "motion-safe:animate-spin",
+                      )}
+                    />
+                    {t(`bots.displayState.${group.state}`)}
+                    <span className="font-mono text-muted-foreground tabular-nums">
+                      {groupCounts.get(group.state) ?? 0}
+                    </span>
+                  </h2>
+                  <ul className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4">
+                    {group.accounts.map((account) => (
+                      <BotCard
+                        key={account.profileId}
+                        account={account}
+                        entry={statusMap.get(account.profileId)}
+                        selected={account.profileId === selectedId}
+                        onSelect={onSelect}
+                        onContextMenu={onContextMenu}
+                        renderActions={renderActions}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
         )}
       </BotContextMenu>
       <div ref={loadMoreRef} className="flex justify-center py-4">

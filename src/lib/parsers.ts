@@ -130,6 +130,7 @@ export const botListValidateSearch = createStandardSchemaV1(
       "stopping",
       "stopped",
     ]),
+    bot: parseAsString,
   },
   { partialOutput: true },
 );
