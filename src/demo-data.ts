@@ -21,6 +21,11 @@ import {
   UserRole,
 } from "@/generated/soulfire/common_pb";
 import { InstancePermissionStateSchema } from "@/generated/soulfire/instance_pb";
+import {
+  type GetInstanceMetricsResponse,
+  GetInstanceMetricsResponseSchema,
+  MetricsDistributionsSchema,
+} from "@/generated/soulfire/metrics_pb";
 import { getEnumEntries } from "@/lib/types.ts";
 
 export const demoInstancePermissions = getEnumEntries(InstancePermission).map(
@@ -85,6 +90,62 @@ export const demoBotList = create(BotListResponseSchema, {
     },
   ],
 }) satisfies BotListResponse;
+
+const DEMO_METRICS_INTERVAL_MS = 3000;
+const DEMO_METRICS_SNAPSHOTS = 600;
+
+/** A steady wave with some noise. The same time always gives the same value. */
+function demoWave(time: number, period: number, seed: number): number {
+  const step = time / DEMO_METRICS_INTERVAL_MS;
+  const noise = Math.sin(step * 12.9898 + seed * 78.233) * 43_758.5453;
+  return (
+    0.5 +
+    0.35 * Math.sin((step / period) * Math.PI * 2 + seed) +
+    0.15 * (noise - Math.floor(noise))
+  );
+}
+
+/**
+ * Thirty minutes of metrics for the one demo bot, at the server's 3 second
+ * interval, so the overview charts have data without a server.
+ */
+export function demoInstanceMetrics(now: number): GetInstanceMetricsResponse {
+  const last =
+    Math.floor(now / DEMO_METRICS_INTERVAL_MS) * DEMO_METRICS_INTERVAL_MS;
+  const snapshots = Array.from(
+    { length: DEMO_METRICS_SNAPSHOTS },
+    (_, index) => {
+      const time =
+        last - (DEMO_METRICS_SNAPSHOTS - 1 - index) * DEMO_METRICS_INTERVAL_MS;
+      const packetsIn = Math.round(80 + 60 * demoWave(time, 140, 1));
+      const packetsOut = Math.round(20 + 15 * demoWave(time, 90, 2));
+      return {
+        timestamp: create(TimestampSchema, {
+          seconds: BigInt(Math.floor(time / 1000)),
+        }),
+        botsOnline: 1,
+        botsTotal: 1,
+        packetsReceivedPerSecond: packetsIn,
+        packetsSentPerSecond: packetsOut,
+        bytesReceivedPerSecond: packetsIn * 210,
+        bytesSentPerSecond: packetsOut * 48,
+        avgTickDurationMs: 2 + 3 * demoWave(time, 60, 3),
+        maxTickDurationMs: 6 + 6 * demoWave(time, 45, 4),
+        avgHealth: demoLiveState.health,
+      };
+    },
+  );
+  return create(GetInstanceMetricsResponseSchema, {
+    snapshots,
+    distributions: create(MetricsDistributionsSchema, {
+      healthHistogram: [],
+      foodHistogram: [],
+      dimensionCounts: {},
+      gameModeCounts: {},
+      botPositions: [],
+    }),
+  });
+}
 
 // Matches demoBotList, so the bot page shows the same state as the overview.
 export const demoBotInfo = create(BotInfoResponseSchema, {

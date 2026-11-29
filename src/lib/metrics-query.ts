@@ -3,10 +3,10 @@ import { Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
 import type { Transport } from "@connectrpc/connect";
 import { queryOptions } from "@tanstack/react-query";
+import { demoInstanceMetrics } from "@/demo-data.ts";
 import {
   type GetInstanceMetricsResponse,
   GetInstanceMetricsResponseSchema,
-  MetricsDistributionsSchema,
   MetricsService,
 } from "@/generated/soulfire/metrics_pb";
 import { mergeSnapshots } from "@/lib/metrics-utils";
@@ -25,16 +25,7 @@ export function instanceMetricsQueryOptions(
       signal,
     }): Promise<GetInstanceMetricsResponse> => {
       if (!transport) {
-        return create(GetInstanceMetricsResponseSchema, {
-          snapshots: [],
-          distributions: create(MetricsDistributionsSchema, {
-            healthHistogram: [],
-            foodHistogram: [],
-            dimensionCounts: {},
-            gameModeCounts: {},
-            botPositions: [],
-          }),
-        });
+        return demoInstanceMetrics(Date.now());
       }
 
       const previous =
