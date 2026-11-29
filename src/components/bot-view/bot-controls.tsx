@@ -8,10 +8,6 @@ import {
 } from "@tanstack/react-query";
 import { Effect } from "effect";
 import {
-  ArrowDownIcon,
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  ArrowUpIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -277,9 +273,10 @@ function BotMovementPanel({
       pitch: Math.max(-90, Math.min(90, liveState.xRot + deltaPitch)),
     });
   };
+  // The keys show W, A, S, and D, like the keyboard they stand for.
   const movementToggle = (
     key: "forward" | "backward" | "left" | "right",
-    Icon: LucideIcon,
+    letter: string,
   ) => (
     <Toggle
       pressed={movementState[key]}
@@ -293,7 +290,9 @@ function BotMovementPanel({
       aria-label={t(`bots.movementPanel.${key}`)}
       title={t(`bots.movementPanel.${key}`)}
     >
-      <Icon />
+      <span aria-hidden="true" className="font-mono text-sm font-semibold">
+        {letter}
+      </span>
     </Toggle>
   );
   const rotationButton = (
@@ -320,23 +319,38 @@ function BotMovementPanel({
   return (
     <BotPanel icon={GamepadIcon} title={t("bots.movementPanel.title")}>
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <p className="text-xs font-medium text-muted-foreground">
-            {t("bots.movementPanel.movement")}
+        {(demo || !currentMovementState) && (
+          <p className="text-xs text-muted-foreground">
+            {demo
+              ? t("bots.demoControls")
+              : t("bots.movementPanel.updateServer")}
           </p>
-          {(demo || !currentMovementState) && (
-            <p className="text-xs text-muted-foreground">
-              {demo
-                ? t("bots.demoControls")
-                : t("bots.movementPanel.updateServer")}
+        )}
+        <div className="flex flex-wrap gap-x-10 gap-y-4">
+          <div className="flex flex-col gap-2">
+            <p className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
+              {t("bots.movementPanel.movement")}
             </p>
-          )}
-          <div className="flex flex-col items-center gap-1">
-            {movementToggle("forward", ArrowUpIcon)}
-            <div className="flex gap-1">
-              {movementToggle("left", ArrowLeftIcon)}
-              {movementToggle("backward", ArrowDownIcon)}
-              {movementToggle("right", ArrowRightIcon)}
+            <div className="flex flex-col items-center gap-1">
+              {movementToggle("forward", "W")}
+              <div className="flex gap-1">
+                {movementToggle("left", "A")}
+                {movementToggle("backward", "S")}
+                {movementToggle("right", "D")}
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-col gap-2">
+            <p className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
+              {t("bots.movementPanel.rotation")}
+            </p>
+            <div className="flex flex-col items-center gap-1">
+              {rotationButton("lookUp", ChevronUpIcon, 0, -15)}
+              <div className="flex gap-1">
+                {rotationButton("lookLeft", ChevronLeftIcon, -15, 0)}
+                {rotationButton("lookDown", ChevronDownIcon, 0, 15)}
+                {rotationButton("lookRight", ChevronRightIcon, 15, 0)}
+              </div>
             </div>
           </div>
         </div>
@@ -368,8 +382,9 @@ function BotMovementPanel({
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
+          {/* Stopping movement is safe, so it uses a plain button, not a red one. */}
           <Button
-            variant="destructive"
+            variant="outline"
             size="sm"
             onClick={() => {
               resetMutation.mutate();
@@ -379,20 +394,6 @@ function BotMovementPanel({
             <SquareIcon data-icon="inline-start" />
             {t("bots.movementPanel.stop")}
           </Button>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <p className="text-xs font-medium text-muted-foreground">
-            {t("bots.movementPanel.rotation")}
-          </p>
-          <div className="flex flex-col items-center gap-1">
-            {rotationButton("lookUp", ChevronUpIcon, 0, -15)}
-            <div className="flex gap-1">
-              {rotationButton("lookLeft", ChevronLeftIcon, -15, 0)}
-              {rotationButton("lookDown", ChevronDownIcon, 0, 15)}
-              {rotationButton("lookRight", ChevronRightIcon, 15, 0)}
-            </div>
-          </div>
         </div>
       </div>
     </BotPanel>

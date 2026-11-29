@@ -509,7 +509,7 @@ function BotDetailHeader({
         <img
           src={minecraftAvatarUrl("body", liveState?.skinTextureHash)}
           alt={account.lastKnownName}
-          className="h-16 w-auto"
+          className="h-24 w-auto"
           loading="lazy"
         />
       </ItemMedia>

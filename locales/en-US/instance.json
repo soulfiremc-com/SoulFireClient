@@ -611,7 +611,7 @@
       "movementError": "The bot could not change its movement",
       "rotationError": "The bot could not turn",
       "title": "Movement control",
-      "movement": "Movement (WASD)",
+      "movement": "Movement",
       "forward": "Move forward (W)",
       "backward": "Move backward (S)",
       "left": "Strafe left (A)",

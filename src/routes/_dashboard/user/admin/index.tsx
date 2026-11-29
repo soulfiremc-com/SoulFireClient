@@ -222,7 +222,7 @@ function ServerBanner() {
       >
         <ServerIcon className="size-4.5 text-success-emphasis" />
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="flex min-w-56 flex-1 flex-col gap-0.5">
         <h2 id="server-banner-title" className="text-base font-semibold">
           {t("overview.server.running")}
         </h2>

@@ -291,7 +291,7 @@ export function FleetStatus({
               )}
             />
           </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div className="flex min-w-56 flex-1 flex-col gap-0.5">
             <h2 id="fleet-status-title" className="text-base font-semibold">
               {headline}
             </h2>

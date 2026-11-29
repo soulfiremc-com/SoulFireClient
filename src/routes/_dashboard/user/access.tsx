@@ -72,7 +72,7 @@ function AccessPage() {
 
   return (
     <UserPageLayout showUserCrumb pageName={t("pageName.access")}>
-      <div className="grid w-full grid-cols-1 items-start gap-4 xl:grid-cols-2">
+      <div className="grid w-full grid-cols-1 gap-4 xl:grid-cols-2">
         <AccessCard
           kind="webdav"
           icon={FoldersIcon}
@@ -269,7 +269,7 @@ function AccessCard({
                           </InputGroupButton>
                         )}
                         <InputGroupButton
-                          variant="default"
+                          variant="outline"
                           disabled={!canGenerate || generateToken.isPending}
                           aria-busy={generateToken.isPending}
                           onClick={() => {
