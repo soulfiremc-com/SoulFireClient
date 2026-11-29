@@ -187,7 +187,12 @@ function OverviewActions() {
                 </CredenzaDescription>
               </CredenzaHeader>
               <CredenzaBody className="pb-4 md:px-0 md:pb-0">
-                {logsOpen && <TerminalComponent scope={logScope} />}
+                {logsOpen && (
+                  <TerminalComponent
+                    scope={logScope}
+                    className="h-[min(36rem,60dvh)]"
+                  />
+                )}
               </CredenzaBody>
             </CredenzaContent>
           </Credenza>

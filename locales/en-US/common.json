@@ -430,6 +430,27 @@
       "commands": "Connect to a SoulFire server to run commands. Their output appears here.",
       "install": "Look around the menus and features before you install SoulFire.",
       "discord": "Questions? Join our Discord server: https://soulfiremc.com/discord"
+    },
+    "toolbar": {
+      "label": "Log controls",
+      "search": "Search logs",
+      "levelFilter": "Filter by level",
+      "all": "All",
+      "levels": {
+        "FATAL": "Fatal",
+        "ERROR": "Error",
+        "WARN": "Warn",
+        "INFO": "Info",
+        "DEBUG": "Debug",
+        "TRACE": "Trace"
+      },
+      "pause": "Pause",
+      "resume": "Resume",
+      "clear": "Clear view",
+      "clearHint": "Hide the lines shown here. Server logs are not deleted.",
+      "download": "Download visible lines",
+      "cleared": "View cleared. New log lines appear here.",
+      "noMatches": "No log lines match the search or level filter."
     }
   },
   "skipToContent": "Skip to content",
@@ -1080,7 +1101,8 @@
   },
   "livePill": {
     "live": "Live",
-    "stale": "Reconnecting"
+    "stale": "Reconnecting",
+    "paused": "Paused"
   },
   "projectStats": {
     "projects": "Projects",

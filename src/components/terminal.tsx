@@ -4,6 +4,7 @@ import { ArrowDownIcon } from "lucide-react";
 import {
   type ReactNode,
   use,
+  useDeferredValue,
   useEffect,
   useEffectEvent,
   useId,
@@ -17,6 +18,7 @@ import { ContextMenuPortal } from "@/components/context-menu-portal";
 import { SelectedTextActions } from "@/components/custom-context-menu";
 import { useTerminalThemeContext } from "@/components/providers/terminal-theme-context";
 import { TransportContext } from "@/components/providers/transport-context";
+import { TerminalLogToolbar } from "@/components/terminal-log-toolbar";
 import { Button } from "@/components/ui/button";
 import type { LogScope } from "@/generated/soulfire/logs_pb";
 import {
@@ -36,23 +38,49 @@ import {
 } from "@/lib/terminal-interaction-cells";
 import { useContextMenu } from "@/hooks/use-context-menu";
 import { useTerminalLogs } from "@/hooks/use-terminal-logs";
-import { readableTerminalColor } from "@/lib/terminal-colors";
+import { contrastRatio, readableTerminalColor } from "@/lib/terminal-colors";
 import { toIntlLocale } from "@/lib/intl-locale.ts";
+import {
+  countTerminalLevels,
+  filterTerminalLines,
+  terminalLinesToText,
+} from "@/lib/terminal-log-filter";
 import { createTerminalOutput } from "@/lib/terminal-output";
-import { isDemo } from "@/lib/utils";
+import { cn, isDemo } from "@/lib/utils";
 import { type TerminalLine, toTerminalLine } from "@/stores/terminal-log-store";
+
+/** Resolves any CSS color, such as an oklch() theme token, to #rrggbb. */
+function cssColorToHex(color: string): string | undefined {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1;
+  canvas.height = 1;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return undefined;
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data;
+  return `#${[r, g, b].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+}
 
 export function TerminalView({
   entries,
   theme,
+  className = "h-96",
+  toolbar,
   children,
 }: {
   entries: readonly TerminalLine[];
+  /** The Catppuccin flavor that supplies the ANSI colors. */
   theme: string;
+  /** Sizes the panel. The log output fills the height left by the toolbar and prompt. */
+  className?: string | undefined;
+  toolbar?: ReactNode;
   children?: ReactNode;
 }) {
   const { t, i18n } = useTranslation("common");
+  const rootRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
+  const themeKey = useRef("");
   const terminalRef = useRef<WTerm | null>(null);
   const outputRef = useRef<ReturnType<typeof createTerminalOutput> | null>(
     null,
@@ -136,9 +164,22 @@ export function TerminalView({
     useContextMenu<string>();
   const selectedTheme =
     flavorEntries.find(([name]) => name === theme)?.[1] ?? flavors.latte;
-  const { colors, dark } = selectedTheme;
+  const { colors } = selectedTheme;
 
+  // The panel uses the app's neutral card colors in both themes. The chosen
+  // flavor only supplies the ANSI colors, lifted to readable contrast.
   const applyTheme = useEffectEvent(() => {
+    const root = rootRef.current;
+    const style = root ? getComputedStyle(root) : undefined;
+    const background =
+      (style && cssColorToHex(style.backgroundColor)) ?? colors.base.hex;
+    const foreground = (style && cssColorToHex(style.color)) ?? colors.text.hex;
+    const key = [theme, background, foreground].join();
+    if (key === themeKey.current || !terminalRef.current) return;
+    themeKey.current = key;
+    const dark =
+      contrastRatio(background, "#ffffff") >
+      contrastRatio(background, "#000000");
     const rgb = (hex: string) => Number.parseInt(hex.slice(1), 16);
     const palette = [
       dark ? colors.surface1 : colors.subtext1,
@@ -158,14 +199,14 @@ export function TerminalView({
       colors.teal,
       dark ? colors.subtext1 : colors.surface1,
     ];
-    terminalRef.current?.setThemeColors({
-      foreground: rgb(colors.text.hex),
-      background: rgb(colors.base.hex),
-      cursor: rgb(colors.text.hex),
-      // Catppuccin keeps some ANSI colors close to the base color. Logs and
-      // chat use them for text, so lift each one to readable contrast.
+    terminalRef.current.setThemeColors({
+      foreground: rgb(foreground),
+      background: rgb(background),
+      cursor: rgb(foreground),
+      // Catppuccin keeps some ANSI colors close to its own base color. Logs
+      // and chat use them for text, so lift each one to readable contrast.
       palette: palette.map((color) =>
-        rgb(readableTerminalColor(color.hex, colors.base.hex, colors.text.hex)),
+        rgb(readableTerminalColor(color.hex, background, foreground)),
       ),
     });
   });
@@ -245,6 +286,8 @@ export function TerminalView({
       cancelAnimationFrame(interactionFrame.current);
       outputRef.current = null;
       terminalRef.current = null;
+      // A remounted terminal starts with default colors and needs the theme.
+      themeKey.current = "";
       terminal.destroy();
     };
   }, []);
@@ -257,25 +300,34 @@ export function TerminalView({
     applyTheme();
   }, [selectedTheme]);
 
+  // The app theme switches by changing classes on the root element.
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      applyTheme();
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "style", "data-theme"],
+    });
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
   return (
     <TerminalCommandContext value={commandHandler}>
       <div
+        ref={rootRef}
         data-terminal-output
-        className="flex h-[calc(75dvh-8rem)] flex-col overflow-hidden rounded-md focus-within:ring-1 focus-within:ring-(--terminal-border)"
-        style={{
-          backgroundColor: colors.base.hex,
-          color: colors.text.hex,
-          "--term-selection-bg": `${colors.overlay2.hex}4d`,
-          "--terminal-prompt": dark ? colors.green.hex : colors.text.hex,
-          "--terminal-muted": colors.subtext1.hex,
-          "--terminal-popup": colors.mantle.hex,
-          "--terminal-active": dark ? colors.surface0.hex : colors.base.hex,
-          "--terminal-border": colors.overlay2.hex,
-        }}
+        className={cn(
+          "flex flex-col overflow-hidden rounded-lg border bg-card text-card-foreground",
+          className,
+        )}
       >
+        {toolbar}
         {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- pointer capture only clears the hover state; keyboard focus is handled by the links */}
         <div
-          className="relative min-h-0 flex-1 overflow-hidden"
+          className="relative min-h-0 flex-1 overflow-hidden focus-within:ring-1 focus-within:ring-ring/50 focus-within:ring-inset"
           onPointerDownCapture={(event) => {
             pointerDown.current = {
               x: event.clientX,
@@ -519,7 +571,7 @@ export function TerminalView({
             })}
         </div>
         {children && (
-          <div data-terminal-command className="shrink-0 p-1">
+          <div data-terminal-command className="shrink-0 border-t p-1">
             {children}
           </div>
         )}
@@ -538,14 +590,39 @@ export function TerminalView({
   );
 }
 
+const noCleared: ReadonlySet<string> = new Set();
+
+function downloadText(text: string, filename: string) {
+  const url = URL.createObjectURL(
+    new Blob([text], { type: "text/plain;charset=utf-8" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  // Some browsers start the download after click returns.
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 0);
+}
+
+function lineTime(line: TerminalLine | undefined): number | undefined {
+  return line?.timestamp
+    ? Number(line.timestamp.seconds) * 1000 + line.timestamp.nanos / 1e6
+    : undefined;
+}
+
 export function TerminalComponent({
   scope,
+  className,
   children,
 }: {
   scope: LogScope;
+  /** Sizes the panel, for example `min-h-80 flex-1` to fill a page. */
+  className?: string | undefined;
   children?: ReactNode;
 }) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const transport = use(TransportContext);
   const demo = isDemo();
   // Read-only views, such as the logs page, have no command prompt.
@@ -585,8 +662,84 @@ export function TerminalComponent({
   }, [demo, denied, historyLoaded, liveEntries, readOnly, t]);
   const terminalTheme = useTerminalThemeContext();
 
+  const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
+  const [level, setLevel] = useState<string | undefined>();
+  // While paused, the view keeps the lines it had and new ones wait.
+  const [pausedEntries, setPausedEntries] = useState<
+    readonly TerminalLine[] | null
+  >(null);
+  // Clearing only hides lines in this view. The server keeps its logs.
+  const [cleared, setCleared] = useState(noCleared);
+  const source = pausedEntries ?? entries;
+  const kept = useMemo(
+    () =>
+      cleared.size === 0
+        ? source
+        : source.filter((entry) => !cleared.has(entry.id)),
+    [cleared, source],
+  );
+  const levels = useMemo(() => countTerminalLevels(kept), [kept]);
+  // A level whose lines were all cleared no longer filters the view.
+  const activeLevel = levels.some((entry) => entry.level === level)
+    ? level
+    : undefined;
+  const visible = useMemo(
+    () =>
+      filterTerminalLines(kept, { query: deferredQuery, level: activeLevel }),
+    [kept, deferredQuery, activeLevel],
+  );
+  const shown = useMemo(() => {
+    if (visible.length > 0) return visible;
+    const notice = (id: string, message: string) => [
+      toTerminalLine({ id, message, personal: false }),
+    ];
+    if (kept.length > 0)
+      return notice("no-matches", t("terminal.toolbar.noMatches"));
+    if (cleared.size > 0)
+      return notice("cleared", t("terminal.toolbar.cleared"));
+    return visible;
+  }, [cleared.size, kept.length, t, visible]);
+
+  const toolbar = (
+    <TerminalLogToolbar
+      query={query}
+      onQueryChange={setQuery}
+      levels={levels}
+      total={kept.length}
+      level={activeLevel}
+      onLevelChange={setLevel}
+      paused={pausedEntries !== null}
+      onPausedChange={(paused) => {
+        setPausedEntries(paused ? entries : null);
+      }}
+      updatedAt={lineTime(entries.at(-1))}
+      canClear={kept.length > 0}
+      onClear={() => {
+        setCleared((current) => {
+          const next = new Set(current);
+          for (const entry of source) next.add(entry.id);
+          return next;
+        });
+      }}
+      canDownload={visible.length > 0}
+      onDownload={() => {
+        const stamp = new Date().toISOString().replaceAll(/[:.]/gu, "-");
+        downloadText(
+          terminalLinesToText(visible, toIntlLocale(i18n.resolvedLanguage)),
+          `soulfire-logs-${stamp}.txt`,
+        );
+      }}
+    />
+  );
+
   return (
-    <TerminalView entries={entries} theme={terminalTheme.value}>
+    <TerminalView
+      entries={shown}
+      theme={terminalTheme.value}
+      className={className}
+      toolbar={toolbar}
+    >
       {children}
     </TerminalView>
   );

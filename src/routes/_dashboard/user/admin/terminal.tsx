@@ -41,9 +41,8 @@ export const Route = createFileRoute("/_dashboard/user/admin/terminal")({
 
 function TerminalSkeleton() {
   return (
-    <div className="flex flex-col gap-2">
-      <Skeleton className="h-[calc(75dvh-8rem)] w-full rounded-md" />
-      <Skeleton className="h-9 w-full rounded-md" />
+    <div className="flex min-h-80 flex-1 flex-col">
+      <Skeleton className="w-full flex-1 rounded-lg" />
     </div>
   );
 }
@@ -113,7 +112,7 @@ function Content() {
     );
 
   return (
-    <TerminalComponent scope={logScope}>
+    <TerminalComponent scope={logScope} className="min-h-80 flex-1">
       <CommandInput scope={commandScope} />
     </TerminalComponent>
   );

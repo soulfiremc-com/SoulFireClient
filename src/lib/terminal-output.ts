@@ -8,25 +8,47 @@ import type { TerminalLine } from "@/stores/terminal-log-store";
 
 const RESET = "\u001B[0m\u001B[3J\u001B[2J\u001B[H\u001B[?25l";
 
-export function formatTerminalPrefix(
-  entry: TerminalLine,
-  locale?: string,
-): string {
+// Bright black, which the terminal theme maps to a muted color.
+const MUTED = "\u001B[90m";
+
+function cleanLabel(part: string | undefined) {
+  return part ? logText(part, false).replaceAll("\n", " ") : undefined;
+}
+
+function terminalPrefixParts(entry: TerminalLine, locale?: string) {
   const logger = entry.loggerName?.startsWith("com.soulfiremc.")
     ? entry.loggerName.slice(entry.loggerName.lastIndexOf(".") + 1)
     : entry.loggerName;
-  return [
-    entry.level,
+  // Two-digit 24-hour parts keep the time a fixed width, so it reads as a column.
+  const time =
     entry.timestamp &&
-      new Date(
-        Number(entry.timestamp.seconds) * 1000 + entry.timestamp.nanos / 1e6,
-      ).toLocaleTimeString(locale),
+    new Date(
+      Number(entry.timestamp.seconds) * 1000 + entry.timestamp.nanos / 1e6,
+    ).toLocaleTimeString(locale, {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    });
+  const level = cleanLabel(entry.level?.toUpperCase());
+  const source = [
     entry.instanceName &&
       `${entry.instanceName}${entry.botAccountName ? `:${entry.botAccountName}` : ""}`,
     logger,
   ]
+    .map((part) => cleanLabel(part))
     .filter((part): part is string => Boolean(part))
-    .map((part) => logText(part, false).replaceAll("\n", " "))
+    .join(" ");
+  return { time: cleanLabel(time), level, source };
+}
+
+export function formatTerminalPrefix(
+  entry: TerminalLine,
+  locale?: string,
+): string {
+  const { time, level, source } = terminalPrefixParts(entry, locale);
+  return [time, level, source]
+    .filter((part): part is string => Boolean(part))
     .join(" ");
 }
 
@@ -35,24 +57,30 @@ export function formatTerminalLine(
   locale?: string,
   register?: (metadata: TerminalInteraction) => string,
 ): string {
-  const prefix = formatTerminalPrefix(entry, locale);
-  const level = entry.level?.toUpperCase();
+  const { time, level, source } = terminalPrefixParts(entry, locale);
   const color =
     level === "WARN"
       ? "\u001B[33m"
       : level === "ERROR" || level === "FATAL"
         ? "\u001B[31m"
         : "";
+  // Levels are padded to the longest common name so messages line up.
+  const labels = [level?.padEnd(5), source].filter(Boolean).join(" ");
+  const prefix = [
+    time && `${MUTED}${time}\u001B[0m`,
+    labels && `${color}${labels}\u001B[0m`,
+  ]
+    .filter(Boolean)
+    .join(" ");
   const message = logText(
     entry.message,
     true,
     entry.personal && entry.terminalInteractions ? register : undefined,
   );
-  return `\u001B[0m${
-    prefix ? `${color}${prefix}\u001B[0m ` : ""
-  }${message.replaceAll("\n", "\r\n")}\u001B[0m${
-    stripAnsi(message).endsWith("\n") ? "" : "\r\n"
-  }`;
+  return `\u001B[0m${prefix ? `${prefix} ` : ""}${message.replaceAll(
+    "\n",
+    "\r\n",
+  )}\u001B[0m${stripAnsi(message).endsWith("\n") ? "" : "\r\n"}`;
 }
 
 type OutputTerminal = Pick<WTerm, "write" | "bridge">;

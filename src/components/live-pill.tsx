@@ -6,10 +6,14 @@ import { cn } from "@/lib/utils.tsx";
 export function LivePill({
   updatedAt,
   stale,
+  paused = false,
 }: {
-  updatedAt: number;
+  /** Omit when the data has no update time, such as demo output. */
+  updatedAt?: number | undefined;
   /** True when the last refresh failed and the data may be out of date. */
   stale: boolean;
+  /** True when the reader stopped the view from following new data. */
+  paused?: boolean;
 }) {
   const { t } = useTranslation("common");
   return (
@@ -18,17 +22,29 @@ export function LivePill({
         aria-hidden="true"
         className={cn(
           "size-1.5 rounded-full",
-          stale ? "bg-warning-strong" : "bg-success motion-safe:animate-pulse",
+          paused
+            ? "bg-muted-foreground"
+            : stale
+              ? "bg-warning-strong"
+              : "bg-success motion-safe:animate-pulse",
         )}
       />
-      {stale ? t("livePill.stale") : t("livePill.live")}
-      <span aria-hidden="true">·</span>
-      <time
-        dateTime={new Date(updatedAt).toISOString()}
-        className="tabular-nums"
-      >
-        {formatTimeOfDay(updatedAt)}
-      </time>
+      {paused
+        ? t("livePill.paused")
+        : stale
+          ? t("livePill.stale")
+          : t("livePill.live")}
+      {updatedAt !== undefined && (
+        <>
+          <span aria-hidden="true">·</span>
+          <time
+            dateTime={new Date(updatedAt).toISOString()}
+            className="tabular-nums"
+          >
+            {formatTimeOfDay(updatedAt)}
+          </time>
+        </>
+      )}
     </span>
   );
 }

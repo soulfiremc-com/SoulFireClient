@@ -306,7 +306,9 @@ function BotDetailContent({
   );
 
   return (
-    <div className="container flex flex-col gap-4 py-4">
+    // Each level grows to the bottom of the page, so the logs tab can fill
+    // the space under the header and keep its prompt in view.
+    <div className="container flex flex-1 flex-col gap-4 py-4">
       {/* Navigation stays apart from the power actions in the header. */}
       <div>
         <Button
@@ -372,7 +374,7 @@ function BotDetailContent({
         />
       </Suspense>
 
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-1 flex-col gap-4">
         <div className="border-b pb-3">
           <ToggleGroup
             value={[activeTab]}
@@ -405,7 +407,7 @@ function BotDetailContent({
             </ToggleGroupItem>
           </ToggleGroup>
         </div>
-        <div>
+        <div className="flex flex-1 flex-col">
           <Activity mode={activeTab === "overview" ? "visible" : "hidden"}>
             <Suspense fallback={<TabPanelSkeleton />}>
               <OverviewTab
@@ -975,7 +977,7 @@ function BotTerminalPanel({
   }
 
   return (
-    <TerminalComponent scope={logScope}>
+    <TerminalComponent scope={logScope} className="min-h-80 flex-1">
       {hasInstancePermission(
         instanceInfo,
         InstancePermission.INSTANCE_COMMAND_EXECUTION,

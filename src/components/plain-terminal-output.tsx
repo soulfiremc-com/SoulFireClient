@@ -21,7 +21,7 @@ export function PlainTerminalOutput({
     resize: "instant",
   });
   return (
-    <div ref={scrollRef} className="h-full overflow-auto">
+    <div ref={scrollRef} className="absolute inset-0 overflow-auto">
       <pre
         ref={contentRef}
         data-terminal-plain

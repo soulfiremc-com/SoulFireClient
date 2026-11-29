@@ -128,11 +128,14 @@ export const ScrollAndReconcile: Story = {
     host.scrollTop = host.scrollHeight;
     host.dispatchEvent(new Event("scroll"));
     await waitFor(() => expect(host).toHaveTextContent("New log"));
+    // The flavor changes the ANSI colors. The background follows the app theme.
     const background = getComputedStyle(host).backgroundColor;
+    const pink = host.style.getPropertyValue("--term-color-5");
     await userEvent.click(canvas.getByRole("button", { name: "Change theme" }));
     await waitFor(() =>
-      expect(getComputedStyle(host).backgroundColor).not.toBe(background),
+      expect(host.style.getPropertyValue("--term-color-5")).not.toBe(pink),
     );
+    await expect(getComputedStyle(host).backgroundColor).toBe(background);
     await userEvent.click(canvas.getByRole("button", { name: "Resize" }));
     await waitFor(() => expect(host.clientWidth).toBeLessThan(400));
     await waitFor(() => expect(host).toHaveTextContent("New log"));

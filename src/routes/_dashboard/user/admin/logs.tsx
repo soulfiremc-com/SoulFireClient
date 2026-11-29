@@ -35,8 +35,8 @@ export const Route = createFileRoute("/_dashboard/user/admin/logs")({
 
 function LogsSkeleton() {
   return (
-    <div className="flex flex-col gap-2">
-      <Skeleton className="h-[calc(75dvh-8rem)] w-full rounded-md" />
+    <div className="flex min-h-80 flex-1 flex-col">
+      <Skeleton className="w-full flex-1 rounded-lg" />
     </div>
   );
 }
@@ -77,12 +77,12 @@ function Content() {
   );
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-h-0 flex-1 flex-col">
       {hasGlobalPermission(
         clientData,
         GlobalPermission.GLOBAL_SUBSCRIBE_LOGS,
       ) ? (
-        <TerminalComponent scope={logScope} />
+        <TerminalComponent scope={logScope} className="min-h-80 flex-1" />
       ) : (
         <Empty>
           <EmptyHeader>

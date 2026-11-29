@@ -46,6 +46,12 @@ test("metadata retains its labels, localized time, and severity color", () => {
     seconds: 0n,
     nanos: 0,
   };
+  const time = new Date(0).toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
   assert.equal(
     formatTerminalLine(
       {
@@ -58,7 +64,7 @@ test("metadata retains its labels, localized time, and severity color", () => {
       },
       "en-US",
     ),
-    `\u001B[0m\u001B[33mWARN ${new Date(0).toLocaleTimeString("en-US")} Test:Bot Logger\u001B[0m message\u001B[0m\r\n`,
+    `\u001B[0m\u001B[90m${time}\u001B[0m \u001B[33mWARN  Test:Bot Logger\u001B[0m message\u001B[0m\r\n`,
   );
   assert.equal(
     formatTerminalLine(line("1", "message\n")),

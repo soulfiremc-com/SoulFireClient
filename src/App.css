@@ -256,11 +256,28 @@
 }
 
 @layer components {
+  /* Log panels and their command prompt follow the app's neutral tokens. */
+  [data-terminal-output] {
+    --term-selection-bg: color-mix(
+      in oklab,
+      var(--muted-foreground) 30%,
+      transparent
+    );
+    --terminal-prompt: var(--card-foreground);
+    --terminal-muted: var(--muted-foreground);
+    --terminal-popup: var(--popover);
+    --terminal-active: var(--muted);
+    --terminal-border: var(--border);
+  }
+
+  /* Positioned out of flow, so the output never sizes the panel. The panel
+     can then fill whatever height its page gives it. */
   .wterm[data-terminal-viewport] {
     --term-font-family: var(--font-mono);
     --term-font-size: 12px;
     --term-line-height: 1.4;
-    height: 100%;
+    position: absolute;
+    inset: 0;
     padding: 2px;
     border-radius: 0;
     box-shadow: none;
