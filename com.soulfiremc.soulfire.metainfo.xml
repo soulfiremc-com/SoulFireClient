@@ -56,6 +56,9 @@
   </screenshots>
 
   <releases>
+    <release version="2.10.9" date="2026-11-29">
+      <url type="details">https://github.com/soulfiremc-com/SoulFireClient/releases/tag/2.10.9</url>
+    </release>
     <release version="2.10.8" date="2026-11-16">
       <url type="details">https://github.com/soulfiremc-com/SoulFireClient/releases/tag/2.10.8</url>
     </release>
