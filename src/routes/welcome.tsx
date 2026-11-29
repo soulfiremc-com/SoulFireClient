@@ -1,5 +1,5 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePostHog } from "posthog-js/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,6 +24,10 @@ import {
   readCachedIntegratedDiagnostics,
   useIntegratedDiagnostics,
 } from "@/hooks/use-integrated-diagnostics.ts";
+import { getFailureFix } from "@/components/instance-overview/fleet-status-meta.ts";
+import type { BotListEntry } from "@/generated/soulfire/bot_pb";
+import { getBotDisplayState, groupBotFailures } from "@/lib/bot-fleet.ts";
+import { botStatusQueryOptions } from "@/lib/bot-status-query.ts";
 import { isDesktopApp } from "@/lib/desktop.ts";
 import i18n from "@/lib/i18n";
 import {
@@ -50,6 +54,19 @@ import {
   isAuthenticated,
   setAuthentication,
 } from "@/lib/web-rpc.ts";
+
+/** After this long without a join or a failure, the project opens anyway. */
+const FIRST_BOT_TIMEOUT_MS = 60_000;
+
+/** The first bot that joined, or the most important failure so far. */
+function summarizeFirstBot(bots: readonly BotListEntry[]) {
+  const connected = bots.find((bot) => getBotDisplayState(bot) === "connected");
+  const [failure] = groupBotFailures(bots);
+  return {
+    connectedBotId: connected?.profileId ?? null,
+    failure: failure ? { kind: failure.kind, message: failure.message } : null,
+  };
+}
 
 export const Route = createFileRoute("/welcome")({
   beforeLoad: () => {
@@ -78,6 +95,17 @@ function WelcomePage() {
   const queuedPlan = useRef<WelcomePlan | null>(null);
   const progress = useRef<WelcomeSetupProgress>(EMPTY_WELCOME_PROGRESS);
   const startedAt = useRef<number | null>(null);
+  const [connectingInstance, setConnectingInstance] = useState<string | null>(
+    null,
+  );
+  const connectingSince = useRef<number | null>(null);
+  const reportedConnect = useRef(false);
+  const { data: botList } = useQuery({
+    ...botStatusQueryOptions(connectingInstance ?? ""),
+    enabled: connectingInstance !== null,
+    refetchInterval: 1500,
+  });
+  const firstBot = summarizeFirstBot(botList?.bots ?? []);
 
   const capture = useCallback(
     (event: string, properties: Record<string, unknown> = {}) => {
@@ -202,6 +230,13 @@ function WelcomePage() {
           bot_count: plan.botCount,
           duration_ms: Date.now() - (startedAt.current ?? Date.now()),
         });
+        if (result.startedBots > 0) {
+          // Stay here until the first bot joins or fails, then show it.
+          connectingSince.current = Date.now();
+          setConnectingInstance(result.instanceId);
+          setFinish({ status: "connecting" });
+          return;
+        }
         await openProject(plan, result.instanceId);
       } catch (error) {
         console.error(error);
@@ -235,6 +270,66 @@ function WelcomePage() {
     queuedPlan.current = null;
     void runSetup(plan);
   }, [ready, runSetup]);
+
+  // Opens the first bot's live view as soon as it joins. A failure stays on
+  // this page with its explanation, and a slow join opens the project.
+  useEffect(() => {
+    if (connectingInstance === null) return undefined;
+    const waited = () => Date.now() - (connectingSince.current ?? Date.now());
+    if (firstBot.connectedBotId !== null) {
+      if (!reportedConnect.current) {
+        reportedConnect.current = true;
+        capture("welcome_first_bot_connected", { wait_ms: waited() });
+      }
+      void navigate({
+        to: "/instance/$instance/bot/$botId",
+        params: {
+          instance: connectingInstance,
+          botId: firstBot.connectedBotId,
+        },
+        reloadDocument: true,
+      });
+      return undefined;
+    }
+    if (firstBot.failure !== null) {
+      if (!reportedConnect.current) {
+        reportedConnect.current = true;
+        capture("welcome_first_bot_failed", {
+          kind: firstBot.failure.kind,
+          wait_ms: waited(),
+        });
+      }
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      capture("welcome_first_bot_slow", { wait_ms: waited() });
+      void openProject(null, connectingInstance);
+    }, FIRST_BOT_TIMEOUT_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [
+    capture,
+    connectingInstance,
+    firstBot.connectedBotId,
+    firstBot.failure,
+    navigate,
+    openProject,
+  ]);
+
+  const fix =
+    connectingInstance !== null && firstBot.failure !== null
+      ? getFailureFix(firstBot.failure.kind, connectingInstance)
+      : null;
+  const shownFinish: WelcomeFinishState =
+    finish.status === "connecting" && firstBot.failure !== null
+      ? {
+          status: "connectFailed",
+          kind: firstBot.failure.kind,
+          message: firstBot.failure.message,
+          fixLabelKey: fix?.labelKey ?? null,
+        }
+      : finish;
 
   const server: WelcomeServerState = failed
     ? { status: "failed", failure: diagnoseLauncherFailure(diagnostics) }
@@ -277,7 +372,7 @@ function WelcomePage() {
           </div>
           <WelcomeFlow
             server={server}
-            finish={finish}
+            finish={shownFinish}
             serverOutput={<IntegratedServerProcessOutput />}
             onStepComplete={(step, goal) => {
               capture("welcome_step_completed", { step, goal });
@@ -299,8 +394,13 @@ function WelcomePage() {
             onSkip={(step) => {
               void leave(step);
             }}
+            onFixFailure={() => {
+              if (fix === null) return;
+              void navigate({ ...fix.link, reloadDocument: true });
+            }}
             onOpenProject={() => {
-              const instanceId = progress.current.instanceId;
+              const instanceId =
+                connectingInstance ?? progress.current.instanceId;
               if (instanceId === null) return;
               markWelcomeCompleted(localStorage, "finished");
               void openProject(null, instanceId);

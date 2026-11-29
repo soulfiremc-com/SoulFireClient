@@ -287,6 +287,10 @@
       "readyTitle": "SoulFire is ready",
       "readyDescription": "The local server is running on this computer.",
       "running": "Local server running"
+    },
+    "connect": {
+      "title": "Connecting your first bot",
+      "description": "The bot is joining {{address}}. SoulFire opens its live view as soon as it is in the game."
     }
   }
 }

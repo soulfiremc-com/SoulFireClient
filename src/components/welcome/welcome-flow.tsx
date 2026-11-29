@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/field.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group.tsx";
+import type { BotFailureKind } from "@/lib/bot-fleet.ts";
 import type {
   LauncherFailureKind,
   LauncherStartupStage,
@@ -60,7 +61,16 @@ export type WelcomeFinishState =
   /** The user finished the questions before the server was ready. */
   | { status: "queued" }
   | { status: "running"; stage: WelcomeSetupStage }
-  | { status: "failed"; stage: WelcomeSetupStage; canOpenProject: boolean };
+  | { status: "failed"; stage: WelcomeSetupStage; canOpenProject: boolean }
+  /** Setup is done and the first bot is joining the Minecraft server. */
+  | { status: "connecting" }
+  /** The first bot could not join. The fix opens the matching page. */
+  | {
+      status: "connectFailed";
+      kind: BotFailureKind;
+      message: string;
+      fixLabelKey: string | null;
+    };
 
 const GOALS: readonly { id: WelcomeGoal; icon: LucideIcon }[] = [
   { id: "automate", icon: BotIcon },
@@ -79,6 +89,7 @@ export function WelcomeFlow({
   onUseOtherServer,
   onSkip,
   onOpenProject,
+  onFixFailure,
   onStepComplete,
 }: {
   server: WelcomeServerState;
@@ -91,6 +102,8 @@ export function WelcomeFlow({
   onSkip: (step: WelcomeStep) => void;
   /** Opens the project that a failed setup already created. */
   onOpenProject: () => void;
+  /** Opens the page that fixes the first bot's connection failure. */
+  onFixFailure: () => void;
   onStepComplete?: (step: WelcomeStep, goal: WelcomeGoal) => void;
 }) {
   const { t } = useTranslation("login");
@@ -102,7 +115,11 @@ export function WelcomeFlow({
   const [showErrors, setShowErrors] = useState(false);
   const steps = getWelcomeSteps(goal);
   const index = steps.indexOf(step);
-  const busy = finish.status === "running" || finish.status === "queued";
+  const busy =
+    finish.status === "running" ||
+    finish.status === "queued" ||
+    finish.status === "connecting";
+  const connectFailed = finish.status === "connectFailed" && step === "review";
 
   const stepValid =
     step === "server"
@@ -233,7 +250,7 @@ export function WelcomeFlow({
           )}
 
           <div className="flex flex-wrap items-center gap-3">
-            {index > 0 && (
+            {index > 0 && !connectFailed && (
               <Button
                 type="button"
                 variant="ghost"
@@ -247,7 +264,23 @@ export function WelcomeFlow({
                 {t("welcome.back")}
               </Button>
             )}
-            {step === "review" && plan ? (
+            {connectFailed ? (
+              <>
+                {finish.fixLabelKey && (
+                  <Button type="button" size="lg" onClick={onFixFailure}>
+                    {t(`instance:${finish.fixLabelKey}`)}
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  size="lg"
+                  variant={finish.fixLabelKey ? "outline" : "default"}
+                  onClick={onOpenProject}
+                >
+                  {t("welcome.review.openProject")}
+                </Button>
+              </>
+            ) : step === "review" && plan ? (
               <Button
                 type="submit"
                 size="lg"
@@ -483,6 +516,34 @@ function ReviewStep({
           <AlertTitle>
             {t(`welcome.setup.${finish.stage}`, { count: plan.botCount })}
           </AlertTitle>
+        </Alert>
+      )}
+      {finish.status === "connecting" && (
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Alert renders a div, and the status role announces this update
+        <Alert role="status">
+          <LoaderCircleIcon className="motion-safe:animate-spin" />
+          <AlertTitle>{t("welcome.connect.title")}</AlertTitle>
+          <AlertDescription>
+            {t("welcome.connect.description", { address: plan.address })}
+          </AlertDescription>
+        </Alert>
+      )}
+      {finish.status === "connectFailed" && (
+        <Alert variant="destructive">
+          <CircleAlertIcon />
+          <AlertTitle>
+            {t(`instance:fleet.kind.${finish.kind}.title`)}
+          </AlertTitle>
+          <AlertDescription>
+            <div className="flex flex-col gap-2">
+              {t(`instance:fleet.kind.${finish.kind}.description`)}
+              {finish.message && (
+                <span className="font-mono text-xs wrap-break-word select-text">
+                  {finish.message}
+                </span>
+              )}
+            </div>
+          </AlertDescription>
         </Alert>
       )}
       {finish.status === "failed" && (

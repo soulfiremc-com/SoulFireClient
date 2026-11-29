@@ -32,7 +32,9 @@ import { isDesktopApp } from "@/lib/desktop.ts";
 import i18n from "@/lib/i18n";
 import { SOULFIRE_LOGO_ICON, staticRouteChrome } from "@/lib/route-title.ts";
 import { isDemo } from "@/lib/utils.tsx";
+import posthog, { isPostHogConfigured } from "@/lib/posthog.ts";
 import { shouldShowWelcome } from "@/lib/welcome.ts";
+import { resolveWelcomeVariant } from "@/lib/welcome-experiment.ts";
 import {
   getServerAddress,
   getServerType,
@@ -42,7 +44,7 @@ import {
 
 export const Route = createFileRoute("/")({
   validateSearch: parseLauncherSearch,
-  beforeLoad: ({ search }) => {
+  beforeLoad: async ({ search }) => {
     if (
       shouldShowWelcome({
         desktop: isDesktopApp(),
@@ -50,7 +52,10 @@ export const Route = createFileRoute("/")({
         authenticated: isAuthenticated(),
         configure: search.configure === "true",
         storage: localStorage,
-      })
+      }) &&
+      // Half of new users keep the launcher, so the two can be compared.
+      (await resolveWelcomeVariant(isPostHogConfigured ? posthog : null)) ===
+        "welcome"
     ) {
       // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router handles a thrown redirect
       throw routeRedirect({ to: "/welcome" });
