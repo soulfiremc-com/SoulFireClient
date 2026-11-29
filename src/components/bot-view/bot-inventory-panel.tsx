@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { pollingInterval } from "@/lib/polling-interval";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { Effect } from "effect";
 import {
@@ -104,7 +105,7 @@ export function BotInventoryPanel({
   });
   const { data: inventoryState, refetch } = useSuspenseQuery({
     ...inventoryStateQueryOptions(instanceId, botId),
-    refetchInterval: isOnline ? 1000 : false,
+    refetchInterval: isOnline ? pollingInterval(1000) : false,
   });
   const menuId = inventoryState?.menuId;
   const isPending = useMutationScopePending(

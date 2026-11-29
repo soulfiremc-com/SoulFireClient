@@ -1,4 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
+import { pollingInterval } from "@/lib/polling-interval";
 import { Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
 
@@ -27,6 +28,6 @@ export function pluginStatsQueryOptions(instanceId: string) {
         service.getInstancePluginStats({ instanceId }, { signal }),
       );
     },
-    refetchInterval: 3000,
+    refetchInterval: pollingInterval(3000),
   });
 }

@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { pollingInterval } from "@/lib/polling-interval";
 import {
   useMatch,
   useNavigate,
@@ -429,7 +430,7 @@ function CommandPaletteContent({
   const bots = useQuery({
     ...botStatusRpcQueryOptions(transport, scopeProject?.id ?? ""),
     enabled: canReadBots,
-    refetchInterval: 5000,
+    refetchInterval: pollingInterval(5000),
   });
   const demo = transport === null;
   const canReadServer = Boolean(

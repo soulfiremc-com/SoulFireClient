@@ -47,9 +47,11 @@ void mock.module("@/lib/posthog.ts", () => ({
   isPostHogConfigured: false,
 }));
 
+const { subscribeToQuerySession } = await import("./query-session.ts");
 const {
   createTransport,
   disconnectSession,
+  isAuthenticated,
   logOut,
   setAuthentication,
   startImpersonation,
@@ -133,4 +135,24 @@ test("polling reuses the session transport until the credentials change", () => 
   setAuthentication("dedicated", "https://other.example.com", "session-token");
   expect(createTransport()).not.toBe(first);
   logOut();
+});
+
+test("session subscribers see sign-out only after the credentials are gone", () => {
+  setAuthentication("dedicated", "https://example.com", "session-token");
+  const seen: boolean[] = [];
+  const unsubscribe = subscribeToQuerySession(() => {
+    seen.push(isAuthenticated());
+  });
+  try {
+    startImpersonation("impersonation-token");
+    logOut();
+    // Signing out twice changes nothing, so it does not notify again.
+    logOut();
+  } finally {
+    unsubscribe();
+  }
+
+  expect(seen).toEqual([true, false]);
+  // The dashboard unmounts on this signal, so nothing can still build a transport.
+  expect(() => createTransport()).toThrow();
 });

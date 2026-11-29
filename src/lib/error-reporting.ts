@@ -1,6 +1,7 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { CancelledError } from "@tanstack/react-query";
 import type { CaptureResult } from "posthog-js";
+import { isBotNotReadyError } from "@/lib/bot-availability";
 import { getConnectionErrorKind } from "@/lib/connection-errors";
 
 // Codes that describe server or session state, not a client defect.
@@ -39,10 +40,20 @@ export function isExpectedError(error: unknown): boolean {
   if (error instanceof ConnectError) {
     return (
       EXPECTED_CONNECT_CODES.has(error.code) ||
-      getConnectionErrorKind(error) === "connection"
+      getConnectionErrorKind(error) === "connection" ||
+      isBotNotReadyError(error)
     );
   }
   return false;
+}
+
+// React reports a render error that it recovered from as error #520. The
+// exception list then holds the original error as the next entry.
+const REACT_RECOVERED_RENDER =
+  /Minified React error #520;|error during concurrent rendering but React was able to recover/u;
+
+function isRecoveredRenderWrapper({ value }: ExceptionEntry) {
+  return typeof value === "string" && REACT_RECOVERED_RENDER.test(value);
 }
 
 interface ExceptionEntry {
@@ -75,16 +86,17 @@ export function filterExpectedExceptions(
 ): CaptureResult | null {
   if (event?.event !== "$exception") return event;
   const list: unknown = event.properties["$exception_list"];
+  if (!Array.isArray(list)) return event;
+  const entries = list.filter(
+    (entry): entry is ExceptionEntry =>
+      typeof entry === "object" && entry !== null,
+  );
+  if (entries.length !== list.length) return event;
+  // A recovered render is expected when the error that caused it is.
+  const causes = entries.filter((entry) => !isRecoveredRenderWrapper(entry));
   if (
-    Array.isArray(list) &&
-    list.length > 0 &&
-    list.every(
-      (entry) =>
-        typeof entry === "object" &&
-        entry !== null &&
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- PostHog passes exception list entries as any; isExpectedExceptionEntry checks the fields it reads
-        isExpectedExceptionEntry(entry as ExceptionEntry),
-    )
+    causes.length > 0 &&
+    causes.every((entry) => isExpectedExceptionEntry(entry))
   ) {
     return null;
   }

@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { pollingInterval } from "@/lib/polling-interval";
 import { Code, ConnectError } from "@connectrpc/connect";
 import {
   useMutation,
@@ -438,7 +439,7 @@ function BotDialogPanel({
   const dialogQueryOptions = botDialogQueryOptions(instanceId, botId);
   const { data: dialogData } = useSuspenseQuery({
     ...dialogQueryOptions,
-    refetchInterval: isOnline ? 2000 : false,
+    refetchInterval: isOnline ? pollingInterval(2000) : false,
   });
   const dialog = isOnline ? dialogData.dialog : undefined;
 

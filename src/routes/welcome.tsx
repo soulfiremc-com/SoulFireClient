@@ -1,4 +1,5 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { pollingInterval } from "@/lib/polling-interval";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePostHog } from "posthog-js/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -103,7 +104,7 @@ function WelcomePage() {
   const { data: botList } = useQuery({
     ...botStatusQueryOptions(connectingInstance ?? ""),
     enabled: connectingInstance !== null,
-    refetchInterval: 1500,
+    refetchInterval: pollingInterval(1500),
   });
   const firstBot = summarizeFirstBot(botList?.bots ?? []);
 

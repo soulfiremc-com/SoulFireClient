@@ -1,4 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
+import { pollingInterval } from "@/lib/polling-interval";
 import { Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
 import type { Transport } from "@connectrpc/connect";
@@ -49,6 +50,6 @@ export function instanceMetricsQueryOptions(
         distributions: response.distributions ?? previous.distributions,
       });
     },
-    refetchInterval: 3000,
+    refetchInterval: pollingInterval(3000),
   });
 }

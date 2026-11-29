@@ -270,6 +270,10 @@ export default function ControlsMenu() {
   });
 
   const isPending = useMutationScopePending(`bot-state-${instanceInfo.id}`);
+  // Creating accounts can start bots too, so both block another start.
+  const starting =
+    startMutation.isPending ||
+    (applyGeneratedAccountsMutation.isPending && pendingStartCount !== null);
 
   if (!canControl) {
     const supportsBotControls = instanceInfo.instancePermissions.some(
@@ -334,11 +338,12 @@ export default function ControlsMenu() {
                 size="sm"
                 // With every bot running, Start is not the next step.
                 variant={startUnavailable ? "outline" : "default"}
-                disabled={startMutation.isPending}
+                disabled={starting}
+                aria-busy={starting}
               />
             }
           >
-            {startMutation.isPending ? (
+            {starting ? (
               <LoaderCircleIcon
                 data-icon="inline-start"
                 className="motion-safe:animate-spin"

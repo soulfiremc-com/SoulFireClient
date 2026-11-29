@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { formatShortcutForPlatform } from "@/lib/desktop";
+import { desktop, formatShortcutForPlatform } from "@/lib/desktop";
 
 describe("formatShortcutForPlatform", () => {
   test("keeps shortcuts unchanged outside macOS", () => {
@@ -26,5 +26,25 @@ describe("formatShortcutForPlatform", () => {
       "Delete / Backspace / X",
     );
     expect(formatShortcutForPlatform("Alt", true)).toBe("⌥");
+  });
+});
+
+describe("desktop.updates", () => {
+  test("reports no update when the preload script has no update bridge", async () => {
+    const previous = globalThis.soulfireElectron;
+    // An older preload script exposes the bridge without `updates`.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
+    globalThis.soulfireElectron = {} as NonNullable<
+      typeof globalThis.soulfireElectron
+    >;
+    try {
+      expect(await desktop.updates.getReady()).toBeNull();
+      const stop = await desktop.updates.onReady(() => {});
+      expect(() => {
+        stop();
+      }).not.toThrow();
+    } finally {
+      globalThis.soulfireElectron = previous;
+    }
   });
 });

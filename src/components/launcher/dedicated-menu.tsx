@@ -114,6 +114,8 @@ function DedicatedCard(props: {
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
+        // Enter in a field still submits while the button is disabled.
+        if (props.submitting) return;
         props.onSubmit();
       }}
     >

@@ -1,4 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
+import { pollingInterval } from "@/lib/polling-interval";
 import { Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
@@ -9,7 +10,7 @@ import {
   useNavigate,
 } from "@tanstack/react-router";
 import { usePostHog } from "posthog-js/react";
-import { Suspense, use, useEffect } from "react";
+import { Suspense, use, useEffect, useSyncExternalStore } from "react";
 import { CommandPaletteProvider } from "@/components/command-palette";
 import { CreateInstanceProvider } from "@/components/dialog/create-instance-dialog.tsx";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
@@ -32,6 +33,7 @@ import {
 import { analyticsConsent, isPostHogConfigured } from "@/lib/posthog.ts";
 import { useAnalyticsConsent } from "@/hooks/use-analytics-consent";
 import { useSupportReminderUsage } from "@/hooks/use-support-reminder-usage";
+import { subscribeToQuerySession } from "@/lib/query-session.ts";
 import {
   createTransport,
   isAuthenticated,
@@ -76,7 +78,7 @@ export const Route = createFileRoute("/_dashboard")({
 
           return result;
         },
-        refetchInterval: 3000,
+        refetchInterval: pollingInterval(3000),
       });
       const clientDataQueryOptions = queryOptions({
         queryKey: ["client-data"],
@@ -202,6 +204,15 @@ function ClientSession() {
 
 function DashboardLayout() {
   const loaderData = Route.useLoaderData();
+  const signedIn = useSyncExternalStore(
+    subscribeToQuerySession,
+    isAuthenticated,
+  );
+
+  // Sign-out removes the credentials before the start page opens. Unmount the
+  // dashboard at once, so its polling queries stop instead of running without
+  // a server address or token.
+  if (!signedIn) return null;
 
   return (
     <TransportContext value={loaderData.transport}>

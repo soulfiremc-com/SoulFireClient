@@ -5,6 +5,9 @@ import { CancelledError } from "@tanstack/react-query";
 import type { CaptureResult } from "posthog-js";
 import { filterExpectedExceptions, isExpectedError } from "./error-reporting";
 
+const REACT_520 =
+  "Minified React error #520; visit https://react.dev/errors/520 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.";
+
 function exceptionEvent(...entries: { type: string; value: string }[]) {
   return {
     uuid: "event",
@@ -23,6 +26,10 @@ test("cancellations, connection loss, and rejected sessions are expected", () =>
     new ConnectError("User not found or invalid token", Code.Unauthenticated),
     new ConnectError("Bot 'a' is not online", Code.FailedPrecondition),
     new ConnectError("Missing", Code.NotFound),
+    new ConnectError(
+      'Cannot invoke "ClientLevel.registryAccess()" because "level" is null',
+      Code.Internal,
+    ),
   ]) {
     assert.equal(isExpectedError(error), true, String(error));
   }
@@ -67,6 +74,15 @@ test("before_send drops events that only contain expected errors", () => {
       type: "Error",
       value: "ResizeObserver loop completed with undelivered notifications.",
     }),
+    exceptionEvent({
+      type: "Error",
+      value: "ResizeObserver loop limit exceeded",
+    }),
+    exceptionEvent(
+      { type: "Error", value: REACT_520 },
+      { type: "ConnectError", value: "[unknown] Failed to fetch" },
+      { type: "TypeError", value: "Failed to fetch" },
+    ),
   ]) {
     assert.equal(filterExpectedExceptions(event), null);
   }
@@ -77,6 +93,11 @@ test("before_send keeps real exceptions and other events", () => {
     exceptionEvent({ type: "Error", value: "Render failed" }),
     exceptionEvent({ type: "ConnectError", value: "[internal] level is null" }),
     exceptionEvent({ type: "ConnectError", value: "[unknown] Unexpected" }),
+    exceptionEvent({ type: "Error", value: REACT_520 }),
+    exceptionEvent(
+      { type: "Error", value: REACT_520 },
+      { type: "TypeError", value: "x is undefined" },
+    ),
     exceptionEvent(
       { type: "ConnectError", value: "[unknown] Failed to fetch" },
       { type: "TypeError", value: "x is undefined" },

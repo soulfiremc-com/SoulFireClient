@@ -1,4 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
+import { pollingInterval } from "@/lib/polling-interval";
 import { Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
 import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
@@ -703,7 +704,7 @@ function BotStateNotice({
   const { data: dialogData } = useQuery({
     ...botDialogQueryOptions(instanceId, botId),
     enabled: isOnline,
-    refetchInterval: isOnline ? 2000 : false,
+    refetchInterval: isOnline ? pollingInterval(2000) : false,
   });
   if (isOnline && dialogData?.dialog) {
     return (

@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { pollingInterval } from "@/lib/polling-interval";
 import { TimestampSchema } from "@bufbuild/protobuf/wkt";
 import type { Transport } from "@connectrpc/connect";
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
@@ -43,7 +44,7 @@ export function instanceInfoQueryOptions(
       transport === null
         ? demoInstanceInfo(instanceId)
         : fetchInstanceInfo(transport, instanceId, client, signal),
-    refetchInterval: 3000,
+    refetchInterval: pollingInterval(3000),
   });
 }
 

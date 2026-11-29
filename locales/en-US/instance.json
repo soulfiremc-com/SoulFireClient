@@ -162,6 +162,7 @@
     },
     "table": {
       "type": "Type",
+      "unknownType": "Unknown",
       "address": "Address",
       "username": "Username",
       "password": "Password",

@@ -1,3 +1,4 @@
+import { pollingInterval } from "@/lib/polling-interval";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Trans, useTranslation } from "react-i18next";
@@ -45,7 +46,7 @@ export function ActivityTimeline({
   const { data, isPending, isError } = useQuery({
     ...instanceAuditLogQueryOptions(instanceId),
     enabled: canView,
-    refetchInterval: 5000,
+    refetchInterval: pollingInterval(5000),
   });
 
   const entries = data?.entry.slice(0, MAX_TIMELINE_ENTRIES) ?? [];

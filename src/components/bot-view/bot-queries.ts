@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { pollingInterval } from "@/lib/polling-interval";
 import { ConnectError } from "@connectrpc/connect";
 import { queryOptions } from "@tanstack/react-query";
 import { Effect } from "effect";
@@ -11,7 +12,7 @@ import {
   type BotInventoryStateResponse,
   BotService,
 } from "@/generated/soulfire/bot_pb";
-import { isBotNotReadyError } from "@/lib/bot-availability";
+import { isBotNotReadyError, withoutLiveState } from "@/lib/bot-availability";
 import { toastError as sharedToastError } from "@/lib/error-toast.ts";
 import i18n from "@/lib/i18n";
 import { createRpcClient } from "@/lib/rpc";
@@ -20,17 +21,27 @@ import { createTransport } from "@/lib/web-rpc.ts";
 export function botInfoQueryOptions(instanceId: string, botId: string) {
   return queryOptions({
     queryKey: ["bot-info", instanceId, botId],
-    queryFn: async ({ signal }): Promise<BotInfoResponse> => {
+    queryFn: async ({ client, queryKey, signal }): Promise<BotInfoResponse> => {
       const transport = createTransport();
       if (transport === null) return demoBotInfo;
-      return Effect.runPromise(
-        createRpcClient(BotService, transport).getBotInfo(
-          { instanceId, botId },
-          { signal },
-        ),
-      );
+      try {
+        return await Effect.runPromise(
+          createRpcClient(BotService, transport).getBotInfo(
+            { instanceId, botId },
+            { signal },
+          ),
+        );
+      } catch (error) {
+        // A bot that is joining or leaving has no world yet. Show it as not
+        // connected, so the page does not open its error screen.
+        if (isBotNotReadyError(error))
+          return withoutLiveState(
+            client.getQueryData<BotInfoResponse>(queryKey),
+          );
+        throw error;
+      }
     },
-    refetchInterval: 1000,
+    refetchInterval: pollingInterval(1000),
   });
 }
 

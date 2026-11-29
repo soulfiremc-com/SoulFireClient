@@ -18,6 +18,18 @@ export function resetQuerySession() {
 }
 
 /**
+ * Calls `onChange` after this tab changes the signed-in session, once the
+ * new credentials are stored. Use it with `useSyncExternalStore` to react to
+ * sign-in, sign-out, and impersonation.
+ */
+export function subscribeToQuerySession(onChange: () => void) {
+  globalThis.addEventListener(SESSION_CHANGE_EVENT, onChange);
+  return () => {
+    globalThis.removeEventListener(SESSION_CHANGE_EVENT, onChange);
+  };
+}
+
+/**
  * Clears the query cache when the signed-in session changes. The tab that
  * changed the session keeps running. Other tabs see the storage event and
  * reload, so they never show data from the previous session.

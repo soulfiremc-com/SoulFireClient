@@ -1,4 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
+import { pollingInterval } from "@/lib/polling-interval";
 import { Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
 import {
@@ -56,7 +57,7 @@ export function scriptListQueryOptions(
       );
       return result;
     },
-    refetchInterval: 10_000,
+    refetchInterval: pollingInterval(10_000),
   });
 }
 
@@ -107,7 +108,7 @@ export function scriptStatusQueryOptions(
       return result.status;
     },
     enabled: scriptId !== "new",
-    refetchInterval: 2000,
+    refetchInterval: pollingInterval(2000),
   });
 }
 

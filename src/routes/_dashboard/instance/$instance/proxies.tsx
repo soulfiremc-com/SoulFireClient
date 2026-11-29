@@ -8,6 +8,7 @@ import type { ColumnDef, ReactTable } from "@tanstack/react-table";
 import { saveAs } from "file-saver";
 import {
   ArrowLeftIcon,
+  CircleQuestionMarkIcon,
   ClipboardCopyIcon,
   Dice4Icon,
   Dice5Icon,
@@ -324,13 +325,15 @@ const columns: ColumnDef<typeof dataTableFeatures, ProxyTableRow>[] = [
       />
     ),
     cell: ({ cell }) => {
-      const type = cell.getValue<keyof typeof ProxyProto_Type>();
-      const Icon = proxyTypeToIcon(type);
+      // A newer server can send a proxy type that this client does not know.
+      const type = cell.getValue<keyof typeof ProxyProto_Type | undefined>();
+      const Icon =
+        type === undefined ? CircleQuestionMarkIcon : proxyTypeToIcon(type);
 
       return (
         <Badge variant="outline" className="capitalize">
           <Icon />
-          {type}
+          {type ?? i18n.t("instance:proxy.table.unknownType")}
         </Badge>
       );
     },

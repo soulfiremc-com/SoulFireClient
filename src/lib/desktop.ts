@@ -38,6 +38,14 @@ function requireDesktopRuntime(): SoulFireDesktopApi {
   return runtime;
 }
 
+/**
+ * A desktop build can run this page with an older preload script that has no
+ * update bridge. That build cannot announce updates, so report none.
+ */
+function updatesBridge(): SoulFireDesktopApi["updates"] | undefined {
+  return requireDesktopRuntime().updates;
+}
+
 function windowApi(target?: "pov") {
   return {
     close: () => requireDesktopRuntime().window.close(target),
@@ -69,10 +77,10 @@ export const desktop = {
   },
   updates: {
     async getReady(): Promise<string | null> {
-      return requireDesktopRuntime().updates.getReady();
+      return (await updatesBridge()?.getReady()) ?? null;
     },
     async onReady(callback: (version: string) => void): Promise<() => void> {
-      return requireDesktopRuntime().updates.onReady(callback);
+      return (await updatesBridge()?.onReady(callback)) ?? (() => {});
     },
     async installNow(): Promise<void> {
       await requireDesktopRuntime().updates.installNow();

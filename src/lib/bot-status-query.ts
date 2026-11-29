@@ -1,4 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
+import { pollingInterval } from "@/lib/polling-interval";
 import { Effect } from "effect";
 import type { Transport } from "@connectrpc/connect";
 import { queryOptions } from "@tanstack/react-query";
@@ -25,7 +26,7 @@ export function botStatusQueryOptions(instanceId: string) {
         botService.getBotList({ instanceId }, { signal }),
       );
     },
-    refetchInterval: 3000,
+    refetchInterval: pollingInterval(3000),
   });
 }
 

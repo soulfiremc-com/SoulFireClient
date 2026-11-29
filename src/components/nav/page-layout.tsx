@@ -2,6 +2,7 @@ import { CatchBoundary, useRouterState } from "@tanstack/react-router";
 import { BookOpenTextIcon } from "lucide-react";
 import { type ReactNode, Suspense } from "react";
 import { CommandPaletteTrigger } from "@/components/command-palette.tsx";
+import { ConnectionLostAlert } from "@/components/connection-lost-alert.tsx";
 import { ErrorComponent } from "@/components/error-component.tsx";
 import { ExternalLink } from "@/components/external-link.tsx";
 import { GlobalQueryIndicator } from "@/components/global-query-indicator.tsx";
@@ -146,6 +147,7 @@ export function PageLayout(
               )}
             </div>
           )}
+          <ConnectionLostAlert />
           <CatchBoundary
             getResetKey={() => pathname}
             errorComponent={ErrorComponent}
