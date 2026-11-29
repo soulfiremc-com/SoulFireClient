@@ -53,12 +53,25 @@ export const demoClientData = {
   },
 } as ClientDataResponse;
 
+// The overview and the bot page both read this, so they show the same vitals.
+const demoLiveState = {
+  x: 0.5,
+  y: 64,
+  z: 0.5,
+  health: 20,
+  maxHealth: 20,
+  foodLevel: 20,
+  saturationLevel: 5,
+};
+
 export const demoBotList = create(BotListResponseSchema, {
   bots: [
     {
       profileId: "607d30e7-115b-3838-914a-e4229c2b985d",
       isOnline: true,
       connectionPhase: BotConnectionPhase.SPAWNED,
+      liveState: demoLiveState,
+      pingMs: 42,
       accountName: "Pistonmaster",
       status: {
         profileId: "607d30e7-115b-3838-914a-e4229c2b985d",
@@ -76,15 +89,7 @@ export const demoBotList = create(BotListResponseSchema, {
 // Matches demoBotList, so the bot page shows the same state as the overview.
 export const demoBotInfo = create(BotInfoResponseSchema, {
   status: demoBotList.bots[0]?.status,
-  liveState: {
-    x: 0.5,
-    y: 64,
-    z: 0.5,
-    health: 20,
-    maxHealth: 20,
-    foodLevel: 20,
-    saturationLevel: 5,
-  },
+  liveState: demoLiveState,
 }) satisfies BotInfoResponse;
 
 export const demoInstancePlugins = [

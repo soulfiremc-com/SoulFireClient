@@ -228,6 +228,16 @@ export function FleetStatus({
   // With one state the headline already says everything the bar would show.
   const presentStates = STATE_ORDER.filter((state) => counts[state] > 0);
 
+  // The dot repeats the headline's tone. A stopped fleet uses the stopping
+  // color because the stopped one matches the background.
+  const headlineState: BotDisplayState =
+    counts.desired === 0
+      ? "stopping"
+      : counts.connected === counts.desired
+        ? "connected"
+        : counts.starting > 0
+          ? "starting"
+          : "retrying";
   const headline =
     counts.desired === 0
       ? t("fleet.headline.noneRunning", { count: counts.total })
@@ -250,9 +260,19 @@ export function FleetStatus({
     >
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <h3 id="fleet-status-title" className="text-sm font-medium">
+          <h2
+            id="fleet-status-title"
+            className="flex items-center gap-2 text-lg font-semibold"
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "size-2 shrink-0 rounded-full",
+                BOT_STATE_META[headlineState].bar,
+              )}
+            />
             {headline}
-          </h3>
+          </h2>
           {aside}
         </div>
         {presentStates.length > 1 && (

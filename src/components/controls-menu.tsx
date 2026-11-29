@@ -329,7 +329,14 @@ export default function ControlsMenu() {
           {/* Stays clickable when every bot runs, so the popover can say why
               nothing can start instead of showing a silent disabled button. */}
           <PopoverTrigger
-            render={<Button size="sm" disabled={startMutation.isPending} />}
+            render={
+              <Button
+                size="sm"
+                // With every bot running, Start is not the next step.
+                variant={startUnavailable ? "outline" : "default"}
+                disabled={startMutation.isPending}
+              />
+            }
           >
             {startMutation.isPending ? (
               <LoaderCircleIcon

@@ -74,66 +74,69 @@ export function ActivityTimeline({
 
   return (
     <section
-      className="flex min-w-0 flex-col gap-5"
+      className="flex min-w-0 flex-col gap-3"
       aria-labelledby="overview-actions-title"
     >
-      <h3 id="overview-actions-title" className="text-sm font-medium">
-        {t("overview.timeline.title")}
-      </h3>
-      {isPending ? (
-        <div className="flex flex-col gap-4">
-          {LOADING_ROWS.map((id) => (
-            <div key={id} className="flex flex-col gap-2">
-              <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-3 w-24" />
-            </div>
-          ))}
-        </div>
-      ) : isError && !data ? (
-        <p className="text-sm text-muted-foreground">
-          {t("overview.loadError")}
-        </p>
-      ) : entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {t("overview.timeline.empty")}
-        </p>
-      ) : (
-        <ol className="flex flex-col gap-4">
-          {entries.map((entry) => (
-            <li key={entry.id} className="flex min-w-0 flex-col gap-1">
-              <span className="text-sm wrap-anywhere">
-                <span className="font-medium">
-                  {entry.user?.username ?? "?"}
-                </span>{" "}
-                <Trans
-                  i18nKey={entryTypeI18nKey(entry.type)}
-                  ns="instance"
-                  values={{ data: entry.data }}
-                />
-              </span>
-              {entry.timestamp && (
-                <span className="text-xs text-muted-foreground">
-                  <SFTimeAgo date={timestampToDate(entry.timestamp)} />
+      <div className="flex items-center justify-between gap-2">
+        <h3 id="overview-actions-title" className="text-base font-semibold">
+          {t("overview.timeline.title")}
+        </h3>
+        <Button
+          variant="ghost"
+          size="sm"
+          nativeButton={false}
+          render={
+            <Link
+              to="/instance/$instance/audit-log"
+              params={{ instance: instanceId }}
+            />
+          }
+        >
+          {t("overview.timeline.viewAll")}
+        </Button>
+      </div>
+      <div className="rounded-lg border bg-card p-4">
+        {isPending ? (
+          <div className="flex flex-col gap-4">
+            {LOADING_ROWS.map((id) => (
+              <div key={id} className="flex flex-col gap-2">
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-3 w-24" />
+              </div>
+            ))}
+          </div>
+        ) : isError && !data ? (
+          <p className="text-sm text-muted-foreground">
+            {t("overview.loadError")}
+          </p>
+        ) : entries.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {t("overview.timeline.empty")}
+          </p>
+        ) : (
+          <ol className="flex flex-col gap-4">
+            {entries.map((entry) => (
+              <li key={entry.id} className="flex min-w-0 flex-col gap-1">
+                <span className="text-sm wrap-anywhere">
+                  <span className="font-medium">
+                    {entry.user?.username ?? "?"}
+                  </span>{" "}
+                  <Trans
+                    i18nKey={entryTypeI18nKey(entry.type)}
+                    ns="instance"
+                    values={{ data: entry.data }}
+                  />
                 </span>
-              )}
-            </li>
-          ))}
-        </ol>
-      )}
-      <Button
-        variant="ghost"
-        size="sm"
-        className="self-start"
-        nativeButton={false}
-        render={
-          <Link
-            to="/instance/$instance/audit-log"
-            params={{ instance: instanceId }}
-          />
-        }
-      >
-        {t("overview.timeline.viewAll")}
-      </Button>
+                {entry.timestamp && (
+                  <span className="text-xs text-muted-foreground">
+                    <SFTimeAgo date={timestampToDate(entry.timestamp)} />
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
     </section>
   );
 }

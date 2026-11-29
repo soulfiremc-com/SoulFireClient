@@ -98,7 +98,7 @@ function OverviewContentSkeleton() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <Skeleton className="h-5 w-56" />
+        <Skeleton className="h-7 w-56" />
         <dl className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs">
           {(["traffic", "tick"] as const).map((metric) => (
             <div key={metric} className="flex items-center gap-2">
@@ -114,10 +114,10 @@ function OverviewContentSkeleton() {
       </div>
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] xl:grid-cols-[minmax(0,1fr)_18rem]">
         <section className="flex min-w-0 flex-col gap-3">
-          <h3 className="text-sm font-medium">
+          <h3 className="text-base font-semibold">
             {t("overview.liveFeed.title")}
           </h3>
-          <div className="rounded-md border bg-card p-4">
+          <div className="rounded-lg border bg-card p-4">
             <div className="flex gap-3 text-xs text-muted-foreground">
               <span>{t("overview.liveFeed.columns.bot")}</span>
               <span>{t("overview.liveFeed.columns.message")}</span>
@@ -127,9 +127,11 @@ function OverviewContentSkeleton() {
             </div>
           </div>
         </section>
-        <section className="flex flex-col gap-5">
-          <h3 className="text-sm font-medium">{t("overview.bots.title")}</h3>
-          <Skeleton className="h-4 w-32" />
+        <section className="flex flex-col gap-3">
+          <h3 className="text-base font-semibold">
+            {t("overview.bots.title")}
+          </h3>
+          <Skeleton className="h-14 w-full rounded-lg" />
         </section>
       </div>
     </div>
@@ -290,7 +292,7 @@ function OverviewContentSection() {
           />
         )}
         {(canReadBots || canViewAuditLog) && (
-          <div className="flex min-w-0 flex-col gap-7">
+          <div className="flex min-w-0 flex-col gap-6">
             {canReadBots && <BotListPreview instanceInfo={instanceInfo} />}
             <ActivityTimeline
               instanceId={instanceInfo.id}

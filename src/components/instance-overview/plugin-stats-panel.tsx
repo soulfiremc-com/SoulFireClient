@@ -94,13 +94,13 @@ export function PluginStatsPanel({
 
   return (
     <section
-      className="flex min-w-0 flex-col gap-5"
+      className="flex min-w-0 flex-col gap-3"
       aria-labelledby="overview-plugins-title"
     >
-      <h3 id="overview-plugins-title" className="text-sm font-medium">
+      <h3 id="overview-plugins-title" className="text-base font-semibold">
         {t("overview.plugins.title")}
       </h3>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 rounded-lg border bg-card p-4">
         {stats.map((stat) => (
           <PluginStatRow key={stat.pluginId} t={t} stat={stat} />
         ))}

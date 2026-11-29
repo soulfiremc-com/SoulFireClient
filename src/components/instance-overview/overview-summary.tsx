@@ -13,6 +13,9 @@ export function OverviewSummary({
 }) {
   const { t } = useTranslation("instance");
 
+  // Dashes read as broken data, so wait for a snapshot before showing labels.
+  if (!metricsPending && latest === undefined) return null;
+
   return (
     <dl className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs">
       <div className="flex items-center gap-2">
@@ -22,12 +25,11 @@ export function OverviewSummary({
         <dd className="font-mono tabular-nums">
           {metricsPending ? (
             <Skeleton className="h-4 w-16" />
-          ) : latest ? (
+          ) : (
+            latest &&
             formatBytesPerSecond(
               latest.bytesSentPerSecond + latest.bytesReceivedPerSecond,
             )
-          ) : (
-            "-"
           )}
         </dd>
       </div>
@@ -36,10 +38,8 @@ export function OverviewSummary({
         <dd className="font-mono tabular-nums">
           {metricsPending ? (
             <Skeleton className="h-4 w-12" />
-          ) : latest ? (
-            formatMilliseconds(latest.avgTickDurationMs, 1)
           ) : (
-            "-"
+            latest && formatMilliseconds(latest.avgTickDurationMs, 1)
           )}
         </dd>
       </div>
