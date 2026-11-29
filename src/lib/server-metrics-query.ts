@@ -8,6 +8,7 @@ import {
   GetServerMetricsResponseSchema,
   MetricsService,
 } from "@/generated/soulfire/metrics_pb";
+import { demoServerMetrics } from "@/demo-data.ts";
 import { mergeSnapshots } from "@/lib/metrics-utils";
 import { queryKeys } from "@/lib/query-keys.ts";
 
@@ -21,9 +22,7 @@ export function serverMetricsQueryOptions(transport: Transport | null) {
       signal,
     }): Promise<GetServerMetricsResponse> => {
       if (!transport) {
-        return create(GetServerMetricsResponseSchema, {
-          snapshots: [],
-        });
+        return demoServerMetrics(Date.now());
       }
 
       const previous =

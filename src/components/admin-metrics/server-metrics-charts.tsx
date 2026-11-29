@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { StatTile } from "@/components/admin-metrics/stat-tile.tsx";
+import { StatTile } from "@/components/stat-tile.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   type ChartConfig,
@@ -38,22 +38,8 @@ function formatMB(bytes: number): string {
   return formatMegabytes(bytes / BYTES_PER_MEGABYTE);
 }
 
-function formatDurationUnit(value: number, unit: string): string {
-  return formatNumber(value, { style: "unit", unit, unitDisplay: "narrow" });
-}
-
-function formatUptime(ms: number): string {
-  const totalSeconds = Math.floor(ms / 1000);
-  const days = Math.floor(totalSeconds / 86_400);
-  const hours = Math.floor((totalSeconds % 86_400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  if (days > 0) {
-    return `${formatDurationUnit(days, "day")} ${formatDurationUnit(hours, "hour")}`;
-  }
-  if (hours > 0) {
-    return `${formatDurationUnit(hours, "hour")} ${formatDurationUnit(minutes, "minute")}`;
-  }
-  return formatDurationUnit(minutes, "minute");
+function formatCpu(value: number): string {
+  return formatNumber(value, { style: "percent", maximumFractionDigits: 1 });
 }
 
 const TIME_AXIS_PROPS = {
@@ -79,38 +65,57 @@ function formatTooltipLabel(payload: CustomTooltipProps["payload"]) {
 /// Stat tiles for the newest snapshot. Values the server could not measure are
 /// left out instead of shown as placeholders.
 export function ServerMetricsTiles({
-  latest,
+  snapshots,
 }: {
-  latest: ServerMetricsSnapshot;
+  snapshots: readonly ServerMetricsSnapshot[];
 }) {
   const { t } = useTranslation("admin");
+  const latest = snapshots.at(-1);
+  if (!latest) return null;
+  const cpu = snapshots
+    .map((snapshot) => snapshot.processCpuLoad)
+    .filter((value) => value >= 0);
+  const heap = snapshots.map((snapshot) => Number(snapshot.heapUsedBytes));
+  const threads = snapshots.map((snapshot) => snapshot.threadCount);
+  const bots = snapshots.map((snapshot) => snapshot.totalBotsOnline);
+  const peak = (values: readonly number[], format: (value: number) => string) =>
+    t("overview.serverMetrics.peak", { value: format(Math.max(...values, 0)) });
 
   return (
     <>
       {latest.processCpuLoad >= 0 && (
         <StatTile
           label={t("overview.serverMetrics.summary.cpu")}
-          value={formatNumber(latest.processCpuLoad, {
-            style: "percent",
-            maximumFractionDigits: 1,
-          })}
+          value={formatCpu(latest.processCpuLoad)}
+          trend={cpu}
+          footer={peak(cpu, formatCpu)}
         />
       )}
       <StatTile
         label={t("overview.serverMetrics.summary.heapUsed")}
         value={formatMB(Number(latest.heapUsedBytes))}
+        trend={heap}
+        footer={peak(heap, formatMB)}
       />
       <StatTile
         label={t("overview.serverMetrics.summary.threads")}
         value={formatNumber(latest.threadCount)}
+        trend={threads}
+        footer={peak(threads, (value) => formatNumber(value))}
       />
       <StatTile
         label={t("overview.serverMetrics.summary.botsOnline")}
-        value={`${formatNumber(latest.totalBotsOnline)}/${formatNumber(latest.totalBotsTotal)}`}
-      />
-      <StatTile
-        label={t("overview.serverMetrics.summary.uptime")}
-        value={formatUptime(Number(latest.uptimeMs))}
+        value={
+          <>
+            {formatNumber(latest.totalBotsOnline)}
+            <span className="text-base font-normal text-muted-foreground">
+              {" / "}
+              {formatNumber(latest.totalBotsTotal)}
+            </span>
+          </>
+        }
+        trend={bots}
+        footer={peak(bots, (value) => formatNumber(value))}
       />
     </>
   );

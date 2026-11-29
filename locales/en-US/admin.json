@@ -31,7 +31,8 @@
         "daemon": "Daemon",
         "online": "Connected"
       },
-      "collecting": "Charts appear once the server has recorded a few samples."
+      "collecting": "Charts appear once the server has recorded a few samples.",
+      "peak": "Peak {{value}}"
     },
     "stats": {
       "users": "Users",
@@ -40,6 +41,12 @@
       "projects": "Projects",
       "active_one": "{{count}} active",
       "active_other": "{{count}} active"
+    },
+    "server": {
+      "running": "Server is running",
+      "uptime": "Up {{uptime}}",
+      "cores_one": "{{count}} CPU core",
+      "cores_other": "{{count}} CPU cores"
     }
   },
   "users": {

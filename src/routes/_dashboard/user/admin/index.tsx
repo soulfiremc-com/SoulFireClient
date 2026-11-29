@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Suspense } from "react";
 import { useTranslation } from "react-i18next";
+import { ServerIcon } from "lucide-react";
 import {
   AggregateBotsChart,
   CpuUsageChart,
@@ -9,15 +10,16 @@ import {
   ServerMetricsTiles,
   ThreadCountChart,
 } from "@/components/admin-metrics/server-metrics-charts.tsx";
+import { LivePill } from "@/components/live-pill.tsx";
 import {
   StatTile,
   StatTileGrid,
   StatTileSkeleton,
-} from "@/components/admin-metrics/stat-tile.tsx";
+} from "@/components/stat-tile.tsx";
 import UserPageLayout from "@/components/nav/user/user-page-layout.tsx";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GlobalPermission, UserRole } from "@/generated/soulfire/common_pb";
-import { formatNumber } from "@/lib/format.ts";
+import { formatNumber, formatUptime } from "@/lib/format.ts";
 import { generateN } from "@/lib/generate-n.ts";
 import i18n from "@/lib/i18n";
 import { staticRouteChrome } from "@/lib/route-title.ts";
@@ -58,14 +60,21 @@ export const Route = createFileRoute("/_dashboard/user/admin/")({
 });
 
 // Matches the number of tiles a full server metrics snapshot shows.
-const METRIC_TILE_COUNT = 5;
+const METRIC_TILE_COUNT = 4;
+
+const TILE_GRID_CLASS = "grid-cols-2 lg:grid-cols-4";
 
 function AdminOverviewSkeleton() {
   return (
-    <div className="flex size-full grow flex-col gap-4">
-      <StatTileGrid>
-        {generateN(2 + METRIC_TILE_COUNT).map((slot) => (
-          <StatTileSkeleton key={slot} />
+    <div className="flex size-full grow flex-col gap-6">
+      <Skeleton className="h-16 w-full rounded-lg" />
+      <StatTileGrid className="grid-cols-2">
+        <StatTileSkeleton />
+        <StatTileSkeleton />
+      </StatTileGrid>
+      <StatTileGrid className={TILE_GRID_CLASS}>
+        {generateN(METRIC_TILE_COUNT).map((slot) => (
+          <StatTileSkeleton key={slot} className="h-36" />
         ))}
       </StatTileGrid>
     </div>
@@ -108,8 +117,13 @@ function Content() {
   );
 
   return (
-    <div className="flex size-full grow flex-col gap-4">
-      <StatTileGrid>
+    <div className="flex size-full grow flex-col gap-6">
+      {canReadMetrics && (
+        <Suspense fallback={<Skeleton className="h-16 w-full rounded-lg" />}>
+          <ServerBanner />
+        </Suspense>
+      )}
+      <StatTileGrid className="grid-cols-2">
         {canReadUsers && (
           <Suspense fallback={<StatTileSkeleton />}>
             <UsersTile />
@@ -118,19 +132,21 @@ function Content() {
         <Suspense fallback={<StatTileSkeleton />}>
           <ProjectsTile />
         </Suspense>
-        {canReadMetrics && (
+      </StatTileGrid>
+      {canReadMetrics && (
+        <StatTileGrid className={TILE_GRID_CLASS}>
           <Suspense
             fallback={generateN(METRIC_TILE_COUNT).map((slot) => (
-              <StatTileSkeleton key={slot} />
+              <StatTileSkeleton key={slot} className="h-36" />
             ))}
           >
             <MetricTiles />
           </Suspense>
-        )}
-      </StatTileGrid>
+        </StatTileGrid>
+      )}
       {canReadMetrics && (
-        <section className="flex flex-col gap-2">
-          <h3 className="text-lg font-semibold">
+        <section className="flex flex-col gap-3">
+          <h3 className="text-base font-semibold">
             {t("overview.serverMetrics.sectionTitle")}
           </h3>
           <Suspense fallback={<MetricChartsSkeleton />}>
@@ -155,11 +171,7 @@ function UsersTile() {
     <StatTile
       label={t("overview.stats.users")}
       value={formatNumber(total)}
-      detail={
-        admins > 0 && admins < total
-          ? t("overview.stats.admins", { count: admins })
-          : undefined
-      }
+      footer={t("overview.stats.admins", { count: admins })}
     />
   );
 }
@@ -177,11 +189,7 @@ function ProjectsTile() {
     <StatTile
       label={t("overview.stats.projects")}
       value={formatNumber(total)}
-      detail={
-        active > 0 && active < total
-          ? t("overview.stats.active", { count: active })
-          : undefined
-      }
+      footer={t("overview.stats.active", { count: active })}
     />
   );
 }
@@ -189,8 +197,51 @@ function ProjectsTile() {
 function MetricTiles() {
   const { serverMetricsOptions } = Route.useRouteContext();
   const { data: serverMetrics } = useSuspenseQuery(serverMetricsOptions);
+  return <ServerMetricsTiles snapshots={serverMetrics.snapshots} />;
+}
+
+/** Says that the server runs, for how long, and when the data last updated. */
+function ServerBanner() {
+  const { t } = useTranslation("admin");
+  const { serverMetricsOptions } = Route.useRouteContext();
+  const {
+    data: serverMetrics,
+    dataUpdatedAt,
+    isError,
+  } = useSuspenseQuery(serverMetricsOptions);
   const latest = serverMetrics.snapshots.at(-1);
-  return latest ? <ServerMetricsTiles latest={latest} /> : null;
+
+  return (
+    <section
+      aria-labelledby="server-banner-title"
+      className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border bg-card p-4"
+    >
+      <span
+        aria-hidden="true"
+        className="flex size-9 shrink-0 items-center justify-center rounded-full border bg-muted/40"
+      >
+        <ServerIcon className="size-4.5 text-success-emphasis" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <h2 id="server-banner-title" className="text-base font-semibold">
+          {t("overview.server.running")}
+        </h2>
+        <p className="font-mono text-xs text-muted-foreground tabular-nums">
+          {latest
+            ? [
+                t("overview.server.uptime", {
+                  uptime: formatUptime(Number(latest.uptimeMs)),
+                }),
+                t("overview.server.cores", {
+                  count: latest.availableProcessors,
+                }),
+              ].join(" · ")
+            : t("overview.serverMetrics.collecting")}
+        </p>
+      </div>
+      <LivePill updatedAt={dataUpdatedAt} stale={isError} />
+    </section>
+  );
 }
 
 function MetricChartsSkeleton() {

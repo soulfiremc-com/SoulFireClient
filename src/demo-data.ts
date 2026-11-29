@@ -24,6 +24,8 @@ import { InstancePermissionStateSchema } from "@/generated/soulfire/instance_pb"
 import {
   type GetInstanceMetricsResponse,
   GetInstanceMetricsResponseSchema,
+  type GetServerMetricsResponse,
+  GetServerMetricsResponseSchema,
   MetricsDistributionsSchema,
 } from "@/generated/soulfire/metrics_pb";
 import { getEnumEntries } from "@/lib/types.ts";
@@ -145,6 +147,46 @@ export function demoInstanceMetrics(now: number): GetInstanceMetricsResponse {
       botPositions: [],
     }),
   });
+}
+
+/** How long the demo server has run before the newest snapshot. */
+const DEMO_SERVER_UPTIME_MS = 3 * 60 * 60 * 1000 + 12 * 60 * 1000;
+const MEGABYTE = 1024 * 1024;
+
+/** Thirty minutes of server metrics, matching the demo project metrics. */
+export function demoServerMetrics(now: number): GetServerMetricsResponse {
+  const last =
+    Math.floor(now / DEMO_METRICS_INTERVAL_MS) * DEMO_METRICS_INTERVAL_MS;
+  const snapshots = Array.from(
+    { length: DEMO_METRICS_SNAPSHOTS },
+    (_, index) => {
+      const age =
+        (DEMO_METRICS_SNAPSHOTS - 1 - index) * DEMO_METRICS_INTERVAL_MS;
+      const time = last - age;
+      const heapUsed = Math.round(
+        (280 + 160 * demoWave(time, 200, 5)) * MEGABYTE,
+      );
+      const threads = Math.round(58 + 8 * demoWave(time, 120, 6));
+      return {
+        timestamp: create(TimestampSchema, {
+          seconds: BigInt(Math.floor(time / 1000)),
+        }),
+        processCpuLoad: 0.04 + 0.12 * demoWave(time, 80, 7),
+        systemCpuLoad: 0.18 + 0.2 * demoWave(time, 110, 8),
+        heapUsedBytes: BigInt(heapUsed),
+        heapCommittedBytes: BigInt(640 * MEGABYTE),
+        heapMaxBytes: BigInt(2048 * MEGABYTE),
+        nonHeapUsedBytes: BigInt(140 * MEGABYTE),
+        threadCount: threads,
+        daemonThreadCount: threads - 12,
+        uptimeMs: BigInt(DEMO_SERVER_UPTIME_MS - age),
+        availableProcessors: 8,
+        totalBotsOnline: 1,
+        totalBotsTotal: 1,
+      };
+    },
+  );
+  return create(GetServerMetricsResponseSchema, { snapshots });
 }
 
 // Matches demoBotList, so the bot page shows the same state as the overview.

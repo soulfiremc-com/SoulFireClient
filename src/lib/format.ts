@@ -143,3 +143,22 @@ export function formatFixed(value: number, digits: number): string {
     maximumFractionDigits: digits,
   });
 }
+
+function formatDurationUnit(value: number, unit: string): string {
+  return formatNumber(value, { style: "unit", unit, unitDisplay: "narrow" });
+}
+
+/// Formats a long duration, such as server uptime, in its two largest units.
+export function formatUptime(ms: number): string {
+  const totalSeconds = Math.floor(ms / 1000);
+  const days = Math.floor(totalSeconds / 86_400);
+  const hours = Math.floor((totalSeconds % 86_400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  if (days > 0) {
+    return `${formatDurationUnit(days, "day")} ${formatDurationUnit(hours, "hour")}`;
+  }
+  if (hours > 0) {
+    return `${formatDurationUnit(hours, "hour")} ${formatDurationUnit(minutes, "minute")}`;
+  }
+  return formatDurationUnit(minutes, "minute");
+}

@@ -1592,10 +1592,6 @@
       "attention_other": "{{count}} need attention",
       "noAttention": "Nothing needs attention",
       "ping": "{{ms}} ms average ping"
-    },
-    "live": {
-      "live": "Live",
-      "stale": "Reconnecting"
     }
   },
   "setup": {

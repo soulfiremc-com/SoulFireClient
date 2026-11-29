@@ -13,6 +13,7 @@ import {
 import { use } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { LivePill } from "@/components/live-pill.tsx";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -36,7 +37,6 @@ import {
 } from "@/lib/bot-fleet.ts";
 import { botStatusQueryOptions } from "@/lib/bot-status-query.ts";
 import { botDisplayName } from "@/lib/bot-with-status.ts";
-import { formatTimeOfDay } from "@/lib/format.ts";
 import type { InstanceInfoQueryData } from "@/lib/types.ts";
 import { BOT_STATE_META, getFailureFix } from "./fleet-status-meta.ts";
 import { cn, hasInstancePermission } from "@/lib/utils.tsx";
@@ -166,30 +166,6 @@ function FailureGroupRow({
         </ItemActions>
       </Item>
     </div>
-  );
-}
-
-/** Shows that the status keeps updating, with the time of the last update. */
-function LivePill({ updatedAt, stale }: { updatedAt: number; stale: boolean }) {
-  const { t } = useTranslation("instance");
-  return (
-    <span className="inline-flex shrink-0 items-center gap-2 rounded-full border bg-background px-2.5 py-1 font-mono text-xs tracking-wider text-muted-foreground uppercase">
-      <span
-        aria-hidden="true"
-        className={cn(
-          "size-1.5 rounded-full",
-          stale ? "bg-warning-strong" : "bg-success motion-safe:animate-pulse",
-        )}
-      />
-      {stale ? t("fleet.live.stale") : t("fleet.live.live")}
-      <span aria-hidden="true">·</span>
-      <time
-        dateTime={new Date(updatedAt).toISOString()}
-        className="tabular-nums"
-      >
-        {formatTimeOfDay(updatedAt)}
-      </time>
-    </span>
   );
 }
 

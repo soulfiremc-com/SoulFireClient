@@ -1079,5 +1079,9 @@
     "pathfinding": "Pathfinding settings",
     "server": "Server settings",
     "dev": "Developer settings"
+  },
+  "livePill": {
+    "live": "Live",
+    "stale": "Reconnecting"
   }
 }
