@@ -724,8 +724,6 @@
     "bots": "Bots"
   },
   "noInstancesFound": "No projects yet",
-  "instanceCount_one": "{{count}} project",
-  "instanceCount_other": "{{count}} projects",
   "noInstancesDescription": "Create a project to add accounts, proxies, and bots.",
   "noInstancesNoPermission": "Ask a server admin to give you access to a project.",
   "firstProject": {
@@ -1083,5 +1081,17 @@
   "livePill": {
     "live": "Live",
     "stale": "Reconnecting"
+  },
+  "projectStats": {
+    "projects": "Projects",
+    "running_one": "{{count}} with bots set to run",
+    "running_other": "{{count}} with bots set to run",
+    "connected": "Bots connected",
+    "connectedShare": "{{value}} of all bots",
+    "desired": "Set to run",
+    "desiredHint": "Bots asked to stay connected",
+    "attention": "Need attention",
+    "attentionHint": "Failed or retrying bots",
+    "allClear": "Nothing needs attention"
   }
 }

@@ -23,10 +23,15 @@ import {
   XIcon,
 } from "lucide-react";
 import { usePostHog } from "posthog-js/react";
-import { type ComponentType, use, useState } from "react";
+import { Suspense, type ComponentType, use, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { BotFleetSummaryBadge } from "@/components/bot-fleet-summary.tsx";
+import {
+  BotFleetBar,
+  BotFleetSummaryBadge,
+} from "@/components/bot-fleet-summary.tsx";
+import { StatTile, StatTileGrid } from "@/components/stat-tile.tsx";
+import { formatNumber } from "@/lib/format.ts";
 import { ContextMenuPortal } from "@/components/context-menu-portal.tsx";
 import {
   DropdownMenu,
@@ -290,13 +295,103 @@ function InstanceCardSkeleton() {
 function InstanceListSkeleton() {
   return (
     <div className="flex w-full flex-col gap-4">
-      <Skeleton className="h-9 w-full" />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {generateN(4).map((item) => (
+          <Skeleton key={item} className="h-24 w-full rounded-xl" />
+        ))}
+      </div>
       <div className={INSTANCE_GRID_CLASS}>
         {generateN(4).map((item) => (
           <InstanceCardSkeleton key={item} />
         ))}
       </div>
     </div>
+  );
+}
+
+/** Bot totals across every project the user can see. */
+function ProjectStats({
+  instances,
+}: {
+  instances: readonly InstanceListResponse_Instance[];
+}) {
+  const { t } = useTranslation("common");
+  let total = 0;
+  let online = 0;
+  let desired = 0;
+  let attention = 0;
+  let running = 0;
+  for (const { botSummary } of instances) {
+    if (!botSummary) continue;
+    total += botSummary.totalBots;
+    online += botSummary.onlineBots;
+    desired += botSummary.desiredBots;
+    attention += botSummary.failedBots + botSummary.retryingBots;
+    if (botSummary.desiredBots > 0) running += 1;
+  }
+
+  return (
+    <StatTileGrid className="grid-cols-2 lg:grid-cols-4">
+      <StatTile
+        label={t("projectStats.projects")}
+        value={formatNumber(instances.length)}
+        footer={t("projectStats.running", { count: running })}
+      />
+      <StatTile
+        label={t("projectStats.connected")}
+        value={
+          <>
+            {formatNumber(online)}
+            <span className="text-base font-normal text-muted-foreground">
+              {" / "}
+              {formatNumber(total)}
+            </span>
+          </>
+        }
+        footer={t("projectStats.connectedShare", {
+          value: formatNumber(total === 0 ? 0 : online / total, {
+            style: "percent",
+          }),
+        })}
+      />
+      <StatTile
+        label={t("projectStats.desired")}
+        value={formatNumber(desired)}
+        footer={t("projectStats.desiredHint")}
+      />
+      <StatTile
+        label={t("projectStats.attention")}
+        value={formatNumber(attention)}
+        footer={
+          attention > 0
+            ? t("projectStats.attentionHint")
+            : t("projectStats.allClear")
+        }
+      />
+    </StatTileGrid>
+  );
+}
+
+/** The header's create button, for users who may create projects. */
+function CreateProjectAction() {
+  const { t } = useTranslation("common");
+  const { clientDataQueryOptions, instanceListQueryOptions } =
+    Route.useRouteContext();
+  const { data: clientInfo } = useSuspenseQuery(clientDataQueryOptions);
+  const { data: instanceList } = useSuspenseQuery(instanceListQueryOptions);
+  const { openCreateInstance } = useCreateInstanceContext();
+  // The empty page shows its own create button in the middle.
+  if (
+    instanceList.instances.length === 0 ||
+    !hasGlobalPermission(clientInfo, GlobalPermission.CREATE_INSTANCE)
+  ) {
+    return null;
+  }
+  return (
+    <Button size="sm" onClick={openCreateInstance}>
+      <PlusIcon data-icon="inline-start" />
+      {t("instanceSidebar.createInstance")}
+    </Button>
   );
 }
 
@@ -307,6 +402,11 @@ function InstanceSelectPage() {
     <UserPageLayout
       showUserCrumb
       pageName={t("pageName.instances")}
+      pageActions={
+        <Suspense fallback={null}>
+          <CreateProjectAction />
+        </Suspense>
+      }
       loadingSkeleton={<InstanceListSkeleton />}
     >
       <Content />
@@ -611,12 +711,7 @@ function Content() {
         </div>
       ) : (
         <div className="flex w-full flex-col gap-4">
-          <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-muted-foreground">
-              {t("instanceCount", { count: instanceList.instances.length })}
-            </p>
-            {createButton}
-          </div>
+          <ProjectStats instances={instanceList.instances} />
           <ItemGroup className={INSTANCE_GRID_CLASS}>
             {instanceList.instances.map((instance, index) => (
               <div
@@ -654,8 +749,12 @@ function Content() {
                     >
                       {instance.friendlyName}
                     </ItemTitle>
-                    <div data-slot="item-description">
+                    <div
+                      data-slot="item-description"
+                      className="flex flex-col items-start gap-2"
+                    >
                       <BotFleetSummaryBadge summary={instance.botSummary} />
+                      <BotFleetBar summary={instance.botSummary} />
                     </div>
                   </ItemContent>
                   {isDesktopApp() && index < MAX_INSTANCE_SHORTCUTS && (
