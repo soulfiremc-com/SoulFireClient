@@ -67,7 +67,6 @@
       "pause": "Pausar",
       "resume": "Reanudar",
       "paused": "Visualización pausada. Nuevas actividades siguen siendo recopiladas.",
-      "following": "Actualizaciones en vivo",
       "reconnecting": "Reconectando a la fuente en vivo...",
       "emptyFilter": "Ninguna actividad coincide con este filtro.",
       "filterLabel": "Filtrar flujo en vivo",

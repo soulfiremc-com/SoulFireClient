@@ -67,7 +67,6 @@
       "pause": "暫停",
       "resume": "繼續",
       "paused": "顯示已暫停。新活動仍在收集中。",
-      "following": "即時更新",
       "reconnecting": "正在重新連線到即時訊息流……",
       "emptyFilter": "沒有符合此篩選條件的活動。",
       "filterLabel": "篩選即時訊息流",

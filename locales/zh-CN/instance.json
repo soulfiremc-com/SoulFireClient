@@ -67,7 +67,6 @@
       "pause": "暂停",
       "resume": "继续",
       "paused": "显示已暂停。新活动仍在收集中。",
-      "following": "实时更新",
       "reconnecting": "正在重新连接到实时推送……",
       "emptyFilter": "没有与此筛选条件匹配的活动。",
       "filterLabel": "筛选实时推送",

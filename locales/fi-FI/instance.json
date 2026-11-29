@@ -67,7 +67,6 @@
       "pause": "Tauota",
       "resume": "Jatka",
       "paused": "Näyttö keskeytetty. Uutta aktiivisuutta kerätään silti.",
-      "following": "Live-päivitykset",
       "reconnecting": "Yhdistetään uudelleen live-syötteeseen...",
       "emptyFilter": "Yksikään tapahtuma ei täsmää tähän suodattimeen.",
       "filterLabel": "Suodata live-syöte",

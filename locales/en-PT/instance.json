@@ -67,7 +67,6 @@
       "pause": "Drop anchor",
       "resume": "Sail onward",
       "paused": "Display be paused, matey. New happenings still be gathered below decks.",
-      "following": "Live updates, arrr",
       "reconnecting": "Tryin' to reconnect to the live feed, ye scallywag...",
       "emptyFilter": "No activity matches this here filter, ye landlubber.",
       "filterLabel": "Filter the live feed, savvy",

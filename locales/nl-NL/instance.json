@@ -67,7 +67,6 @@
       "pause": "Pauzeren",
       "resume": "Hervatten",
       "paused": "Weergave gepauzeerd. Nieuwe activiteit wordt nog steeds verzameld.",
-      "following": "Live-updates",
       "reconnecting": "Bezig met opnieuw verbinden met de livefeed...",
       "emptyFilter": "Geen activiteit komt overeen met dit filter.",
       "filterLabel": "Filter livefeed",

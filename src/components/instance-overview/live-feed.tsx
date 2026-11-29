@@ -20,6 +20,9 @@ import type { FeedEntry } from "./live-feed-buffer.ts";
 
 const FEED_COLUMNS =
   "grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 sm:grid-cols-[5.5rem_7.5rem_minmax(0,1fr)]";
+/** A feed for one bot leaves out the bot column, since every row is that bot. */
+const SINGLE_BOT_COLUMNS =
+  "grid grid-cols-[minmax(0,1fr)] gap-x-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]";
 type FeedFilter = "all" | "chat" | "lifecycle";
 /** Limits the bot list in the tooltip of a line many bots received. */
 const MAX_TITLE_BOTS = 20;
@@ -65,33 +68,37 @@ function lifecycleText(
 const FeedRow = memo(function FeedRow({
   entry,
   timeFormatter,
+  showBot,
 }: {
   entry: FeedEntry;
   timeFormatter: Intl.DateTimeFormat;
+  showBot: boolean;
 }) {
   const { t } = useTranslation("instance");
   const [firstBot = ""] = entry.botNames;
   const manyBots = entry.botNames.length > 1;
   return (
-    <li className={FEED_COLUMNS}>
+    <li className={showBot ? FEED_COLUMNS : SINGLE_BOT_COLUMNS}>
       <time
         dateTime={entry.timestamp.toISOString()}
         className="hidden text-muted-foreground tabular-nums sm:block"
       >
         {timeFormatter.format(entry.timestamp)}
       </time>
-      <span
-        className="truncate text-muted-foreground"
-        title={
-          manyBots
-            ? entry.botNames.slice(0, MAX_TITLE_BOTS).join(", ")
-            : firstBot
-        }
-      >
-        {manyBots
-          ? t("overview.liveFeed.botCount", { count: entry.botNames.length })
-          : firstBot || "-"}
-      </span>
+      {showBot && (
+        <span
+          className="truncate text-muted-foreground"
+          title={
+            manyBots
+              ? entry.botNames.slice(0, MAX_TITLE_BOTS).join(", ")
+              : firstBot
+          }
+        >
+          {manyBots
+            ? t("overview.liveFeed.botCount", { count: entry.botNames.length })
+            : firstBot || "-"}
+        </span>
+      )}
       <span
         className={cn(
           "min-w-0 pr-3 wrap-anywhere whitespace-pre-wrap",
@@ -162,40 +169,27 @@ export function LiveFeed({
       viewport.scrollTop = viewport.scrollHeight;
   }, [entries, pausedEntries, filter]);
 
+  const showBot = botName === undefined;
+  const showRows = canWatch && visibleEntries.length > 0;
+  // "Following" is the normal state, so only a pause or reconnect gets a line.
+  const status = !canWatch
+    ? null
+    : pausedEntries !== null
+      ? t("overview.liveFeed.paused")
+      : reconnecting
+        ? t("overview.liveFeed.reconnecting")
+        : null;
+
   return (
     <section
       className="flex min-w-0 flex-col gap-3"
       aria-labelledby="overview-feed-title"
     >
-      <div className="flex items-center justify-between gap-2">
-        <h3 id="overview-feed-title" className="text-sm font-medium">
-          {title ?? t("overview.liveFeed.title")}
-        </h3>
-        {canWatch && (
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-pressed={pausedEntries !== null}
-            onClick={() => {
-              followingRef.current = true;
-              setPausedEntries(pausedEntries === null ? entries : null);
-            }}
-          >
-            {pausedEntries === null ? (
-              <PauseIcon data-icon="inline-start" />
-            ) : (
-              <PlayIcon data-icon="inline-start" />
-            )}
-            {t(
-              pausedEntries === null
-                ? "overview.liveFeed.pause"
-                : "overview.liveFeed.resume",
-            )}
-          </Button>
-        )}
-      </div>
-      <div className="overflow-hidden rounded-md border bg-card">
-        <div className="flex flex-col gap-5 px-3 pt-3 sm:px-4 sm:pt-4">
+      <h3 id="overview-feed-title" className="text-base font-semibold">
+        {title ?? t("overview.liveFeed.title")}
+      </h3>
+      <div className="overflow-hidden rounded-lg border bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2 sm:px-4">
           <ToggleGroup
             size="sm"
             spacing={1}
@@ -220,26 +214,52 @@ export function LiveFeed({
               {t("overview.liveFeed.filters.lifecycle")}
             </ToggleGroupItem>
           </ToggleGroup>
-          <div
-            className={cn(FEED_COLUMNS, "pr-3 text-xs text-muted-foreground")}
-            aria-hidden="true"
-          >
-            <span className="hidden sm:block">
-              {t("overview.liveFeed.columns.time")}
-            </span>
-            <span>{t("overview.liveFeed.columns.bot")}</span>
-            <span>{t("overview.liveFeed.columns.message")}</span>
-          </div>
+          {canWatch && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-pressed={pausedEntries !== null}
+              onClick={() => {
+                followingRef.current = true;
+                setPausedEntries(pausedEntries === null ? entries : null);
+              }}
+            >
+              {pausedEntries === null ? (
+                <PauseIcon data-icon="inline-start" />
+              ) : (
+                <PlayIcon data-icon="inline-start" />
+              )}
+              {t(
+                pausedEntries === null
+                  ? "overview.liveFeed.pause"
+                  : "overview.liveFeed.resume",
+              )}
+            </Button>
+          )}
         </div>
+        {/* Column labels only help once there are rows to line up. */}
+        {showRows && (
+          <div className="px-3 pt-3 sm:px-4">
+            <div
+              className={cn(
+                showBot ? FEED_COLUMNS : SINGLE_BOT_COLUMNS,
+                "pr-3 text-xs text-muted-foreground",
+              )}
+              aria-hidden="true"
+            >
+              <span className="hidden sm:block">
+                {t("overview.liveFeed.columns.time")}
+              </span>
+              {showBot && <span>{t("overview.liveFeed.columns.bot")}</span>}
+              <span>{t("overview.liveFeed.columns.message")}</span>
+            </div>
+          </div>
+        )}
         <ScrollArea
           viewportRef={viewportRef}
-          className={cn(
-            displayedEntries.length > 0
-              ? botName === undefined
-                ? "h-80 sm:h-96 xl:h-104"
-                : "h-64"
-              : "h-48",
-          )}
+          // The same height empty or full, so the page does not jump when
+          // the first line arrives.
+          className={showBot ? "h-80 sm:h-96 xl:h-104" : "h-64"}
           onScrollCapture={() => {
             const viewport = viewportRef.current;
             if (viewport)
@@ -250,45 +270,42 @@ export function LiveFeed({
                 32;
           }}
         >
-          {canWatch && visibleEntries.length > 0 ? (
+          {showRows ? (
             <ol
-              aria-label={t("overview.liveFeed.title")}
-              className="flex flex-col gap-2 px-3 pt-4 font-mono text-xs/5 sm:px-4"
+              aria-label={title ?? t("overview.liveFeed.title")}
+              className="flex flex-col gap-2 px-3 pt-2 pb-3 font-mono text-xs/5 sm:px-4"
             >
               {visibleEntries.map((entry) => (
                 <FeedRow
                   key={entry.id}
                   entry={entry}
                   timeFormatter={timeFormatter}
+                  showBot={showBot}
                 />
               ))}
             </ol>
           ) : (
-            <Empty className="min-h-48">
+            <Empty className="h-full">
               <EmptyHeader>
                 <EmptyDescription>
                   {t(
                     !canWatch
                       ? "overview.liveFeed.noPermission"
-                      : displayedEntries.length === 0
-                        ? "overview.liveFeed.empty"
-                        : "overview.liveFeed.emptyFilter",
+                      : displayedEntries.length > 0
+                        ? "overview.liveFeed.emptyFilter"
+                        : showBot
+                          ? "overview.liveFeed.empty"
+                          : "overview.liveFeed.emptyBot",
                   )}
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
           )}
         </ScrollArea>
-        {canWatch && (
-          <div className="p-3 text-xs text-muted-foreground sm:px-4">
-            {t(
-              pausedEntries !== null
-                ? "overview.liveFeed.paused"
-                : reconnecting
-                  ? "overview.liveFeed.reconnecting"
-                  : "overview.liveFeed.following",
-            )}
-          </div>
+        {status && (
+          <output className="block border-t px-3 py-2 text-xs text-muted-foreground sm:px-4">
+            {status}
+          </output>
         )}
       </div>
     </section>

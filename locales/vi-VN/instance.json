@@ -67,7 +67,6 @@
       "pause": "Tạm dừng",
       "resume": "Tiếp tục",
       "paused": "Hiển thị đã tạm dừng. Hoạt động mới vẫn đang được thu thập.",
-      "following": "Cập nhật trực tiếp",
       "reconnecting": "Đang kết nối lại với luồng trực tiếp...",
       "emptyFilter": "Không có hoạt động nào phù hợp với bộ lọc này.",
       "filterLabel": "Lọc luồng trực tiếp",

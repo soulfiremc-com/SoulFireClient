@@ -67,7 +67,6 @@
       "pause": "Pausa",
       "resume": "Riprendi",
       "paused": "Visualizzazione in pausa. Le nuove attività vengono comunque raccolte.",
-      "following": "Aggiornamenti in tempo reale",
       "reconnecting": "Riconnessione al feed live...",
       "emptyFilter": "Nessuna attività corrisponde a questo filtro.",
       "filterLabel": "Filtra feed live",

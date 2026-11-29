@@ -67,7 +67,6 @@
       "pause": "Jeda",
       "resume": "Lanjutkan",
       "paused": "Tampilan dijeda. Aktivitas baru tetap dikumpulkan.",
-      "following": "Pembaruan langsung",
       "reconnecting": "Menyambungkan kembali ke umpan langsung...",
       "emptyFilter": "Tidak ada aktivitas yang cocok dengan filter ini.",
       "filterLabel": "Filter umpan langsung",

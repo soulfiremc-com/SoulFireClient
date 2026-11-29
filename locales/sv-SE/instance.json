@@ -67,7 +67,6 @@
       "pause": "Pausa",
       "resume": "Återuppta",
       "paused": "Visning pausad. Ny aktivitet samlas fortfarande in.",
-      "following": "Liveuppdateringar",
       "reconnecting": "Ansluter på nytt till liveflödet...",
       "emptyFilter": "Ingen aktivitet matchar det här filtret.",
       "filterLabel": "Filtrera liveflöde",

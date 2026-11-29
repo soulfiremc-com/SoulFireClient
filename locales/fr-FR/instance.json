@@ -67,7 +67,6 @@
       "pause": "Pauser",
       "resume": "Reprendre",
       "paused": "Affichage en pause. La nouvelle activité est toujours collectée.",
-      "following": "Mises à jour en direct",
       "reconnecting": "Reconnexion au flux en direct...",
       "emptyFilter": "Aucune activité ne correspond à ce filtre.",
       "filterLabel": "Filtrer le flux en direct",

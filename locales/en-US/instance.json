@@ -4,6 +4,7 @@
     "liveFeed": {
       "title": "Live feed",
       "empty": "Waiting for project activity...",
+      "emptyBot": "Waiting for chat and events from this bot...",
       "noPermission": "You do not have permission to view the live feed.",
       "lifecycle": {
         "connecting": "is connecting",
@@ -19,7 +20,6 @@
       "pause": "Pause",
       "resume": "Resume",
       "paused": "Display paused. New activity is still being collected.",
-      "following": "Live updates",
       "reconnecting": "Reconnecting to the live feed...",
       "emptyFilter": "No activity matches this filter.",
       "filterLabel": "Filter live feed",
