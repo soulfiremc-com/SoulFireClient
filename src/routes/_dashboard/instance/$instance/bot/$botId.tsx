@@ -150,14 +150,13 @@ export const Route = createFileRoute(
 function BotDetailSkeleton() {
   return (
     <div className="container flex flex-col gap-4 py-4">
+      <Skeleton className="h-7 w-24" />
       <BotDetailHeaderSkeleton />
-      <div className="rounded-lg border">
-        <div className="border-b px-4 py-3">
-          <Skeleton className="h-8 w-full sm:w-120" />
+      <div className="flex flex-col gap-4">
+        <div className="border-b pb-3">
+          <Skeleton className="h-7 w-full sm:w-120" />
         </div>
-        <div className="p-4">
-          <TabPanelSkeleton />
-        </div>
+        <TabPanelSkeleton />
       </div>
     </div>
   );
@@ -308,6 +307,23 @@ function BotDetailContent({
 
   return (
     <div className="container flex flex-col gap-4 py-4">
+      {/* Navigation stays apart from the power actions in the header. */}
+      <div>
+        <Button
+          variant="ghost"
+          size="sm"
+          nativeButton={false}
+          render={
+            <Link
+              to="/instance/$instance/bots"
+              params={{ instance: instanceId }}
+            />
+          }
+        >
+          <ArrowLeftIcon data-icon="inline-start" />
+          {t("bots.backToBots")}
+        </Button>
+      </div>
       <Suspense fallback={<BotDetailHeaderSkeleton />}>
         <BotDetailHeader
           account={account}
@@ -356,8 +372,8 @@ function BotDetailContent({
         />
       </Suspense>
 
-      <div className="rounded-lg border">
-        <div className="border-b px-4 py-3">
+      <div className="flex flex-col gap-4">
+        <div className="border-b pb-3">
           <ToggleGroup
             value={[activeTab]}
             onValueChange={(value) => {
@@ -367,7 +383,6 @@ function BotDetailContent({
               }
             }}
             aria-label={t("bots.tabs.label")}
-            variant="outline"
             size="sm"
             spacing={1}
             className="grid w-full grid-cols-2 sm:flex sm:w-fit"
@@ -390,7 +405,7 @@ function BotDetailContent({
             </ToggleGroupItem>
           </ToggleGroup>
         </div>
-        <div className="p-4">
+        <div>
           <Activity mode={activeTab === "overview" ? "visible" : "hidden"}>
             <Suspense fallback={<TabPanelSkeleton />}>
               <OverviewTab
@@ -512,7 +527,10 @@ function BotDetailHeader({
             <TypeIcon className="size-3" />
             {typeLabel}
           </span>
-          {liveState && <span>{getGameModeLabel(liveState.gameMode, t)}</span>}
+          {/* "Unknown" alone reads like a broken value, so leave it out. */}
+          {liveState && liveState.gameMode !== GameMode.UNSPECIFIED && (
+            <span>{getGameModeLabel(liveState.gameMode, t)}</span>
+          )}
         </ItemDescription>
       </ItemContent>
       <ItemActions className="flex-wrap">
@@ -524,20 +542,6 @@ function BotDetailHeader({
             status: botInfo.status,
           })}
         />
-        <Button
-          variant="ghost"
-          size="sm"
-          nativeButton={false}
-          render={
-            <Link
-              to="/instance/$instance/bots"
-              params={{ instance: instanceId }}
-            />
-          }
-        >
-          <ArrowLeftIcon data-icon="inline-start" />
-          {t("bots.backToBots")}
-        </Button>
       </ItemActions>
       {/* Vitals get their own row so the name and actions stay readable on phones. */}
       {liveState && (
@@ -805,59 +809,55 @@ function OverviewTab({
                   : undefined,
             }}
           />
-          <BotChatBox
-            key={`${instanceId}:${botId}`}
-            instanceId={instanceId}
-            botId={botId}
-            disabledReason={
-              isOnline ? undefined : t("bots.chatPanel.offlineHint")
-            }
-          />
-          {/* A new bot starts a new feed instead of showing the last one's. */}
-          <LiveFeed
-            key={`feed:${instanceId}:${botId}`}
-            instanceId={instanceId}
-            canWatch={canWatchFeed}
-            botName={botName}
-            title={t("bots.chatPanel.title")}
-          />
+          {/* The input sits under the feed it writes into, like a chat. */}
+          <div className="flex flex-col gap-4">
+            {/* A new bot starts a new feed instead of showing the last one's. */}
+            <LiveFeed
+              key={`feed:${instanceId}:${botId}`}
+              instanceId={instanceId}
+              canWatch={canWatchFeed}
+              botName={botName}
+              title={t("bots.chatPanel.title")}
+            />
+            <BotChatBox
+              key={`${instanceId}:${botId}`}
+              instanceId={instanceId}
+              botId={botId}
+              disabledReason={
+                isOnline ? undefined : t("bots.chatPanel.offlineHint")
+              }
+            />
+          </div>
         </div>
 
-        {/* Side: status first, details on request. */}
+        {/* Side: status first, details on request. One card keeps the
+            panels together instead of giving each its own frame. */}
         <div
-          className="flex min-w-0 flex-col gap-6"
+          className="flex min-w-0 flex-col gap-5 self-start rounded-lg border bg-card p-4"
           onContextMenu={(e) => {
             handleContextMenu(e, null);
           }}
         >
-          <Item variant="outline" size="sm">
-            <ItemMedia>
-              <NetworkIcon />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>{t("bots.connectionPanel.proxy")}</ItemTitle>
-              <ItemDescription className="break-all select-text">
-                {botInfo.connection ? (
-                  botInfo.connection.proxy ? (
-                    <span className="inline-flex items-center gap-2">
-                      {getEnumKeyByValue(
-                        ProxyProto_Type,
-                        botInfo.connection.proxy.type,
-                      )}
-                      <span aria-hidden="true">·</span>
-                      <ProxyAddress
-                        address={botInfo.connection.proxy.address}
-                      />
-                    </span>
-                  ) : (
-                    t("bots.connectionPanel.direct")
-                  )
+          <BotPanel icon={NetworkIcon} title={t("bots.connectionPanel.proxy")}>
+            <p className="text-sm break-all text-muted-foreground select-text">
+              {botInfo.connection ? (
+                botInfo.connection.proxy ? (
+                  <span className="inline-flex items-center gap-2">
+                    {getEnumKeyByValue(
+                      ProxyProto_Type,
+                      botInfo.connection.proxy.type,
+                    )}
+                    <span aria-hidden="true">·</span>
+                    <ProxyAddress address={botInfo.connection.proxy.address} />
+                  </span>
                 ) : (
-                  t("bots.connectionPanel.unavailable")
-                )}
-              </ItemDescription>
-            </ItemContent>
-          </Item>
+                  t("bots.connectionPanel.direct")
+                )
+              ) : (
+                t("bots.connectionPanel.unavailable")
+              )}
+            </p>
+          </BotPanel>
 
           <BotPanel icon={CompassIcon} title={t("bots.positionPanel.title")}>
             {liveState ? (

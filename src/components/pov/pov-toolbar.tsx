@@ -104,7 +104,7 @@ export function PovToolbar({
   const { t } = useTranslation("instance");
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <h3 className="mr-auto text-sm font-medium">{t("bots.pov.title")}</h3>
+      <h3 className="mr-auto text-base font-semibold">{t("bots.pov.title")}</h3>
       <Button
         size="sm"
         variant="outline"
@@ -120,7 +120,8 @@ export function PovToolbar({
       </Button>
       <Button
         size="sm"
-        variant={captured ? "outline" : "default"}
+        // A filled button reads as available, so only fill it when it works.
+        variant={captured || !canCapture ? "outline" : "default"}
         disabled={!captured && !canCapture}
         onClick={onToggleCapture}
       >
