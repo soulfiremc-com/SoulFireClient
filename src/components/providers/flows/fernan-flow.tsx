@@ -301,9 +301,9 @@ export function FernanFlow({
                     setPurchased(true);
                     setBalance(result.balance_after ?? null);
                     setStage("import");
-                  } catch (cause) {
-                    if (isUncertainPurchase(cause)) setUncertain(true);
-                    throw cause;
+                  } catch (error_) {
+                    if (isUncertainPurchase(error_)) setUncertain(true);
+                    throw error_;
                   }
                 })
               }

@@ -15,7 +15,7 @@ const config: StorybookConfig = {
     options: {
       builder: {
         viteConfigPath: fileURLToPath(
-          new URL("./vite.config.ts", import.meta.url),
+          new URL("vite.config.ts", import.meta.url),
         ),
       },
     },

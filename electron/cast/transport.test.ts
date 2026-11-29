@@ -193,10 +193,10 @@ test("Show on TV stops our existing receiver before launching and handshaking", 
 
 test("launch timeout closes its socket and late callbacks cannot create a session", async () => {
   const f = await fixture({ deferConnect: true });
-  const result = f.open().then(
-    () => null,
-    (error: unknown) => error,
-  );
+  const result = f
+    .open()
+    .then(() => null)
+    .catch((error: unknown) => error);
   await Bun.sleep(1);
   await Effect.runPromise(f.clock.adjust("15 seconds"));
   expect(await result).toBeInstanceOf(Error);

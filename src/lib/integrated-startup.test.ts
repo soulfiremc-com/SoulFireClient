@@ -15,10 +15,11 @@ function deferred<T>() {
 }
 
 const failure = (promise: Promise<unknown>) =>
-  promise.then(
-    () => null,
-    (error: unknown) => (error instanceof Error ? error.message : error),
-  );
+  promise
+    .then(() => null)
+    .catch((error: unknown) =>
+      error instanceof Error ? error.message : error,
+    );
 
 function setup() {
   const run = deferred<DesktopIntegratedServerCredentials | null>();
@@ -93,7 +94,7 @@ test("if the process cannot be stopped, the startup keeps reporting", async () =
   const { run, kill, startup, onReady, onError } = setup();
   startup.start({ onReady, onError });
   await flush();
-  kill.mockImplementationOnce(() => Promise.reject(new Error("kill failed")));
+  kill.mockRejectedValueOnce(new Error("kill failed"));
   expect(await failure(startup.cancel())).toBe("kill failed");
   await flush();
   run.resolve(credentials);

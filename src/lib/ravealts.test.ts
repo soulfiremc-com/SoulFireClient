@@ -59,7 +59,7 @@ test("Ravealts retains rate-limit errors returned with HTTP 429", async () => {
 });
 
 test("Ravealts rejects invalid purchase quantities before calling its API", async () => {
-  for (const amount of [0, 1.5, 11, NaN])
+  for (const amount of [0, 1.5, 11, Number.NaN])
     await assert.rejects(
       purchaseAccounts("api-key", "hypixel_unbanned", amount),
     );

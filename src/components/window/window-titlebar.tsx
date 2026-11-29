@@ -220,15 +220,15 @@ export function WindowControls({
 // The Navigation API tracks forward entries exactly. `history.length` stops
 // growing at 50 entries in Chromium, so it cannot tell whether forward works.
 function subscribeToNavigation(onChange: () => void) {
-  if (!("navigation" in window)) return () => {};
-  window.navigation.addEventListener("currententrychange", onChange);
+  if (!("navigation" in globalThis)) return () => {};
+  globalThis.navigation.addEventListener("currententrychange", onChange);
   return () => {
-    window.navigation.removeEventListener("currententrychange", onChange);
+    globalThis.navigation.removeEventListener("currententrychange", onChange);
   };
 }
 
 function getCanGoForward() {
-  return "navigation" in window && window.navigation.canGoForward;
+  return "navigation" in globalThis && globalThis.navigation.canGoForward;
 }
 
 function useCanGoForward() {

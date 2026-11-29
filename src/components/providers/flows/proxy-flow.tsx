@@ -307,11 +307,11 @@ export function ProxyFlow({
                     setOrderId(id);
                     update("resourceId", id);
                     setStage("ordered");
-                  } catch (cause) {
+                  } catch (error_) {
                     setQuote(null);
-                    if (isUncertainPurchase(cause)) setUncertain(true);
+                    if (isUncertainPurchase(error_)) setUncertain(true);
                     setStage("choose");
-                    throw cause;
+                    throw error_;
                   }
                 })
               }

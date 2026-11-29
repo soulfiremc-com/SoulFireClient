@@ -17,10 +17,10 @@ const meta = {
   beforeEach: () => {
     installNow.mockClear();
     listeners.clear();
-    const original = window.soulfireElectron;
+    const original = globalThis.soulfireElectron;
     // Only the updates bridge is needed to render the prompt.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the story builds its own fixtures and route tree
-    window.soulfireElectron = {
+    globalThis.soulfireElectron = {
       updates: {
         getReady: async () => readyVersion,
         onReady: async (callback: (version: string) => void) => {
@@ -33,7 +33,7 @@ const meta = {
       },
     } as unknown as SoulFireDesktopApi;
     return () => {
-      window.soulfireElectron = original;
+      globalThis.soulfireElectron = original;
       readyVersion = null;
     };
   },

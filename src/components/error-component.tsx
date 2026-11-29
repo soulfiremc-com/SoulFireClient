@@ -128,11 +128,11 @@ export function ErrorComponent({ error, reset }: ErrorComponentProps) {
     const retry = () => {
       runAsync(reloadPage);
     };
-    const interval = window.setInterval(retry, RECONNECT_INTERVAL_MS);
-    window.addEventListener("online", retry);
+    const interval = globalThis.setInterval(retry, RECONNECT_INTERVAL_MS);
+    globalThis.addEventListener("online", retry);
     return () => {
-      window.clearInterval(interval);
-      window.removeEventListener("online", retry);
+      globalThis.clearInterval(interval);
+      globalThis.removeEventListener("online", retry);
     };
   }, [autoRetry, isCancelled, reloadPage]);
 

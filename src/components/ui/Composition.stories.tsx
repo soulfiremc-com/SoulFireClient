@@ -50,10 +50,10 @@ export const TypingBeforeNextFrame: Story = {
   ...EditAndCancel,
   play: async ({ args, canvasElement, userEvent }) => {
     const frames: FrameRequestCallback[] = [];
-    const requestFrame = spyOn(window, "requestAnimationFrame").mockImplementation(
+    const requestFrame = spyOn(globalThis, "requestAnimationFrame").mockImplementation(
       (callback) => frames.push(callback),
     );
-    const cancelFrame = spyOn(window, "cancelAnimationFrame").mockImplementation(
+    const cancelFrame = spyOn(globalThis, "cancelAnimationFrame").mockImplementation(
       () => {},
     );
     try {

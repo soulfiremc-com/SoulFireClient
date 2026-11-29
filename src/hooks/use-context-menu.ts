@@ -52,13 +52,13 @@ export function useContextMenu<T>() {
       dismiss();
     }
 
-    window.addEventListener("keydown", onKeyDown);
+    globalThis.addEventListener("keydown", onKeyDown);
     window.addEventListener("scroll", onScroll, true);
     window.addEventListener("blur", dismiss);
     document.addEventListener("mousedown", onMouseDown);
 
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
+      globalThis.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("blur", dismiss);
       document.removeEventListener("mousedown", onMouseDown);

@@ -7,18 +7,20 @@ export function useDebouncedCallback<T extends (...args: never[]) => unknown>(
   delay: number,
 ) {
   const handleCallback = useCallbackRef(callback);
-  const debounceTimerRef = React.useRef(0);
+  const debounceTimerRef = React.useRef<
+    ReturnType<typeof setTimeout> | undefined
+  >(undefined);
   React.useEffect(
     () => () => {
-      window.clearTimeout(debounceTimerRef.current);
+      globalThis.clearTimeout(debounceTimerRef.current);
     },
     [],
   );
 
   const setValue = React.useCallback(
     (...args: Parameters<T>) => {
-      window.clearTimeout(debounceTimerRef.current);
-      debounceTimerRef.current = window.setTimeout(() => {
+      globalThis.clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = globalThis.setTimeout(() => {
         handleCallback(...args);
       }, delay);
     },

@@ -602,7 +602,7 @@ let serverTypeCompatibility: Record<string, string[]> = {};
 let serverHandleShapes: Record<string, HandleShape> = {};
 
 // Runtime store for node definitions (for port type lookup)
-let nodeDefinitionsByType: Map<string, NodeDefinition> = new Map();
+let nodeDefinitionsByType = new Map<string, NodeDefinition>();
 
 /**
  * Initialize node definitions for port type lookup.

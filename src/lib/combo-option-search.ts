@@ -34,7 +34,7 @@ export function searchComboOptions<T extends ComboOptionLike>(
   }
 
   const ranked: { option: T; rank: number; index: number }[] = [];
-  options.forEach((option, index) => {
+  for (const [index, option] of options.entries()) {
     const name = option.displayName.toLowerCase();
     const rank =
       name === needle || option.id.toLowerCase() === needle
@@ -49,7 +49,7 @@ export function searchComboOptions<T extends ComboOptionLike>(
               ? 3
               : -1;
     if (rank >= 0) ranked.push({ option, rank, index });
-  });
+  }
   // Keep the server order inside a rank, so versions stay in sequence.
   ranked.sort((a, b) => a.rank - b.rank || a.index - b.index);
   return {

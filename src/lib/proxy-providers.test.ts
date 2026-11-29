@@ -288,7 +288,7 @@ test("Thordata imports ISP credentials and rejects business-level errors", async
 });
 
 test("provider imports reject malformed endpoints, invalid limits and empty results", async () => {
-  for (const limit of [0, 1.5, 10_001, NaN]) {
+  for (const limit of [0, 1.5, 10_001, Number.NaN]) {
     const { fetcher, requests } = mock([]);
     await assert.rejects(
       loadProviderProxies("webshare", { ...values, limit }, undefined, fetcher),

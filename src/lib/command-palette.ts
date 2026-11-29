@@ -1017,7 +1017,7 @@ export function paletteMatchSegments(
       let from = 0;
       for (const character of token) {
         const index = normalized.indexOf(character, from);
-        if (index < 0) break;
+        if (index === -1) break;
         indexes.push(index);
         from = index + character.length;
       }

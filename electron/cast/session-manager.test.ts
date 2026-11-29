@@ -283,10 +283,10 @@ test("replacing a session closes the old scope and ignores its late failure", as
 
 test("stop cancels a pending connection and rejects the initiating request", async () => {
   const f = await fixture({ hang: true });
-  const result = f.manager.connect(device, source).then(
-    () => null,
-    (error: unknown) => error,
-  );
+  const result = f.manager
+    .connect(device, source)
+    .then(() => null)
+    .catch((error: unknown) => error);
   await until(() => f.channels.length === 1);
   await f.manager.stop(device.id);
   expect(await result).toBeInstanceOf(Error);
@@ -393,10 +393,10 @@ test("manual and discovered addresses share one identity and connection", async 
 
 test("clearing authentication cancels pending sessions and clears their instance state", async () => {
   const f = await fixture({ hang: true });
-  const result = f.manager.connect(device, source).then(
-    () => null,
-    (error: unknown) => error,
-  );
+  const result = f.manager
+    .connect(device, source)
+    .then(() => null)
+    .catch((error: unknown) => error);
   await until(() => f.channels.length === 1);
   await f.manager.stopAll();
   expect(await result).toBeInstanceOf(Error);

@@ -148,7 +148,7 @@ export default function CommandInput(props: { scope: CommandScope }) {
   // Focusing on load opens the on-screen keyboard and hides the log on phones.
   // oxlint-disable-next-line react/hook-use-state -- Keep the lazily initialized value for the lifetime of the component.
   const [autoFocus] = useState(
-    () => !window.matchMedia("(pointer: coarse)").matches,
+    () => !globalThis.matchMedia("(pointer: coarse)").matches,
   );
   const composing = useRef(false);
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
@@ -362,7 +362,7 @@ export default function CommandInput(props: { scope: CommandScope }) {
     }
 
     const rect = input.getBoundingClientRect();
-    const styles = window.getComputedStyle(input);
+    const styles = globalThis.getComputedStyle(input);
     const font = `${styles.fontStyle} ${styles.fontVariant} ${styles.fontWeight} ${styles.fontSize} ${styles.fontFamily}`;
     const measureCanvas = document.createElement("canvas");
     const context = measureCanvas.getContext("2d");
@@ -379,12 +379,12 @@ export default function CommandInput(props: { scope: CommandScope }) {
     );
     const textBeforeAnchor = inputValueCurrent.slice(0, anchorIndex);
     let textWidth = context.measureText(textBeforeAnchor).width;
-    const letterSpacing = parseFloat(styles.letterSpacing);
+    const letterSpacing = Number.parseFloat(styles.letterSpacing);
     if (!Number.isNaN(letterSpacing) && letterSpacing !== 0) {
       textWidth += letterSpacing * textBeforeAnchor.length;
     }
 
-    const paddingLeft = parseFloat(styles.paddingLeft) || 0;
+    const paddingLeft = Number.parseFloat(styles.paddingLeft) || 0;
     const rawLeft = rect.left + paddingLeft + textWidth - input.scrollLeft;
     setCaretPositionStyle(
       getCommandSuggestionsPosition(
@@ -424,7 +424,7 @@ export default function CommandInput(props: { scope: CommandScope }) {
     let frame: number | null = null;
     const handleWindowEvent = () => {
       if (frame !== null) return;
-      frame = window.requestAnimationFrame(() => {
+      frame = globalThis.requestAnimationFrame(() => {
         frame = null;
         repositionFromEvent();
       });
@@ -437,7 +437,7 @@ export default function CommandInput(props: { scope: CommandScope }) {
 
     return () => {
       observer.disconnect();
-      if (frame !== null) window.cancelAnimationFrame(frame);
+      if (frame !== null) globalThis.cancelAnimationFrame(frame);
       window.removeEventListener("resize", handleWindowEvent);
       window.removeEventListener("scroll", handleWindowEvent, true);
     };

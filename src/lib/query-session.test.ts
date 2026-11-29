@@ -33,19 +33,24 @@ async function withBrowser(
     },
   };
   let reloads = 0;
-  const browser = Object.assign(new EventTarget(), {
+  const browser = new EventTarget();
+  const globals = {
     localStorage: storage,
     location: {
       reload: () => {
         reloads += 1;
       },
     },
-  });
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: browser,
-  });
+    addEventListener: browser.addEventListener.bind(browser),
+    removeEventListener: browser.removeEventListener.bind(browser),
+    dispatchEvent: browser.dispatchEvent.bind(browser),
+  };
+  const previous = Object.keys(globals).map(
+    (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
+  );
+  for (const [key, value] of Object.entries(globals)) {
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+  }
   try {
     await run({
       storage,
@@ -60,8 +65,10 @@ async function withBrowser(
       },
     });
   } finally {
-    if (previous) Object.defineProperty(globalThis, "window", previous);
-    else Reflect.deleteProperty(globalThis, "window");
+    for (const [key, descriptor] of previous) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
   }
 }
 

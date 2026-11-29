@@ -12,9 +12,7 @@ declare global {
   const APP_LOCALES: string;
   const APP_NAMESPACES: string;
 
-  interface Window {
-    soulfireElectron?: SoulFireDesktopApi | undefined;
-  }
+  var soulfireElectron: SoulFireDesktopApi | undefined;
 }
 
 declare module "react" {

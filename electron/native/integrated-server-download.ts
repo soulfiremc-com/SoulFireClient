@@ -89,10 +89,7 @@ export function downloadToFileEffect(
         return Effect.gen(function* () {
           controller.abort();
           yield* Effect.promise(() =>
-            pending.then(
-              () => undefined,
-              () => undefined,
-            ),
+            pending.then(() => undefined).catch(() => undefined),
           );
         });
       });

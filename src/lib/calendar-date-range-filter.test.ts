@@ -97,7 +97,8 @@ test("partial and reversed ranges keep calendar-day semantics", () => {
 
 test("invalid row dates do not match open-ended calendar ranges", () => {
   const valid = new Date(2026, 9, 25, 12);
-  assert.deepEqual(filteredIds([new Date(NaN), valid], `,${valid.getTime()}`), [
-    valid.getTime(),
-  ]);
+  assert.deepEqual(
+    filteredIds([new Date(Number.NaN), valid], `,${valid.getTime()}`),
+    [valid.getTime()],
+  );
 });

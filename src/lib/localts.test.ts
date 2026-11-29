@@ -78,7 +78,7 @@ test("Localts pricing applies the highest eligible quantity tier", () => {
   assert.equal(localtsPrice(product, 4), 40);
   assert.equal(localtsPrice(product, 5), 45);
   assert.equal(localtsPrice(product, 10), 80);
-  for (const invalid of [0, -1, 1.5, 1001, NaN])
+  for (const invalid of [0, -1, 1.5, 1001, Number.NaN])
     assert.throws(() => localtsPrice(product, invalid));
 });
 

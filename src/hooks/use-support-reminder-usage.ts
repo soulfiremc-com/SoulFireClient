@@ -25,14 +25,14 @@ export function useSupportReminderUsage(userId: string, enabled: boolean) {
     document.addEventListener("pointerdown", recordUse);
     document.addEventListener("keydown", recordUse);
     document.addEventListener("visibilitychange", recordUse);
-    window.addEventListener("storage", onStorage);
+    globalThis.addEventListener("storage", onStorage);
     const unwatch = watchSupportReminderBots(queryClient, supportReminder);
     return () => {
       unwatch();
       document.removeEventListener("pointerdown", recordUse);
       document.removeEventListener("keydown", recordUse);
       document.removeEventListener("visibilitychange", recordUse);
-      window.removeEventListener("storage", onStorage);
+      globalThis.removeEventListener("storage", onStorage);
     };
   }, [enabled, queryClient, transport, userId]);
 }

@@ -208,8 +208,8 @@ export const SelectionAndModifiers: Story = {
     await expect(command).not.toHaveBeenCalled();
     const range = document.createRange();
     range.selectNodeContents(help);
-    window.getSelection()?.removeAllRanges();
-    window.getSelection()?.addRange(range);
+    globalThis.getSelection()?.removeAllRanges();
+    globalThis.getSelection()?.addRange(range);
     help.dispatchEvent(
       new PointerEvent("pointerdown", {
         bubbles: true,
@@ -226,7 +226,7 @@ export const SelectionAndModifiers: Story = {
       }),
     );
     await expect(command).not.toHaveBeenCalled();
-    window.getSelection()?.removeAllRanges();
+    globalThis.getSelection()?.removeAllRanges();
     await userEvent.pointer({
       target: help,
       coords: { clientX: 1, clientY: 1 },

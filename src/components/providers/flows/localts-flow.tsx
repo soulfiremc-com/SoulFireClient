@@ -264,9 +264,9 @@ export function LocaltsFlow({
                       total,
                       signal,
                     );
-                  } catch (cause) {
-                    if (isUncertainPurchase(cause)) setUncertain(true);
-                    throw cause;
+                  } catch (error_) {
+                    if (isUncertainPurchase(error_)) setUncertain(true);
+                    throw error_;
                   }
                   setOrderId(id);
                   setOrders((previous) => [

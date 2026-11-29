@@ -113,10 +113,7 @@ function awaitPreparation<A>(promise: Promise<A>): Effect.Effect<A, unknown> {
       },
     );
     return Effect.promise(() =>
-      promise.then(
-        () => undefined,
-        () => undefined,
-      ),
+      promise.then(() => undefined).catch(() => undefined),
     );
   });
 }
@@ -167,10 +164,9 @@ export function startIntegratedOperation(
         }
         // A failed forced stop already records its own error and status.
         const stopped = yield* Effect.promise(() =>
-          terminateIntegratedProcess(state).then(
-            () => true,
-            () => false,
-          ),
+          terminateIntegratedProcess(state)
+            .then(() => true)
+            .catch(() => false),
         );
         if (!stopped) return;
         state.diagnostics.status = controller.signal.aborted

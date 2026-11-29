@@ -26,7 +26,7 @@ import { routeTree } from "./routeTree.gen";
 // A new deployment removes old chunks, so a reload picks up the new build. A
 // chunk that stays missing (blocked, or a stale cached page) must not reload
 // the page forever, so reload at most once every 10 seconds.
-window.addEventListener("vite:preloadError", () => {
+globalThis.addEventListener("vite:preloadError", () => {
   const key = "preload-error-reload";
   try {
     const last = Number(sessionStorage.getItem(key) ?? 0);
@@ -35,7 +35,7 @@ window.addEventListener("vite:preloadError", () => {
   } catch {
     // Without storage, still recover from the usual stale-chunk case.
   }
-  window.location.reload();
+  globalThis.location.reload();
 });
 
 const queryClient = new QueryClient({
@@ -96,10 +96,10 @@ declare module "@tanstack/react-router" {
 const opensSavedServer =
   isAuthenticated() &&
   getServerType() === "dedicated" &&
-  window.location.pathname === "/" &&
-  new URLSearchParams(window.location.search).get("configure") !== "true";
+  globalThis.location.pathname === "/" &&
+  new URLSearchParams(globalThis.location.search).get("configure") !== "true";
 if (opensSavedServer) {
-  window.location.replace(`/user${window.location.search}`);
+  globalThis.location.replace(`/user${globalThis.location.search}`);
 }
 
 // Render the app

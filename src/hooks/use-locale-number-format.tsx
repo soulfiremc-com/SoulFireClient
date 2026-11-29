@@ -16,14 +16,14 @@ export function useLocaleNumberFormat(): LocaleNumberFormat {
 
     let thousandSeparator = ",";
     let decimalSeparator = ".";
-    parts.forEach((part) => {
+    for (const part of parts) {
       if (part.type === "group") {
         thousandSeparator = part.value;
       }
       if (part.type === "decimal") {
         decimalSeparator = part.value;
       }
-    });
+    }
 
     return {
       thousandSeparator,
