@@ -15,7 +15,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { ExternalLink } from "@/components/external-link.tsx";
 import UserPageLayout from "@/components/nav/user/user-page-layout.tsx";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
-import { ComponentTitle } from "@/components/settings-page.tsx";
+import { ComponentTitle } from "@/components/settings/setting-layout.tsx";
 import {
   Field,
   FieldDescription,

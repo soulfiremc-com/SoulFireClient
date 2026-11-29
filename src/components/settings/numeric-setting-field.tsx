@@ -4,14 +4,11 @@ import { NumericFormat } from "react-number-format";
 import {
   ComponentTitle,
   SettingInputLayout,
+  type SettingLayoutVariant,
+  SettingsPair,
 } from "@/components/settings/setting-layout.tsx";
 import { useSettingDraft } from "@/components/settings/use-setting-draft.ts";
-import {
-  FieldError,
-  FieldGroup,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field.tsx";
+import { FieldError, FieldLegend, FieldSet } from "@/components/ui/field.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import type {
   DoubleSetting,
@@ -33,6 +30,7 @@ export function NumericSettingField(props: {
   value: number;
   changeCallback: (value: number) => void | Promise<void>;
   onFocus?: () => void;
+  variant?: SettingLayoutVariant | undefined;
 }) {
   const { t, i18n } = useTranslation("common");
   const id = useId();
@@ -63,6 +61,7 @@ export function NumericSettingField(props: {
 
   return (
     <SettingInputLayout
+      variant={props.variant}
       invalid={invalid}
       disabled={props.setting.disabled}
       busy={field.busy}
@@ -144,8 +143,9 @@ export function MinMaxSettingField(props: {
           props.setting.maxEntry?.uiName ??
           t("settingsPage.minMaxLegend")}
       </FieldLegend>
-      <FieldGroup className="gap-4">
+      <SettingsPair>
         <NumericSettingField
+          variant="paired"
           setting={props.setting}
           entry={requireField(props.setting.minEntry, "minEntry")}
           value={props.value.min}
@@ -157,13 +157,14 @@ export function MinMaxSettingField(props: {
         <NumericSettingField
           setting={props.setting}
           entry={requireField(props.setting.maxEntry, "maxEntry")}
+          variant="paired"
           value={props.value.max}
           onFocus={startEdit}
           changeCallback={(value) =>
             editor.save("max", value, props.changeCallback)
           }
         />
-      </FieldGroup>
+      </SettingsPair>
     </FieldSet>
   );
 }

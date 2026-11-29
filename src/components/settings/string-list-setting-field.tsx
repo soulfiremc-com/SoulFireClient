@@ -261,6 +261,7 @@ export function StringListSettingField(props: {
 }) {
   return (
     <SettingInputLayout
+      variant="stacked"
       disabled={props.setting.disabled}
       title={
         <ComponentTitle

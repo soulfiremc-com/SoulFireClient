@@ -50,3 +50,12 @@ function isRange(value: JsonValue): value is Record<string, JsonValue> {
     "max" in value
   );
 }
+
+/** True when the setting has a default and the value differs from it. */
+export function isChangedFromDefault(
+  definition: Pick<SettingsDefinition, "type">,
+  value: JsonValue,
+): boolean {
+  const defaultValue = getSettingDefaultValue(definition);
+  return defaultValue !== undefined && !isSameSettingValue(value, defaultValue);
+}

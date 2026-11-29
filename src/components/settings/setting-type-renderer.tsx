@@ -8,11 +8,12 @@ import {
 import {
   ComponentTitle,
   SettingInputLayout,
+  SettingLabelText,
+  SettingSwitchLayout,
 } from "@/components/settings/setting-layout.tsx";
 import { StringListSettingField } from "@/components/settings/string-list-setting-field.tsx";
 import { StringSettingField } from "@/components/settings/string-setting-field.tsx";
 import {
-  Field,
   FieldContent,
   FieldDescription,
   FieldLabel,
@@ -66,28 +67,31 @@ export const SettingTypeRenderer = memo(function SettingTypeRenderer(props: {
     case "bool": {
       const setting = props.settingType.value;
       return (
-        <Field
-          orientation="horizontal"
-          className="max-w-3xl"
-          data-disabled={setting.disabled}
-        >
-          <FieldContent>
-            <FieldLabel htmlFor={inputId}>{setting.uiName}</FieldLabel>
-            {setting.description && (
-              <FieldDescription id={descriptionId}>
-                {setting.description}
-              </FieldDescription>
-            )}
-          </FieldContent>
-          <Switch
-            id={inputId}
-            aria-describedby={descriptionId}
-            checked={props.value === true}
-            aria-busy={props.pending || undefined}
-            disabled={setting.disabled}
-            onCheckedChange={(value) => void props.changeCallback(value)}
-          />
-        </Field>
+        <SettingSwitchLayout
+          disabled={setting.disabled}
+          title={
+            <FieldContent>
+              <FieldLabel htmlFor={inputId} className="items-center">
+                <SettingLabelText>{setting.uiName}</SettingLabelText>
+              </FieldLabel>
+              {setting.description && (
+                <FieldDescription id={descriptionId}>
+                  {setting.description}
+                </FieldDescription>
+              )}
+            </FieldContent>
+          }
+          control={
+            <Switch
+              id={inputId}
+              aria-describedby={descriptionId}
+              checked={props.value === true}
+              aria-busy={props.pending || undefined}
+              disabled={setting.disabled}
+              onCheckedChange={(value) => void props.changeCallback(value)}
+            />
+          }
+        />
       );
     }
     case "combo": {

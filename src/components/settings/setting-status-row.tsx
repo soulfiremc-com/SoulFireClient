@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button.tsx";
 import type { SettingsDefinition } from "@/generated/soulfire/common_pb";
 import { displayText } from "@/lib/display-text";
+import { cn } from "@/lib/utils.tsx";
 import {
   formatSettingNumber,
   isNumericRange,
@@ -62,6 +63,8 @@ export function SettingStatusRow(props: {
   status: "idle" | "pending" | "success" | "error";
   persisted: boolean;
   onReset: (value: JsonValue) => void;
+  /** Lines the row up with the control column of a wide settings row. */
+  underControl?: boolean;
 }) {
   const { t, i18n } = useTranslation("common");
   const type = props.definition.type;
@@ -93,7 +96,10 @@ export function SettingStatusRow(props: {
   return (
     <div
       data-slot="setting-status"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
+      className={cn(
+        "flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground",
+        props.underControl && "@2xl/settings:ml-auto @2xl/settings:w-80",
+      )}
     >
       {label !== undefined && (
         <span>{t("settingsPage.defaultValue", { value: label })}</span>

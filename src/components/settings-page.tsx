@@ -11,6 +11,7 @@ import {
   type ReactNode,
   use,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -25,6 +26,11 @@ import {
 } from "@/components/providers/settings-registry-context.tsx";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
 import { SettingStatusRow } from "@/components/settings/setting-status-row.tsx";
+import {
+  SettingsContent,
+  SettingsIndex,
+  SettingsSection,
+} from "@/components/settings/setting-layout.tsx";
 import { SettingTypeRenderer } from "@/components/settings/setting-type-renderer.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -32,17 +38,17 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible.tsx";
-import { FieldGroup } from "@/components/ui/field.tsx";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group.tsx";
-import type {
-  SettingsDefinition,
-  SettingsEntryIdentifier,
-  SettingsPage,
+import {
+  type SettingsDefinition,
+  type SettingsEntryIdentifier,
+  type SettingsPage,
+  StringSetting_InputType,
 } from "@/generated/soulfire/common_pb";
 import { useSettingValueMutation } from "@/hooks/use-setting-value-mutation.ts";
 import {
@@ -67,9 +73,18 @@ import {
   updateInstanceConfigEntry,
   updateServerConfigEntry,
 } from "@/lib/instance-mutations.ts";
+import { isChangedFromDefault } from "@/lib/setting-default-value.ts";
 import { cn, getSettingValue } from "@/lib/utils.tsx";
 
-export { ComponentTitle } from "@/components/settings/setting-layout.tsx";
+/** True when the setting's control needs the full content width. */
+function isWideSetting(type: SettingsDefinition["type"]): boolean {
+  return (
+    type.case === "stringList" ||
+    type.case === "minMax" ||
+    (type.case === "string" &&
+      type.value.inputType === StringSetting_InputType.TEXTAREA)
+  );
+}
 
 /** Settings pages edit project or server settings. Bot overrides use the account dialog. */
 type SettingsPageTarget = Exclude<SettingMutationTarget, { type: "bot" }>;
@@ -150,9 +165,13 @@ function SettingField(
       role={props.focused ? "group" : undefined}
       aria-label={props.focused ? getSettingLabel(definition) : undefined}
       data-setting-focused={props.focused || undefined}
+      data-changed={
+        isChangedFromDefault(definition, setting.value) ? "true" : undefined
+      }
       className={cn(
-        "flex max-w-3xl min-w-0 flex-col has-[>[data-slot=setting-status]]:gap-2",
-        props.focused && "scroll-mt-4 rounded-lg p-3 ring-2 ring-ring",
+        "group/setting flex min-w-0 flex-col has-[>[data-slot=setting-status]]:gap-2",
+        props.focused &&
+          "scroll-mt-4 rounded-sm outline-2 outline-offset-8 outline-ring",
       )}
     >
       <SettingTypeRenderer
@@ -167,6 +186,7 @@ function SettingField(
         status={setting.status}
         persisted={props.persisted}
         onReset={setting.reset}
+        underControl={!isWideSetting(definition.type)}
       />
     </div>
   );
@@ -329,6 +349,10 @@ export function ClientSettingsPageComponent({
     [allPages, data.id, definitions, query],
   );
   const searching = query.trim() !== "";
+  const pageId = useId();
+  // Section ids for the index links. React ids contain characters that a
+  // URL fragment would have to escape.
+  const anchorPrefix = `settings-${pageId.replaceAll(/[^\w-]/gu, "")}`;
   const renderEntry = (entryId: SettingsEntryIdentifier) => (
     <SettingFieldById
       key={
@@ -350,160 +374,181 @@ export function ClientSettingsPageComponent({
     />
   );
 
-  const renderEntries = (entries: SettingsEntryIdentifier[]) => (
-    <FieldGroup className="gap-5">
-      {entries.map((entryId) => renderEntry(entryId))}
-    </FieldGroup>
-  );
-
   const sections = groupSettingsEntries(data.id, common);
+  const named = sections.some((section) => section.id !== "other");
+  const sectionTitle = (id: string) => {
+    if (id !== "other") return t(`settingsPage.sections.${id}.title`);
+    return named ? t("settingsPage.otherSection") : undefined;
+  };
+  const advancedOpen =
+    searching ||
+    advanced.some((entry) => isFocusedSetting(entry, focusSetting));
+  // Pages with several titled sections get an index on wide screens.
+  const indexEntries = named
+    ? [
+        ...sections.map((section) => ({
+          id: section.id,
+          title: sectionTitle(section.id),
+          target: `${anchorPrefix}-${section.id}`,
+        })),
+        ...(advanced.length > 0
+          ? [
+              {
+                id: "advanced",
+                title: t("settingsPage.advanced"),
+                target: `${anchorPrefix}-advanced`,
+              },
+            ]
+          : []),
+      ]
+    : [];
 
   return (
-    <div className="flex w-full flex-col gap-6">
-      <div className="flex max-w-3xl flex-wrap items-center gap-x-3 gap-y-2">
-        <p className="min-w-0 flex-1 basis-64 text-xs text-muted-foreground">
-          <span>{t(`settingsPage.scope.${mutationTarget.type}`)}</span>{" "}
-          <span>
-            {t(
-              persisted ? "settingsPage.autoSave" : "settingsPage.demoNotSaved",
-            )}
-          </span>
-        </p>
-        {filterOpen ? (
-          <InputGroup className="w-full sm:w-xs">
-            <InputGroupAddon>
-              <ListFilterIcon />
-            </InputGroupAddon>
-            <InputGroupInput
-              // A search input adds its own clear button next to ours.
-              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- type="search" would add a second clear button
-              role="searchbox"
-              autoFocus
-              aria-label={t("settingsPage.filter")}
-              placeholder={t("settingsPage.filterPlaceholder")}
-              value={query}
-              onChange={(event) => {
-                setQuery(event.currentTarget.value);
-              }}
-              onKeyDown={(event) => {
-                if (event.key !== "Escape" || event.nativeEvent.isComposing)
-                  return;
-                // Escape clears the text first, then closes the filter.
-                event.preventDefault();
-                event.stopPropagation();
-                if (query) setQuery("");
-                else closeFilter();
-              }}
-            />
-            <InputGroupAddon align="inline-end">
-              <InputGroupButton
-                size="icon-xs"
-                aria-label={t("settingsPage.closeFilter")}
-                onClick={closeFilter}
-              >
-                <XIcon />
-              </InputGroupButton>
-            </InputGroupAddon>
-          </InputGroup>
-        ) : (
-          <Button
-            ref={filterButtonRef}
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setFilterOpen(true);
-            }}
-          >
-            <ListFilterIcon data-icon="inline-start" />
-            {t("settingsPage.filter")}
-          </Button>
-        )}
-      </div>
-      {matches.length === 0 && searching && (
-        <div className="flex max-w-3xl flex-wrap items-center gap-3">
-          <output className="block text-sm text-muted-foreground">
-            {t("settingsPage.noMatches", { query: query.trim() })}
-          </output>
-          {openCommandPalette && (
+    <div className="flex w-full min-w-0 items-start gap-10">
+      <SettingsContent>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="min-w-0 flex-1 basis-64 text-xs text-muted-foreground">
+            <span>{t(`settingsPage.scope.${mutationTarget.type}`)}</span>{" "}
+            <span>
+              {t(
+                persisted
+                  ? "settingsPage.autoSave"
+                  : "settingsPage.demoNotSaved",
+              )}
+            </span>
+          </p>
+          {filterOpen ? (
+            <InputGroup className="w-full sm:w-xs">
+              <InputGroupAddon>
+                <ListFilterIcon />
+              </InputGroupAddon>
+              <InputGroupInput
+                // A search input adds its own clear button next to ours.
+                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- type="search" would add a second clear button
+                role="searchbox"
+                autoFocus
+                aria-label={t("settingsPage.filter")}
+                placeholder={t("settingsPage.filterPlaceholder")}
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.currentTarget.value);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Escape" || event.nativeEvent.isComposing)
+                    return;
+                  // Escape clears the text first, then closes the filter.
+                  event.preventDefault();
+                  event.stopPropagation();
+                  if (query) setQuery("");
+                  else closeFilter();
+                }}
+              />
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton
+                  size="icon-xs"
+                  aria-label={t("settingsPage.closeFilter")}
+                  onClick={closeFilter}
+                >
+                  <XIcon />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
+          ) : (
             <Button
+              ref={filterButtonRef}
               type="button"
               variant="outline"
               size="sm"
               onClick={() => {
-                openCommandPalette({ search: query.trim() });
+                setFilterOpen(true);
               }}
             >
-              <SearchIcon data-icon="inline-start" />
-              {t("settingsPage.searchEverywhere")}
+              <ListFilterIcon data-icon="inline-start" />
+              {t("settingsPage.filter")}
             </Button>
           )}
         </div>
-      )}
-      {otherPages.length > 0 && linkToPage && (
-        <p className="text-sm text-muted-foreground">
-          {t("settingsPage.otherPages")}{" "}
-          {otherPages.map(({ page, count }, index) => (
-            <span key={page.id}>
-              {index > 0 && ", "}
-              {linkToPage(page, `${page.pageName} (${count})`)}
-            </span>
-          ))}
-        </p>
-      )}
-      {common.length > 0 && (
-        <div className="flex flex-col gap-10">
-          {sections.map((section) => (
-            <section
-              key={section.id}
-              className="flex flex-col gap-5"
-              aria-label={
-                section.id === "other"
-                  ? undefined
-                  : t(`settingsPage.sections.${section.id}.title`)
-              }
-            >
-              {section.id !== "other" && (
-                <div className="flex max-w-3xl flex-col gap-1">
-                  <h3 className="text-base font-semibold">
-                    {t(`settingsPage.sections.${section.id}.title`)}
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    {t(`settingsPage.sections.${section.id}.description`)}
-                  </p>
-                </div>
-              )}
-              {renderEntries(section.entries)}
-            </section>
-          ))}
-        </div>
-      )}
-      {advanced.length > 0 &&
-        (searching ||
-        advanced.some((entry) => isFocusedSetting(entry, focusSetting)) ? (
-          renderEntries(advanced)
-        ) : (
-          <Collapsible>
-            <CollapsibleTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="group/advanced"
-                />
-              }
-            >
-              <ChevronRightIcon
-                data-icon="inline-start"
-                className="group-data-panel-open/advanced:rotate-90"
-              />
-              {t("settingsPage.advanced", { count: advanced.length })}
-            </CollapsibleTrigger>
-            <CollapsibleContent className="pt-6">
-              {renderEntries(advanced)}
-            </CollapsibleContent>
-          </Collapsible>
+        {matches.length === 0 && searching && (
+          <div className="flex flex-wrap items-center gap-3">
+            <output className="block text-sm text-muted-foreground">
+              {t("settingsPage.noMatches", { query: query.trim() })}
+            </output>
+            {openCommandPalette && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  openCommandPalette({ search: query.trim() });
+                }}
+              >
+                <SearchIcon data-icon="inline-start" />
+                {t("settingsPage.searchEverywhere")}
+              </Button>
+            )}
+          </div>
+        )}
+        {otherPages.length > 0 && linkToPage && (
+          <p className="text-sm text-muted-foreground">
+            {t("settingsPage.otherPages")}{" "}
+            {otherPages.map(({ page, count }, index) => (
+              <span key={page.id}>
+                {index > 0 && ", "}
+                {linkToPage(page, `${page.pageName} (${count})`)}
+              </span>
+            ))}
+          </p>
+        )}
+        {sections.map((section) => (
+          <SettingsSection
+            key={section.id}
+            id={`${anchorPrefix}-${section.id}`}
+            title={sectionTitle(section.id)}
+            description={
+              section.id === "other"
+                ? undefined
+                : t(`settingsPage.sections.${section.id}.description`)
+            }
+          >
+            {section.entries.map((entryId) => renderEntry(entryId))}
+          </SettingsSection>
         ))}
+        {advanced.length > 0 &&
+          (advancedOpen ? (
+            <SettingsSection
+              id={`${anchorPrefix}-advanced`}
+              title={t("settingsPage.advanced")}
+            >
+              {advanced.map((entryId) => renderEntry(entryId))}
+            </SettingsSection>
+          ) : (
+            <Collapsible id={`${anchorPrefix}-advanced`}>
+              <CollapsibleTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="group/advanced"
+                  />
+                }
+              >
+                <ChevronRightIcon
+                  data-icon="inline-start"
+                  className="group-data-panel-open/advanced:rotate-90"
+                />
+                {t("settingsPage.advanced", { count: advanced.length })}
+              </CollapsibleTrigger>
+              <CollapsibleContent className="pt-2">
+                <SettingsSection>
+                  {advanced.map((entryId) => renderEntry(entryId))}
+                </SettingsSection>
+              </CollapsibleContent>
+            </Collapsible>
+          ))}
+      </SettingsContent>
+      {indexEntries.length > 1 && !searching && (
+        <SettingsIndex entries={indexEntries} />
+      )}
     </div>
   );
 }

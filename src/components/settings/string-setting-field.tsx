@@ -98,6 +98,7 @@ export function StringSettingField(props: {
 
   return (
     <SettingInputLayout
+      variant={textarea ? "stacked" : "row"}
       invalid={error !== undefined}
       disabled={setting.disabled}
       busy={field.busy}

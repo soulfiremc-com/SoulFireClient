@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   getSettingDefaultValue,
+  isChangedFromDefault,
   isSameSettingValue,
 } from "./setting-default-value.ts";
 
@@ -64,4 +65,19 @@ test("lists with the same items match the default", () => {
 test("scalars compare by value", () => {
   assert.equal(isSameSettingValue(3, 3), true);
   assert.equal(isSameSettingValue("3", 3), false);
+});
+
+test("a value counts as changed only when it differs from a default", () => {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
+  const range = {
+    type: {
+      case: "minMax",
+      value: { minEntry: { def: 1000 }, maxEntry: { def: 3000 } },
+    },
+  } as never;
+  assert.equal(isChangedFromDefault(range, { min: 1000, max: 3000 }), false);
+  assert.equal(isChangedFromDefault(range, { min: 500, max: 3000 }), true);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
+  const noDefault = { type: { case: undefined } } as never;
+  assert.equal(isChangedFromDefault(noDefault, "anything"), false);
 });

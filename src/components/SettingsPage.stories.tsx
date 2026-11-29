@@ -178,10 +178,16 @@ export const Pathfinding: Story = {
       toggle.closest('[data-slot="field"]')?.parentElement,
       "Expected the setting field to have a row",
     );
+    const changedDot = assertDefined(
+      row.querySelector('[data-slot="setting-changed-dot"]'),
+      "Expected the setting label to have a changed marker",
+    );
+    await expect(changedDot).toBeVisible();
     await userEvent.click(
       within(row).getByRole("button", { name: "Reset to default" }),
     );
     await expect(toggle).toBeChecked();
+    await expect(changedDot).not.toBeVisible();
     await expect(args.onSave).toHaveBeenLastCalledWith(
       "pathfinding",
       "avoid-harmful-entities",
@@ -219,7 +225,7 @@ export const AI: Story = {
   },
 };
 
-export const StackedOnWideScreens: Story = {
+export const RowsOnWideScreens: Story = {
   args: { pageId: "ai" },
   play: async ({ canvas }) => {
     const label = canvas.getByText("API Base URL").getBoundingClientRect();
@@ -227,8 +233,24 @@ export const StackedOnWideScreens: Story = {
     const description = canvas
       .getByText("API server base URL, can also be changed to other providers")
       .getBoundingClientRect();
-    await expect(input.top).toBeGreaterThan(description.bottom);
-    await expect(input.left).toBe(label.left);
+    // The help text sits below the label, and the control sits beside both.
+    await expect(description.top).toBeGreaterThanOrEqual(label.bottom);
+    await expect(input.left).toBeGreaterThan(description.right);
+    await expect(input.top).toBeLessThan(description.bottom);
+  },
+};
+
+export const MinMaxPair: Story = {
+  args: { pageId: "bot" },
+  play: async ({ canvas }) => {
+    const min = canvas
+      .getByRole("textbox", { name: "Min Join Delay (ms)" })
+      .getBoundingClientRect();
+    const max = canvas
+      .getByRole("textbox", { name: "Max Join Delay (ms)" })
+      .getBoundingClientRect();
+    await expect(max.top).toBe(min.top);
+    await expect(max.left).toBeGreaterThan(min.right);
   },
 };
 
