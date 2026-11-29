@@ -878,6 +878,7 @@
         "undo": "Undo",
         "redo": "Redo",
         "resumeSaveFirst": "Save your changes before you turn the script on",
+        "resumeNeedsTrigger": "Add a trigger before you turn the script on",
         "scriptName": "Script name"
       },
       "palette": {

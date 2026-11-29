@@ -894,7 +894,19 @@ export function ScriptEditor() {
             color="var(--muted-foreground)"
           />
           <Controls />
-          {showMiniMap && <MiniMap zoomable pannable />}
+          {/* An empty canvas has nothing to overview. */}
+          {showMiniMap && visibleNodes.length > 0 && (
+            <MiniMap
+              zoomable
+              pannable
+              className="overflow-hidden rounded-lg border"
+              bgColor="var(--card)"
+              maskColor="color-mix(in oklab, var(--background) 70%, transparent)"
+              nodeColor="var(--muted-foreground)"
+              nodeStrokeColor="transparent"
+              nodeBorderRadius={4}
+            />
+          )}
           {groupEditStack.length === 0 && <ScriptFirstUse />}
         </ReactFlow>
       </NodeEditingProvider>

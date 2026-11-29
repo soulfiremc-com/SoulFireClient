@@ -51,6 +51,7 @@ import { cn } from "@/lib/utils.tsx";
 import { ComplexityScore } from "./ComplexityScore";
 import { DryRunDialog } from "./DryRunDialog";
 import { KeyboardShortcutsHelp } from "./KeyboardShortcutsHelp";
+import { useNodeTypes } from "./node-types-context";
 import { QuotasDialog } from "./QuotasDialog";
 import { ScriptDiffDialog } from "./ScriptDiffDialog";
 
@@ -117,7 +118,14 @@ export function ScriptToolbar({
   const isDirty = useSelector(editor.document, (state) => state.isDirty);
   const paused = useSelector(editor.document, (state) => state.paused);
   const loadScriptData = editor.actions.loadScriptData;
-  const nodeCount = useSelector(editor.document, (state) => state.nodes.length);
+  const isSaved = useSelector(
+    editor.document,
+    (state) => state.scriptId !== null,
+  );
+  const { getDefinition } = useNodeTypes();
+  const hasTrigger = useSelector(editor.document, (state) =>
+    state.nodes.some((node) => getDefinition(node.type ?? "")?.isTrigger),
+  );
   const canUndo = useSelector(editor.history, (state) => state.past.length > 0);
   const canRedo = useSelector(
     editor.history,
@@ -126,6 +134,15 @@ export function ScriptToolbar({
   const hasErrors = useSelector(editor.validation, (state) =>
     state.validationDiagnostics.some((item) => item.severity === "error"),
   );
+
+  // A script only does something once it is saved and has a trigger.
+  const turnOnBlocker = !hasTrigger
+    ? t("scripts.editor.toolbar.resumeNeedsTrigger")
+    : !isSaved || isDirty
+      ? t("scripts.editor.toolbar.resumeSaveFirst")
+      : hasErrors
+        ? t("scripts.editor.toolbar.resumeBlocked")
+        : null;
 
   // A new script has no name until someone gives it one.
   const displayName = scriptName || t("scripts.untitledScript");
@@ -352,28 +369,23 @@ export function ScriptToolbar({
         {!isMobile && <ScriptHealthButton />}
         {paused ? (
           <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  size={isMobile ? "icon" : "sm"}
-                  aria-label={t("scripts.editor.toolbar.resume")}
-                  onClick={onStart}
-                  disabled={
-                    isControlling || hasErrors || isDirty || nodeCount === 0
-                  }
-                />
-              }
-            >
-              <PlayIcon data-icon="inline-start" />
-              {!isMobile && t("scripts.editor.toolbar.resume")}
+            {/* A disabled button gets no pointer events, so the wrapper
+                shows why it is off. */}
+            <TooltipTrigger render={<span className="inline-flex" />}>
+              <Button
+                variant={turnOnBlocker === null ? "default" : "outline"}
+                size={isMobile ? "icon" : "sm"}
+                aria-label={t("scripts.editor.toolbar.resume")}
+                onClick={onStart}
+                disabled={isControlling || turnOnBlocker !== null}
+              >
+                <PlayIcon data-icon="inline-start" />
+                {!isMobile && t("scripts.editor.toolbar.resume")}
+              </Button>
             </TooltipTrigger>
             <TooltipContent>
               <p>
-                {isDirty
-                  ? t("scripts.editor.toolbar.resumeSaveFirst")
-                  : hasErrors
-                    ? t("scripts.editor.toolbar.resumeBlocked")
-                    : t("scripts.editor.toolbar.resumeTooltip")}
+                {turnOnBlocker ?? t("scripts.editor.toolbar.resumeTooltip")}
               </p>
             </TooltipContent>
           </Tooltip>
