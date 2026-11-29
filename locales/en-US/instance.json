@@ -95,6 +95,10 @@
     "getProxies": "Proxy providers",
     "addProxies": "Add proxies",
     "settingsTitle": "Proxy settings",
+    "emptyState": {
+      "title": "No proxies yet",
+      "description": "Add proxies or get them from a proxy provider. Until then, bots connect from this server's own address."
+    },
     "listImportToast": {
       "success_one": "Imported {{count}} proxy",
       "success_other": "Imported {{count}} proxies",
@@ -211,6 +215,10 @@
     "getAccounts": "Account providers",
     "addAccounts": "Add accounts",
     "settingsTitle": "Account settings",
+    "emptyState": {
+      "title": "No accounts yet",
+      "description": "Add accounts, generate offline accounts, or get them from an account provider. Each bot joins with one account."
+    },
     "generateAccounts": "Generate accounts",
     "listImportToast": {
       "loading": "Importing accounts... {{checked}} of {{total}} ({{success}} succeeded, {{failed}} failed)",

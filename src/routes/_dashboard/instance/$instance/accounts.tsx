@@ -9,6 +9,7 @@ import type { ColumnDef, ReactTable } from "@tanstack/react-table";
 import {
   BracesIcon,
   ClipboardCopyIcon,
+  IdCardIcon,
   SettingsIcon,
   TextIcon,
   TrashIcon,
@@ -239,6 +240,7 @@ const columns: ColumnDef<typeof dataTableFeatures, ProfileAccount>[] = [
       get label() {
         return i18n.t("instance:account.table.lastKnownName");
       },
+      primary: true,
       get placeholder() {
         return i18n.t("instance:account.table.searchLastKnownNames");
       },
@@ -468,6 +470,11 @@ function Content() {
           <DataTable
             table={table}
             onRowContextMenu={handleContextMenu}
+            emptyState={{
+              icon: <IdCardIcon />,
+              title: t("account.emptyState.title"),
+              description: t("account.emptyState.description"),
+            }}
             actionBar={
               <DataTableActionBar table={table}>
                 <ExtraHeader table={table} />

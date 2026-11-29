@@ -4,6 +4,7 @@ import { constructTable, tableFeatures } from "@tanstack/table-core";
 import { storeReactivityBindings } from "@tanstack/table-core/store-reactivity-bindings";
 import { dataTableFeatures } from "./data-table-features.ts";
 import {
+  getCardLayout,
   getTableColumnFilters,
   getTablePagination,
   getValidPageIndex,
@@ -159,4 +160,34 @@ test("select all only changes rows that pass the current filters", () => {
   table.setRowSelection({ one: true, three: true });
   setFilteredRowsSelected(table, false);
   assert.deepEqual(selectedIds(), ["three"]);
+});
+
+test("row cards put selection first, actions last, and the primary column on top", () => {
+  const layout = getCardLayout([
+    { id: "select", hasValue: false, primary: false },
+    { id: "type", hasValue: true, primary: false },
+    { id: "name", hasValue: true, primary: true },
+    { id: "address", hasValue: true, primary: false },
+    { id: "actions", hasValue: false, primary: false },
+  ]);
+  assert.deepEqual(layout, {
+    leading: ["select"],
+    title: "name",
+    trailing: ["actions"],
+    fields: ["type", "address"],
+  });
+});
+
+test("row cards fall back to the first value column as the title", () => {
+  assert.deepEqual(
+    getCardLayout([
+      { id: "user", hasValue: true, primary: false },
+      { id: "time", hasValue: true, primary: false },
+    ]),
+    { leading: [], title: "user", trailing: [], fields: ["time"] },
+  );
+  assert.deepEqual(
+    getCardLayout([{ id: "select", hasValue: false, primary: false }]),
+    { leading: ["select"], title: undefined, trailing: [], fields: [] },
+  );
 });

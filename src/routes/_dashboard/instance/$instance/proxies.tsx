@@ -362,6 +362,7 @@ const columns: ColumnDef<typeof dataTableFeatures, ProxyTableRow>[] = [
       get label() {
         return i18n.t("instance:proxy.table.address");
       },
+      primary: true,
       get placeholder() {
         return i18n.t("instance:proxy.table.searchAddresses");
       },
@@ -1008,6 +1009,11 @@ function Content() {
         <DataTable
           table={table}
           onRowContextMenu={handleContextMenu}
+          emptyState={{
+            icon: <GlobeIcon />,
+            title: t("proxy.emptyState.title"),
+            description: t("proxy.emptyState.description"),
+          }}
           actionBar={
             <DataTableActionBar table={table}>
               <ExtraHeader

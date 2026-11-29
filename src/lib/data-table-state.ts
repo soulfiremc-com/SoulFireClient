@@ -79,3 +79,51 @@ export function setFilteredRowsSelected(
     );
   });
 }
+
+export interface CardLayoutColumn {
+  id: string;
+  /** Display columns, such as selection and row actions, have no value. */
+  hasValue: boolean;
+  primary: boolean;
+}
+
+export interface CardLayout {
+  /** Display columns before the first value column, such as selection. */
+  leading: string[];
+  title: string | undefined;
+  /** Display columns after the first value column, such as row actions. */
+  trailing: string[];
+  /** Value columns shown as label and value pairs under the title. */
+  fields: string[];
+}
+
+/**
+ * Splits the visible columns into the parts of a row card. The title is the
+ * column marked as primary, or the first column with a value.
+ */
+export function getCardLayout(
+  columns: readonly CardLayoutColumn[],
+): CardLayout {
+  const valueColumns = columns.filter((column) => column.hasValue);
+  const title = (
+    valueColumns.find((column) => column.primary) ?? valueColumns[0]
+  )?.id;
+  const firstValueIndex = columns.findIndex((column) => column.hasValue);
+  const displayColumns = columns.flatMap((column, index) =>
+    column.hasValue ? [] : [{ id: column.id, index }],
+  );
+  const isLeading = (index: number) =>
+    firstValueIndex === -1 || index < firstValueIndex;
+  return {
+    leading: displayColumns
+      .filter((column) => isLeading(column.index))
+      .map((column) => column.id),
+    title,
+    trailing: displayColumns
+      .filter((column) => !isLeading(column.index))
+      .map((column) => column.id),
+    fields: valueColumns
+      .filter((column) => column.id !== title)
+      .map((column) => column.id),
+  };
+}

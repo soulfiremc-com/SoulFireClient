@@ -80,6 +80,7 @@ const columns: ColumnDef<typeof dataTableFeatures, DemoAccount>[] = [
       placeholder: "Search names...",
       variant: "text",
       icon: TextIcon,
+      primary: true,
     },
     enableColumnFilter: true,
   },
@@ -111,9 +112,9 @@ const columns: ColumnDef<typeof dataTableFeatures, DemoAccount>[] = [
   },
 ];
 
-function LargeTable() {
+function LargeTable({ data = rows }: { data?: DemoAccount[] }) {
   const { table } = useDataTable({
-    data: rows,
+    data,
     columns,
     initialState: { pagination: { pageIndex: 0, pageSize: 50 } },
     getRowId: (row) => row.id,
@@ -122,6 +123,10 @@ function LargeTable() {
   return (
     <DataTable
       table={table}
+      emptyState={{
+        title: "No accounts yet",
+        description: "Add accounts to get started.",
+      }}
       actionBar={
         <DataTableActionBar table={table}>
           <DataTableActionBarSelection table={table} />
@@ -179,11 +184,31 @@ export const SelectAndFilter: Story = {
     );
     await expect(canvas.getByText("Bot_1999")).toBeVisible();
 
+    // A filter that hides every row offers to clear it instead of paging.
+    await userEvent.type(canvas.getByRole("textbox", { name: "Name" }), "x");
+    await expect(await canvas.findByText("No matching rows")).toBeVisible();
+    await expect(canvas.queryByText(/rows? selected/u)).toBeNull();
     await userEvent.click(
-      canvas.getByRole("button", { name: "Reset filters" }),
+      canvas.getByRole("button", { name: "Clear filters" }),
     );
     await waitFor(() =>
       expect(canvas.getByRole("textbox", { name: "Name" })).toHaveValue(""),
     );
+    await expect(
+      await canvas.findAllByRole("checkbox", { name: "Select row" }),
+    ).toHaveLength(50);
+  },
+};
+
+export const Empty: Story = {
+  args: { data: [] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("No accounts yet")).toBeVisible();
+    await expect(
+      canvas.getByText("Add accounts to get started."),
+    ).toBeVisible();
+    await expect(canvas.queryByText(/rows? selected/u)).toBeNull();
+    await expect(canvas.queryByText(/Page \d+ of/u)).toBeNull();
   },
 };

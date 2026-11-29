@@ -57,7 +57,8 @@ export function DataTableViewOptions<TData extends RowData>({
         }
       >
         <Settings2 className="text-muted-foreground" />
-        {t("dataTable.view")}
+        {/* Phones show only the icon to keep the toolbar on one row. */}
+        <span className="max-md:sr-only">{t("dataTable.view")}</span>
       </PopoverTrigger>
       <PopoverContent
         aria-label={t("dataTable.toggleColumns")}

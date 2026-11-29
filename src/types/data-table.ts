@@ -22,6 +22,8 @@ export interface TableColumnMeta {
   range?: [number, number];
   unit?: string;
   icon?: React.FC<React.SVGProps<SVGSVGElement>>;
+  /** Titles each row card on narrow screens. Defaults to the first column. */
+  primary?: boolean;
 }
 
 export type FilterVariant = DataTableConfig["filterVariants"][number];

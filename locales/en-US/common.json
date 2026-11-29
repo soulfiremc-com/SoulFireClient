@@ -224,6 +224,11 @@
   "botFleetSummaryEmpty": "No bots yet",
   "dataTable": {
     "noResults": "No results.",
+    "noMatches": {
+      "title": "No matching rows",
+      "description": "No rows match the current filters."
+    },
+    "clearFilters": "Clear filters",
     "rowsSelected_one": "{{selected}} of {{count}} row selected",
     "rowsSelected_other": "{{selected}} of {{count}} rows selected",
     "rowsPerPage": "Rows per page",

@@ -217,7 +217,8 @@ function DataTableSortListContent<TData extends RowData>({
           }
         >
           <ArrowDownUp className="text-muted-foreground" />
-          {t("dataTable.sort")}
+          {/* Phones show only the icon to keep the toolbar on one row. */}
+          <span className="max-md:sr-only">{t("dataTable.sort")}</span>
           {sorting.length > 0 && (
             <Badge
               variant="secondary"

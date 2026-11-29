@@ -7,9 +7,19 @@ import {
   type RowData,
   type TableState,
 } from "@tanstack/react-table";
+import { FilterXIcon } from "lucide-react";
 import * as React from "react";
+import { DataTableCardList } from "@/components/data-table/data-table-card-list";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import {
   Table,
   TableBody,
@@ -18,15 +28,25 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { getColumnPinningStyle } from "@/lib/data-table";
 import type { dataTableFeatures } from "@/lib/data-table-features";
 import { cn } from "@/lib/utils";
+
+/** What an empty table shows before it has any rows at all. */
+export interface DataTableEmptyState {
+  icon?: React.ReactNode;
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+}
 
 interface DataTableProps<
   TData extends RowData,
 > extends React.ComponentProps<"div"> {
   table: ReactTable<typeof dataTableFeatures, TData>;
   actionBar?: React.ReactNode;
+  emptyState?: DataTableEmptyState | undefined;
   onRowContextMenu?: ((e: React.MouseEvent, row: TData) => void) | undefined;
 }
 
@@ -90,81 +110,131 @@ const DataTableRow = React.memo(function DataTableRow<TData extends RowData>({
 export function DataTable<TData extends RowData>({
   table,
   actionBar,
+  emptyState,
   onRowContextMenu,
   children,
   className,
   ...props
 }: DataTableProps<TData>) {
-  const { t } = useTranslation("common");
+  const isMobile = useIsMobile();
   return (
     <div
       className={cn("flex w-full flex-col gap-2.5 overflow-auto", className)}
       {...props}
     >
       {children}
-      <div className="overflow-hidden rounded-md border">
-        <table.Subscribe selector={selectRenderedState}>
-          {() => {
-            const rows = table.getRowModel().rows;
+      <table.Subscribe selector={selectRenderedState}>
+        {() => {
+          const rows = table.getRowModel().rows;
+          // Without matching rows, selection counts and pages say nothing.
+          if (table.getFilteredRowModel().rows.length === 0) {
             return (
-              <Table>
-                <TableHeader>
-                  {table.getHeaderGroups().map((headerGroup) => (
-                    <TableRow key={headerGroup.id}>
-                      {headerGroup.headers.map((header) => (
-                        <TableHead
-                          key={header.id}
-                          colSpan={header.colSpan}
-                          style={getColumnPinningStyle({
-                            column: header.column,
-                          })}
-                        >
-                          {header.isPlaceholder ? null : (
-                            <FlexRender header={header} />
-                          )}
-                        </TableHead>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableHeader>
-                <TableBody>
-                  {rows.length > 0 ? (
-                    rows.map((row) => (
-                      <DataTableRow
-                        key={row.id}
-                        row={row}
-                        cells={row.getVisibleCells()}
-                        selected={row.getIsSelected()}
-                        onRowContextMenu={onRowContextMenu}
-                      />
-                    ))
-                  ) : (
-                    <TableRow>
-                      <TableCell
-                        colSpan={table.getAllColumns().length}
-                        className="h-36 p-0"
-                      >
-                        <Empty className="h-full rounded-none border-0 px-4 py-8">
-                          <EmptyHeader className="gap-1">
-                            <EmptyTitle className="text-sm">
-                              {t("dataTable.noResults")}
-                            </EmptyTitle>
-                          </EmptyHeader>
-                        </Empty>
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
+              <DataTableEmpty
+                state={
+                  table.getCoreRowModel().rows.length === 0
+                    ? emptyState
+                    : "filtered"
+                }
+                onClearFilters={() => {
+                  table.resetColumnFilters();
+                  table.resetGlobalFilter();
+                }}
+              />
             );
-          }}
-        </table.Subscribe>
-      </div>
-      <div className="flex flex-col gap-2.5">
-        <DataTablePagination table={table} />
-        {/* The action bar shows itself while rows are selected. */}
-        {actionBar}
-      </div>
+          }
+          return (
+            <>
+              {isMobile ? (
+                <DataTableCardList
+                  table={table}
+                  rows={rows}
+                  onRowContextMenu={onRowContextMenu}
+                />
+              ) : (
+                <div className="overflow-hidden rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      {table.getHeaderGroups().map((headerGroup) => (
+                        <TableRow key={headerGroup.id}>
+                          {headerGroup.headers.map((header) => (
+                            <TableHead
+                              key={header.id}
+                              colSpan={header.colSpan}
+                              style={getColumnPinningStyle({
+                                column: header.column,
+                              })}
+                            >
+                              {header.isPlaceholder ? null : (
+                                <FlexRender header={header} />
+                              )}
+                            </TableHead>
+                          ))}
+                        </TableRow>
+                      ))}
+                    </TableHeader>
+                    <TableBody>
+                      {rows.map((row) => (
+                        <DataTableRow
+                          key={row.id}
+                          row={row}
+                          cells={row.getVisibleCells()}
+                          selected={row.getIsSelected()}
+                          onRowContextMenu={onRowContextMenu}
+                        />
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+              <DataTablePagination table={table} />
+            </>
+          );
+        }}
+      </table.Subscribe>
+      {/* The action bar shows itself while rows are selected. */}
+      {actionBar}
+    </div>
+  );
+}
+
+function DataTableEmpty({
+  state,
+  onClearFilters,
+}: {
+  state: DataTableEmptyState | "filtered" | undefined;
+  onClearFilters: () => void;
+}) {
+  const { t } = useTranslation("common");
+  const content =
+    state === "filtered"
+      ? {
+          icon: <FilterXIcon />,
+          title: t("dataTable.noMatches.title"),
+          description: t("dataTable.noMatches.description"),
+          action: (
+            <Button variant="outline" size="sm" onClick={onClearFilters}>
+              {t("dataTable.clearFilters")}
+            </Button>
+          ),
+        }
+      : (state ?? { title: t("dataTable.noResults") });
+
+  return (
+    <div className="rounded-lg border border-dashed">
+      <Empty className="px-4 py-8">
+        <EmptyHeader>
+          {content.icon !== undefined && (
+            <EmptyMedia variant="icon">{content.icon}</EmptyMedia>
+          )}
+          <EmptyTitle>{content.title}</EmptyTitle>
+          {content.description !== undefined && (
+            <EmptyDescription>{content.description}</EmptyDescription>
+          )}
+        </EmptyHeader>
+        {content.action !== undefined && (
+          <EmptyContent>{content.action}</EmptyContent>
+        )}
+      </Empty>
     </div>
   );
 }
