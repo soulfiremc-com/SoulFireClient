@@ -23,7 +23,7 @@ const STREAM_ENDED = Symbol("stream ended");
  */
 const reconnectSchedule = Schedule.exponential("1 second").pipe(
   Schedule.modifyDelay(({ duration }) =>
-    Effect.succeed(Duration.min(duration, Duration.seconds(30))),
+    duration.pipe(Duration.min(Duration.seconds(30)), Effect.succeed),
   ),
 );
 
@@ -134,12 +134,11 @@ function watchBotStatuses(
             return Stream.fromEffectDrain(
               Console.error("Bot status stream ended", error),
             );
-          return Stream.fromEffectDrain(
-            Effect.andThen(
-              Console.error("Bot status stream ended", error),
-              refresh(true),
-            ),
-          ).pipe(Stream.concat(Stream.fail(error)));
+          return Console.error("Bot status stream ended", error).pipe(
+            Effect.andThen(refresh(true)),
+            Stream.fromEffectDrain,
+            Stream.concat(Stream.fail(error)),
+          );
         },
       ),
       Stream.retry(reconnectSchedule),

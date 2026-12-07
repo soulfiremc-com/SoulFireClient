@@ -41,12 +41,10 @@ const localtsOrderSchema = Schema.Struct({
     "PARTIALLY_REFUNDED",
     "REFUNDED",
   ]),
-  items: Schema.optional(
-    Schema.mutable(
-      Schema.Array(
-        Schema.Struct({ id: Schema.String, content: Schema.String }),
-      ),
-    ),
+  items: Schema.Struct({ id: Schema.String, content: Schema.String }).pipe(
+    Schema.Array,
+    Schema.mutable,
+    Schema.optional,
   ),
 });
 export type LocaltsOrder = (typeof localtsOrderSchema)["Type"];
@@ -77,7 +75,9 @@ const productsEffect = () =>
   Effect.gen(function* () {
     const response = yield* request("/products", "", "GET");
     return (yield* parse(
-      Schema.Struct({ products: Schema.mutable(Schema.Array(productSchema)) }),
+      Schema.Struct({
+        products: productSchema.pipe(Schema.Array, Schema.mutable),
+      }),
       response,
     )).products;
   });
@@ -197,11 +197,10 @@ export function fetchLocaltsOrders(
       const response = yield* request("/orders?page=0&size=25", key, "GET");
       return (yield* parse(
         Schema.Struct({
-          orders: Schema.mutable(
-            Schema.Array(
-              Schema.Struct({ id: Schema.String, productId: Schema.String }),
-            ),
-          ),
+          orders: Schema.Struct({
+            id: Schema.String,
+            productId: Schema.String,
+          }).pipe(Schema.Array, Schema.mutable),
         }),
         response,
       )).orders;

@@ -203,7 +203,7 @@ export async function killIntegratedServer(
   ]);
   // The process did not exit, so its monitor would never finish.
   if (termination.status === "rejected") throw termination.reason;
-  if (monitor) await Effect.runPromise(Fiber.join(monitor));
+  if (monitor) await monitor.pipe(Fiber.join, Effect.runPromise);
   state.diagnostics.status = "stopped";
 }
 
@@ -259,11 +259,11 @@ export function terminateIntegratedProcess(
     state.diagnostics.error = message;
     return yield* IntegratedServerError.make({ message });
   });
-  state.termination = Effect.runPromise(
-    Effect.raceFirst(closed, terminate),
-  ).finally(() => {
-    state.termination = null;
-  });
+  state.termination = closed
+    .pipe(Effect.raceFirst(terminate), Effect.runPromise)
+    .finally(() => {
+      state.termination = null;
+    });
   return state.termination;
 }
 

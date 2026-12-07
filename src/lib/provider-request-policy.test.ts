@@ -141,12 +141,12 @@ test("provider deadlines abort the HTTP request and hide transport details", asy
   try {
     await ready;
     await Effect.runPromise(clock.adjust("30 seconds"));
-    await assert.rejects(Effect.runPromise(Fiber.join(fiber)), {
+    await assert.rejects(fiber.pipe(Fiber.join, Effect.runPromise), {
       message: "Provider connection failed",
     });
     assert.equal(requestSignal?.aborted, true);
   } finally {
-    await Effect.runPromise(Fiber.interrupt(fiber));
+    await fiber.pipe(Fiber.interrupt, Effect.runPromise);
     await Effect.runPromise(Scope.close(scope, Exit.void));
   }
 });

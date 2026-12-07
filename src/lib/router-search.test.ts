@@ -15,21 +15,18 @@ import { parseUrlSearch, stringifyUrlSearch } from "./router-search";
 const parsers = {
   sort: parseAsJson(
     Schema.toStandardSchemaV1(
-      Schema.mutable(
-        Schema.Array(
-          Schema.Struct({
-            id: Schema.Literals(["name", "id"]),
-            desc: Schema.Boolean,
-          }),
-        ),
-      ),
+      Schema.Struct({
+        id: Schema.Literals(["name", "id"]),
+        desc: Schema.Boolean,
+      }).pipe(Schema.Array, Schema.mutable),
       { parseOptions: { errors: "all" } },
     ),
   ),
   filters: parseAsJson(
     Schema.toStandardSchemaV1(
-      Schema.mutable(
-        Schema.Array(Schema.Record(Schema.String, Schema.Unknown)),
+      Schema.Record(Schema.String, Schema.Unknown).pipe(
+        Schema.Array,
+        Schema.mutable,
       ),
       { parseOptions: { errors: "all" } },
     ),

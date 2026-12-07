@@ -28,7 +28,7 @@ export function auditLogTypeKey(
 const BotChangeData = Schema.Struct({
   state: Schema.optional(Schema.String),
   count: Schema.optional(Schema.Finite),
-  botIds: Schema.optional(Schema.Array(Schema.String)),
+  botIds: Schema.String.pipe(Schema.Array, Schema.optional),
   truncated: Schema.optional(Schema.Boolean),
 });
 

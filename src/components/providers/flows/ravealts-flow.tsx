@@ -93,7 +93,8 @@ export function RavealtsFlow({
   const [credits, setCredits] = useState<number | null>(null);
   const stockResult = useAtomValue(ravealtsStockAtom);
   const loadStock = useAtomRefresh(ravealtsStockAtom);
-  const stock = Option.getOrNull(AsyncResult.value(stockResult))?.stock ?? null;
+  const stock =
+    stockResult.pipe(AsyncResult.value, Option.getOrNull)?.stock ?? null;
   const stockFailed = AsyncResult.isFailure(stockResult);
   const [selected, setSelected] = useState("");
   const [amount, setAmount] = useState(1);

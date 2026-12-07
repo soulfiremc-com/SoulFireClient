@@ -91,6 +91,6 @@ export function watchScriptLogs(
   );
   return () => {
     stopped = true;
-    Effect.runFork(Fiber.interrupt(fiber));
+    fiber.pipe(Fiber.interrupt, Effect.runFork);
   };
 }

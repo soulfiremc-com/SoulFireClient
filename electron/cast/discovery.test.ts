@@ -43,8 +43,8 @@ function fakeBonjour() {
 function browse(fake: ReturnType<typeof fakeBonjour>) {
   const up: CastDevice[] = [];
   const down: string[] = [];
-  const fiber = Effect.runFork(
-    Effect.flatMap(CastDiscovery, (service) =>
+  const fiber = CastDiscovery.pipe(
+    Effect.flatMap((service) =>
       service.browse({
         up: (device) => {
           up.push(device);
@@ -53,7 +53,9 @@ function browse(fake: ReturnType<typeof fakeBonjour>) {
           down.push(id);
         },
       }),
-    ).pipe(Effect.provide(makeCastDiscovery(() => fake.bonjour))),
+    ),
+    Effect.provide(makeCastDiscovery(() => fake.bonjour)),
+    Effect.runFork,
   );
   return { fiber, up, down };
 }
@@ -67,7 +69,7 @@ test("an mDNS socket error ends discovery and releases the socket", async () => 
     "error",
     Object.assign(new Error("bind EADDRINUSE"), { code: "EADDRINUSE" }),
   );
-  const exit = await Effect.runPromise(Fiber.await(fiber));
+  const exit = await fiber.pipe(Fiber.await, Effect.runPromise);
   expect(Exit.isFailure(exit)).toBe(true);
   expect(fake.state).toEqual({ destroyed: true, stopped: true });
 });
@@ -98,6 +100,6 @@ test("only displays with video output and an address are reported", async () => 
     { id: "tv", name: "Living room TV", address: "192.0.2.10", port: 8009 },
   ]);
   expect(down).toEqual(["tv"]);
-  await Effect.runPromise(Fiber.interrupt(fiber));
+  await fiber.pipe(Fiber.interrupt, Effect.runPromise);
   expect(fake.state).toEqual({ destroyed: true, stopped: true });
 });

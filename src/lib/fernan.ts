@@ -37,11 +37,11 @@ const cooldownSchema = Schema.Struct({
 });
 const itemSchema = Schema.Struct({
   data: Schema.String,
-  access_token: Schema.optional(Schema.NullOr(Schema.String)),
+  access_token: Schema.String.pipe(Schema.NullOr, Schema.optional),
 });
 const purchaseSchema = Schema.Struct({
   purchase_id: Schema.String.check(Schema.isUUID()),
-  products: Schema.mutable(Schema.Array(itemSchema)),
+  products: itemSchema.pipe(Schema.Array, Schema.mutable),
   total_cost: Schema.optional(
     Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)),
   ),
@@ -113,25 +113,23 @@ function accountEffect(key: string) {
         user,
       )).balance,
       stock: (yield* parse(
-        Schema.Struct({ stock: Schema.mutable(Schema.Array(stockSchema)) }),
+        Schema.Struct({
+          stock: stockSchema.pipe(Schema.Array, Schema.mutable),
+        }),
         stock,
       )).stock,
       cooldowns: (yield* parse(
         Schema.Struct({
-          cooldowns: Schema.mutable(Schema.Array(cooldownSchema)),
+          cooldowns: cooldownSchema.pipe(Schema.Array, Schema.mutable),
         }),
         cooldowns,
       )).cooldowns,
       purchases: (yield* parse(
         Schema.Struct({
-          purchases: Schema.mutable(
-            Schema.Array(
-              Schema.Struct({
-                purchase_id: Schema.String.check(Schema.isUUID()),
-                product_name: Schema.String,
-              }),
-            ),
-          ),
+          purchases: Schema.Struct({
+            purchase_id: Schema.String.check(Schema.isUUID()),
+            product_name: Schema.String,
+          }).pipe(Schema.Array, Schema.mutable),
         }),
         history,
       )).purchases,

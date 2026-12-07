@@ -39,7 +39,7 @@ const FileFilter = Schema.Struct({
 
 const SaveDialogOptions = Schema.Struct({
   title: Schema.optional(Schema.String),
-  filters: Schema.optional(Schema.Array(FileFilter)),
+  filters: FileFilter.pipe(Schema.Array, Schema.optional),
   defaultPath: Schema.optional(Schema.String),
 });
 
@@ -55,7 +55,7 @@ export const OpenDialogArgs = Schema.Tuple([
 
 export const DiscordActivityArgs = Schema.Tuple([
   Schema.String,
-  Schema.optional(Schema.NullOr(Schema.String)),
+  Schema.String.pipe(Schema.NullOr, Schema.optional),
 ]);
 
 export const MkdirArgs = Schema.Tuple([

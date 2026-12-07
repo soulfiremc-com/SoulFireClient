@@ -214,7 +214,7 @@ async function fixture(
     frame,
     feedsClosed: () => feedsClosed,
     releaseSettings: () =>
-      Effect.runSync(Deferred.succeed(settingsGate, undefined)),
+      settingsGate.pipe(Deferred.succeed(undefined), Effect.runSync),
     setMetricsError: (error: CastError | undefined) => {
       metricsError = error;
     },
@@ -452,11 +452,11 @@ test("discovery that fails, such as on a busy mDNS port, can start again", async
   await until(() => f.browses.length === 1);
   const failure = f.browses[0]?.failure;
   if (failure)
-    Effect.runSync(
+    failure.pipe(
       Deferred.fail(
-        failure,
         CastDiscoveryError.make({ cause: new Error("EADDRINUSE") }),
       ),
+      Effect.runSync,
     );
   await until(() => {
     f.manager.discover();

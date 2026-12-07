@@ -4,34 +4,29 @@ import { normalizeScriptNodeDimensions } from "@/lib/script-node-layout";
 const idSchema = Schema.String.check(Schema.isMinLength(1));
 const editorDataSchema = Schema.StructWithRest(
   Schema.Struct({
-    label: Schema.optional(Schema.NullOr(Schema.String)),
-    muted: Schema.optional(Schema.NullOr(Schema.Boolean)),
-    collapsed: Schema.optional(Schema.NullOr(Schema.Boolean)),
-    isActive: Schema.optional(Schema.NullOr(Schema.Boolean)),
-    hiddenSockets: Schema.optional(
-      Schema.NullOr(Schema.mutable(Schema.Array(Schema.String))),
+    label: Schema.String.pipe(Schema.NullOr, Schema.optional),
+    muted: Schema.Boolean.pipe(Schema.NullOr, Schema.optional),
+    collapsed: Schema.Boolean.pipe(Schema.NullOr, Schema.optional),
+    isActive: Schema.Boolean.pipe(Schema.NullOr, Schema.optional),
+    hiddenSockets: Schema.String.pipe(
+      Schema.Array,
+      Schema.mutable,
+      Schema.NullOr,
+      Schema.optional,
     ),
-    parentGroupId: Schema.optional(Schema.NullOr(idSchema)),
-    resolvedType: Schema.optional(Schema.NullOr(Schema.String)),
+    parentGroupId: idSchema.pipe(Schema.NullOr, Schema.optional),
+    resolvedType: Schema.String.pipe(Schema.NullOr, Schema.optional),
   }),
   [Schema.Record(Schema.String, Schema.Unknown)],
 );
-const groupPortsSchema = Schema.optional(
-  Schema.NullOr(
-    Schema.mutable(
-      Schema.Array(
-        Schema.StructWithRest(
-          Schema.Struct({
-            id: idSchema,
-            type: Schema.String.check(Schema.isMinLength(1)),
-            label: Schema.String,
-          }),
-          [Schema.Record(Schema.String, Schema.Unknown)],
-        ),
-      ),
-    ),
-  ),
-);
+const groupPortsSchema = Schema.StructWithRest(
+  Schema.Struct({
+    id: idSchema,
+    type: Schema.String.check(Schema.isMinLength(1)),
+    label: Schema.String,
+  }),
+  [Schema.Record(Schema.String, Schema.Unknown)],
+).pipe(Schema.Array, Schema.mutable, Schema.NullOr, Schema.optional);
 const rawNodeSchema = Schema.StructWithRest(
   Schema.Struct({
     id: idSchema,
@@ -74,7 +69,7 @@ const rawNodeSchema = Schema.StructWithRest(
       if (
         !Result.isSuccess(
           Schema.decodeUnknownResult(
-            Schema.optional(Schema.NullOr(Schema.String)),
+            Schema.String.pipe(Schema.NullOr, Schema.optional),
             { errors: "all" },
           )(node.data[key]),
         )
@@ -99,8 +94,8 @@ const edgeSchema = Schema.StructWithRest(
     id: idSchema,
     source: idSchema,
     target: idSchema,
-    sourceHandle: Schema.optionalKey(Schema.NullOr(Schema.String)),
-    targetHandle: Schema.optionalKey(Schema.NullOr(Schema.String)),
+    sourceHandle: Schema.String.pipe(Schema.NullOr, Schema.optionalKey),
+    targetHandle: Schema.String.pipe(Schema.NullOr, Schema.optionalKey),
     data: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
   }),
   [Schema.Record(Schema.String, Schema.Unknown)],
@@ -108,18 +103,22 @@ const edgeSchema = Schema.StructWithRest(
 
 // Files and clipboard payloads must pass the same checks before reaching the editor.
 export const scriptGraphSchema = Schema.Struct({
-  nodes: Schema.mutable(Schema.Array(nodeSchema)).check(
-    Schema.makeFilter(
-      (nodes) =>
-        new Set(nodes.map((node) => node.id)).size === nodes.length ||
-        "Duplicate node IDs",
+  nodes: nodeSchema
+    .pipe(Schema.Array, Schema.mutable)
+    .check(
+      Schema.makeFilter(
+        (nodes) =>
+          new Set(nodes.map((node) => node.id)).size === nodes.length ||
+          "Duplicate node IDs",
+      ),
     ),
-  ),
-  edges: Schema.mutable(Schema.Array(edgeSchema)).check(
-    Schema.makeFilter(
-      (edges) =>
-        new Set(edges.map((edge) => edge.id)).size === edges.length ||
-        "Duplicate edge IDs",
+  edges: edgeSchema
+    .pipe(Schema.Array, Schema.mutable)
+    .check(
+      Schema.makeFilter(
+        (edges) =>
+          new Set(edges.map((edge) => edge.id)).size === edges.length ||
+          "Duplicate edge IDs",
+      ),
     ),
-  ),
 });

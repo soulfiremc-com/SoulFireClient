@@ -155,14 +155,10 @@ test("caller cancellation stops a pending generated stream read", async () => {
     });
   });
   const controller = new AbortController();
-  const result = Effect.runPromise(
-    Effect.result(
-      createRpcClient(LogsService, transport)
-        .subscribe({}, { signal: controller.signal })
-        .pipe(Stream.runDrain),
-    ),
-  );
-  await Effect.runPromise(Deferred.await(started));
+  const result = createRpcClient(LogsService, transport)
+    .subscribe({}, { signal: controller.signal })
+    .pipe(Stream.runDrain, Effect.result, Effect.runPromise);
+  await started.pipe(Deferred.await, Effect.runPromise);
   controller.abort();
   const exit = await result;
   assert.equal(exit._tag, "Failure");
@@ -182,13 +178,9 @@ test("unary failures preserve Connect codes, metadata, and error identity", asyn
   const error = new ConnectError("Expired token", Code.Unauthenticated, {
     "x-request-id": "request-1",
   });
-  const result = await Effect.runPromise(
-    Effect.result(
-      rpc("Test.Get", async () => {
-        throw error;
-      }),
-    ),
-  );
+  const result = await rpc("Test.Get", async () => {
+    throw error;
+  }).pipe(Effect.result, Effect.runPromise);
   assert.equal(result._tag, "Failure");
   assert.equal(result.failure, error);
 });
@@ -213,8 +205,8 @@ test("interrupting a unary call aborts the transport signal", async () => {
         }),
     ),
   );
-  await Effect.runPromise(Deferred.await(started));
-  await Effect.runPromise(Fiber.interrupt(fiber));
+  await started.pipe(Deferred.await, Effect.runPromise);
+  await fiber.pipe(Fiber.interrupt, Effect.runPromise);
   assert.equal(aborted, true);
 });
 
@@ -238,7 +230,10 @@ test("streams are lazy and every consumer gets a fresh subscription", async () =
     [1],
   );
   assert.equal(signals[0]?.aborted, true);
-  assert.deepEqual(await Effect.runPromise(Stream.runCollect(stream)), [1, 2]);
+  assert.deepEqual(
+    await stream.pipe(Stream.runCollect, Effect.runPromise),
+    [1, 2],
+  );
   assert.equal(signals[1]?.aborted, true);
   assert.notEqual(signals[0], signals[1]);
   assert.equal(closed, 2);
@@ -267,23 +262,17 @@ test("interrupting a pending stream read aborts before returning its iterator", 
       },
     }),
   }));
-  const fiber = Effect.runFork(Stream.runDrain(stream));
-  await Effect.runPromise(Deferred.await(started));
-  await Effect.runPromise(Fiber.interrupt(fiber));
+  const fiber = stream.pipe(Stream.runDrain, Effect.runFork);
+  await started.pipe(Deferred.await, Effect.runPromise);
+  await fiber.pipe(Fiber.interrupt, Effect.runPromise);
   assert.deepEqual(events, ["abort", "return"]);
 });
 
 test("stream acquisition failures use the typed Connect error channel", async () => {
   const cause = new Error("Subscription failed");
-  const result = await Effect.runPromise(
-    Effect.result(
-      Stream.runDrain(
-        rpcStream("Test.Watch", () => {
-          throw cause;
-        }),
-      ),
-    ),
-  );
+  const result = await rpcStream("Test.Watch", () => {
+    throw cause;
+  }).pipe(Stream.runDrain, Effect.result, Effect.runPromise);
   assert.equal(result._tag, "Failure");
   assert.ok(result.failure instanceof ConnectError);
   assert.equal(result.failure.code, Code.Unknown);
@@ -294,26 +283,20 @@ test("stream read failures survive cleanup failures and release the subscription
   const error = new ConnectError("Disconnected", Code.Unavailable);
   let signal: AbortSignal | undefined;
   let returned = false;
-  const result = await Effect.runPromise(
-    Effect.result(
-      Stream.runDrain(
-        rpcStream<number>("Test.Watch", (subscriptionSignal) => {
-          signal = subscriptionSignal;
-          return {
-            [Symbol.asyncIterator]: () => ({
-              next: async () => {
-                throw error;
-              },
-              return: async () => {
-                returned = true;
-                throw new Error("Cleanup failed");
-              },
-            }),
-          };
-        }),
-      ),
-    ),
-  );
+  const result = await rpcStream<number>("Test.Watch", (subscriptionSignal) => {
+    signal = subscriptionSignal;
+    return {
+      [Symbol.asyncIterator]: () => ({
+        next: async () => {
+          throw error;
+        },
+        return: async () => {
+          returned = true;
+          throw new Error("Cleanup failed");
+        },
+      }),
+    };
+  }).pipe(Stream.runDrain, Effect.result, Effect.runPromise);
   assert.equal(result._tag, "Failure");
   assert.equal(result.failure, error);
   assert.equal(signal?.aborted, true);

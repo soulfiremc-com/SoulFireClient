@@ -150,16 +150,18 @@ export function followTerminalLogs(
       yield* Effect.addFinalizer(() => flush);
       let denied = false;
       // Logs cached before the refusal must not stay visible without access.
-      const deny = Effect.andThen(
-        Ref.set(pending, []),
-        Effect.sync(() => {
-          denied = true;
-          update((value) =>
-            value.denied && value.historyLoaded && value.entries.length === 0
-              ? value
-              : { ...value, entries: [], denied: true, historyLoaded: true },
-          );
-        }),
+      const deny = pending.pipe(
+        Ref.set<TerminalLine[]>([]),
+        Effect.andThen(
+          Effect.sync(() => {
+            denied = true;
+            update((value) =>
+              value.denied && value.historyLoaded && value.entries.length === 0
+                ? value
+                : { ...value, entries: [], denied: true, historyLoaded: true },
+            );
+          }),
+        ),
       );
       update((value) => (value.denied ? { ...value, denied: false } : value));
       // Coalesce snapshot requests while retaining one catch-up behind an active request.

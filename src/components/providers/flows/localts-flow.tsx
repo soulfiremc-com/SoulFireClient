@@ -101,7 +101,7 @@ export function LocaltsFlow({
   const [mode, setMode] = useState("buy");
   const [key, setKey] = useState("");
   const [catalogResult, setProducts] = useAtom(localtsCatalogAtom);
-  const products = Option.getOrNull(AsyncResult.value(catalogResult));
+  const products = catalogResult.pipe(AsyncResult.value, Option.getOrNull);
   const catalogFailed = AsyncResult.isFailure(catalogResult);
   const [balance, setBalance] = useState<number | null>(null);
   const [selected, setSelected] = useState("");

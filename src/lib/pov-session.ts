@@ -91,7 +91,7 @@ export function startPovSession(
     stopped = true;
     clearTimeout(flushTimer);
     flushTimer = undefined;
-    Effect.runFork(Fiber.interrupt(sessionFiber));
+    sessionFiber.pipe(Fiber.interrupt, Effect.runFork);
     inputs.reset();
   }
   function fail(reason: unknown) {
@@ -179,232 +179,209 @@ export function startPovSession(
     }
   }
 
-  const sessionFiber = Effect.runFork(
-    Effect.scoped(
-      Effect.gen(function* () {
-        yield* Effect.forkScoped(
-          Effect.forever(
-            Effect.sleep(HEARTBEAT_CHECK_MS).pipe(
-              Effect.andThen(Effect.sync(flush)),
-            ),
-          ),
+  const sessionFiber = Effect.gen(function* () {
+    yield* Effect.sleep(HEARTBEAT_CHECK_MS).pipe(
+      Effect.andThen(Effect.sync(flush)),
+      Effect.forever,
+      Effect.forkScoped,
+    );
+    const codecs = yield* Effect.tryPromise({
+      try: () => povCodecs(),
+      catch: (error) => error,
+    });
+    let failures = 0;
+    let unreadyAttempts = 0;
+    while (!isStopped()) {
+      const size = dimensions();
+      if (!size) {
+        // Wait for layout without counting it as a failed connection.
+        yield* Effect.sleep(SIZE_POLL_MS);
+        continue;
+      }
+      const health = { openedAt: undefined as number | undefined };
+      // oxlint-disable-next-line eslint/no-loop-func -- the session runs to completion inside this iteration
+      const connect = Effect.gen(function* () {
+        const current = yield* Effect.acquireRelease(
+          Effect.sync(() => ({
+            // oxlint-disable-next-line effecttsgo/crypto-random-uuid-in-effect -- Use the stable browser API for secure session IDs.
+            id: crypto.randomUUID(),
+            abort: new AbortController(),
+            socket: null as WebSocket | null,
+            token: "",
+            acknowledged: 0n,
+            connected: Deferred.makeUnsafe<undefined>(),
+            failure: Deferred.makeUnsafe<never, unknown>(),
+          })),
+          (active) =>
+            Effect.sync(() => {
+              active.abort.abort();
+              if (active.socket) {
+                // oxlint-disable-next-line unicorn/prefer-add-event-listener -- clears the handlers that the session assigned to this socket
+                active.socket.onopen = null;
+                // oxlint-disable-next-line unicorn/prefer-add-event-listener -- clears the handlers that the session assigned to this socket
+                active.socket.onmessage = null;
+                // oxlint-disable-next-line unicorn/prefer-add-event-listener -- clears the handlers that the session assigned to this socket
+                active.socket.onerror = null;
+                // oxlint-disable-next-line unicorn/prefer-add-event-listener -- clears the handlers that the session assigned to this socket
+                active.socket.onclose = null;
+                active.socket.close();
+              }
+              if (attempt === active) {
+                attempt = null;
+                ready = false;
+                captured = false;
+                inputs.reset();
+                clipboard = undefined;
+                readClipboard = false;
+                clipboardSequence = 0n;
+              }
+            }),
         );
-        const codecs = yield* Effect.tryPromise({
-          try: () => povCodecs(),
-          catch: (error) => error,
-        });
-        let failures = 0;
-        let unreadyAttempts = 0;
-        while (!isStopped()) {
-          const size = dimensions();
-          if (!size) {
-            // Wait for layout without counting it as a failed connection.
-            yield* Effect.sleep(SIZE_POLL_MS);
-            continue;
-          }
-          const health = { openedAt: undefined as number | undefined };
-          const result = yield* Effect.result(
-            Effect.scoped(
-              // oxlint-disable-next-line eslint/no-loop-func -- the session runs to completion inside this iteration
-              Effect.gen(function* () {
-                const current = yield* Effect.acquireRelease(
-                  Effect.sync(() => ({
-                    // oxlint-disable-next-line effecttsgo/crypto-random-uuid-in-effect -- Use the stable browser API for secure session IDs.
-                    id: crypto.randomUUID(),
-                    abort: new AbortController(),
-                    socket: null as WebSocket | null,
-                    token: "",
-                    acknowledged: 0n,
-                    connected: Deferred.makeUnsafe<undefined>(),
-                    failure: Deferred.makeUnsafe<never, unknown>(),
-                  })),
-                  (active) =>
-                    Effect.sync(() => {
-                      active.abort.abort();
-                      if (active.socket) {
-                        // oxlint-disable-next-line unicorn/prefer-add-event-listener -- clears the handlers that the session assigned to this socket
-                        active.socket.onopen = null;
-                        // oxlint-disable-next-line unicorn/prefer-add-event-listener -- clears the handlers that the session assigned to this socket
-                        active.socket.onmessage = null;
-                        // oxlint-disable-next-line unicorn/prefer-add-event-listener -- clears the handlers that the session assigned to this socket
-                        active.socket.onerror = null;
-                        // oxlint-disable-next-line unicorn/prefer-add-event-listener -- clears the handlers that the session assigned to this socket
-                        active.socket.onclose = null;
-                        active.socket.close();
+        attempt = current;
+        sequence = 0n;
+        lastSent = 0;
+        lastCaptured = false;
+        lastAudioEnabled = false;
+        const watch = client
+          .watch(
+            {
+              instanceId,
+              botId,
+              sessionId: current.id,
+              ...size,
+              codecs,
+            },
+            { signal: current.abort.signal },
+          )
+          .pipe(
+            Stream.takeWhile(() => !stopped && !current.abort.signal.aborted),
+            Stream.runForEach((frame) =>
+              Effect.try({
+                try: () => {
+                  if (!current.socket) {
+                    current.token = frame.inputToken;
+                    if (!current.token)
+                      throw new ConnectError(
+                        t("instance:bots.pov.inputUpdateServer"),
+                        Code.Unimplemented,
+                      );
+                    const socket = new WebSocket(inputUrl);
+                    current.socket = socket;
+                    // oxlint-disable-next-line unicorn/prefer-add-event-listener -- the session keeps one handler per socket event and clears them when it releases the socket
+                    socket.onopen = () => {
+                      if (
+                        attempt === current &&
+                        !stopped &&
+                        !current.abort.signal.aborted
+                      ) {
+                        Deferred.doneUnsafe(
+                          current.connected,
+                          Effect.undefined,
+                        );
+                        ready = true;
+                        connectedOnce = true;
+                        health.openedAt = Date.now();
+                        flush();
                       }
-                      if (attempt === active) {
-                        attempt = null;
-                        ready = false;
-                        captured = false;
-                        inputs.reset();
-                        clipboard = undefined;
-                        readClipboard = false;
-                        clipboardSequence = 0n;
+                    };
+                    // oxlint-disable-next-line unicorn/prefer-add-event-listener -- the session keeps one handler per socket event and clears them when it releases the socket
+                    socket.onmessage = (event: MessageEvent<unknown>) => {
+                      if (attempt !== current) return;
+                      try {
+                        if (typeof event.data !== "string")
+                          throw new TypeError("Invalid input acknowledgement");
+                        const ack = BigInt(event.data);
+                        if (ack < current.acknowledged || ack > sequence)
+                          throw new Error("Invalid input acknowledgement");
+                        current.acknowledged = ack;
+                      } catch (error) {
+                        reconnect(error);
                       }
-                    }),
-                );
-                attempt = current;
-                sequence = 0n;
-                lastSent = 0;
-                lastCaptured = false;
-                lastAudioEnabled = false;
-                const watch = client
-                  .watch(
-                    {
-                      instanceId,
-                      botId,
-                      sessionId: current.id,
-                      ...size,
-                      codecs,
-                    },
-                    { signal: current.abort.signal },
-                  )
-                  .pipe(
-                    Stream.takeWhile(
-                      () => !stopped && !current.abort.signal.aborted,
-                    ),
-                    Stream.runForEach((frame) =>
-                      Effect.try({
-                        try: () => {
-                          if (!current.socket) {
-                            current.token = frame.inputToken;
-                            if (!current.token)
-                              throw new ConnectError(
-                                t("instance:bots.pov.inputUpdateServer"),
-                                Code.Unimplemented,
-                              );
-                            const socket = new WebSocket(inputUrl);
-                            current.socket = socket;
-                            // oxlint-disable-next-line unicorn/prefer-add-event-listener -- the session keeps one handler per socket event and clears them when it releases the socket
-                            socket.onopen = () => {
-                              if (
-                                attempt === current &&
-                                !stopped &&
-                                !current.abort.signal.aborted
-                              ) {
-                                Deferred.doneUnsafe(
-                                  current.connected,
-                                  Effect.undefined,
-                                );
-                                ready = true;
-                                connectedOnce = true;
-                                health.openedAt = Date.now();
-                                flush();
-                              }
-                            };
-                            // oxlint-disable-next-line unicorn/prefer-add-event-listener -- the session keeps one handler per socket event and clears them when it releases the socket
-                            socket.onmessage = (
-                              event: MessageEvent<unknown>,
-                            ) => {
-                              if (attempt !== current) return;
-                              try {
-                                if (typeof event.data !== "string")
-                                  throw new TypeError(
-                                    "Invalid input acknowledgement",
-                                  );
-                                const ack = BigInt(event.data);
-                                if (
-                                  ack < current.acknowledged ||
-                                  ack > sequence
-                                )
-                                  throw new Error(
-                                    "Invalid input acknowledgement",
-                                  );
-                                current.acknowledged = ack;
-                              } catch (error) {
-                                reconnect(error);
-                              }
-                            };
-                            const handleSocketEnd = () => {
-                              if (
-                                attempt !== current ||
-                                current.abort.signal.aborted
-                              )
-                                return;
-                              // A first socket that never opens cannot carry
-                              // input, so retrying would only hide the problem.
-                              reconnect(
-                                health.openedAt === undefined && !connectedOnce
-                                  ? inputUnavailable
-                                  : undefined,
-                              );
-                            };
-                            // The session keeps one handler per socket event and clears them when it releases the socket.
-                            Object.assign(socket, {
-                              onerror: handleSocketEnd,
-                              onclose: handleSocketEnd,
-                            });
-                          }
-                          if (
-                            (frame.clipboardSequence === 0n ||
-                              frame.clipboardSequence === clipboardSequence) &&
-                            frame.clipboard !== undefined
-                          ) {
-                            clipboardSequence = 0n;
-                            onClipboard(frame.clipboard);
-                          }
-                          if (frame.openUrl !== undefined)
-                            onOpenUrl(frame.openUrl);
-                          onFrame(frame);
-                        },
-                        catch: (error) => error,
-                      }),
-                    ),
-                  );
-                const deadline = Deferred.await(current.connected).pipe(
-                  Effect.timeoutOrElse({
-                    duration: CONNECTION_TIMEOUT_MS,
-                    orElse: () => Effect.fail(connectionTimeout),
-                  }),
-                  Effect.andThen(Effect.never),
-                );
-                yield* Effect.raceFirst(
-                  watch,
-                  Effect.raceFirst(Deferred.await(current.failure), deadline),
-                );
+                    };
+                    const handleSocketEnd = () => {
+                      if (attempt !== current || current.abort.signal.aborted)
+                        return;
+                      // A first socket that never opens cannot carry
+                      // input, so retrying would only hide the problem.
+                      reconnect(
+                        health.openedAt === undefined && !connectedOnce
+                          ? inputUnavailable
+                          : undefined,
+                      );
+                    };
+                    // The session keeps one handler per socket event and clears them when it releases the socket.
+                    Object.assign(socket, {
+                      onerror: handleSocketEnd,
+                      onclose: handleSocketEnd,
+                    });
+                  }
+                  if (
+                    (frame.clipboardSequence === 0n ||
+                      frame.clipboardSequence === clipboardSequence) &&
+                    frame.clipboard !== undefined
+                  ) {
+                    clipboardSequence = 0n;
+                    onClipboard(frame.clipboard);
+                  }
+                  if (frame.openUrl !== undefined) onOpenUrl(frame.openUrl);
+                  onFrame(frame);
+                },
+                catch: (error) => error,
               }),
             ),
           );
-          if (Result.isFailure(result)) {
-            const error = result.failure;
-            if (
-              (error === connectionTimeout && !connectedOnce) ||
-              error === inputUnavailable ||
-              (error instanceof ConnectError &&
-                [
-                  Code.NotFound,
-                  Code.PermissionDenied,
-                  Code.Unauthenticated,
-                  Code.InvalidArgument,
-                  Code.Unimplemented,
-                  Code.FailedPrecondition,
-                ].includes(error.code))
-            )
-              return yield* Effect.fail(error);
-          }
-          if (health.openedAt === undefined) {
-            if (++unreadyAttempts >= MAX_UNREADY_ATTEMPTS)
-              return yield* Effect.fail(reconnectFailed);
-          } else {
-            unreadyAttempts = 0;
-            const now = yield* Clock.currentTimeMillis;
-            if (now - health.openedAt >= STABLE_CONNECTION_MS) failures = 0;
-          }
-          if (stopped) break;
-          onReconnecting();
-          yield* Effect.sleep(
-            Math.min(500 * 2 ** Math.min(failures++, 4), 5000),
-          );
-        }
-        return undefined;
+        const deadline = Deferred.await(current.connected).pipe(
+          Effect.timeoutOrElse({
+            duration: CONNECTION_TIMEOUT_MS,
+            orElse: () => Effect.fail(connectionTimeout),
+          }),
+          Effect.andThen(Effect.never),
+        );
+        const failureOrDeadline = Deferred.await(current.failure).pipe(
+          Effect.raceFirst(deadline),
+        );
+        yield* watch.pipe(Effect.raceFirst(failureOrDeadline));
+      });
+      const result = yield* connect.pipe(Effect.scoped, Effect.result);
+      if (Result.isFailure(result)) {
+        const error = result.failure;
+        if (
+          (error === connectionTimeout && !connectedOnce) ||
+          error === inputUnavailable ||
+          (error instanceof ConnectError &&
+            [
+              Code.NotFound,
+              Code.PermissionDenied,
+              Code.Unauthenticated,
+              Code.InvalidArgument,
+              Code.Unimplemented,
+              Code.FailedPrecondition,
+            ].includes(error.code))
+        )
+          return yield* Effect.fail(error);
+      }
+      if (health.openedAt === undefined) {
+        if (++unreadyAttempts >= MAX_UNREADY_ATTEMPTS)
+          return yield* Effect.fail(reconnectFailed);
+      } else {
+        unreadyAttempts = 0;
+        const now = yield* Clock.currentTimeMillis;
+        if (now - health.openedAt >= STABLE_CONNECTION_MS) failures = 0;
+      }
+      if (stopped) break;
+      onReconnecting();
+      yield* Effect.sleep(Math.min(500 * 2 ** Math.min(failures++, 4), 5000));
+    }
+    return undefined;
+  }).pipe(
+    Effect.scoped,
+    Effect.catchCause((cause) =>
+      Effect.sync(() => {
+        const error = Cause.squash(cause);
+        fail(error);
       }),
-    ).pipe(
-      Effect.catchCause((cause) =>
-        Effect.sync(() => {
-          fail(Cause.squash(cause));
-        }),
-      ),
     ),
+    Effect.runFork,
   );
 
   // A function call, because flush() can change these flags.

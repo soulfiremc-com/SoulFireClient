@@ -36,7 +36,7 @@ export const getSortingStateParser = <TData>(
       try {
         const parsed: unknown = JSON.parse(value);
         const result = Schema.decodeUnknownResult(
-          Schema.mutable(Schema.Array(sortingItemSchema)),
+          sortingItemSchema.pipe(Schema.Array, Schema.mutable),
           { errors: "all" },
         )(parsed);
 

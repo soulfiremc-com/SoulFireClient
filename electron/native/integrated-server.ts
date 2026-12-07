@@ -36,13 +36,11 @@ import {
 
 const require = createRequire(__filename);
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- adm-zip is loaded with require so its types are declared here
-const AdmZip = require("adm-zip") as {
-  new (archive: Buffer): {
-    extractAllToAsync: (
-      targetPath: string,
-      overwrite?: boolean,
-    ) => Promise<unknown>;
-  };
+const AdmZip = require("adm-zip") as new (archive: Buffer) => {
+  extractAllToAsync: (
+    targetPath: string,
+    overwrite?: boolean,
+  ) => Promise<unknown>;
 };
 
 const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));

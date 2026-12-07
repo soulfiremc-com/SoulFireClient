@@ -336,9 +336,9 @@ export class CastSessionManager {
               }
               yield* Effect.sleep("3 seconds");
             });
-            return yield* Effect.raceFirst(
-              Effect.forever(poll),
-              Deferred.await(failure),
+            return yield* poll.pipe(
+              Effect.forever,
+              Effect.raceFirst(Deferred.await(failure)),
             );
           }),
         );

@@ -138,11 +138,9 @@ async function fixture(
     Application,
     JsonController: Channel,
   };
-  const runtime = ManagedRuntime.make(
-    Layer.merge(
-      makeCastTransport(() => bindings),
-      Layer.succeed(Clock.Clock, clock),
-    ),
+  const runtime = makeCastTransport(() => bindings).pipe(
+    Layer.merge(Layer.succeed(Clock.Clock, clock)),
+    ManagedRuntime.make,
   );
   const scope = Scope.makeUnsafe();
   let disposed = false;

@@ -46,27 +46,25 @@ export function castErrorMessage(message: string): string {
 
 export function startCastClient(): () => void {
   if (!isDesktopApp()) return () => {};
-  const fiber = Effect.runFork(
-    Effect.scoped(
-      Effect.gen(function* () {
-        yield* Effect.acquireRelease(
-          fromPromise(() => desktop.cast.onState(accept)),
-          (unsubscribe) => Effect.sync(unsubscribe),
-        );
-        const state = yield* fromPromise(() => desktop.cast.getState());
-        accept(state);
-        yield* fromPromise(() => desktop.cast.discover());
-        return yield* Effect.never;
+  const fiber = Effect.gen(function* () {
+    yield* Effect.acquireRelease(
+      fromPromise(() => desktop.cast.onState(accept)),
+      (unsubscribe) => Effect.sync(unsubscribe),
+    );
+    const state = yield* fromPromise(() => desktop.cast.getState());
+    accept(state);
+    yield* fromPromise(() => desktop.cast.discover());
+    return yield* Effect.never;
+  }).pipe(
+    Effect.scoped,
+    Effect.catch((error) =>
+      Effect.sync(() => {
+        castStore.setState((state) => ({ ...state, error }));
       }),
-    ).pipe(
-      Effect.catch((error) =>
-        Effect.sync(() => {
-          castStore.setState((state) => ({ ...state, error }));
-        }),
-      ),
     ),
+    Effect.runFork,
   );
   return () => {
-    void Effect.runPromise(Fiber.interrupt(fiber));
+    void fiber.pipe(Fiber.interrupt, Effect.runPromise);
   };
 }

@@ -54,11 +54,9 @@ async function fixture(code?: Code) {
       },
     });
   });
-  const runtime = ManagedRuntime.make(
-    Layer.merge(
-      makeMetricsSource(() => transport),
-      TestClock.layer(),
-    ),
+  const runtime = makeMetricsSource(() => transport).pipe(
+    Layer.merge(TestClock.layer()),
+    ManagedRuntime.make,
   );
   const scope = Scope.makeUnsafe();
   cleanup.push(async () => {

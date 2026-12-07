@@ -196,6 +196,7 @@ export function usePaletteSearchIndex({
   const retry = useAtomRefresh(indexAtom);
 
   return useMemo(() => {
+    // oxlint-disable-next-line typescript/no-meaningless-void-operator -- Read the cache revision so the memo recomputes when the cache changes.
     void revision;
     const { projectIds: ids } = decodeIndexKey(key);
     const indexedIds = transport ? ids : [];

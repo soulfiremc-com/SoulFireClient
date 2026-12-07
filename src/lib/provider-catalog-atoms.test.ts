@@ -23,13 +23,13 @@ test("a written catalog clears a failed load, and a refresh loads it again", asy
     assert.equal(AsyncResult.isFailure(registry.get(atom)), true);
     registry.set(atom, "connected");
     assert.equal(
-      Option.getOrNull(AsyncResult.value(registry.get(atom))),
+      registry.get(atom).pipe(AsyncResult.value, Option.getOrNull),
       "connected",
     );
     registry.refresh(atom);
     await settle();
     assert.equal(
-      Option.getOrNull(AsyncResult.value(registry.get(atom))),
+      registry.get(atom).pipe(AsyncResult.value, Option.getOrNull),
       "load 2",
     );
   } finally {

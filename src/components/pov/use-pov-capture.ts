@@ -69,7 +69,6 @@ export function usePovCapture({
     if (doc?.fullscreenElement === rootRef.current && doc.fullscreenElement) {
       void doc.exitFullscreen().catch(() => {});
     }
-    // oxlint-disable-next-line typescript/no-unnecessary-type-assertion -- tsc needs the cast because its DOM lib has no Navigator.keyboard
     const navigator = doc?.defaultView?.navigator as
       | KeyboardCapture
       | undefined;
@@ -109,7 +108,6 @@ export function usePovCapture({
             style: { pointerEvents: "none" },
           },
         );
-      // oxlint-disable-next-line typescript/no-unnecessary-type-assertion -- tsc needs the cast because its DOM lib has no Navigator.keyboard
       const navigator = canvas.ownerDocument.defaultView?.navigator as
         | KeyboardCapture
         | undefined;

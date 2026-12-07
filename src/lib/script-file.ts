@@ -15,8 +15,9 @@ const scriptFileSchema = scriptGraphSchema.pipe(
     name: Schema.optional(Schema.String),
     description: Schema.optional(Schema.String),
     paused: Schema.optional(Schema.Boolean),
-    quotas: Schema.optional(
-      Schema.NullOr(Schema.Record(Schema.String, Schema.Unknown)),
+    quotas: Schema.Record(Schema.String, Schema.Unknown).pipe(
+      Schema.NullOr,
+      Schema.optional,
     ),
   }),
 );

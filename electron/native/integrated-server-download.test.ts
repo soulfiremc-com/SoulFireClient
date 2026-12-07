@@ -119,10 +119,10 @@ test("interrupting the download fiber waits for file and response cleanup", asyn
   );
   try {
     await progress;
-    await Effect.runPromise(Fiber.interrupt(fiber));
+    await fiber.pipe(Fiber.interrupt, Effect.runPromise);
     await responseClosed;
     assert.equal(await stat(destination).catch(() => null), null);
   } finally {
-    await Effect.runPromise(Fiber.interrupt(fiber));
+    await fiber.pipe(Fiber.interrupt, Effect.runPromise);
   }
 });

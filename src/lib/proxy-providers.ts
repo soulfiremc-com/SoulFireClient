@@ -62,7 +62,7 @@ const port = Schema.Unknown.pipe(
 const host = Schema.String.check(Schema.isMinLength(1)).check(
   Schema.makeFilter((value) => !/[\s/@?#]/u.test(value)),
 );
-const optionalCredential = Schema.optional(Schema.NullOr(Schema.String));
+const optionalCredential = Schema.String.pipe(Schema.NullOr, Schema.optional);
 
 function parse<T>(schema: Schema.ConstraintDecoder<T>, value: unknown): T {
   const result = Schema.decodeUnknownResult(schema, { errors: "all" })(value);
@@ -191,17 +191,13 @@ export function loadProviderProxies(
             const page = parse(
               Schema.Struct({
                 next: Schema.NullOr(Schema.String),
-                results: Schema.mutable(
-                  Schema.Array(
-                    Schema.Struct({
-                      proxy_address: Schema.NullOr(host),
-                      port,
-                      username: Schema.String,
-                      password: Schema.String,
-                      valid: Schema.Boolean,
-                    }),
-                  ),
-                ),
+                results: Schema.Struct({
+                  proxy_address: Schema.NullOr(host),
+                  port,
+                  username: Schema.String,
+                  password: Schema.String,
+                  valid: Schema.Boolean,
+                }).pipe(Schema.Array, Schema.mutable),
               }),
               pageResponse,
             );
@@ -239,17 +235,13 @@ export function loadProviderProxies(
           );
           const data = parse(
             Schema.Struct({
-              items: Schema.mutable(
-                Schema.Array(
-                  Schema.Struct({
-                    ip: host,
-                    port_socks: port,
-                    port_http: port,
-                    login: optionalCredential,
-                    password: optionalCredential,
-                  }),
-                ),
-              ),
+              items: Schema.Struct({
+                ip: host,
+                port_socks: port,
+                port_http: port,
+                login: optionalCredential,
+                password: optionalCredential,
+              }).pipe(Schema.Array, Schema.mutable),
             }),
             sellerData(listResponse),
           );
@@ -300,18 +292,14 @@ export function loadProviderProxies(
             Schema.Struct({
               proxy_data: Schema.Struct({
                 ports: Schema.Struct({ socks5: port, "http|https": port }),
-                proxies: Schema.mutable(
-                  Schema.Array(
-                    Schema.Union([
-                      Schema.String,
-                      Schema.Struct({
-                        ip: host,
-                        username: Schema.String,
-                        password: Schema.String,
-                      }),
-                    ]),
-                  ),
-                ),
+                proxies: Schema.Union([
+                  Schema.String,
+                  Schema.Struct({
+                    ip: host,
+                    username: Schema.String,
+                    password: Schema.String,
+                  }),
+                ]).pipe(Schema.Array, Schema.mutable),
               }),
             }),
             orderResponse,
@@ -368,7 +356,7 @@ export function loadProviderProxies(
             {},
           );
           const lines = parse(
-            Schema.mutable(Schema.Array(Schema.String)),
+            Schema.String.pipe(Schema.Array, Schema.mutable),
             typeof result === "string" ? parseJsonString(result) : result,
           );
           proxies = textProxies(lines.join("\n"));
@@ -388,7 +376,10 @@ export function loadProviderProxies(
             { Authorization: `Basic ${auth}` },
           );
           const data = parse(
-            Schema.mutable(Schema.Array(Schema.Struct({ ip: host, port }))),
+            Schema.Struct({ ip: host, port }).pipe(
+              Schema.Array,
+              Schema.mutable,
+            ),
             listResponse,
           );
           proxies = data.map((entry) =>
@@ -414,16 +405,12 @@ export function loadProviderProxies(
           );
           if (envelope.code !== 200) throw ProviderApiError.new("rejected");
           const data = parse(
-            Schema.mutable(
-              Schema.Array(
-                Schema.Struct({
-                  ip: host,
-                  port,
-                  user: Schema.String,
-                  pwd: Schema.String,
-                }),
-              ),
-            ),
+            Schema.Struct({
+              ip: host,
+              port,
+              user: Schema.String,
+              pwd: Schema.String,
+            }).pipe(Schema.Array, Schema.mutable),
             envelope.data,
           );
           proxies = data.map((entry) =>

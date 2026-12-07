@@ -64,14 +64,13 @@ test("history failures retain a typed operation at the RPC adapter", async () =>
       },
     });
   });
-  const result = await Effect.runPromise(
-    Effect.result(
-      Effect.flatMap(TerminalLogs, (logs) => logs.history).pipe(
-        Effect.provide(
-          terminalLogsLayer(createRpcClient(LogsService, transport), scope),
-        ),
-      ),
+  const result = await TerminalLogs.pipe(
+    Effect.flatMap((logs) => logs.history),
+    Effect.provide(
+      terminalLogsLayer(createRpcClient(LogsService, transport), scope),
     ),
+    Effect.result,
+    Effect.runPromise,
   );
   assert.equal(result._tag, "Failure");
   assert.equal(result.failure._tag, "TerminalLogError");

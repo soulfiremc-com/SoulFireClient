@@ -284,6 +284,7 @@ function validateIpcSender(event: IpcMainInvokeEvent): BrowserWindow {
     throw new Error(`Blocked IPC from untrusted sender: ${senderUrl}`);
   }
 
+  // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- Electron supplies the BrowserWindow and the checks above narrow it to the main window.
   return senderWindow;
 }
 
@@ -451,6 +452,7 @@ function registerSecurityHandlers(): void {
     contents.on("did-create-window", (child, details) => {
       if (details.frameName !== "soulfire-pov" || details.url !== "about:blank")
         return;
+      // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- Electron passes the created BrowserWindow to this event.
       povWindows.set(contents.id, child);
       const closeChild = () => {
         if (!child.isDestroyed()) child.close();
