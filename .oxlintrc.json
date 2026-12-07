@@ -927,7 +927,8 @@
     "react-hooks-js/unsupported-syntax": "error",
     "react-hooks-js/config": "error",
     "react-hooks-js/gating": "error",
-    "react-hooks-js/component-hook-factories": "error"
+    "react-hooks-js/component-hook-factories": "error",
+    "effecttsgo/promise-race-in-effect": "error"
   },
   "overrides": [
     {
