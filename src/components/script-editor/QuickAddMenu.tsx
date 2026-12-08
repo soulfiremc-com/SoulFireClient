@@ -356,17 +356,14 @@ export function QuickAddMenu({
         ref={menuRef}
         className={cn(
           "fixed z-50 flex max-w-[calc(100dvw-1rem)] flex-col overflow-hidden rounded-lg border bg-popover shadow-lg",
-          isMobile ? "inset-x-4 bottom-4" : "w-72",
-        )}
-        style={
           isMobile
-            ? { maxHeight: "min(50dvh, calc(100dvh - 2rem))" }
-            : {
-                left: menuPosition.left,
-                top: menuPosition.top,
-                maxHeight: "min(400px, calc(100dvh - 1rem))",
-              }
-        }
+            ? "inset-x-4 bottom-4 max-h-[min(50dvh,calc(100dvh-2rem))]"
+            : "top-(--menu-top) left-(--menu-left) max-h-[min(400px,calc(100dvh-1rem))] w-72",
+        )}
+        style={{
+          "--menu-left": `${menuPosition.left}px`,
+          "--menu-top": `${menuPosition.top}px`,
+        }}
         onKeyDown={handleKeyDown}
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a positioned popover menu; a native dialog element brings its own layout and focus handling
         role="dialog"
@@ -475,10 +472,13 @@ export function QuickAddMenu({
                       }}
                     >
                       <span
-                        className="size-2 rounded-full"
-                        style={{
-                          backgroundColor: item.node.color ?? "#6b7280",
-                        }}
+                        className={cn(
+                          "size-2 rounded-full",
+                          item.node.color
+                            ? "bg-(--node-color)"
+                            : "bg-script-node",
+                        )}
+                        style={{ "--node-color": item.node.color }}
                       />
                       <span>{item.node.label}</span>
                     </button>

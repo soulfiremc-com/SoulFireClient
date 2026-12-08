@@ -845,6 +845,18 @@
     "better-tailwindcss/no-conflicting-classes": "error",
     "better-tailwindcss/no-deprecated-classes": "error",
     "better-tailwindcss/no-duplicate-classes": "error",
+    "better-tailwindcss/no-restricted-classes": [
+      "error",
+      {
+        "restrict": [
+          {
+            // shadcn/no-restyle cannot see a bare important modifier such as gap-0!.
+            "pattern": "^!|!$",
+            "message": "Do not use the important modifier. Use a component variant, or fix the style it overrides. See AGENTS.md, UI lint policy."
+          }
+        ]
+      }
+    ],
     "effecttsgo/catch-unfailable-effect": "error",
     "effecttsgo/effect-fn-iife": "error",
     "effecttsgo/effect-gen-uses-adapter": "error",
@@ -1008,6 +1020,7 @@
         "shadcn/no-inline-styles": "off",
         "better-tailwindcss/no-conflicting-classes": "off",
         "better-tailwindcss/no-duplicate-classes": "off",
+        "better-tailwindcss/no-restricted-classes": "off",
         "better-tailwindcss/no-deprecated-classes": "off",
         "better-tailwindcss/enforce-canonical-classes": "off",
         "eslint/no-shadow": "off",
@@ -1040,148 +1053,6 @@
           "error",
           {
             "allow": ["position"]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/components/script-editor/QuickAddMenu.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": ["backgroundColor", "left", "maxHeight", "top"]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/components/script-editor/ScriptEditor.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": [
-              "bottom",
-              "left",
-              "overflow",
-              "position",
-              "right",
-              "top",
-              "zIndex"
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/components/script-editor/edges/DataEdge.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": [
-              "backgroundColor",
-              "color",
-              "opacity",
-              "stroke",
-              "strokeWidth",
-              "transform"
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/components/script-editor/edges/ExecutionEdge.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": ["strokeDasharray", "strokeWidth", "transform"]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/components/script-editor/nodes/BaseNode.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": "off"
-      }
-    },
-    {
-      "files": ["src/components/script-editor/nodes/DebugNode.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": ["background", "border", "borderRadius", "height", "width"]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/components/script-editor/nodes/FrameNode.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": ["backgroundColor", "minHeight", "minWidth"]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/components/script-editor/nodes/GroupInputNode.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": ["background", "border", "borderRadius", "height", "width"]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/components/script-editor/nodes/GroupNode.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": ["background", "border", "borderRadius", "height", "width"]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/components/script-editor/nodes/GroupOutputNode.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": ["background", "border", "borderRadius", "height", "width"]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/components/script-editor/nodes/NoteNode.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": ["backgroundColor", "minHeight", "minWidth"]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/components/script-editor/nodes/RerouteNode.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": ["background", "border"]
           }
         ]
       }

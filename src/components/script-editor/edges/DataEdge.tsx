@@ -64,28 +64,28 @@ function DataEdge({
       <BaseEdge
         id={id}
         path={edgePath}
-        className={cn(selected && "opacity-100!")}
-        style={{
-          stroke: color,
-          strokeWidth: 1.5,
-          opacity: 0.7,
-        }}
+        className={cn(
+          "stroke-(--edge-color)",
+          selected ? "opacity-100" : "opacity-70",
+        )}
+        style={{ "--edge-color": color, "--xy-edge-stroke-width": 1.5 }}
       />
       {hasOrder && (
         <EdgeLabelRenderer>
           <div
-            className="nodrag nopan pointer-events-none absolute"
+            className="nodrag nopan pointer-events-none absolute top-(--label-y) left-(--label-x) -translate-1/2"
             style={{
-              transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
+              "--label-x": `${labelX}px`,
+              "--label-y": `${labelY}px`,
+              // A selected edge's badge takes the edge color through the
+              // default Badge variant.
+              "--primary": color,
+              "--primary-foreground": "var(--background)",
             }}
           >
             <Badge
               variant={selected ? "default" : "secondary"}
               className="h-5 min-w-5 rounded-full border border-background/80 px-1 font-mono text-3xs shadow-sm"
-              style={{
-                backgroundColor: selected ? color : undefined,
-                color: selected ? "var(--background)" : undefined,
-              }}
             >
               {(data?.order ?? 0) + 1}
             </Badge>

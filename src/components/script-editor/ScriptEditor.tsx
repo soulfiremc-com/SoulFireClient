@@ -963,8 +963,7 @@ export function ScriptEditor() {
         linkCutting.endPoint &&
         reactFlowInstance && (
           <svg
-            className="pointer-events-none absolute inset-0 z-50"
-            style={{ overflow: "visible" }}
+            className="pointer-events-none absolute inset-0 z-50 overflow-visible"
             aria-hidden="true"
           >
             <line

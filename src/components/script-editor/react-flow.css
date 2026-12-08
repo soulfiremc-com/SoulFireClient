@@ -1,0 +1,6 @@
+/*
+ * React Flow ships unlayered CSS that beats every Tailwind utility. Import it
+ * into the components layer so classes on handles, edges, and resizers win
+ * without the important modifier.
+ */
+@import "@xyflow/react/dist/style.css" layer(components);

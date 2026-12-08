@@ -1,8 +1,9 @@
-import { Handle, type NodeProps, Position } from "@xyflow/react";
+import { type NodeProps, Position } from "@xyflow/react";
 import { Layers } from "lucide-react";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
+import { PortHandle } from "./PortHandle";
 import { getHandleShape, getPortColor, type PortType } from "./types";
 
 export interface GroupNodeData {
@@ -36,13 +37,6 @@ function PortRow({
   const handleShape = getHandleShape(port.type);
   const isLeft = position === Position.Left;
 
-  // Calculate handle dimensions based on shape (data-driven)
-  const isSquareOrDiamond =
-    handleShape === "square" || handleShape === "diamond";
-  const handleWidth = isSquareOrDiamond ? 10 : 8;
-  const handleHeight = isSquareOrDiamond ? 10 : 8;
-  const handleBorderRadius = isSquareOrDiamond ? 2 : "50%";
-
   return (
     <div
       className={cn(
@@ -50,18 +44,12 @@ function PortRow({
         isLeft ? "pr-4" : "flex-row-reverse pl-4",
       )}
     >
-      <Handle
+      <PortHandle
         type={type}
         position={position}
         id={port.id}
-        className="relative! top-0! transform-none! transition-transform hover:scale-125"
-        style={{
-          background: color,
-          width: handleWidth,
-          height: handleHeight,
-          border: "2px solid var(--background)",
-          borderRadius: handleBorderRadius,
-        }}
+        color={color}
+        shape={handleShape}
       />
       <span className="text-xs text-muted-foreground">{port.label}</span>
     </div>

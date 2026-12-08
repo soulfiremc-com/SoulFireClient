@@ -29,14 +29,11 @@ function RerouteNodeComponent({ data, selected }: RerouteNodeProps) {
       {/* The reroute dot */}
       <div
         className={cn(
-          "size-4 rounded-full transition-all",
+          "size-4 rounded-full border-2 border-background bg-(--port-color) transition-all",
           selected &&
             "ring-2 ring-primary ring-offset-1 ring-offset-background",
         )}
-        style={{
-          background: color,
-          border: "2px solid var(--background)",
-        }}
+        style={{ "--port-color": color }}
       />
 
       {/* Input handle (left) */}
@@ -44,7 +41,7 @@ function RerouteNodeComponent({ data, selected }: RerouteNodeProps) {
         type="target"
         position={Position.Left}
         id="in"
-        className="absolute! top-0! left-0! size-full! transform-none! border-none! bg-transparent!"
+        className="absolute top-0 left-0 size-full transform-none border-none bg-transparent"
       />
 
       {/* Output handle (right) */}
@@ -52,7 +49,7 @@ function RerouteNodeComponent({ data, selected }: RerouteNodeProps) {
         type="source"
         position={Position.Right}
         id="out"
-        className="absolute! top-0! left-0! size-full! transform-none! border-none! bg-transparent!"
+        className="absolute top-0 left-0 size-full transform-none border-none bg-transparent"
       />
 
       {/* Optional label */}

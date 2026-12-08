@@ -1,6 +1,6 @@
 import { useSelector } from "@tanstack/react-store";
 import { formatDistanceToNow } from "date-fns";
-import { Handle, type NodeProps, Position } from "@xyflow/react";
+import { type NodeProps, Position } from "@xyflow/react";
 import { Bug, Copy, Trash2 } from "lucide-react";
 import { memo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,6 +10,7 @@ import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import type { DebugValue } from "@/stores/script-editor-types";
+import { PortHandle } from "./PortHandle";
 import { getPortColor, type PortType } from "./types";
 import { displayText } from "@/lib/display-text";
 import { useChangingData } from "@/hooks/use-changing-value";
@@ -172,18 +173,12 @@ function DebugNodeComponent({ id, data, selected }: DebugNodeProps) {
         <div className="flex items-center justify-between">
           {/* Input */}
           <div className="flex items-center gap-2">
-            <Handle
+            <PortHandle
               type="target"
               position={Position.Left}
               id="in"
-              className="relative! top-0! transform-none! transition-transform hover:scale-125"
-              style={{
-                background: color,
-                width: 8,
-                height: 8,
-                border: "2px solid var(--background)",
-                borderRadius: "50%",
-              }}
+              color={color}
+              shape="circle"
             />
             <span className="text-xs text-muted-foreground">
               {t("scripts.editor.debug.input")}
@@ -192,18 +187,12 @@ function DebugNodeComponent({ id, data, selected }: DebugNodeProps) {
 
           {/* Output (pass-through) */}
           <div className="flex flex-row-reverse items-center gap-2">
-            <Handle
+            <PortHandle
               type="source"
               position={Position.Right}
               id="out"
-              className="relative! top-0! transform-none! transition-transform hover:scale-125"
-              style={{
-                background: color,
-                width: 8,
-                height: 8,
-                border: "2px solid var(--background)",
-                borderRadius: "50%",
-              }}
+              color={color}
+              shape="circle"
             />
             <span className="text-xs text-muted-foreground">
               {t("scripts.editor.debug.output")}

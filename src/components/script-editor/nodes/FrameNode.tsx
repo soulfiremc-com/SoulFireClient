@@ -28,7 +28,7 @@ function FrameNodeComponent({ id, data, selected }: FrameNodeProps) {
   const { updateNodeData } = useNodeEditing();
   const { t } = useTranslation("instance");
   const label = data.label ?? t("scripts.editor.layoutNodes.frame.label");
-  const backgroundColor = data.color ?? "var(--muted)";
+  const frameColor = data.color ?? "var(--muted)";
 
   const handleLabelSubmit = useCallback(
     (newLabel: string) => {
@@ -44,32 +44,25 @@ function FrameNodeComponent({ id, data, selected }: FrameNodeProps) {
         minWidth={200}
         minHeight={100}
         isVisible={selected}
-        lineClassName="!border-primary"
-        handleClassName="!w-2 !h-2 !bg-primary !border-none"
+        lineClassName="border-primary"
+        handleClassName="size-2 bg-primary border-none"
       />
 
       {/* Frame container */}
       <div
         className={cn(
-          "size-full rounded-lg border-2 border-dashed",
+          "size-full min-h-25 min-w-50 rounded-lg border-2 border-dashed bg-(--frame-color)/12.5",
           selected ? "border-primary" : "border-border/50",
           data.locked && "cursor-not-allowed",
         )}
-        style={{
-          backgroundColor: `${backgroundColor}20`, // 20% opacity
-          minWidth: 200,
-          minHeight: 100,
-        }}
+        style={{ "--frame-color": frameColor }}
       >
         {/* Frame header/label */}
         <div
           className={cn(
-            "absolute -top-6 left-2 flex items-center rounded-sm px-2 py-0.5 text-sm font-medium",
+            "absolute -top-6 left-2 flex items-center rounded-sm bg-(--frame-color) px-2 py-0.5 text-sm font-medium",
             selected ? "text-primary" : "text-muted-foreground",
           )}
-          style={{
-            backgroundColor,
-          }}
         >
           <EditableNodeLabel
             nodeId={id}

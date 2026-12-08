@@ -63,7 +63,9 @@ Use `@/*` to import from `src/` (e.g., `import { Button } from '@/components/ui/
 - Oxlint checks JavaScript and TypeScript. Oxfmt formats the project.
 - `@shadcn/lint` enforces unknown classes, raw colors, arbitrary values, component restyling, static classes, and inline styles as errors.
 - Arbitrary layout values are allowed. Component restyling uses per-component contracts that list the exact classes in use. Contracts reject arbitrary variants and the important modifier.
-- Inline styles are restricted to the listed properties in specific chart, editor, positioning, and syntax-highlighting files. Three files with dynamic style objects have file-specific exemptions.
+- Inline styles may only set CSS custom properties. The POV player toaster and the vendored hidden input keep file-specific exemptions.
+- `better-tailwindcss/no-restricted-classes` rejects the important modifier everywhere outside `src/components/ui/`.
+- React Flow CSS loads in the `components` layer through `src/components/script-editor/react-flow.css`, so utilities override it without `!`.
 - All six shadcn rules are off in `src/components/ui/`.
 - Oxlint's other checks still run in `src/components/ui/`.
 - Oxfmt leaves `src/components/ui/` unchanged.

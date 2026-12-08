@@ -1,7 +1,6 @@
 import { useSelector } from "@tanstack/react-store";
 import {
   type Edge,
-  Handle,
   type NodeProps,
   Position,
   useReactFlow,
@@ -28,6 +27,7 @@ import { MultiInputOrderList } from "../MultiInputOrderList";
 import { NodePreview } from "../NodePreview";
 import { EditableNodeLabel } from "./EditableNodeLabel";
 import { InlineEditor } from "./InlineEditor";
+import { PortHandle } from "./PortHandle";
 import {
   getHandleShape,
   getNodeDefinition,
@@ -94,13 +94,6 @@ function parseDefaultValue(raw: string | undefined): unknown {
   }
 }
 
-/**
- * Colors a port green or red while a wire hovers it, and gives touch screens a
- * larger target than the small visible dot.
- */
-const HANDLE_FEEDBACK_CLASS =
-  "[&.connectingto.valid]:ring-2 [&.connectingto.valid]:ring-success [&.connectingto:not(.valid)]:ring-2 [&.connectingto:not(.valid)]:ring-destructive pointer-coarse:before:absolute pointer-coarse:before:-inset-3 pointer-coarse:before:content-['']";
-
 interface PortRowProps {
   port: PortDefinition;
   type: "source" | "target";
@@ -144,14 +137,6 @@ function PortRow({
   const hasDefault = port.defaultValue !== undefined;
   const isInput = type === "target";
 
-  // Calculate handle dimensions based on shape (data-driven)
-  // Square/diamond handles are larger than circular ones
-  const isSquareOrDiamond =
-    handleShape === "square" || handleShape === "diamond";
-  const handleWidth = isMultiInput ? 16 : isSquareOrDiamond ? 10 : 8;
-  const handleHeight = isSquareOrDiamond ? 10 : 8;
-  const handleBorderRadius = isMultiInput ? 4 : isSquareOrDiamond ? 2 : "50%";
-
   // Show inline editor for inputs that:
   // 1. Have a default value (are configurable)
   // 2. Are not connected (no incoming wire)
@@ -168,25 +153,16 @@ function PortRow({
   // When collapsed, render handles at the edges without labels
   if (collapsed) {
     return (
-      <Handle
+      <PortHandle
         type={type}
         position={position}
         id={port.id}
-        className={cn(
-          "absolute! transition-transform hover:scale-125",
-          HANDLE_FEEDBACK_CLASS,
-        )}
+        color={color}
+        shape={handleShape}
+        multiInput={isMultiInput}
+        docked
+        className={isLeft ? "-left-1" : "-right-1"}
         title={port.description || undefined}
-        style={{
-          background: color,
-          width: handleWidth,
-          height: handleHeight,
-          border: "2px solid var(--background)",
-          borderRadius: handleBorderRadius,
-          top: "50%",
-          transform: "translateY(-50%)",
-          ...(isLeft ? { left: -4 } : { right: -4 }),
-        }}
       />
     );
   }
@@ -198,23 +174,13 @@ function PortRow({
         isLeft ? "pr-2" : "flex-row-reverse pl-2",
       )}
     >
-      <Handle
+      <PortHandle
         type={type}
         position={position}
         id={port.id}
-        className={cn(
-          "relative! top-0! transform-none! transition-transform hover:scale-125",
-          HANDLE_FEEDBACK_CLASS,
-        )}
-        style={{
-          background: color,
-          // Dimensions are data-driven based on handle shape
-          width: handleWidth,
-          height: handleHeight,
-          border: "2px solid var(--background)",
-          // Shape determines border radius: circle = 50%, square/diamond = 2
-          borderRadius: handleBorderRadius,
-        }}
+        color={color}
+        shape={handleShape}
+        multiInput={isMultiInput}
         title={
           isMultiInput
             ? `${t("scripts.editor.multiInput.title")}${port.description ? ` (${port.description})` : ""}`
@@ -593,8 +559,9 @@ function BaseNodeComponent({
   }));
 
   // Use node color from server, or fall back to default gray
-  const borderStyle = color ? { borderLeftColor: color } : undefined;
-  const borderClass = color ? "" : "border-l-muted-foreground";
+  const borderClass = color
+    ? "border-l-(--node-color)"
+    : "border-l-muted-foreground";
 
   return (
     <div
@@ -606,7 +573,7 @@ function BaseNodeComponent({
         isActive && "ring-2 ring-success ring-offset-2 ring-offset-background",
         isMuted && "opacity-50 grayscale",
       )}
-      style={borderStyle}
+      style={{ "--node-color": color }}
     >
       {/* Header */}
       <div

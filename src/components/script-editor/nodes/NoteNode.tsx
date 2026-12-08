@@ -24,7 +24,6 @@ function NoteNodeComponent({ id, data, selected }: NoteNodeProps) {
   const { updateNodeData } = useNodeEditing();
   const label = data.label ?? t("scripts.editor.layoutNodes.note.label");
   const content = data.content ?? "";
-  const backgroundColor = data.color ?? "#fbbf24";
 
   const handleContentChange = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -46,21 +45,18 @@ function NoteNodeComponent({ id, data, selected }: NoteNodeProps) {
         minWidth={150}
         minHeight={100}
         isVisible={selected}
-        lineClassName="!border-primary"
-        handleClassName="!w-2 !h-2 !bg-primary !border-none"
+        lineClassName="border-primary"
+        handleClassName="size-2 bg-primary border-none"
       />
 
       <div
         className={cn(
-          "flex size-full flex-col rounded-lg shadow-md",
+          "flex size-full min-h-25 min-w-37.5 flex-col rounded-lg shadow-md",
+          data.color ? "bg-(--note-color)" : "bg-script-note",
           selected &&
             "ring-2 ring-primary ring-offset-2 ring-offset-background",
         )}
-        style={{
-          backgroundColor,
-          minWidth: 150,
-          minHeight: 100,
-        }}
+        style={{ "--note-color": data.color }}
       >
         {/* Header */}
         <div className="flex items-center border-b border-black/10 px-3 py-1.5">

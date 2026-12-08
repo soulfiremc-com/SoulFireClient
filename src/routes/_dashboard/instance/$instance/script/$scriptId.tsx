@@ -92,7 +92,7 @@ import { getQuerySessionId } from "@/lib/query-session.ts";
 import { getScriptEditorRouteSession } from "@/stores/script-editor-route-session";
 import type { ValidationDiagnostic } from "@/stores/script-editor-derived";
 
-import "@xyflow/react/dist/style.css";
+import "@/components/script-editor/react-flow.css";
 
 // Default node dimensions for centering on drop (matches min-w-[160px] in BaseNode)
 const DEFAULT_NODE_WIDTH = 160;

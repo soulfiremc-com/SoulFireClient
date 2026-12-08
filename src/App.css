@@ -125,6 +125,9 @@
   --color-warning-muted: var(--warning-muted);
   --color-warning-strong: var(--warning-strong);
   --color-info: var(--info);
+  /* Script editor colors for notes and node types without their own color. */
+  --color-script-note: #fbbf24;
+  --color-script-node: #6b7280;
   --text-2xs: 0.6875rem;
   --text-3xs: 0.625rem;
   --text-4xs: 0.5625rem;

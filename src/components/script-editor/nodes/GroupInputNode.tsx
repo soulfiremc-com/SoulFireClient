@@ -1,10 +1,11 @@
-import { Handle, type NodeProps, Position } from "@xyflow/react";
+import { type NodeProps, Position } from "@xyflow/react";
 import { ArrowRightFromLine } from "lucide-react";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 import { GROUP_INTERFACE_NODE_WIDTH } from "@/lib/script-node-layout";
+import { PortHandle } from "./PortHandle";
 import { getHandleShape, getPortColor, type PortType } from "./types";
 
 export interface GroupInputNodeData {
@@ -28,11 +29,11 @@ function GroupInputNodeComponent({ data, selected }: GroupInputNodeProps) {
   return (
     <div
       className={cn(
-        "rounded-lg border-2 bg-card shadow-md",
+        "w-(--node-width) rounded-lg border-2 bg-card shadow-md",
         "border-success/50",
         selected && "ring-2 ring-primary ring-offset-2 ring-offset-background",
       )}
-      style={{ width: GROUP_INTERFACE_NODE_WIDTH }}
+      style={{ "--node-width": `${GROUP_INTERFACE_NODE_WIDTH}px` }}
     >
       {/* Header */}
       <div className="flex items-center gap-2 border-b border-border/50 bg-success/10 px-3 py-2">
@@ -47,8 +48,6 @@ function GroupInputNodeComponent({ data, selected }: GroupInputNodeProps) {
         <div className="p-1">
           {outputs.map((output) => {
             const handleShape = getHandleShape(output.type);
-            const isSquareOrDiamond =
-              handleShape === "square" || handleShape === "diamond";
             return (
               <div
                 key={output.id}
@@ -60,18 +59,13 @@ function GroupInputNodeComponent({ data, selected }: GroupInputNodeProps) {
                 >
                   {output.label}
                 </span>
-                <Handle
+                <PortHandle
                   type="source"
                   position={Position.Right}
                   id={output.id}
-                  className="relative! top-0! shrink-0 transform-none! transition-transform hover:scale-125"
-                  style={{
-                    background: getPortColor(output.type),
-                    width: isSquareOrDiamond ? 10 : 8,
-                    height: isSquareOrDiamond ? 10 : 8,
-                    border: "2px solid var(--background)",
-                    borderRadius: isSquareOrDiamond ? 2 : "50%",
-                  }}
+                  color={getPortColor(output.type)}
+                  shape={handleShape}
+                  className="shrink-0"
                 />
               </div>
             );

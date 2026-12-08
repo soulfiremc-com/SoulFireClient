@@ -69,20 +69,19 @@ function ExecutionEdge({
       <BaseEdge
         path={edgePath}
         className={cn(
-          "stroke-muted-foreground!",
+          "stroke-muted-foreground",
           isActive && "animate-pulse",
-          selected && "stroke-foreground!",
+          selected && "stroke-foreground",
         )}
-        style={{
-          strokeWidth: 2.5,
-          strokeDasharray: isActive ? "5 5" : undefined,
-        }}
+        style={{ "--xy-edge-stroke-width": 2.5 }}
+        strokeDasharray={isActive ? "5 5" : undefined}
       />
       <EdgeLabelRenderer>
         <div
-          className="nodrag nopan pointer-events-none absolute"
+          className="nodrag nopan pointer-events-none absolute top-(--label-y) left-(--label-x) -translate-1/2"
           style={{
-            transform: `translate(-50%, -50%) translate(${targetX}px, ${targetY}px)`,
+            "--label-x": `${targetX}px`,
+            "--label-y": `${targetY}px`,
           }}
         >
           <svg
@@ -91,9 +90,9 @@ function ExecutionEdge({
             width="10"
             height="10"
             viewBox="0 0 10 10"
-            style={{ transform: `rotate(${arrowRotation}deg)` }}
+            style={{ "--arrow-rotation": `${arrowRotation}deg` }}
             className={cn(
-              "fill-muted-foreground",
+              "rotate-(--arrow-rotation) fill-muted-foreground",
               isActive && "animate-pulse",
               selected && "fill-foreground",
             )}

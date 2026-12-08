@@ -22,7 +22,7 @@ import { NodeTypesProvider } from "./NodeTypesContext";
 import { ScriptEditor } from "./ScriptEditor";
 import { ScriptEditorProvider } from "./ScriptEditorProvider";
 import { initNodeDefinitions, protoNodeTypeToLocal } from "./nodes/types";
-import "@xyflow/react/dist/style.css";
+import "@/components/script-editor/react-flow.css";
 import { assertDefined } from "@/lib/assert-defined";
 
 const port = (
