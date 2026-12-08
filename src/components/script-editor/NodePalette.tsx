@@ -334,7 +334,7 @@ export function NodePalette({
             );
           })}
           {searchQuery && totalFilteredNodes === 0 && (
-            <Empty className="border-0 p-6">
+            <Empty>
               <EmptyHeader>
                 <EmptyTitle>{t("scripts.editor.palette.noResults")}</EmptyTitle>
                 <EmptyDescription>

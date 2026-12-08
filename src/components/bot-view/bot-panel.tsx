@@ -41,7 +41,7 @@ export function BotPanel({
 /** Says why a panel has nothing to show, such as an offline bot. */
 export function BotPanelEmpty({ children }: { children: ReactNode }) {
   return (
-    <Empty className="border p-6">
+    <Empty className="border">
       <EmptyHeader>
         {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- EmptyDescription renders a div, and the status role announces state changes */}
         <EmptyDescription role="status">{children}</EmptyDescription>

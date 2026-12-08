@@ -72,7 +72,7 @@ function GroupOutputNodeComponent({ data, selected }: GroupOutputNodeProps) {
 
       {/* Empty state */}
       {inputs.length === 0 && (
-        <Empty className="border-0 p-3">
+        <Empty className="p-3">
           <EmptyHeader className="gap-1">
             <EmptyTitle className="text-xs text-muted-foreground">
               {t("scripts.editor.group.noOutputs")}

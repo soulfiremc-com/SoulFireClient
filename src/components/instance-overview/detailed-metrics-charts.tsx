@@ -156,7 +156,7 @@ function WorldCompositionCard({
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <Empty className="border-0 px-0 py-8">
+          <Empty className="px-0 py-8">
             <EmptyHeader className="gap-1">
               <EmptyTitle className="text-sm">
                 {t("metrics.empty.noData")}

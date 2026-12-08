@@ -621,7 +621,7 @@ export function BotGrid({
   if (filteredAccounts.length === 0) {
     const noAccounts = instanceInfo.profile.accounts.length === 0;
     return (
-      <Empty className="flex-1 border-0">
+      <Empty>
         <EmptyHeader>
           <EmptyMedia variant="icon">
             {noAccounts ? <UsersIcon /> : <SearchXIcon />}

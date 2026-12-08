@@ -212,7 +212,7 @@ function DebugNodeComponent({ id, data, selected }: DebugNodeProps) {
               </div>
             </div>
           ) : (
-            <Empty className="border-0 p-2">
+            <Empty className="p-2">
               <EmptyHeader className="gap-1">
                 <EmptyTitle className="text-xs text-muted-foreground">
                   {t("scripts.editor.debug.noValue")}

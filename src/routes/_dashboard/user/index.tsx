@@ -682,7 +682,7 @@ function Content() {
     <>
       {instanceList.instances.length === 0 ? (
         <div className="flex size-full flex-1">
-          <Empty className="m-auto max-w-md border-0">
+          <Empty className="m-auto max-w-md">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 {creatingFirstProject ? (

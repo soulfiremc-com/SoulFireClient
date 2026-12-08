@@ -26,7 +26,7 @@ export function NotFoundComponent() {
 
   return (
     <div className="flex size-full grow p-4">
-      <Empty className="m-auto max-w-xl rounded-xl border bg-card">
+      <Empty className="m-auto max-w-xl border bg-card">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <SearchXIcon className="size-6" />

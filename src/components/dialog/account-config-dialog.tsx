@@ -819,7 +819,7 @@ function DialogContentInner({
               ))}
             </div>
           ) : (
-            <Empty className="h-full items-start justify-center border-0 px-4 text-left">
+            <Empty className="h-full items-start justify-center px-4 text-left">
               <EmptyHeader className="items-start">
                 <EmptyTitle className="text-sm">
                   {searchQuery.trim().length > 0
@@ -965,7 +965,7 @@ function DialogContentInner({
                   })}
                 </div>
               ) : (
-                <Empty className="h-full items-start justify-center border-0 px-4 text-left">
+                <Empty className="h-full items-start justify-center px-4 text-left">
                   <EmptyHeader className="items-start">
                     <EmptyTitle className="text-sm">
                       {searchQuery.trim().length > 0

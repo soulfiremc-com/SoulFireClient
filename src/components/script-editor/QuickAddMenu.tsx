@@ -400,7 +400,7 @@ export function QuickAddMenu({
         >
           <div className="p-1">
             {flatList.length === 0 ? (
-              <Empty className="border-0 p-4">
+              <Empty className="p-4">
                 <EmptyHeader>
                   <EmptyTitle>
                     {t("scripts.editor.quickAdd.noResults")}

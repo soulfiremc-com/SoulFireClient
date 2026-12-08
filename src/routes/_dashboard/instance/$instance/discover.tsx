@@ -199,7 +199,7 @@ function Content() {
 
   if (plugins.length === 0) {
     return (
-      <Empty className="h-full rounded-xl border">
+      <Empty className="h-full border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <BlocksIcon className="size-6" />
