@@ -76,7 +76,7 @@ CI builds Storybook and runs its component tests.
 Use React components in PascalCase and hook or utility files in kebab-case.
 Use stable identities for React keys and `gap-*` utilities for layout spacing.
 Keep unresolved values and actions in leaf loading states while headings and navigation remain mounted.
-Try changes in application consumers before modifying `src/components/ui/`.
+Edit `src/components/ui/` freely. Turn a repeated pattern into a variant or prop instead of a call-site restyle. Change an existing default only on purpose, and check its other consumers.
 Keep Electron main, preload, and renderer boundaries explicit.
 Do not expose unrestricted native APIs to the renderer.
 
