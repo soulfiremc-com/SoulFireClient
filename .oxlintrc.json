@@ -711,6 +711,11 @@
     "effecttsgo/unnecessary-arrow-block": "error",
     "effecttsgo/prefer-schema-tagged-error": "error",
     "effecttsgo/yield-in-call-argument": "error",
+    "effecttsgo/instance-of-schema": "error",
+    "effecttsgo/schema-sync": "error",
+    "effecttsgo/new-promise": "error",
+    "effecttsgo/prefer-effect-number": "error",
+    "effecttsgo/prefer-effect-record": "error",
     "eslint/logical-assignment-operators": "error",
     "eslint/no-script-url": "error",
     "eslint/object-shorthand": "error",
@@ -1049,19 +1054,6 @@
     },
     {
       "files": [
-        "electron/native/integrated-server.ts",
-        "electron/native/integrated-server-download.ts",
-        "src/components/script-editor/DryRunDialog.tsx",
-        "src/lib/pov-session.ts",
-        "src/lib/protobuf.ts",
-        "src/lib/proxy-check.ts"
-      ],
-      "rules": {
-        "effecttsgo/unknown-in-effect-catch": "off"
-      }
-    },
-    {
-      "files": [
         "src/components/dialog/account-metadata-dialog.tsx",
         "src/components/dialog/create-instance-dialog.tsx",
         "src/components/dialog/generate-accounts-dialog.tsx",
@@ -1276,6 +1268,21 @@
       "rules": {
         // Each test runs its own Effect program, so providing layers there is an entry point.
         "effecttsgo/strict-effect-provide": "off"
+      }
+    },
+    {
+      "files": ["**/*.test.{ts,tsx}", "**/*.stories.{ts,tsx}"],
+      "rules": {
+        // Tests and stories build fixtures and await callbacks directly, outside Effect programs.
+        "effecttsgo/schema-sync": "off",
+        "effecttsgo/new-promise": "off"
+      }
+    },
+    {
+      "files": ["scripts/**", "*.config.ts", ".storybook/**"],
+      "rules": {
+        // Build scripts and tool config run once at the edge and decode their inputs synchronously.
+        "effecttsgo/schema-sync": "off"
       }
     }
   ],
