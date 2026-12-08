@@ -28,9 +28,6 @@ import type { SoulFireDesktopApi } from "@/lib/desktop-api";
 import { cn } from "@/lib/utils.tsx";
 import { titlebarClassName } from "./titlebar-class-name.ts";
 
-const titlebarButtonClassName =
-  "text-sidebar-foreground/72 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground disabled:text-sidebar-foreground/35 disabled:hover:bg-transparent m-0 h-full w-8 rounded-none! p-0 shadow-none transition-colors";
-
 interface TitlebarLink {
   title: string;
   url: string;
@@ -64,9 +61,8 @@ function TitlebarExternalLinks() {
       {items.map((item) => (
         <Button
           key={item.title}
-          className={titlebarButtonClassName}
-          size="icon-xs"
-          variant="ghost"
+          size="titlebar"
+          variant="titlebar"
           nativeButton={false}
           render={<ExternalLink href={item.url} />}
           aria-label={item.title}
@@ -176,10 +172,9 @@ export function WindowControls({
   return (
     <div className="window-topbar-no-drag flex h-full items-center">
       <Button
-        className={titlebarButtonClassName}
-        size="icon-xs"
+        size="titlebar"
         type="button"
-        variant="ghost"
+        variant="titlebar"
         onClick={handleMinimize}
         aria-label={t("window.minimizeLabel")}
         title={t("window.minimize")}
@@ -187,10 +182,9 @@ export function WindowControls({
         <MinusIcon className="size-3.5" />
       </Button>
       <Button
-        className={titlebarButtonClassName}
-        size="icon-xs"
+        size="titlebar"
         type="button"
-        variant="ghost"
+        variant="titlebar"
         onClick={handleToggleMaximize}
         aria-label={
           isMaximized ? t("window.restoreLabel") : t("window.maximizeLabel")
@@ -200,13 +194,9 @@ export function WindowControls({
         <SquareIcon className={cn("size-3", isMaximized && "scale-90")} />
       </Button>
       <Button
-        className={cn(
-          titlebarButtonClassName,
-          "hover:bg-destructive hover:text-white active:bg-destructive/90",
-        )}
-        size="icon-xs"
+        size="titlebar"
         type="button"
-        variant="ghost"
+        variant="titlebar-close"
         onClick={handleClose}
         aria-label={t("window.closeLabel")}
         title={t("window.close")}
@@ -268,10 +258,9 @@ export function WindowTitlebar() {
       {desktopApp && (
         <div className="window-topbar-no-drag col-start-1 flex h-full items-center justify-self-start px-0">
           <Button
-            className={titlebarButtonClassName}
-            size="icon-xs"
+            size="titlebar"
             type="button"
-            variant="ghost"
+            variant="titlebar"
             onClick={handleBack}
             disabled={!canGoBack}
             aria-label={t("window.backLabel")}
@@ -280,10 +269,9 @@ export function WindowTitlebar() {
             <ChevronLeftIcon className="size-3.5" />
           </Button>
           <Button
-            className={titlebarButtonClassName}
-            size="icon-xs"
+            size="titlebar"
             type="button"
-            variant="ghost"
+            variant="titlebar"
             onClick={handleForward}
             disabled={!canGoForward}
             aria-label={t("window.forwardLabel")}
