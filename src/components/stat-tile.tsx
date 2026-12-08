@@ -74,5 +74,5 @@ export function StatTile({
 }
 
 export function StatTileSkeleton({ className }: { className?: string }) {
-  return <Skeleton className={cn("h-20 w-full rounded-xl", className)} />;
+  return <Skeleton className={cn("h-20 w-full", className)} />;
 }

@@ -1132,11 +1132,11 @@ function CommandPaletteContent({
           className="flex flex-col gap-1 px-3 pt-1 pb-2"
         >
           <div className="flex items-center gap-2 py-1">
-            <Skeleton className="size-7 shrink-0 rounded-md" />
+            <Skeleton className="size-7 shrink-0" />
             <Skeleton className="h-3.5 w-40" />
           </div>
           <div className="flex items-center gap-2 py-1">
-            <Skeleton className="size-7 shrink-0 rounded-md" />
+            <Skeleton className="size-7 shrink-0" />
             <Skeleton className="h-3.5 w-56" />
           </div>
         </output>

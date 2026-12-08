@@ -42,7 +42,7 @@ export const Route = createFileRoute("/_dashboard/user/admin/terminal")({
 function TerminalSkeleton() {
   return (
     <div className="flex min-h-80 flex-1 flex-col">
-      <Skeleton className="w-full flex-1 rounded-lg" />
+      <Skeleton className="w-full flex-1" />
     </div>
   );
 }

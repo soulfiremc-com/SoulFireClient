@@ -138,7 +138,7 @@ function SidebarInstanceButtonSkeleton() {
         />
       }
     >
-      <Skeleton className="relative flex size-8 shrink-0 overflow-hidden rounded-lg" />
+      <Skeleton className="relative flex size-8 shrink-0 overflow-hidden" />
       <div className="grid flex-1 gap-2">
         <Skeleton className="h-3 w-32" />
         <Skeleton className="h-3 w-12" />

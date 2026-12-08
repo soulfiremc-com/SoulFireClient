@@ -52,10 +52,10 @@ function PluginCardSkeleton() {
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Skeleton className="size-5 rounded-sm" />
+            <Skeleton className="size-5" />
             <Skeleton className="h-5 w-28" />
           </div>
-          <Skeleton className="h-5 w-10 rounded-full" />
+          <Skeleton shape="circle" className="h-5 w-10" />
         </div>
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-3/4" />

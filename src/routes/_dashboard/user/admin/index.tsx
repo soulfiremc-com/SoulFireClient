@@ -67,7 +67,7 @@ const TILE_GRID_CLASS = "grid-cols-2 lg:grid-cols-4";
 function AdminOverviewSkeleton() {
   return (
     <div className="flex size-full grow flex-col gap-6">
-      <Skeleton className="h-16 w-full rounded-lg" />
+      <Skeleton className="h-16 w-full" />
       <StatTileGrid className="grid-cols-2">
         <StatTileSkeleton />
         <StatTileSkeleton />
@@ -119,7 +119,7 @@ function Content() {
   return (
     <div className="flex size-full grow flex-col gap-6">
       {canReadMetrics && (
-        <Suspense fallback={<Skeleton className="h-16 w-full rounded-lg" />}>
+        <Suspense fallback={<Skeleton className="h-16 w-full" />}>
           <ServerBanner />
         </Suspense>
       )}
@@ -248,7 +248,7 @@ function MetricChartsSkeleton() {
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {generateN(4).map((slot) => (
-        <Skeleton key={slot} className="h-64 w-full rounded-lg" />
+        <Skeleton key={slot} className="h-64 w-full" />
       ))}
     </div>
   );

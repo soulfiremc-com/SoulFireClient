@@ -451,10 +451,10 @@ function BotDetailContent({
 function TabPanelSkeleton({ className }: { className?: string }) {
   return (
     <div className={cn("flex flex-col gap-4", className)}>
-      <Skeleton className="h-48 w-full rounded-lg" />
+      <Skeleton className="h-48 w-full" />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Skeleton className="h-40 w-full rounded-lg" />
-        <Skeleton className="h-40 w-full rounded-lg" />
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-40 w-full" />
       </div>
     </div>
   );
@@ -463,7 +463,7 @@ function TabPanelSkeleton({ className }: { className?: string }) {
 function BotDetailHeaderSkeleton() {
   return (
     <div className="flex flex-wrap items-center gap-4 rounded-lg border p-4">
-      <Skeleton className="h-16 w-12 rounded-sm" />
+      <Skeleton className="h-16 w-12" />
       <div className="flex flex-col gap-2">
         <Skeleton className="h-6 w-32" />
         <div className="flex gap-2">
@@ -472,7 +472,7 @@ function BotDetailHeaderSkeleton() {
           <Skeleton className="h-4 w-32" />
         </div>
       </div>
-      <Skeleton className="ml-auto h-9 w-28 rounded-md" />
+      <Skeleton className="ml-auto h-9 w-28" />
     </div>
   );
 }

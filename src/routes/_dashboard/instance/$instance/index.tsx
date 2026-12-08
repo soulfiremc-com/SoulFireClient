@@ -98,7 +98,7 @@ function OverviewContentSkeleton() {
   const { t } = useTranslation("instance");
   return (
     <div className="flex flex-col gap-4">
-      <Skeleton className="h-16 w-full rounded-lg" />
+      <Skeleton className="h-16 w-full" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {(["connected", "traffic", "tick", "packets"] as const).map((id) => (
           <div key={id} className="flex flex-col gap-2 rounded-xl border p-3">
@@ -129,7 +129,7 @@ function OverviewContentSkeleton() {
           <h3 className="text-base font-semibold">
             {t("overview.bots.title")}
           </h3>
-          <Skeleton className="h-14 w-full rounded-lg" />
+          <Skeleton className="h-14 w-full" />
         </section>
       </div>
     </div>

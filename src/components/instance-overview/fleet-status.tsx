@@ -191,7 +191,7 @@ export function FleetStatus({
   );
 
   if (isPending) {
-    return <Skeleton className="h-16 w-full rounded-lg" />;
+    return <Skeleton className="h-16 w-full" />;
   }
 
   // Without a status list every bot would look stopped, so say that the

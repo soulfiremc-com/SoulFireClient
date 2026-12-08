@@ -75,7 +75,7 @@ function SelfAvatar() {
 function SelfAvatarSkeleton() {
   return (
     <div className="flex w-fit flex-row items-center gap-2 rounded-lg border p-3">
-      <Skeleton className="size-10 rounded-full" />
+      <Skeleton shape="circle" className="size-10" />
       <div className="flex flex-col gap-1">
         <Skeleton className="h-4 w-24" />
         <Skeleton className="h-3 w-32" />

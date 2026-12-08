@@ -151,7 +151,7 @@ function TimelineSkeleton() {
       <div className="flex flex-col divide-y rounded-lg border bg-card">
         {SKELETON_ROWS.map((id) => (
           <div key={id} className="flex items-start gap-3 p-3">
-            <Skeleton className="size-7 rounded-full" />
+            <Skeleton shape="circle" className="size-7" />
             <div className="flex flex-1 flex-col gap-2">
               <Skeleton className="h-4 w-48 max-w-full" />
               <Skeleton className="h-4 w-32" />

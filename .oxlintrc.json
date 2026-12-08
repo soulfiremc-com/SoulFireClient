@@ -575,15 +575,7 @@
           },
           {
             "pattern": "^Skeleton$",
-            "allow": [
-              "layout",
-              "border-dashed",
-              "rounded-full",
-              "rounded-lg",
-              "rounded-md",
-              "rounded-sm",
-              "rounded-xl"
-            ]
+            "allow": ["layout", "border-dashed"]
           },
           {
             "pattern": "^SortableContent$",

@@ -282,7 +282,7 @@ function DuplicateInstanceDialog({
 function InstanceCardSkeleton() {
   return (
     <div className="flex w-full flex-row items-center gap-4 rounded-lg border px-6 py-4">
-      <Skeleton className="size-12 rounded-lg" />
+      <Skeleton className="size-12" />
       <div className="flex grow flex-col gap-2">
         <Skeleton className="h-5 w-32" />
         <Skeleton className="h-4 w-20" />
@@ -297,7 +297,7 @@ function InstanceListSkeleton() {
     <div className="flex w-full flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {generateN(4).map((item) => (
-          <Skeleton key={item} className="h-24 w-full rounded-xl" />
+          <Skeleton key={item} className="h-24 w-full" />
         ))}
       </div>
       <div className={INSTANCE_GRID_CLASS}>

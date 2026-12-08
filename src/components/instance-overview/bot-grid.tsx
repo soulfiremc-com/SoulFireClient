@@ -144,7 +144,7 @@ export function BotCardSkeleton() {
   return (
     <div className="rounded-lg border p-4">
       <div className="flex items-start gap-3">
-        <Skeleton className="size-12 rounded-sm" />
+        <Skeleton className="size-12" />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <Skeleton className="h-5 w-24" />
           <div className="flex gap-1">

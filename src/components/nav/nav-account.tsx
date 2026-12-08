@@ -108,7 +108,7 @@ function SidebarAccountButtonSkeleton() {
         />
       }
     >
-      <Skeleton className="relative flex size-8 shrink-0 overflow-hidden rounded-lg" />
+      <Skeleton className="relative flex size-8 shrink-0 overflow-hidden" />
       <div className="grid flex-1 gap-2 text-left text-sm/tight">
         <Skeleton className="h-3 w-32" />
         <Skeleton className="h-3 w-24" />
@@ -143,7 +143,7 @@ function DropdownAccountHeader() {
 function DropdownAccountHeaderSkeleton() {
   return (
     <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-      <Skeleton className="size-8 rounded-lg" />
+      <Skeleton className="size-8" />
       <div className="grid flex-1 gap-2 text-left text-sm/tight">
         <Skeleton className="h-3 w-32" />
         <Skeleton className="h-3 w-24" />
