@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -16,6 +17,8 @@ const baseline = {
   restyleContractCategories: 0,
   arbitraryValueAllowEntries: 0,
   unknownClassAllowEntries: 3,
+  applyArbitraryValues: 0,
+  applyRawColors: 0,
 };
 
 const requiredDeny = ["[*:*", "*-[*:*", "*:[*]:*", "*:*!"];
@@ -77,6 +80,45 @@ function optionsOf(value: unknown): RuleOptions {
   return typeof setting === "string" ? {} : (setting[1] ?? {});
 }
 
+// The shadcn rules cannot see classes inside CSS `@apply`, so count those here.
+const palette =
+  "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
+const rawColor = new RegExp(
+  `^-?[a-z-]+-(?:(?:${palette})-\\d+|black|white|\\[(?:#|rgba?\\(|hsla?\\(|oklch\\(|oklab\\(|color\\()[^\\]]*\\])(?:/\\S+)?$`,
+  "u",
+);
+
+// Drops variants such as `hover:` and the important modifier.
+function utility(token: string): string {
+  let depth = 0;
+  let start = 0;
+  for (const [index, char] of token.split("").entries()) {
+    if (char === "[" || char === "(") depth += 1;
+    else if (char === "]" || char === ")") depth -= 1;
+    else if (char === ":" && depth === 0) start = index + 1;
+  }
+  return token.slice(start).replaceAll(/^!|!$/gu, "");
+}
+
+function measureApply(css: string) {
+  const classes = Array.from(css.matchAll(/@apply\s+([^;}]+)/gu))
+    .flatMap((match) => (match[1] ?? "").trim().split(/\s+/u))
+    .filter((token) => token !== "!important");
+  return {
+    applyArbitraryValues: classes.filter((token) => token.includes("[")).length,
+    applyRawColors: classes.filter((token) => rawColor.test(utility(token)))
+      .length,
+  };
+}
+
+function readCss(directory: string): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return readCss(path);
+    return entry.name.endsWith(".css") ? [readFileSync(path, "utf8")] : [];
+  });
+}
+
 function measure(config: OxlintConfig): typeof baseline {
   const overrides = (config.overrides ?? []).map((override) => ({
     files: override.files,
@@ -118,6 +160,7 @@ function measure(config: OxlintConfig): typeof baseline {
     ).filter((entry) => entry !== "layout").length,
     unknownClassAllowEntries:
       optionsOf(config.rules["shadcn/no-unknown-classes"]).allow?.length ?? 0,
+    ...measureApply(readCss(join(project, "src")).join("\n")),
   };
 }
 
@@ -146,4 +189,14 @@ test("every restyle contract rejects arbitrary variants", () => {
     .filter((c) => c.deny !== undefined)
     .map((c) => c.pattern);
   assert.deepEqual(ownDeny, [], "These contracts replace the shared deny list");
+});
+
+test("@apply counts arbitrary values and raw palette colors", () => {
+  assert.deepEqual(
+    measureApply(`
+      .ok { @apply bg-background text-foreground outline-ring/50; }
+      .bad { @apply p-[3px] text-gray-500 hover:bg-red-500/40 bg-[#fff] text-white!; }
+    `),
+    { applyArbitraryValues: 2, applyRawColors: 4 },
+  );
 });
