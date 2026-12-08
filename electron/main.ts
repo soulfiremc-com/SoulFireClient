@@ -771,6 +771,7 @@ function registerIpcHandlers(): void {
     app.quit();
   });
   handleIpc("app:set-theme", ThemeArgs, (_window, theme) => {
+    // oxlint-disable-next-line unicorn/prefer-default-parameters -- theme is null for "follow the system", which a default parameter would not replace
     const themeSource = theme ?? "system";
     nativeTheme.themeSource = themeSource;
     // Remember the choice so the next launch creates windows with the right

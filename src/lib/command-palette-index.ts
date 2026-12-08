@@ -1,5 +1,5 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import { Effect, Option } from "effect";
+import { Effect, Exit, Option } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 /** Projects whose metadata loads at the same time during global search. */
@@ -54,13 +54,14 @@ export function makePaletteIndexAtom(
     return Effect.forEach(
       sources.filter((source) => statuses[source.id] !== "loaded"),
       (source) =>
-        Effect.promise(() =>
-          Promise.allSettled(
-            source.queries.map((query) => query.fetch(queryClient)),
-          ),
+        Effect.forEach(
+          source.queries,
+          (query) =>
+            Effect.exit(Effect.promise(() => query.fetch(queryClient))),
+          { concurrency: "unbounded" },
         ).pipe(
-          Effect.map((results) =>
-            results.every((result) => result.status === "fulfilled")
+          Effect.map((exits) =>
+            exits.every((exit) => Exit.isSuccess(exit))
               ? ("loaded" as const)
               : ("failed" as const),
           ),

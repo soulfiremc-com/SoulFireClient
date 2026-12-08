@@ -235,10 +235,13 @@ export function DryRunDialog({ instanceId }: { instanceId: string }) {
       } catch (error) {
         if (controller.signal.aborted)
           return { status: "cancelled", error: null };
+        // Read the port id before the closure so the catch binding is not captured.
+        const portId =
+          error instanceof InvalidMockInput ? error.portId : undefined;
         const port =
-          error instanceof InvalidMockInput
-            ? triggerOutputs.find((candidate) => candidate.id === error.portId)
-            : undefined;
+          portId === undefined
+            ? undefined
+            : triggerOutputs.find((candidate) => candidate.id === portId);
         return {
           status: "failed",
           error: port

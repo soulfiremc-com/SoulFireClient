@@ -466,7 +466,8 @@ for (const template of SCRIPT_TEMPLATES) {
     );
     assert.equal(triggers.length, 1);
     const reached = new Set([triggers[0]?.id]);
-    for (let round = 0; round < template.nodes.length; round += 1) {
+    // Propagate once per node so the longest chain is reached.
+    for (let rounds = template.nodes.length; rounds > 0; rounds -= 1) {
       for (const edge of template.edges) {
         if (reached.has(edge.from)) reached.add(edge.to);
       }

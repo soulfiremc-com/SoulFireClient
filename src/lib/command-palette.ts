@@ -992,8 +992,11 @@ export function paletteMatchSegments(
     if (!plain && previous) previous.end = offset + character.length;
     for (const unit of plain) {
       normalized += unit;
-      for (let index = 0; index < unit.length; index++)
-        positions.push({ start: offset, end: offset + character.length });
+      // One position per UTF-16 code unit, so a for...of over code points would undercount.
+      const position = { start: offset, end: offset + character.length };
+      positions.push(
+        ...Array.from({ length: unit.length }, () => ({ ...position })),
+      );
     }
     offset += character.length;
   }

@@ -219,9 +219,7 @@ export function FleetTimeline({
       account,
     ]),
   );
-  const entriesById = new Map(
-    data?.bots.map((bot) => [bot.profileId, bot]) ?? [],
-  );
+  const entriesById = new Map(data?.bots.map((bot) => [bot.profileId, bot]));
   const now = history.now;
   const windowStart = now - BOT_HISTORY_WINDOW_MS;
 
