@@ -67,10 +67,7 @@ export function PageLayout(
           {props.headerActions}
           {props.documentationLink && (
             <>
-              <Separator
-                orientation="vertical"
-                className="my-auto data-[orientation=vertical]:h-4"
-              />
+              <Separator orientation="vertical" className="my-auto h-4" />
               <Button
                 variant="ghost"
                 size="icon"
@@ -83,10 +80,7 @@ export function PageLayout(
               </Button>
             </>
           )}
-          <Separator
-            orientation="vertical"
-            className="my-auto mr-2 data-[orientation=vertical]:h-4"
-          />
+          <Separator orientation="vertical" className="my-auto mr-2 h-4" />
           <Breadcrumb className="min-w-0">
             <BreadcrumbList className="flex-nowrap">
               {props.parentCrumb !== undefined && (

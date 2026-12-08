@@ -29,10 +29,7 @@ export default function InstancePageLayout(props: PageLayoutProps) {
       documentationLabel={t("instanceSidebar.readDocumentation")}
       headerActions={
         <>
-          <Separator
-            orientation="vertical"
-            className="my-auto data-[orientation=vertical]:h-4"
-          />
+          <Separator orientation="vertical" className="my-auto h-4" />
           <Button
             variant="ghost"
             size="icon"

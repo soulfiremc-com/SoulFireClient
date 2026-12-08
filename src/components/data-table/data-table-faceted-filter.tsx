@@ -112,10 +112,7 @@ export function DataTableFacetedFilter<
           {title}
           {selectedValues.size > 0 && (
             <>
-              <Separator
-                orientation="vertical"
-                className="mx-0.5 data-[orientation=vertical]:h-4"
-              />
+              <Separator orientation="vertical" className="mx-0.5 h-4" />
               <Badge
                 variant="secondary"
                 className="rounded-sm px-1 font-normal lg:hidden"

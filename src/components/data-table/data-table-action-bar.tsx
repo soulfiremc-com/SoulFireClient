@@ -148,7 +148,7 @@ function DataTableActionBarAction({
       variant="secondary"
       size={size}
       className={cn(
-        "gap-1.5 border border-secondary bg-secondary/50 hover:bg-secondary/70 [&>svg]:size-3.5",
+        "gap-1.5 border border-secondary bg-secondary/50 hover:bg-secondary/70",
         size === "icon" ? "size-7" : "h-7",
         className,
       )}
@@ -165,10 +165,7 @@ function DataTableActionBarAction({
   return (
     <Tooltip>
       <TooltipTrigger render={trigger} />
-      <TooltipContent
-        sideOffset={6}
-        className="border bg-accent font-semibold text-foreground dark:bg-card [&>span]:hidden"
-      >
+      <TooltipContent sideOffset={6}>
         <p>{tooltip}</p>
       </TooltipContent>
     </Tooltip>
@@ -203,10 +200,7 @@ function DataTableActionBarSelection<TData extends RowData>({
           </span>
         )}
       </table.Subscribe>
-      <Separator
-        orientation="vertical"
-        className="mr-1 ml-2 data-[orientation=vertical]:h-4"
-      />
+      <Separator orientation="vertical" className="mr-1 ml-2 h-4" />
       <Tooltip>
         <TooltipTrigger
           render={
@@ -222,12 +216,9 @@ function DataTableActionBarSelection<TData extends RowData>({
         >
           <X className="size-3.5" />
         </TooltipTrigger>
-        <TooltipContent
-          sideOffset={10}
-          className="flex items-center gap-2 border bg-accent px-2 py-1 font-semibold text-foreground dark:bg-card [&>span]:hidden"
-        >
+        <TooltipContent sideOffset={10}>
           <p>{t("dataTable.clearSelection")}</p>
-          <Kbd className="border bg-background font-mono text-2xs font-normal text-foreground shadow-xs">
+          <Kbd>
             <abbr title={t("dataTable.escapeKey")} className="no-underline">
               {t("dataTable.escape")}
             </abbr>

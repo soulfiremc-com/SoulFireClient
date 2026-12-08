@@ -188,7 +188,7 @@ export function NavExtensions() {
                   }
                 }}
                 render={
-                  <SidebarMenuAction className="data-[state=open]:rotate-90" />
+                  <SidebarMenuAction className="data-panel-open:rotate-90" />
                 }
               >
                 <ChevronRightIcon />

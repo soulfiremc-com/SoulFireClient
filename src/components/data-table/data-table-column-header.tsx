@@ -46,7 +46,7 @@ export function DataTableColumnHeader<
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "-ml-1.5 flex h-8 items-center gap-1.5 rounded-md px-2 py-1.5 outline-none hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring data-popup-open:bg-accent [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
+          "-ml-1.5 flex h-8 items-center gap-1.5 rounded-md px-2 py-1.5 outline-none hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring data-popup-open:bg-accent",
           className,
         )}
         {...props}
@@ -54,46 +54,46 @@ export function DataTableColumnHeader<
         {label}
         {column.getCanSort() &&
           (column.getIsSorted() === "desc" ? (
-            <ChevronDown />
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
           ) : column.getIsSorted() === "asc" ? (
-            <ChevronUp />
+            <ChevronUp className="size-4 shrink-0 text-muted-foreground" />
           ) : (
-            <ChevronsUpDown />
+            <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
           ))}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-28">
         {column.getCanSort() && (
           <>
             <DropdownMenuCheckboxItem
-              className="relative pr-8 pl-2 [&_svg]:text-muted-foreground [&>span:first-child]:right-2 [&>span:first-child]:left-auto"
+              className="pl-2"
               checked={column.getIsSorted() === "asc"}
               closeOnClick
               onClick={() => {
                 column.toggleSorting(false);
               }}
             >
-              <ChevronUp />
+              <ChevronUp className="text-muted-foreground" />
               {t("dataTable.columnHeader.asc")}
             </DropdownMenuCheckboxItem>
             <DropdownMenuCheckboxItem
-              className="relative pr-8 pl-2 [&_svg]:text-muted-foreground [&>span:first-child]:right-2 [&>span:first-child]:left-auto"
+              className="pl-2"
               checked={column.getIsSorted() === "desc"}
               closeOnClick
               onClick={() => {
                 column.toggleSorting(true);
               }}
             >
-              <ChevronDown />
+              <ChevronDown className="text-muted-foreground" />
               {t("dataTable.columnHeader.desc")}
             </DropdownMenuCheckboxItem>
             {column.getIsSorted() && (
               <DropdownMenuItem
-                className="pl-2 [&_svg]:text-muted-foreground"
+                className="pl-2"
                 onClick={() => {
                   column.clearSorting();
                 }}
               >
-                <X />
+                <X className="text-muted-foreground" />
                 {t("dataTable.columnHeader.reset")}
               </DropdownMenuItem>
             )}
@@ -101,14 +101,14 @@ export function DataTableColumnHeader<
         )}
         {column.getCanHide() && (
           <DropdownMenuCheckboxItem
-            className="relative pr-8 pl-2 [&_svg]:text-muted-foreground [&>span:first-child]:right-2 [&>span:first-child]:left-auto"
+            className="pl-2"
             checked={!column.getIsVisible()}
             closeOnClick
             onClick={() => {
               column.toggleVisibility(false);
             }}
           >
-            <EyeOff />
+            <EyeOff className="text-muted-foreground" />
             {t("dataTable.columnHeader.hide")}
           </DropdownMenuCheckboxItem>
         )}

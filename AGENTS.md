@@ -62,13 +62,21 @@ Use `@/*` to import from `src/` (e.g., `import { Button } from '@/components/ui/
 
 - Oxlint checks JavaScript and TypeScript. Oxfmt formats the project.
 - `@shadcn/lint` enforces unknown classes, raw colors, arbitrary values, component restyling, static classes, and inline styles as errors.
-- Arbitrary layout values are allowed. Component restyling uses explicit contracts for existing consumer styling, with broader spacing or typography contracts only where those component parts need them.
+- Arbitrary layout values are allowed. Component restyling uses per-component contracts that list the exact classes in use. Contracts reject arbitrary variants and the important modifier.
 - Inline styles are restricted to the listed properties in specific chart, editor, positioning, and syntax-highlighting files. Three files with dynamic style objects have file-specific exemptions.
 - All six shadcn rules are off in `src/components/ui/`.
 - Oxlint's other checks still run in `src/components/ui/`.
 - Oxfmt leaves `src/components/ui/` unchanged.
 - Lefthook runs Oxlint and Oxfmt on staged files before commits.
 - Generated protocol bindings and the route tree are ignored by Oxlint.
+
+### UI lint policy
+
+- Prefer component variants and props over `className` restyles. If many call sites need the same restyle, add a variant in `src/components/ui/` instead of widening a `shadcn/no-restyle` contract.
+- Do not use arbitrary variants (`[&_svg]:size-4`, `[&>span]:hidden`) on components or the important modifier (`gap-0!`). They fight the component's own styles and break when the component changes.
+- Use theme tokens from `src/App.css` instead of raw or arbitrary values. Add a token when a value repeats.
+- Pass dynamic values as CSS custom properties and read them with classes such as `w-(--bar-width)`. Do not set other properties in `style`.
+- Every lint exception, such as a per-file override or a contract entry, needs a comment with the reason.
 
 ### Proto Generation
 

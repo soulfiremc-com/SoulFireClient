@@ -208,27 +208,38 @@
       "error",
       {
         "allow": ["layout"],
+        // Every contract inherits this deny list, which rejects arbitrary
+        // variants such as [&_svg]:size-4. Do not give a contract its own deny list.
+        "deny": ["[*:*", "*-[*:*", "*:[*]:*", "*:*!"],
+        // Each contract lists the exact restyles in use, not whole categories.
+        // Narrow them over time. A restyle that repeats belongs in a variant.
         "contracts": [
           {
             "pattern": "^Badge$",
             "allow": [
               "layout",
-              "bg-success-strong",
               "border",
               "border-background/80",
               "border-destructive/40",
               "border-success/40",
               "border-warning/40",
+              "capitalize",
+              "font-mono",
+              "font-normal",
+              "gap-1.5",
+              "px-1",
+              "px-1.25",
               "rounded-full",
               "rounded-sm",
               "rounded-xs",
               "shadow-sm",
-              "spacing",
+              "text-3xs",
               "text-destructive",
               "text-muted-foreground",
               "text-success-emphasis",
               "text-warning-emphasis",
-              "typography"
+              "text-xs",
+              "uppercase"
             ]
           },
           {
@@ -243,10 +254,7 @@
               "bg-secondary/50",
               "border",
               "border-dashed",
-              "border-l-0",
-              "border-r-0",
               "border-secondary",
-              "dark:bg-input/30",
               "disabled:hover:bg-transparent",
               "disabled:text-sidebar-foreground/35",
               "font-normal",
@@ -260,55 +268,52 @@
               "hover:text-white",
               "opacity-50",
               "p-0",
-              "px-0",
-              "px-1.5",
               "px-2",
-              "py-0",
-              "rounded",
               "rounded-full",
-              "rounded-l-md",
               "rounded-none",
-              "rounded-none!",
-              "rounded-r-md",
+              "rounded-sm",
               "shadow-lg",
               "shadow-none",
-              "text-balance",
               "text-inherit",
               "text-muted-foreground",
               "text-sidebar-foreground/72",
-              "text-sm",
               "text-xs",
               "transition-colors"
             ]
           },
           {
             "pattern": "^Card$",
-            "allow": [
-              "layout",
-              "border-0",
-              "hover:bg-muted/50",
-              "transition-colors"
-            ]
+            "allow": ["layout", "hover:bg-muted/50", "transition-colors"]
           },
           {
             "pattern": "^CardContent$",
-            "allow": ["layout", "spacing", "text-muted-foreground", "text-sm"]
+            "allow": ["layout", "gap-2", "gap-4", "p-4", "pt-0"]
           },
           {
             "pattern": "^CardDescription$",
-            "allow": ["layout", "gap-2", "line-clamp-2", "text-destructive"]
+            "allow": ["layout", "line-clamp-2"]
           },
           {
             "pattern": "^CardFooter$",
-            "allow": ["layout", "spacing"]
+            "allow": ["layout", "gap-2"]
           },
           {
             "pattern": "^CardHeader$",
-            "allow": ["layout", "spacing"]
+            "allow": ["layout", "pb-2", "pr-12"]
           },
           {
             "pattern": "^CardTitle$",
-            "allow": ["layout", "spacing", "typography"]
+            "allow": [
+              "layout",
+              "font-bold",
+              "gap-1",
+              "gap-2",
+              "text-2xl",
+              "text-base",
+              "text-sm",
+              "text-xl",
+              "truncate"
+            ]
           },
           {
             "pattern": "^Checkbox$",
@@ -316,7 +321,7 @@
           },
           {
             "pattern": "^CollapsibleContent$",
-            "allow": ["layout", "spacing"]
+            "allow": ["layout", "gap-4", "pt-2", "pt-3"]
           },
           {
             "pattern": "^CollapsibleTrigger$",
@@ -325,38 +330,40 @@
               "font-medium",
               "gap-2",
               "hover:bg-muted",
-              "hover:bg-muted/50",
               "px-2",
-              "px-4",
               "py-1.5",
-              "py-3",
-              "ring-1",
-              "ring-foreground/10",
               "rounded-md",
-              "rounded-xl",
               "text-sm",
               "transition-colors"
             ]
           },
           {
             "pattern": "^CredenzaBody$",
-            "allow": ["layout", "spacing", "text-sm"]
+            "allow": [
+              "layout",
+              "gap-2",
+              "gap-4",
+              "md:pb-0",
+              "md:px-0",
+              "pb-4",
+              "text-sm"
+            ]
           },
           {
             "pattern": "^CredenzaContent$",
-            "allow": ["layout", "spacing"]
+            "allow": ["layout", "gap-0", "p-0", "pb-4"]
           },
           {
             "pattern": "^CredenzaFooter$",
-            "allow": ["layout", "spacing"]
+            "allow": ["layout"]
           },
           {
             "pattern": "^CredenzaTitle$",
-            "allow": ["layout", "gap-2"]
+            "allow": ["layout"]
           },
           {
             "pattern": "^DropdownMenuCheckboxItem$",
-            "allow": ["layout", "[&_svg]:text-muted-foreground", "pl-2", "pr-8"]
+            "allow": ["layout", "pl-2"]
           },
           {
             "pattern": "^DropdownMenuContent$",
@@ -364,7 +371,7 @@
           },
           {
             "pattern": "^DropdownMenuItem$",
-            "allow": ["layout", "[&_svg]:text-muted-foreground", "pl-2"]
+            "allow": ["layout", "pl-2"]
           },
           {
             "pattern": "^DropdownMenuLabel$",
@@ -381,13 +388,12 @@
             "pattern": "^DropdownMenuTrigger$",
             "allow": [
               "layout",
-              "[&_svg]:text-muted-foreground",
               "data-popup-open:bg-accent",
-              "outline-none",
               "focus-visible:ring-1",
               "focus-visible:ring-ring",
               "gap-1.5",
               "hover:bg-accent",
+              "outline-none",
               "px-2",
               "py-1.5",
               "rounded-md"
@@ -412,8 +418,6 @@
               "font-semibold",
               "line-through",
               "p-0",
-              "px-0",
-              "py-0",
               "shadow-none",
               "text-black/80",
               "text-muted-foreground",
@@ -430,8 +434,6 @@
               "font-semibold",
               "line-through",
               "p-0",
-              "px-0",
-              "py-0",
               "text-black/80",
               "text-muted-foreground",
               "text-primary",
@@ -453,13 +455,12 @@
               "px-0",
               "px-4",
               "py-8",
-              "rounded-none",
               "rounded-xl"
             ]
           },
           {
             "pattern": "^EmptyHeader$",
-            "allow": ["layout", "spacing"]
+            "allow": ["layout", "gap-1"]
           },
           {
             "pattern": "^EmptyTitle$",
@@ -467,19 +468,19 @@
           },
           {
             "pattern": "^Field$",
-            "allow": ["layout", "spacing"]
+            "allow": ["layout", "@2xl/settings:gap-x-10", "gap-2"]
           },
           {
             "pattern": "^FieldDescription$",
-            "allow": ["layout", "typography"]
+            "allow": ["layout", "text-xs", "truncate"]
           },
           {
             "pattern": "^FieldGroup$",
-            "allow": ["layout", "spacing"]
+            "allow": ["layout", "gap-2", "gap-3", "gap-4"]
           },
           {
             "pattern": "^FieldLabel$",
-            "allow": ["layout", "text-muted-foreground", "text-xs"]
+            "allow": ["layout", "text-xs"]
           },
           {
             "pattern": "^FieldSet$",
@@ -491,16 +492,7 @@
           },
           {
             "pattern": "^Input$",
-            "allow": [
-              "layout",
-              "font-medium",
-              "font-mono",
-              "pr-8",
-              "px-1.5",
-              "rounded",
-              "rounded-none",
-              "text-sm"
-            ]
+            "allow": ["layout", "font-medium", "font-mono", "pr-8", "text-sm"]
           },
           {
             "pattern": "^Item$",
@@ -511,14 +503,13 @@
               "p-4",
               "pl-6",
               "pr-14",
-              "px-6",
               "py-4",
               "rounded-lg"
             ]
           },
           {
             "pattern": "^ItemContent$",
-            "allow": ["layout", "leading-tight", "spacing", "text-base"]
+            "allow": ["layout", "gap-1", "gap-1.5", "text-base/tight"]
           },
           {
             "pattern": "^ItemDescription$",
@@ -526,7 +517,7 @@
           },
           {
             "pattern": "^ItemGroup$",
-            "allow": ["layout", "spacing"]
+            "allow": ["layout", "gap-1", "gap-2", "gap-3", "gap-4"]
           },
           {
             "pattern": "^ItemTitle$",
@@ -537,56 +528,41 @@
             "allow": [
               "layout",
               "bg-background",
-              "border",
               "font-mono",
-              "font-normal",
-              "opacity-60",
-              "px-1.5",
               "px-2",
-              "shadow-xs",
-              "text-2xs",
-              "text-3xs",
               "text-foreground",
-              "text-sm",
-              "tracking-widest"
+              "text-sm"
             ]
           },
           {
             "pattern": "^PopoverContent$",
-            "allow": ["layout", "spacing"]
+            "allow": [
+              "layout",
+              "gap-1",
+              "gap-3",
+              "gap-3.5",
+              "gap-4",
+              "p-0",
+              "p-2",
+              "p-3",
+              "p-4"
+            ]
           },
           {
             "pattern": "^ScrollArea$",
-            "allow": [
-              "layout",
-              "font-mono",
-              "pr-2",
-              "pr-4",
-              "rounded-md",
-              "text-xs"
-            ]
+            "allow": ["layout", "pr-2"]
           },
           {
             "pattern": "^SelectContent$",
-            "allow": ["layout", "lowercase"]
+            "allow": ["layout"]
           },
           {
             "pattern": "^SelectItem$",
-            "allow": ["layout", "lowercase"]
+            "allow": ["layout"]
           },
           {
             "pattern": "^SelectTrigger$",
-            "allow": [
-              "layout",
-              "bg-transparent",
-              "border-r-0",
-              "lowercase",
-              "px-1.5",
-              "px-2.5",
-              "py-0.5",
-              "rounded",
-              "rounded-none"
-            ]
+            "allow": ["layout", "rounded-sm"]
           },
           {
             "pattern": "^Separator$",
@@ -607,8 +583,8 @@
             "pattern": "^SidebarMenuButton$",
             "allow": [
               "layout",
-              "data-[state=open]:bg-sidebar-accent",
-              "data-[state=open]:text-sidebar-accent-foreground"
+              "data-popup-open:bg-sidebar-accent",
+              "data-popup-open:text-sidebar-accent-foreground"
             ]
           },
           {
@@ -616,10 +592,11 @@
             "allow": [
               "layout",
               "border-dashed",
-              "rounded",
               "rounded-full",
               "rounded-lg",
-              "rounded-md"
+              "rounded-md",
+              "rounded-sm",
+              "rounded-xl"
             ]
           },
           {
@@ -640,14 +617,14 @@
               "hover:text-foreground",
               "nodrag",
               "nopan",
-              "rounded",
+              "rounded-sm",
               "text-muted-foreground",
               "transition-colors"
             ]
           },
           {
             "pattern": "^TableCell$",
-            "allow": ["layout", "p-0"]
+            "allow": ["layout"]
           },
           {
             "pattern": "^TableRow$",
@@ -663,17 +640,7 @@
           },
           {
             "pattern": "^TooltipContent$",
-            "allow": [
-              "layout",
-              "bg-accent",
-              "border",
-              "dark:bg-card",
-              "font-semibold",
-              "gap-2",
-              "px-2",
-              "py-1",
-              "text-foreground"
-            ]
+            "allow": ["layout"]
           },
           {
             "pattern": "^TooltipTrigger$",
@@ -682,7 +649,6 @@
               "focus-visible:outline-(--terminal-prompt)",
               "focus-visible:outline-1",
               "focus-visible:outline-offset-1",
-              "gap-1",
               "text-muted-foreground"
             ]
           }
@@ -1597,6 +1563,9 @@
     }
   ],
   "settings": {
+    "shadcn": {
+      "note": "See AGENTS.md, UI lint policy."
+    },
     "better-tailwindcss": {
       "entryPoint": "src/App.css",
       "selectors": [

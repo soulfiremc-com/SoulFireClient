@@ -140,10 +140,7 @@ export function DataTableDateFilter<TData extends RowData>({
           <span>{title}</span>
           {hasSelectedDates && (
             <>
-              <Separator
-                orientation="vertical"
-                className="mx-0.5 data-[orientation=vertical]:h-4"
-              />
+              <Separator orientation="vertical" className="mx-0.5 h-4" />
               <span>{dateText}</span>
             </>
           )}
@@ -163,10 +160,7 @@ export function DataTableDateFilter<TData extends RowData>({
         <span>{title}</span>
         {hasSelectedDate && (
           <>
-            <Separator
-              orientation="vertical"
-              className="mx-0.5 data-[orientation=vertical]:h-4"
-            />
+            <Separator orientation="vertical" className="mx-0.5 h-4" />
             <span>{dateText}</span>
           </>
         )}

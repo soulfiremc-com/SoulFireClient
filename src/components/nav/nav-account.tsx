@@ -79,7 +79,7 @@ function SidebarAccountButton() {
       render={
         <SidebarMenuButton
           size="lg"
-          className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+          className="data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground"
           tooltip={`${clientInfo.username} | ${clientInfo.email}`}
         />
       }
@@ -104,7 +104,7 @@ function SidebarAccountButtonSkeleton() {
       render={
         <SidebarMenuButton
           size="lg"
-          className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+          className="data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground"
         />
       }
     >
