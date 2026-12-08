@@ -7,8 +7,8 @@ import { getConnectionErrorKind } from "@/lib/connection-errors";
 import {
   type LogClient,
   type TerminalLogError,
+  makeTerminalLogs,
   TerminalLogs,
-  terminalLogsLayer,
 } from "@/lib/terminal-log-service";
 import {
   type LogScope,
@@ -239,7 +239,7 @@ export function followTerminalLogs(
         yield* Effect.sleep(1000);
       }
     }),
-  ).pipe(Effect.provide(terminalLogsLayer(client, scope)));
+  ).pipe(Effect.provideService(TerminalLogs, makeTerminalLogs(client, scope)));
 }
 
 export interface TerminalLogAtoms {

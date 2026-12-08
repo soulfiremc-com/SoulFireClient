@@ -29,8 +29,8 @@ export class TerminalLogs extends Context.Service<
   }
 >()("soulfire/lib/terminal-log-service/TerminalLogs") {}
 
-export function terminalLogsLayer(client: LogClient, scope: LogScope) {
-  return Layer.succeed(TerminalLogs, {
+export function makeTerminalLogs(client: LogClient, scope: LogScope) {
+  return TerminalLogs.of({
     history: client
       .getPrevious({ scope, count: 300 })
       .pipe(
@@ -46,4 +46,8 @@ export function terminalLogsLayer(client: LogClient, scope: LogScope) {
         ),
       ),
   });
+}
+
+export function terminalLogsLayer(client: LogClient, scope: LogScope) {
+  return Layer.succeed(TerminalLogs, makeTerminalLogs(client, scope));
 }

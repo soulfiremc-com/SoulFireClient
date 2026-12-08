@@ -71,7 +71,6 @@
     "eslint/no-implicit-coercion": ["error", { "allow": ["!!"] }],
     "eslint/prefer-arrow-callback": ["error", { "allowNamedFunctions": true }],
     "effecttsgo/any-unknown-in-error-context": "off",
-    "effecttsgo/strict-effect-provide": "off",
     "effecttsgo/unsafe-effect-type-assertion": "error",
     "eslint/eqeqeq": [
       "error",
@@ -969,7 +968,8 @@
     "vitest/prefer-hooks-on-top": "error",
     "vitest/prefer-importing-vitest-globals": "error",
     "vitest/prefer-spy-on": "error",
-    "vitest/prefer-to-have-length": "error"
+    "vitest/prefer-to-have-length": "error",
+    "effecttsgo/strict-effect-provide": "error"
   },
   "overrides": [
     {
@@ -1586,6 +1586,13 @@
             ]
           }
         ]
+      }
+    },
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        // Each test runs its own Effect program, so providing layers there is an entry point.
+        "effecttsgo/strict-effect-provide": "off"
       }
     }
   ],
