@@ -92,7 +92,8 @@ export function PovTouchControls({
           <Button
             key={control.id}
             variant="secondary"
-            className="min-h-11 touch-none px-2 text-xs select-none"
+            size="touch"
+            className="touch-none select-none"
             onPointerDown={(event) => {
               action(event, true, control.code, control.mouse);
             }}
@@ -136,31 +137,16 @@ export function PovTouchToolbar({
       }}
     >
       {screenOpen && (
-        <Button
-          size="sm"
-          variant="secondary"
-          className="min-h-11 px-2 text-xs"
-          onClick={keyboard}
-        >
+        <Button size="touch" variant="secondary" onClick={keyboard}>
           {t("instance:bots.pov.touch.keyboard")}
         </Button>
       )}
       {screenOpen && (
-        <Button
-          size="sm"
-          variant="secondary"
-          className="min-h-11 px-2 text-xs"
-          onClick={closeMenu}
-        >
+        <Button size="touch" variant="secondary" onClick={closeMenu}>
           {t("instance:bots.pov.touch.closeMenu")}
         </Button>
       )}
-      <Button
-        size="sm"
-        variant="secondary"
-        className="min-h-11 px-2 text-xs"
-        onClick={release}
-      >
+      <Button size="touch" variant="secondary" onClick={release}>
         {t("instance:bots.pov.release")}
       </Button>
     </div>

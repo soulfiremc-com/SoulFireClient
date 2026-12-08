@@ -19,10 +19,23 @@ const badgeVariants = cva(
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
+        // Outline badges that report a status.
+        "outline-success":
+          "border-success/40 text-success-emphasis [a]:hover:bg-muted [a]:hover:text-muted-foreground",
+        "outline-warning":
+          "border-warning/40 text-warning-emphasis [a]:hover:bg-muted [a]:hover:text-muted-foreground",
+        "outline-destructive":
+          "border-destructive/40 text-destructive [a]:hover:bg-muted [a]:hover:text-muted-foreground",
+      },
+      size: {
+        default: "",
+        // Compact value chips, such as selected filter values.
+        sm: "rounded-sm px-1 font-normal",
       },
     },
     defaultVariants: {
       variant: "default",
+      size: "default",
     },
   },
 );
@@ -30,6 +43,7 @@ const badgeVariants = cva(
 function Badge({
   className,
   variant = "default",
+  size = "default",
   render,
   ...props
 }: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
@@ -37,7 +51,7 @@ function Badge({
     defaultTagName: "span",
     props: mergeProps<"span">(
       {
-        className: cn(badgeVariants({ variant }), className),
+        className: cn(badgeVariants({ variant, size }), className),
       },
       props,
     ),

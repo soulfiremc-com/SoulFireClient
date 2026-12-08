@@ -1383,16 +1383,12 @@ function PaletteRow({
       </span>
       {command.status && (
         <Badge
-          variant="outline"
-          className={cn(
-            "font-normal",
-            command.status.tone === "success" &&
-              "border-success/40 text-success-emphasis",
-            command.status.tone === "warning" &&
-              "border-warning/40 text-warning-emphasis",
-            command.status.tone === "destructive" &&
-              "border-destructive/40 text-destructive",
-          )}
+          variant={
+            command.status.tone === "neutral"
+              ? "outline"
+              : `outline-${command.status.tone}`
+          }
+          className="font-normal"
         >
           <span className="sr-only">, </span>
           {command.status.label}

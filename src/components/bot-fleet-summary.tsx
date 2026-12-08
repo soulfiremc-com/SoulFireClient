@@ -21,14 +21,16 @@ export function BotFleetSummaryBadge({
 
   return (
     <Badge
-      variant="outline"
+      variant={
+        failed > 0
+          ? "outline-destructive"
+          : desired > 0
+            ? "outline-success"
+            : "outline"
+      }
       className={cn(
         "gap-1.5 font-normal",
-        failed > 0
-          ? "border-destructive/40 text-destructive"
-          : desired > 0
-            ? "border-success/40 text-success-emphasis"
-            : "text-muted-foreground",
+        failed === 0 && desired === 0 && "text-muted-foreground",
         className,
       )}
     >

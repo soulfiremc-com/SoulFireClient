@@ -115,9 +115,8 @@ export function DataTableToolbar<TData extends RowData>({
             columnFilters.length > 0 ? (
               <Button
                 aria-label={t("dataTable.resetFilters")}
-                variant="outline"
+                variant="dashed"
                 size="sm"
-                className="border-dashed"
                 onClick={onReset}
               >
                 <X />

@@ -137,10 +137,7 @@ export function FernanFlow({
       return <Badge variant="outline">{t("providers.outOfStock")}</Badge>;
     if (!cooldown || cooldown.on_cooldown)
       return (
-        <Badge
-          variant="outline"
-          className="border-warning/40 text-warning-emphasis"
-        >
+        <Badge variant="outline-warning">
           <TimerIcon data-icon="inline-start" />
           {t("providers.onCooldown")}
         </Badge>

@@ -89,10 +89,9 @@ export function DataTableFacetedFilter<
         {selectedValues.size > 0 && (
           <Button
             type="button"
-            variant="outline"
+            variant="dashed"
             size="icon-sm"
             aria-label={t("dataTable.clearFilter", { title })}
-            className="border-dashed"
             onClick={onReset}
           >
             <XCircle />
@@ -102,9 +101,9 @@ export function DataTableFacetedFilter<
           render={
             <Button
               ref={triggerRef}
-              variant="outline"
+              variant="dashed"
               size="sm"
-              className="border-dashed font-normal"
+              className="font-normal"
             />
           }
         >
@@ -113,18 +112,12 @@ export function DataTableFacetedFilter<
           {selectedValues.size > 0 && (
             <>
               <Separator orientation="vertical" className="mx-0.5 h-4" />
-              <Badge
-                variant="secondary"
-                className="rounded-sm px-1 font-normal lg:hidden"
-              >
+              <Badge variant="secondary" size="sm" className="lg:hidden">
                 {selectedValues.size}
               </Badge>
               <div className="hidden items-center gap-1 lg:flex">
                 {selectedValues.size > 2 ? (
-                  <Badge
-                    variant="secondary"
-                    className="rounded-sm px-1 font-normal"
-                  >
+                  <Badge variant="secondary" size="sm">
                     {t("dataTable.selected", {
                       count: selectedValues.size,
                     })}
@@ -133,11 +126,7 @@ export function DataTableFacetedFilter<
                   options
                     .filter((option) => selectedValues.has(option.value))
                     .map((option) => (
-                      <Badge
-                        variant="secondary"
-                        key={option.value}
-                        className="rounded-sm px-1 font-normal"
-                      >
+                      <Badge variant="secondary" key={option.value} size="sm">
                         {option.label}
                       </Badge>
                     ))

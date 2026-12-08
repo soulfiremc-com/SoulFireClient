@@ -18,6 +18,9 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        // Outline with a dashed border, for optional filters and their reset.
+        dashed:
+          "border-border border-dashed bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         titlebar:
           "text-sidebar-foreground/72 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground disabled:text-sidebar-foreground/35 disabled:hover:bg-transparent",
         "titlebar-close":
@@ -36,6 +39,10 @@ const buttonVariants = cva(
           "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-9",
         titlebar: "m-0 h-full w-8 rounded-none p-0 transition-colors",
+        // Link buttons that sit inside running text.
+        inline: "h-auto gap-1 p-0",
+        // 44px touch targets with compact labels.
+        touch: "h-11 gap-1 px-2 text-xs",
       },
     },
     defaultVariants: {

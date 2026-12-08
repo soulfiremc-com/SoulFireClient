@@ -220,9 +220,6 @@
               "layout",
               "border",
               "border-background/80",
-              "border-destructive/40",
-              "border-success/40",
-              "border-warning/40",
               "capitalize",
               "font-mono",
               "font-normal",
@@ -230,14 +227,10 @@
               "px-1",
               "px-1.25",
               "rounded-full",
-              "rounded-sm",
               "rounded-xs",
               "shadow-sm",
               "text-3xs",
-              "text-destructive",
               "text-muted-foreground",
-              "text-success-emphasis",
-              "text-warning-emphasis",
               "text-xs",
               "uppercase"
             ]
@@ -252,7 +245,6 @@
               "layout",
               "bg-secondary/50",
               "border",
-              "border-dashed",
               "border-secondary",
               "font-normal",
               "gap-1",
@@ -260,14 +252,12 @@
               "gap-2",
               "hover:bg-secondary/70",
               "opacity-50",
-              "p-0",
               "px-2",
               "rounded-full",
               "rounded-sm",
               "shadow-lg",
               "text-inherit",
-              "text-muted-foreground",
-              "text-xs"
+              "text-muted-foreground"
             ]
           },
           {

@@ -771,8 +771,8 @@ export function FirstBotSetup({
                                 <Button
                                   type="button"
                                   variant="link"
-                                  size="sm"
-                                  className="h-auto w-fit p-0"
+                                  size="inline"
+                                  className="w-fit"
                                   onClick={() => {
                                     setActiveStep("accounts");
                                   }}

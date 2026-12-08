@@ -174,10 +174,9 @@ export function DataTableDateFilter<TData extends RowData>({
         {hasValue && (
           <Button
             type="button"
-            variant="outline"
+            variant="dashed"
             size="icon-sm"
             aria-label={t("dataTable.clearFilter", { title })}
-            className="border-dashed"
             onClick={onReset}
           >
             <XCircle />
@@ -187,9 +186,9 @@ export function DataTableDateFilter<TData extends RowData>({
           render={
             <Button
               ref={triggerRef}
-              variant="outline"
+              variant="dashed"
               size="sm"
-              className="border-dashed font-normal"
+              className="font-normal"
             />
           }
         >

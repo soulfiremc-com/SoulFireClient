@@ -411,10 +411,7 @@ export function ScriptToolbar({
               </TooltipContent>
             </Tooltip>
             {!isMobile && (
-              <Badge
-                variant="outline"
-                className="gap-1.5 border-success/40 text-success-emphasis"
-              >
+              <Badge variant="outline-success" className="gap-1.5">
                 <ZapIcon aria-hidden="true" className="size-3" />
                 {t("scripts.running")}
               </Badge>

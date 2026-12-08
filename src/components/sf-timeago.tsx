@@ -35,7 +35,8 @@ export const SFTimeAgo = React.memo(function SFTimeAgo(props: { date: Date }) {
         render={
           <Button
             variant="link"
-            className="h-auto p-0 font-normal text-inherit"
+            size="inline"
+            className="font-normal text-inherit"
             title={formatted}
           />
         }

@@ -460,10 +460,7 @@ export function LocaltsFlow({
                               })}
                             </span>
                             {tiers[0] && (
-                              <Badge
-                                variant="outline"
-                                className="border-success/40 text-success-emphasis"
-                              >
+                              <Badge variant="outline-success">
                                 {t("providers.localts.discountTier", {
                                   percent: tiers[0].percent,
                                   quantity: tiers[0].quantity,

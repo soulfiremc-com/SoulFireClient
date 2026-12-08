@@ -378,7 +378,8 @@ function ServerStep({
         <Button
           type="button"
           variant="link"
-          className="h-auto w-fit p-0"
+          size="inline"
+          className="w-fit"
           onClick={() => {
             onChange(LOCAL_MINECRAFT_ADDRESS);
           }}
@@ -630,7 +631,8 @@ function ServerRail({
       <div className="border-t pt-4 text-sm">
         <Button
           variant="link"
-          className="h-auto w-fit p-0 text-muted-foreground"
+          size="inline"
+          className="w-fit text-muted-foreground"
           onClick={onSkip}
         >
           {t("welcome.skip")}

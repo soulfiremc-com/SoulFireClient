@@ -19,7 +19,7 @@ interface ExecutionLogsProps {
 }
 
 function getLogLevelStyles(level: LogLevel): {
-  badge: "default" | "secondary" | "outline";
+  badge: "default" | "secondary" | "outline" | "outline-destructive";
   text: string;
 } {
   switch (level) {
@@ -33,7 +33,7 @@ function getLogLevelStyles(level: LogLevel): {
       return { badge: "outline", text: "text-warning-emphasis" };
     }
     case "error": {
-      return { badge: "outline", text: "text-destructive" };
+      return { badge: "outline-destructive", text: "text-destructive" };
     }
     default: {
       return { badge: "default", text: "text-foreground" };
@@ -76,13 +76,7 @@ const LogEntryRow = memo(function LogEntryRow({
       <span className="shrink-0 text-muted-foreground">
         {formatTimestamp(entry.timestamp)}
       </span>
-      <Badge
-        variant={styles.badge}
-        className={cn(
-          "shrink-0 uppercase",
-          entry.level === "error" && "border-destructive/40 text-destructive",
-        )}
-      >
+      <Badge variant={styles.badge} className="shrink-0 uppercase">
         {t(`scripts.editor.logs.levels.${entry.level}`)}
       </Badge>
       {entry.nodeId && (
