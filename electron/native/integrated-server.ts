@@ -18,7 +18,10 @@ import { DateTime, Effect, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import * as tar from "tar";
 import { getAppLocalDataDir } from "./app-paths";
-import { downloadToFileEffect } from "./integrated-server-download";
+import {
+  type DownloadError,
+  downloadToFileEffect,
+} from "./integrated-server-download";
 import {
   clearIntegratedServerPid,
   stopStaleIntegratedServer,
@@ -32,6 +35,7 @@ import {
   startIntegratedOperation,
   waitForIntegratedServerReady,
   IntegratedServerError,
+  IntegratedServerPreparationError,
 } from "./integrated-server-process";
 
 const require = createRequire(__filename);
@@ -70,9 +74,17 @@ function fetchMetadata(
   );
 }
 
+type IntegratedServerSetupError =
+  | DownloadError
+  | IntegratedServerError
+  | IntegratedServerPreparationError;
+
 const preparationStep = <A>(operation: () => Promise<A>) =>
   Effect.uninterruptible(
-    Effect.tryPromise({ try: operation, catch: (error) => error }),
+    Effect.tryPromise({
+      try: operation,
+      catch: (cause) => IntegratedServerPreparationError.make({ cause }),
+    }),
   );
 
 function temporaryPath(filePath: string, recursive = false) {
@@ -294,7 +306,7 @@ export async function runIntegratedServer(
 
       yield* Effect.tryPromise({
         try: () => waitForIntegratedServerReady(state, child, signal),
-        catch: (error) => error,
+        catch: (cause) => IntegratedServerPreparationError.make({ cause }),
       });
       signal.throwIfAborted();
 
@@ -406,7 +418,7 @@ function resolveSoulFireJar(
     jarPath: string;
     runDir: string;
   },
-  unknown
+  IntegratedServerSetupError
 > {
   return Effect.gen(function* () {
     if (jarSource.type === "custom") {
@@ -542,7 +554,7 @@ function ensureJvm(
   jvmDir: string,
   report: (message: string) => void,
   signal: AbortSignal,
-): Effect.Effect<void, unknown> {
+): Effect.Effect<void, IntegratedServerSetupError> {
   return Effect.scoped(
     Effect.gen(function* () {
       signal.throwIfAborted();
@@ -642,7 +654,7 @@ function ensureSoulFireJar(
   jarPath: string,
   report: (message: string) => void,
   signal: AbortSignal,
-): Effect.Effect<void, unknown> {
+): Effect.Effect<void, IntegratedServerSetupError> {
   return Effect.scoped(
     Effect.gen(function* () {
       const checksumPath = `${jarPath}.sha256`;

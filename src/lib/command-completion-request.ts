@@ -1,3 +1,4 @@
+import type { ConnectError } from "@connectrpc/connect";
 import { Effect } from "effect";
 import { Atom } from "effect/reactivity";
 import type { CommandCompletion } from "@/generated/soulfire/command_pb";
@@ -5,9 +6,9 @@ import type { CommandCompletion } from "@/generated/soulfire/command_pb";
 export interface CommandCompletionRequest {
   /** Wait this long before the request so fast typing sends only one. */
   delayMs: number;
-  load: Effect.Effect<CommandCompletion[], unknown>;
+  load: Effect.Effect<CommandCompletion[], ConnectError>;
   onSuggestions: (suggestions: CommandCompletion[]) => void;
-  onFailure: (error: unknown) => void;
+  onFailure: (error: ConnectError) => void;
 }
 
 /**

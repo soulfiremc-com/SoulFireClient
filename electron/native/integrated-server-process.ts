@@ -25,6 +25,24 @@ export class IntegratedServerError extends TaggedFailure<
   message: Schema.String,
 }) {}
 
+/**
+ * Wraps a failed preparation step. Startup reports and rethrows the original
+ * cause, so callers see the same error as the step produced.
+ */
+export class IntegratedServerPreparationError extends TaggedFailure<
+  IntegratedServerPreparationError,
+  { readonly brand: unique symbol }
+>()("IntegratedServerPreparationError", {
+  cause: Schema.Unknown,
+}) {}
+
+function startupFailure(cause: Cause.Cause<unknown>): unknown {
+  const error = Cause.squash(cause);
+  return error instanceof IntegratedServerPreparationError
+    ? error.cause
+    : error;
+}
+
 const MAX_LOG_LINES = 2000;
 const MAX_LOG_CHARACTERS = 1_000_000;
 
@@ -102,14 +120,18 @@ export function appendIntegratedLog(
 
 // Promise adapters must settle before startup is released. Some preparation
 // steps cannot abort midway through writing or extracting files.
-function awaitPreparation<A>(promise: Promise<A>): Effect.Effect<A, unknown> {
-  return Effect.callback<A, unknown>((resume) => {
+function awaitPreparation<A>(
+  promise: Promise<A>,
+): Effect.Effect<A, IntegratedServerPreparationError> {
+  return Effect.callback<A, IntegratedServerPreparationError>((resume) => {
     promise.then(
       (value) => {
         resume(Effect.succeed(value));
       },
       (error: unknown) => {
-        resume(Effect.fail(error));
+        resume(
+          Effect.fail(IntegratedServerPreparationError.make({ cause: error })),
+        );
       },
     );
     return Effect.promise(() =>
@@ -118,11 +140,11 @@ function awaitPreparation<A>(promise: Promise<A>): Effect.Effect<A, unknown> {
   });
 }
 
-export function startIntegratedOperation(
+export function startIntegratedOperation<E>(
   state: IntegratedServerState,
   operation: (
     signal: AbortSignal,
-  ) => Promise<string> | Effect.Effect<string, unknown, Scope.Scope>,
+  ) => Promise<string> | Effect.Effect<string, E, Scope.Scope>,
 ): Promise<string | null> {
   if (state.startup || state.child || state.termination) {
     return Promise.reject(
@@ -157,7 +179,7 @@ export function startIntegratedOperation(
     Effect.onError((cause) =>
       Effect.gen(function* () {
         if (!controller.signal.aborted) {
-          const error = Cause.squash(cause);
+          const error = startupFailure(cause);
           state.diagnostics.error =
             error instanceof Error ? error.message : String(error);
           appendIntegratedLog(state, state.diagnostics.error);
@@ -179,7 +201,7 @@ export function startIntegratedOperation(
   state.startup = Effect.runPromiseExit(startup, { signal: controller.signal })
     .then((exit) => {
       if (controller.signal.aborted) return null;
-      if (Exit.isFailure(exit)) throw Cause.squash(exit.cause);
+      if (Exit.isFailure(exit)) throw startupFailure(exit.cause);
       return exit.value;
     })
     .finally(() => {

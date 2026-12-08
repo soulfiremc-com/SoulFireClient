@@ -70,7 +70,7 @@
     ],
     "eslint/no-implicit-coercion": ["error", { "allow": ["!!"] }],
     "eslint/prefer-arrow-callback": ["error", { "allowNamedFunctions": true }],
-    "effecttsgo/any-unknown-in-error-context": "off",
+    "effecttsgo/any-unknown-in-error-context": "error",
     "effecttsgo/unsafe-effect-type-assertion": "error",
     "eslint/eqeqeq": [
       "error",
@@ -933,7 +933,8 @@
     "vitest/prefer-importing-vitest-globals": "error",
     "vitest/prefer-spy-on": "error",
     "vitest/prefer-to-have-length": "error",
-    "effecttsgo/strict-effect-provide": "error"
+    "effecttsgo/strict-effect-provide": "error",
+    "eslint/arrow-body-style": "error"
   },
   "overrides": [
     {

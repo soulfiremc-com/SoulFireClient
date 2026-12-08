@@ -43,7 +43,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ScriptService } from "@/generated/soulfire/script_pb";
-import { valueToJson } from "@/lib/protobuf";
+import {
+  StreamHandlerError,
+  streamHandlerFailure,
+  valueToJson,
+} from "@/lib/protobuf";
 import { InvalidMockInput, parseMockInputs } from "@/lib/script-dry-run";
 import { ExecutionLogs } from "./ExecutionLogs";
 import { getNodeDisplayLabel } from "./node-label";
@@ -222,7 +226,7 @@ export function DryRunDialog({ instanceId }: { instanceId: string }) {
                       }
                     }
                   },
-                  catch: (error) => error,
+                  catch: (cause) => StreamHandlerError.make({ cause }),
                 }),
               ),
             ),
@@ -232,9 +236,10 @@ export function DryRunDialog({ instanceId }: { instanceId: string }) {
         if (success === undefined)
           throw new Error(t("scripts.editor.dryRun.incomplete"));
         return { status: success ? "completed" : "failed", error: null };
-      } catch (error) {
+      } catch (error_) {
         if (controller.signal.aborted)
           return { status: "cancelled", error: null };
+        const error = streamHandlerFailure(error_);
         // Read the port id before the closure so the catch binding is not captured.
         const portId =
           error instanceof InvalidMockInput ? error.portId : undefined;

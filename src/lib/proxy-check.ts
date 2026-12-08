@@ -1,6 +1,7 @@
 import type { ConnectError } from "@connectrpc/connect";
 import { Effect, Stream } from "effect";
 import type { ProxyCheckResponse } from "@/generated/soulfire/proxy-check_pb";
+import { StreamHandlerError, streamHandlerFailure } from "@/lib/protobuf";
 import type { ProfileProxy } from "@/lib/types";
 
 export async function checkProxies(
@@ -38,7 +39,7 @@ export async function checkProxies(
               }
               onProgress({ success, failed });
             },
-            catch: (error) => error,
+            catch: (cause) => StreamHandlerError.make({ cause }),
           }),
         ),
       ),
@@ -46,7 +47,7 @@ export async function checkProxies(
     );
   } catch (error) {
     signal.throwIfAborted();
-    throw error;
+    throw streamHandlerFailure(error);
   }
   signal.throwIfAborted();
   // oxlint-disable-next-line typescript/no-unnecessary-condition -- the stream callback sets completed

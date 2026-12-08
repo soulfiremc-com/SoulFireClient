@@ -262,6 +262,19 @@ test("failed Effect preparation releases its scope and preserves the original er
   assert.equal(state.startup, null);
 });
 
+test("failed Promise preparation reports and rethrows the original error", async () => {
+  const state = createIntegratedServerState();
+  const error = new Error("JVM download failed");
+  await assert.rejects(
+    startIntegratedOperation(state, async () => {
+      throw error;
+    }),
+    (cause) => cause === error,
+  );
+  assert.equal(state.diagnostics.status, "failed");
+  assert.equal(state.diagnostics.error, error.message);
+});
+
 test(
   "a process that survives a forced stop ends in a failed state instead of stopping forever",
   { timeout: 15_000 },

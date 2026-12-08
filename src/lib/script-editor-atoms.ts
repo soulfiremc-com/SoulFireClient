@@ -39,7 +39,7 @@ export function makeScriptActivationAtom<A>() {
 }
 
 export interface ScriptValidation<A> {
-  validate: Effect.Effect<A, unknown>;
+  validate: Effect.Effect<A, ConnectError>;
   onDiagnostics: (diagnostics: A) => void;
 }
 

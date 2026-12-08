@@ -127,6 +127,7 @@ test(
 
     await assert.rejects(
       runIntegratedServer(app, state, [], { type: "official" }, "2.11.0"),
+      { message: "Java exited with code 1 before SoulFire finished loading." },
     );
 
     assert.deepEqual(requests, []);

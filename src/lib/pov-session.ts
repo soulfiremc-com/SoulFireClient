@@ -9,7 +9,17 @@ import {
   PovService,
   type PovStreamFeedback,
 } from "@/generated/soulfire/pov_pb";
-import { Cause, Clock, Deferred, Effect, Fiber, Result, Stream } from "effect";
+import {
+  Cause,
+  Clock,
+  Deferred,
+  Effect,
+  Fiber,
+  Result,
+  Schema,
+  Stream,
+} from "effect";
+import { TaggedError as TaggedFailure } from "effect/Schema";
 import { t } from "i18next";
 import { povCodecs } from "@/lib/pov-display";
 import { PovInputQueue } from "@/lib/pov-input-queue";
@@ -29,6 +39,23 @@ const HEARTBEAT_CHECK_MS = 250;
 const SIZE_POLL_MS = 100;
 
 export type PovSession = ReturnType<typeof startPovSession>;
+
+/**
+ * Wraps a session failure that is not a `ConnectError`. The session reports
+ * the original cause to `onError`.
+ */
+class PovSessionError extends TaggedFailure<
+  PovSessionError,
+  { readonly brand: unique symbol }
+>()("PovSessionError", {
+  cause: Schema.Unknown,
+}) {}
+
+function sessionFailure(reason: unknown): ConnectError | PovSessionError {
+  return reason instanceof ConnectError
+    ? reason
+    : PovSessionError.make({ cause: reason });
+}
 
 // Bound both input and frame queues. A replacement stream always gets a fresh lease and sequence.
 export function startPovSession(
@@ -71,7 +98,7 @@ export function startPovSession(
     token: string;
     acknowledged: bigint;
     connected: Deferred.Deferred<undefined>;
-    failure: Deferred.Deferred<never, unknown>;
+    failure: Deferred.Deferred<never, ConnectError | PovSessionError>;
   } | null = null;
   const connectionTimeout = new ConnectError(
     t("instance:bots.pov.connectTimeout"),
@@ -97,7 +124,8 @@ export function startPovSession(
   function fail(reason: unknown) {
     if (stopped) return;
     stop();
-    onError(reason instanceof Error ? reason : new Error(String(reason)));
+    const error = reason instanceof PovSessionError ? reason.cause : reason;
+    onError(error instanceof Error ? error : new Error(String(error)));
   }
   function reconnect(
     reason: unknown = new ConnectError(
@@ -107,7 +135,7 @@ export function startPovSession(
   ) {
     if (stopped || !attempt) return;
     ready = false;
-    Deferred.doneUnsafe(attempt.failure, Effect.fail(reason));
+    Deferred.doneUnsafe(attempt.failure, Effect.fail(sessionFailure(reason)));
   }
   function scheduleFlush() {
     if (flushTimer !== undefined || stopped) return;
@@ -187,7 +215,7 @@ export function startPovSession(
     );
     const codecs = yield* Effect.tryPromise({
       try: () => povCodecs(),
-      catch: (error) => error,
+      catch: sessionFailure,
     });
     let failures = 0;
     let unreadyAttempts = 0;
@@ -210,7 +238,10 @@ export function startPovSession(
             token: "",
             acknowledged: 0n,
             connected: Deferred.makeUnsafe<undefined>(),
-            failure: Deferred.makeUnsafe<never, unknown>(),
+            failure: Deferred.makeUnsafe<
+              never,
+              ConnectError | PovSessionError
+            >(),
           })),
           (active) =>
             Effect.sync(() => {
@@ -326,7 +357,7 @@ export function startPovSession(
                   if (frame.openUrl !== undefined) onOpenUrl(frame.openUrl);
                   onFrame(frame);
                 },
-                catch: (error) => error,
+                catch: sessionFailure,
               }),
             ),
           );
