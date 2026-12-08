@@ -165,7 +165,7 @@ export function CpuUsageChart({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-sm">
+        <CardTitle size="sm">
           {t("overview.serverMetrics.cpuUsage.title")}
         </CardTitle>
       </CardHeader>
@@ -272,7 +272,7 @@ export function MemoryUsageChart({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-sm">
+        <CardTitle size="sm">
           {t("overview.serverMetrics.memoryUsage.title")}
         </CardTitle>
       </CardHeader>
@@ -394,7 +394,7 @@ export function ThreadCountChart({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-sm">
+        <CardTitle size="sm">
           {t("overview.serverMetrics.threadCount.title")}
         </CardTitle>
       </CardHeader>
@@ -481,7 +481,7 @@ export function AggregateBotsChart({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-sm">
+        <CardTitle size="sm">
           {t("overview.serverMetrics.aggregateBots.title")}
         </CardTitle>
       </CardHeader>

@@ -198,7 +198,7 @@ export function IntegratedConfigureMenu({
     >
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">{t("integrated.title")}</CardTitle>
+          <CardTitle size="lg">{t("integrated.title")}</CardTitle>
           <CardDescription>{t("integrated.description")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

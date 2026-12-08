@@ -151,9 +151,7 @@ function WorldCompositionCard({
     return (
       <Card size="sm">
         <CardHeader>
-          <CardTitle className="text-sm">
-            {t("overview.detailed.composition")}
-          </CardTitle>
+          <CardTitle size="sm">{t("overview.detailed.composition")}</CardTitle>
         </CardHeader>
         <CardContent>
           <Empty className="px-0 py-8">
@@ -171,9 +169,7 @@ function WorldCompositionCard({
   return (
     <Card size="sm">
       <CardHeader>
-        <CardTitle className="text-sm">
-          {t("overview.detailed.composition")}
-        </CardTitle>
+        <CardTitle size="sm">{t("overview.detailed.composition")}</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-2 gap-2">

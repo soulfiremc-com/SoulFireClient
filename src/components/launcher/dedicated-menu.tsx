@@ -121,9 +121,7 @@ function DedicatedCard(props: {
     >
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">
-            {t("connect.dedicated.title")}
-          </CardTitle>
+          <CardTitle size="lg">{t("connect.dedicated.title")}</CardTitle>
           <CardDescription>{t("dedicated.description")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

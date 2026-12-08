@@ -142,7 +142,7 @@ export function ErrorComponent({ error, reset }: ErrorComponentProps) {
     <div className="flex size-full grow">
       <Card className="m-auto flex max-w-2xl flex-col">
         <CardHeader>
-          <CardTitle className="flex flex-row gap-1 text-2xl font-bold">
+          <CardTitle size="lg" className="flex flex-row gap-1 font-bold">
             {errorKind === "connection" ? (
               <WifiOffIcon className="h-8" />
             ) : (

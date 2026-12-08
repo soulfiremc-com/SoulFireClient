@@ -849,7 +849,7 @@ function ScriptCard({
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2">
             <WorkflowIcon className="size-5 text-muted-foreground" />
-            <CardTitle className="text-base">{script.name}</CardTitle>
+            <CardTitle>{script.name}</CardTitle>
           </div>
           {isPaused ? (
             <Badge variant="secondary">{tInstance("scripts.paused")}</Badge>

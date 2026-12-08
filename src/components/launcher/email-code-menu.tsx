@@ -120,9 +120,7 @@ export function EmailCodeMenu(props: {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">
-          {t("connect.dedicated.title")}
-        </CardTitle>
+        <CardTitle size="lg">{t("connect.dedicated.title")}</CardTitle>
         <CardDescription>
           <Trans
             t={t}

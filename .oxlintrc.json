@@ -292,17 +292,7 @@
           },
           {
             "pattern": "^CardTitle$",
-            "allow": [
-              "layout",
-              "font-bold",
-              "gap-1",
-              "gap-2",
-              "text-2xl",
-              "text-base",
-              "text-sm",
-              "text-xl",
-              "truncate"
-            ]
+            "allow": ["layout", "font-bold", "gap-1", "gap-2", "truncate"]
           },
           {
             "pattern": "^Checkbox$",

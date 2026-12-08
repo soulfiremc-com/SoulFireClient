@@ -260,7 +260,7 @@ function PluginMetaLine(props: { plugin: ServerPlugin }) {
 
 function PluginCardTitle(props: { settingsEntry: SettingsPage }) {
   return (
-    <CardTitle className="flex flex-row items-center gap-2 text-base">
+    <CardTitle className="flex flex-row items-center gap-2">
       <DynamicIcon
         className="size-5 shrink-0"
         name={props.settingsEntry.iconId}

@@ -62,7 +62,7 @@ function EmptyMetricCard({ title }: { title: string }) {
   return (
     <Card size="sm">
       <CardHeader>
-        <CardTitle className="text-sm">{title}</CardTitle>
+        <CardTitle size="sm">{title}</CardTitle>
       </CardHeader>
       <CardContent>
         <Empty className="px-0 py-8">
@@ -107,9 +107,7 @@ export function BandwidthChart({
   return (
     <Card size="sm">
       <CardHeader>
-        <CardTitle className="text-sm">
-          {t("metrics.bandwidth.title")}
-        </CardTitle>
+        <CardTitle size="sm">{t("metrics.bandwidth.title")}</CardTitle>
       </CardHeader>
       <CardContent>
         <ChartContainer
@@ -210,7 +208,7 @@ export function TickDurationChart({
   return (
     <Card size="sm">
       <CardHeader>
-        <CardTitle className="text-sm">{t("metrics.tick.title")}</CardTitle>
+        <CardTitle size="sm">{t("metrics.tick.title")}</CardTitle>
       </CardHeader>
       <CardContent>
         <ChartContainer
@@ -290,9 +288,7 @@ export function PositionScatterChart({
   return (
     <Card size="sm">
       <CardHeader>
-        <CardTitle className="text-sm">
-          {t("metrics.positions.title")}
-        </CardTitle>
+        <CardTitle size="sm">{t("metrics.positions.title")}</CardTitle>
       </CardHeader>
       <CardContent>
         <ChartContainer

@@ -162,7 +162,7 @@ export function ConnectionChoices(props: {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">{t("connect.title")}</CardTitle>
+        <CardTitle size="lg">{t("connect.title")}</CardTitle>
         <CardDescription>{t("connect.description")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

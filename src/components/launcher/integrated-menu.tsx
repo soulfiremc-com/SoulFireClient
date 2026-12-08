@@ -215,7 +215,7 @@ function IntegratedLoadingMenu({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">
+        <CardTitle size="lg">
           {t(cancelling ? "integrated.cancelling" : "integrated.toast.loading")}
         </CardTitle>
         <CardDescription>
@@ -287,7 +287,7 @@ function IntegratedErrorMenu({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">{t("integrated.toast.error")}</CardTitle>
+        <CardTitle size="lg">{t("integrated.toast.error")}</CardTitle>
         {failedAttempts > 1 && (
           <CardDescription>
             {t("integrated.failedAttempts", { count: failedAttempts })}

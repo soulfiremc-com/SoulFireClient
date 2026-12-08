@@ -235,7 +235,7 @@ const BotCard = memo(function BotCard({
                 name={displayName}
               />
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <CardTitle className="truncate text-base" title={displayName}>
+                <CardTitle className="truncate" title={displayName}>
                   {displayName}
                 </CardTitle>
                 <div className="flex flex-wrap gap-1">
