@@ -137,8 +137,8 @@ export function BandwidthChart({
                   formatter={(value, name, item) => (
                     <>
                       <div
-                        className="size-2.5 shrink-0 rounded-xs"
-                        style={{ backgroundColor: item.color }}
+                        className="size-2.5 shrink-0 rounded-xs bg-(--legend-color)"
+                        style={{ "--legend-color": item.color }}
                       />
                       <div className="flex flex-1 items-center justify-between leading-none">
                         <span className="text-muted-foreground">

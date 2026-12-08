@@ -1032,79 +1032,9 @@
       }
     },
     {
-      "files": ["src/components/admin-metrics/server-metrics-charts.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": ["backgroundColor"]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/components/command-input.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": ["left", "top"]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/components/data-table/data-table-skeleton.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": ["minWidth", "width"]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/components/data-table/data-table.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": "off"
-      }
-    },
-    {
-      "files": ["src/components/instance-metrics/metrics-charts.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": ["backgroundColor"]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/components/minecraft/minecraft-head.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": ["height", "width"]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/components/minecraft/vitals.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": ["height", "width"]
-          }
-        ]
-      }
-    },
-    {
       "files": ["src/components/pov/bot-pov-player.tsx"],
+      // Sonner's own unlayered CSS makes its toaster fixed. Only an inline
+      // style can keep the POV toaster inside the player.
       "rules": {
         "shadcn/no-inline-styles": [
           "error",
@@ -1258,6 +1188,8 @@
     },
     {
       "files": ["src/components/visually-hidden-input.tsx"],
+      // Vendored from the DiceUI registry. It merges caller styles into the
+      // hidden input, so the style object is dynamic.
       "rules": {
         "shadcn/no-inline-styles": "off"
       }

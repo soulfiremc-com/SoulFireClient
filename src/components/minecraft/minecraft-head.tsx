@@ -25,8 +25,8 @@ export function MinecraftHead({
       alt={name ?? t("minecraftHead")}
       width={size}
       height={size}
-      style={{ width: size, height: size }}
-      className={cn("shrink-0 rounded-sm", className)}
+      style={{ "--head-size": `${size}px` }}
+      className={cn("size-(--head-size) shrink-0 rounded-sm", className)}
       loading="lazy"
     />
   );

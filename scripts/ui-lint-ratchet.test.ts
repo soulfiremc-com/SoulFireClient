@@ -8,9 +8,9 @@ import { Schema } from "effect";
 // Counts the exceptions to the shadcn lint rules. Each count may only go down.
 // When you remove an exception, lower its baseline here in the same change.
 const baseline = {
-  shadcnOverrideFiles: 22,
-  shadcnOverrideRules: 27,
-  inlineStyleAllowEntries: 59,
+  shadcnOverrideFiles: 15,
+  shadcnOverrideRules: 20,
+  inlineStyleAllowEntries: 49,
   restyleContracts: 59,
   restyleContractEntries: 241,
   restyleContractCategories: 0,

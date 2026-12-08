@@ -1,25 +1,20 @@
 import type { Column, RowData } from "@tanstack/react-table";
 import type { dataTableFeatures } from "@/lib/data-table-features";
 
-export function getColumnPinningStyle<TData extends RowData>({
-  column,
-}: {
-  column: Column<typeof dataTableFeatures, TData>;
-}): React.CSSProperties {
+/**
+ * Width and pinning offsets of a data table column, as CSS lengths.
+ * Table heads and cells style `data-pinned` as sticky with a background. Only
+ * pinned cells get one, since an opaque cell would hide the row's hover and
+ * selection colors.
+ */
+export function getColumnPinning<TData extends RowData>(
+  column: Column<typeof dataTableFeatures, TData>,
+) {
   const isPinned = column.getIsPinned();
-  if (!isPinned) return { width: column.getSize() };
-
-  // Only pinned cells get a background, since an opaque cell would hide the
-  // row's hover and selection colors.
   return {
-    insetInlineStart:
-      isPinned === "start" ? `${column.getStart("start")}px` : undefined,
-    insetInlineEnd:
-      isPinned === "end" ? `${column.getAfter("end")}px` : undefined,
-    opacity: 0.97,
-    position: "sticky",
-    background: "var(--background)",
-    width: column.getSize(),
-    zIndex: 1,
+    pinned: isPinned || undefined,
+    width: `${column.getSize()}px`,
+    start: isPinned === "start" ? `${column.getStart("start")}px` : undefined,
+    end: isPinned === "end" ? `${column.getAfter("end")}px` : undefined,
   };
 }

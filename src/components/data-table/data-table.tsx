@@ -29,7 +29,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { getColumnPinningStyle } from "@/lib/data-table";
+import { getColumnPinning } from "@/lib/data-table";
 import type { dataTableFeatures } from "@/lib/data-table-features";
 import { cn } from "@/lib/utils";
 
@@ -93,14 +93,23 @@ const DataTableRow = React.memo(function DataTableRow<TData extends RowData>({
           : undefined
       }
     >
-      {cells.map((cell) => (
-        <TableCell
-          key={cell.id}
-          style={getColumnPinningStyle({ column: cell.column })}
-        >
-          <FlexRender cell={cell} />
-        </TableCell>
-      ))}
+      {cells.map((cell) => {
+        const pinning = getColumnPinning(cell.column);
+        return (
+          <TableCell
+            key={cell.id}
+            data-pinned={pinning.pinned}
+            className="inset-s-(--column-start) inset-e-(--column-end) w-(--column-width)"
+            style={{
+              "--column-width": pinning.width,
+              "--column-start": pinning.start,
+              "--column-end": pinning.end,
+            }}
+          >
+            <FlexRender cell={cell} />
+          </TableCell>
+        );
+      })}
     </TableRow>
   );
 }) as <TData extends RowData>(
@@ -156,19 +165,26 @@ export function DataTable<TData extends RowData>({
                     <TableHeader>
                       {table.getHeaderGroups().map((headerGroup) => (
                         <TableRow key={headerGroup.id}>
-                          {headerGroup.headers.map((header) => (
-                            <TableHead
-                              key={header.id}
-                              colSpan={header.colSpan}
-                              style={getColumnPinningStyle({
-                                column: header.column,
-                              })}
-                            >
-                              {header.isPlaceholder ? null : (
-                                <FlexRender header={header} />
-                              )}
-                            </TableHead>
-                          ))}
+                          {headerGroup.headers.map((header) => {
+                            const pinning = getColumnPinning(header.column);
+                            return (
+                              <TableHead
+                                key={header.id}
+                                colSpan={header.colSpan}
+                                data-pinned={pinning.pinned}
+                                className="inset-s-(--column-start) inset-e-(--column-end) w-(--column-width)"
+                                style={{
+                                  "--column-width": pinning.width,
+                                  "--column-start": pinning.start,
+                                  "--column-end": pinning.end,
+                                }}
+                              >
+                                {header.isPlaceholder ? null : (
+                                  <FlexRender header={header} />
+                                )}
+                              </TableHead>
+                            );
+                          })}
                         </TableRow>
                       ))}
                     </TableHeader>

@@ -63,9 +63,10 @@ export function DataTableSkeleton({
                 {generateN(columnCount).map((column) => (
                   <TableHead
                     key={column}
+                    className="w-(--cell-width) min-w-(--cell-min-width)"
                     style={{
-                      width: cozyCellWidths[column - 1],
-                      minWidth: shrinkZero
+                      "--cell-width": cozyCellWidths[column - 1],
+                      "--cell-min-width": shrinkZero
                         ? cozyCellWidths[column - 1]
                         : "auto",
                     }}
@@ -82,9 +83,10 @@ export function DataTableSkeleton({
                 {generateN(columnCount).map((column) => (
                   <TableCell
                     key={column}
+                    className="w-(--cell-width) min-w-(--cell-min-width)"
                     style={{
-                      width: cozyCellWidths[column - 1],
-                      minWidth: shrinkZero
+                      "--cell-width": cozyCellWidths[column - 1],
+                      "--cell-min-width": shrinkZero
                         ? cozyCellWidths[column - 1]
                         : "auto",
                     }}

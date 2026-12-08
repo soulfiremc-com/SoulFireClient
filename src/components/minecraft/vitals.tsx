@@ -21,22 +21,22 @@ function MeterIcon({
   const clamped = Math.min(1, Math.max(0, fill));
   return (
     <span
-      className="relative inline-block"
-      style={{ width: size, height: size }}
+      className="relative inline-block size-(--meter-size)"
+      style={{ "--meter-size": `${size}px` }}
     >
       <Icon
         className={cn("absolute inset-0", baseClassName)}
-        style={{ width: size, height: size }}
+        size={size}
         strokeWidth={2}
       />
       {clamped > 0 && (
         <span
-          className="absolute inset-0 overflow-hidden"
-          style={{ width: `${clamped * 100}%` }}
+          className="absolute inset-0 w-(--meter-fill) overflow-hidden"
+          style={{ "--meter-fill": `${clamped * 100}%` }}
         >
           <Icon
             className={fillClassName}
-            style={{ width: size, height: size }}
+            size={size}
             fill="currentColor"
             strokeWidth={2}
           />

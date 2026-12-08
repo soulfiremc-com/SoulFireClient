@@ -843,11 +843,11 @@ export default function CommandInput(props: { scope: CommandScope }) {
       {popupVisible && (
         // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the suggestion popup keeps focus in the input on pointer down
         <div
-          className="fixed z-50 max-h-(--suggestions-max-height) w-(--suggestions-width) overflow-auto rounded-md border border-(--terminal-border) bg-(--terminal-popup) text-inherit shadow-md data-[side=top]:-translate-y-full"
+          className="fixed top-(--suggestions-top) left-(--suggestions-left) z-50 max-h-(--suggestions-max-height) w-(--suggestions-width) overflow-auto rounded-md border border-(--terminal-border) bg-(--terminal-popup) text-inherit shadow-md data-[side=top]:-translate-y-full"
           data-side={caretPositionStyle.above ? "top" : "bottom"}
           style={{
-            left: caretPositionStyle.left,
-            top: caretPositionStyle.top,
+            "--suggestions-left": `${caretPositionStyle.left}px`,
+            "--suggestions-top": `${caretPositionStyle.top}px`,
             "--suggestions-width": `${caretPositionStyle.width}px`,
             "--suggestions-max-height": `${caretPositionStyle.maxHeight}px`,
           }}
