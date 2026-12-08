@@ -156,6 +156,10 @@
       }
     ],
     "typescript/consistent-type-definitions": ["error", "interface"],
+    "typescript/dot-notation": [
+      "error",
+      { "allowIndexSignaturePropertyAccess": true }
+    ],
     "typescript/no-floating-promises": [
       "error",
       {
