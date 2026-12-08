@@ -77,6 +77,7 @@ Use `@/*` to import from `src/` (e.g., `import { Button } from '@/components/ui/
 - Use theme tokens from `src/App.css` instead of raw or arbitrary values. Add a token when a value repeats.
 - Pass dynamic values as CSS custom properties and read them with classes such as `w-(--bar-width)`. Do not set other properties in `style`.
 - Every lint exception, such as a per-file override or a contract entry, needs a comment with the reason.
+- `scripts/ui-lint-ratchet.test.ts` counts these exceptions. The counts may only go down. When you remove an exception, lower its baseline in that test.
 
 ### Proto Generation
 

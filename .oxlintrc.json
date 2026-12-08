@@ -997,17 +997,6 @@
       }
     },
     {
-      "files": ["src/components/developer/code-sample.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": ["--syntax-light", "--syntax-dark"]
-          }
-        ]
-      }
-    },
-    {
       "files": ["src/components/ui/**"],
       "rules": {
         "unicorn/prefer-global-this": "off",
@@ -1055,28 +1044,6 @@
     },
     {
       "files": ["src/components/command-input.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": ["left", "top"]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/components/context-menu-portal.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": ["left", "top"]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/components/custom-context-menu.tsx"],
       "rules": {
         "shadcn/no-inline-styles": [
           "error",
@@ -1285,17 +1252,6 @@
           "error",
           {
             "allow": ["background", "border"]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/components/terminal.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": [
-          "error",
-          {
-            "allow": ["backgroundColor", "color"]
           }
         ]
       }
