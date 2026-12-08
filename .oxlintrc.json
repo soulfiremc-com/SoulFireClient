@@ -254,7 +254,6 @@
               "opacity-50",
               "px-2",
               "rounded-full",
-              "rounded-sm",
               "shadow-lg",
               "text-inherit",
               "text-muted-foreground"

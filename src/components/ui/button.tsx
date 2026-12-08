@@ -44,10 +44,17 @@ const buttonVariants = cva(
         // 44px touch targets with compact labels.
         touch: "h-11 gap-1 px-2 text-xs",
       },
+      // Corner radius. Defined after size so it replaces the size's radius.
+      radius: {
+        default: "",
+        // Small corners for dense controls, such as the data table sort list.
+        sm: "rounded-sm",
+      },
     },
     defaultVariants: {
       variant: "default",
       size: "default",
+      radius: "default",
     },
   },
 );
@@ -56,12 +63,13 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  radius = "default",
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(buttonVariants({ variant, size, radius, className }))}
       {...props}
     />
   );

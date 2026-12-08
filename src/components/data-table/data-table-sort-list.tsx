@@ -274,7 +274,7 @@ function DataTableSortListContent<TData extends RowData>({
           <div className="flex w-full items-center gap-2">
             <Button
               size="sm"
-              className="rounded-sm"
+              radius="sm"
               ref={addButtonRef}
               onClick={onSortAdd}
               disabled={columns.length === 0}
@@ -285,7 +285,7 @@ function DataTableSortListContent<TData extends RowData>({
               <Button
                 variant="outline"
                 size="sm"
-                className="rounded-sm"
+                radius="sm"
                 onClick={onSortingReset}
               >
                 {t("dataTable.resetSorting")}
@@ -375,7 +375,8 @@ function DataTableSortItem({
               aria-controls={fieldListboxId}
               variant="outline"
               size="sm"
-              className="w-44 justify-between rounded-sm font-normal"
+              radius="sm"
+              className="w-44 justify-between font-normal"
             />
           }
         >
@@ -446,7 +447,7 @@ function DataTableSortItem({
         aria-controls={sortItemId}
         variant="outline"
         size="icon"
-        className="size-8 shrink-0 rounded-sm"
+        radius="sm"
         onClick={() => {
           onSortRemove(sort.id);
         }}
@@ -461,7 +462,7 @@ function DataTableSortItem({
             })}
             variant="outline"
             size="icon"
-            className="size-8 shrink-0 rounded-sm"
+            radius="sm"
           />
         }
       >

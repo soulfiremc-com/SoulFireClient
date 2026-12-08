@@ -13,7 +13,7 @@ const baseline = {
   shadcnOverrideRules: 8,
   inlineStyleAllowEntries: 1,
   restyleContracts: 59,
-  restyleContractEntries: 208,
+  restyleContractEntries: 207,
   restyleContractCategories: 0,
   arbitraryValueAllowEntries: 0,
   unknownClassAllowEntries: 3,
