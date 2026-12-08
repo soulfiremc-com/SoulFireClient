@@ -5,6 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { watch, type FSWatcher } from "chokidar";
 
+import { Record as Rec } from "effect";
 function event(watcher: FSWatcher, name: string, target: string) {
   return new Promise<void>((resolve, reject) => {
     const timeout = setTimeout(() => {
@@ -53,7 +54,7 @@ test("desktop file watching reports create, edit, rename and deletion and releas
     await rm(renamed);
     await observed;
     await watcher.close();
-    assert.deepEqual(Object.keys(watcher.getWatched()), []);
+    assert.deepEqual(Rec.keys(watcher.getWatched()), []);
     let lateEvents = 0;
     watcher.on("all", () => {
       lateEvents++;

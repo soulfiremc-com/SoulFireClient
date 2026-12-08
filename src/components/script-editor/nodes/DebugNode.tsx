@@ -62,6 +62,7 @@ function formatValue(value: unknown): string {
   }
 
   if (typeof value === "object") {
+    // oxlint-disable-next-line effecttsgo/prefer-effect-record -- The debug value is an untyped object, which Record.toEntries cannot type.
     const entries = Object.entries(value);
     if (entries.length === 0) return "{}";
     if (entries.length <= 2) {

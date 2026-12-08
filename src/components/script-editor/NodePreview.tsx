@@ -2,6 +2,7 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { displayText } from "@/lib/display-text";
 
+import { Record as Rec } from "effect";
 interface NodePreviewProps {
   /** The preview values to display (output port ID -> value) */
   values: Record<string, unknown>;
@@ -15,7 +16,7 @@ interface NodePreviewProps {
  */
 function NodePreviewComponent({ values, enabled }: NodePreviewProps) {
   const { t } = useTranslation("instance");
-  if (!enabled || Object.keys(values).length === 0) return null;
+  if (!enabled || Rec.keys(values).length === 0) return null;
 
   return (
     <div className="border-t border-border/50 bg-muted/30 px-2 py-1">
@@ -23,7 +24,7 @@ function NodePreviewComponent({ values, enabled }: NodePreviewProps) {
         {t("scripts.editor.node.preview")}
       </div>
       <div className="flex flex-col gap-0.5">
-        {Object.entries(values).map(([key, value]) => (
+        {Rec.toEntries(values).map(([key, value]) => (
           <div key={key} className="flex items-center gap-2 text-xs">
             <span className="text-muted-foreground">
               {formatPortName(key)}:

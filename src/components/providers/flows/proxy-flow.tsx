@@ -65,6 +65,7 @@ import {
 import type { ProxyProviderId } from "@/lib/resource-providers.ts";
 import type { ProfileProxy } from "@/lib/types.ts";
 
+import { Schema } from "effect";
 type Stage = "connect" | "choose" | "review" | "ordered" | "import";
 const CREDENTIALS = new Set<ConnectionField>([
   "apiKey",
@@ -98,7 +99,7 @@ export function ProxyFlow({
   const { busy, error, setError, run } = useProviderTask({
     onBusyChange,
     describeError: (cause) =>
-      cause instanceof ProviderApiError
+      Schema.is(ProviderApiError)(cause)
         ? t(`providers.errors.${cause.reason}`)
         : t("providers.errors.save"),
   });

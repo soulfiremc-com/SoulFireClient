@@ -8,6 +8,7 @@ import {
 } from "./query-session.ts";
 import { assertDefined } from "@/lib/assert-defined";
 
+import { Record as Rec } from "effect";
 async function withBrowser(
   run: (browser: {
     storage: Storage;
@@ -45,10 +46,10 @@ async function withBrowser(
     removeEventListener: browser.removeEventListener.bind(browser),
     dispatchEvent: browser.dispatchEvent.bind(browser),
   };
-  const previous = Object.keys(globals).map(
+  const previous = Rec.keys(globals).map(
     (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
   );
-  for (const [key, value] of Object.entries(globals)) {
+  for (const [key, value] of Rec.toEntries(globals)) {
     Object.defineProperty(globalThis, key, { configurable: true, value });
   }
   try {

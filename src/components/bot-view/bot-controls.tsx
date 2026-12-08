@@ -7,7 +7,7 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { Effect } from "effect";
+import { Effect, Number as Num } from "effect";
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -271,7 +271,10 @@ function BotMovementPanel({
   const rotate = (deltaYaw: number, deltaPitch: number) => {
     mutateRotation({
       yaw: liveState.yRot + deltaYaw,
-      pitch: Math.max(-90, Math.min(90, liveState.xRot + deltaPitch)),
+      pitch: Num.clamp(liveState.xRot + deltaPitch, {
+        minimum: -90,
+        maximum: 90,
+      }),
     });
   };
   // The keys show W, A, S, and D, like the keyboard they stand for.

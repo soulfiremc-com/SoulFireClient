@@ -5,11 +5,12 @@ import { SettingsNamespaceSchema } from "@/generated/soulfire/common_pb";
 import { jsonToValue } from "@/lib/protobuf.ts";
 import { metadataEntriesFromProto, updateMetadataEntry } from "./metadata.ts";
 
+import { Record as Rec } from "effect";
 function serverMetadata(entries: Record<string, Record<string, JsonValue>>) {
-  return Object.entries(entries).map(([namespace, values]) =>
+  return Rec.toEntries(entries).map(([namespace, values]) =>
     create(SettingsNamespaceSchema, {
       namespace,
-      entries: Object.entries(values).map(([key, value]) => ({
+      entries: Rec.toEntries(values).map(([key, value]) => ({
         key,
         value: jsonToValue(value),
       })),

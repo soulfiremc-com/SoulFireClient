@@ -124,7 +124,7 @@ export function startPovSession(
   function fail(reason: unknown) {
     if (stopped) return;
     stop();
-    const error = reason instanceof PovSessionError ? reason.cause : reason;
+    const error = Schema.is(PovSessionError)(reason) ? reason.cause : reason;
     onError(error instanceof Error ? error : new Error(String(error)));
   }
   function reconnect(

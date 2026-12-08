@@ -1,5 +1,5 @@
 import { type BrowserWindow, type IpcMainInvokeEvent, ipcMain } from "electron";
-import { Schema } from "effect";
+import { Schema, Result } from "effect";
 
 /** Registers an invoke handler whose arguments are decoded with `args`. */
 export type HandleIpc = <
@@ -14,16 +14,16 @@ export function createIpcRegistrar(
   validateSender: (event: IpcMainInvokeEvent) => BrowserWindow,
 ): HandleIpc {
   return (channel, args, handler) => {
-    const decode = Schema.decodeUnknownSync(args);
+    const decode = Schema.decodeUnknownResult(args);
     ipcMain.handle(channel, (event, ...rawArgs: unknown[]) => {
       const sender = validateSender(event);
-      let decoded;
-      try {
-        decoded = decode(rawArgs);
-      } catch (error) {
-        throw new Error(`Invalid arguments for ${channel}`, { cause: error });
+      const decoded = decode(rawArgs);
+      if (Result.isFailure(decoded)) {
+        throw new Error(`Invalid arguments for ${channel}`, {
+          cause: decoded.failure,
+        });
       }
-      return handler(sender, ...decoded);
+      return handler(sender, ...decoded.success);
     });
   };
 }

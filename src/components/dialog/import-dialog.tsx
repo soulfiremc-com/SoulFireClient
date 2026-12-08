@@ -136,7 +136,7 @@ function UrlDialog(props: ImportDialogProps) {
         if (controller.signal.aborted) return;
         console.error(error);
         toast.error(
-          error instanceof DownloadHttpError
+          Schema.is(DownloadHttpError)(error)
             ? t("dialog.import.url.toast.httpError", {
                 status: error.statusCode,
               })

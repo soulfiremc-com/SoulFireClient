@@ -10,7 +10,7 @@ import {
   WalletIcon,
 } from "lucide-react";
 import { useAtom } from "@effect/atom-react";
-import { Option } from "effect";
+import { Option, Schema, Record as Rec } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -62,7 +62,7 @@ type Stage = "connect" | "choose" | "review" | "import";
 const skeletonSlots = ["first", "second", "third"];
 
 function bestDiscount(product: LocaltsProduct) {
-  return Object.entries(product.quantityDiscounts ?? {})
+  return Rec.toEntries(product.quantityDiscounts ?? {})
     .map(([quantity, percent]) => ({ quantity: Number(quantity), percent }))
     .filter((tier) => tier.percent > 0)
     .toSorted((a, b) => a.quantity - b.quantity);
@@ -89,7 +89,7 @@ export function LocaltsFlow({
   const { busy, error, setError, run } = useProviderTask({
     onBusyChange,
     describeError: (cause) =>
-      cause instanceof ProviderApiError
+      Schema.is(ProviderApiError)(cause)
         ? t(
             cause.reason === "limit"
               ? "providers.localts.quantityHelp"

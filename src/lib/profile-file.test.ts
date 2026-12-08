@@ -155,5 +155,5 @@ test("configuration export retains credentials and account metadata, but omits p
   assert.equal(exported.proxies[0]?.password, "qa-test-password");
   const parsed: unknown = JSON.parse(serialized);
   assert.ok(typeof parsed === "object" && parsed !== null);
-  assert.equal(Object.hasOwn(parsed, "persistentMetadata"), false);
+  assert.equal("persistentMetadata" in parsed, false);
 });

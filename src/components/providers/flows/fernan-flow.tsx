@@ -59,6 +59,7 @@ import { ProviderApiError } from "@/lib/provider-request.ts";
 import { isOneOf } from "@/lib/is-one-of";
 import { FERNAN_IMPORT_FORMATS } from "@/lib/fernan";
 
+import { Schema } from "effect";
 type Stage = "connect" | "choose" | "review" | "import";
 export type AccountImport = (
   payload: string[],
@@ -79,7 +80,7 @@ export function FernanFlow({
   const task = useProviderTask({
     onBusyChange,
     describeError: (cause) =>
-      cause instanceof ProviderApiError
+      Schema.is(ProviderApiError)(cause)
         ? t(`providers.errors.${cause.reason}`)
         : t("providers.errors.network"),
   });

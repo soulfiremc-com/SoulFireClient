@@ -6,6 +6,7 @@ import { lockPovPointer, PovPointerLockError } from "@/lib/pov-pointer-lock";
 import type { PovSession } from "@/lib/pov-session";
 import type { PovPlayerStore } from "@/stores/pov-player-store";
 
+import { Schema } from "effect";
 export type KeyboardCapture = Navigator & {
   keyboard?: { lock: (keys?: string[]) => Promise<void>; unlock: () => void };
 };
@@ -117,11 +118,11 @@ export function usePovCapture({
       if (!actions.isCurrentCapture(attempt)) return;
       release();
       actions.setCaptureError(
-        error instanceof PovPointerLockError && error.reason === "cooldown"
+        Schema.is(PovPointerLockError)(error) && error.reason === "cooldown"
           ? t("instance:bots.pov.captureCooldown")
-          : error instanceof PovPointerLockError && error.reason === "timeout"
+          : Schema.is(PovPointerLockError)(error) && error.reason === "timeout"
             ? t("instance:bots.pov.captureTimeout")
-            : error instanceof Error && !(error instanceof PovPointerLockError)
+            : error instanceof Error && !Schema.is(PovPointerLockError)(error)
               ? `${error.message} ${t("instance:bots.pov.captureHint")}`
               : t("instance:bots.pov.captureHint"),
       );

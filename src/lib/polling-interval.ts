@@ -1,5 +1,6 @@
 import type { QueryState } from "@tanstack/react-query";
 
+import { Number as Num } from "effect";
 /** The longest wait between polls while a query keeps failing. */
 export const MAX_POLL_INTERVAL_MS = 30_000;
 
@@ -20,7 +21,10 @@ export function getPollDelay(intervalMs: number, state: PollState) {
     state.dataUpdatedAt > 0
       ? state.errorUpdatedAt - state.dataUpdatedAt
       : state.errorUpdateCount * intervalMs;
-  return Math.min(MAX_POLL_INTERVAL_MS, Math.max(intervalMs, outageMs));
+  return Num.clamp(outageMs, {
+    minimum: intervalMs,
+    maximum: MAX_POLL_INTERVAL_MS,
+  });
 }
 
 /** A `refetchInterval` that backs off while the query fails. */

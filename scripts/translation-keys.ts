@@ -76,6 +76,7 @@ function flatten(
   result: Map<string, string>,
 ): Map<string, string> {
   if (value === null || typeof value !== "object") return result;
+  // oxlint-disable-next-line effecttsgo/prefer-effect-record -- Locale catalogs can hold arrays, which Record.toEntries does not accept.
   for (const [key, child] of Object.entries(value)) {
     const path = prefix ? `${prefix}.${key}` : key;
     if (child !== null && typeof child === "object") {

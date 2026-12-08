@@ -7,6 +7,7 @@ import {
 } from "./ravealts.ts";
 import { assertDefined } from "@/lib/assert-defined";
 
+import { Schema } from "effect";
 test("Ravealts preserves purchases without adding unsupported affiliate fields", async () => {
   const original = globalThis.fetch;
   const requests: RequestInit[] = [];
@@ -51,7 +52,8 @@ test("Ravealts retains rate-limit errors returned with HTTP 429", async () => {
     await assert.rejects(
       fetchKeyInfo("api-key"),
       (cause: unknown) =>
-        cause instanceof RavealtsApiError && cause.errorType === "rate_limited",
+        Schema.is(RavealtsApiError)(cause) &&
+        cause.errorType === "rate_limited",
     );
   } finally {
     globalThis.fetch = original;

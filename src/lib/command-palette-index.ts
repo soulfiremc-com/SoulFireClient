@@ -1,5 +1,5 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import { Effect, Exit, Option } from "effect";
+import { Effect, Exit, Option, Record as Rec } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 /** Projects whose metadata loads at the same time during global search. */
@@ -45,8 +45,8 @@ export function makePaletteIndexAtom(
     const previous = Option.getOrUndefined(
       get.self<AsyncResult.AsyncResult<PaletteIndexStatuses>>(),
     );
-    let statuses: PaletteIndexStatuses = Object.fromEntries(
-      Object.entries(previous ? paletteIndexStatuses(previous) : {}).filter(
+    let statuses: PaletteIndexStatuses = Rec.fromEntries(
+      Rec.toEntries(previous ? paletteIndexStatuses(previous) : {}).filter(
         ([, status]) => status === "loaded",
       ),
     );

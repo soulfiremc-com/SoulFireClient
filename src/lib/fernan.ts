@@ -8,7 +8,7 @@ import {
 } from "@/lib/provider-request.ts";
 
 // Contract: https://fernan.club/api (authenticated documentation).
-const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
+const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 const base = "https://api.fernan.club/api/v1";
 const stockSchema = Schema.Struct({
   product_id: Schema.Finite.check(Schema.isInt()).check(
@@ -74,6 +74,8 @@ function parse<T>(schema: Schema.ConstraintDecoder<T>, data: unknown) {
 function request(path: string, key: string, body?: Record<string, unknown>) {
   return Effect.gen(function* () {
     if (!key.trim()) return yield* ProviderApiError.new("authentication");
+    // A plain JSON body always encodes, so a failure is a defect.
+    const encoded = body ? yield* Effect.orDie(encodeJson(body)) : undefined;
     const response = yield* providerJsonEffect({
       url: `${base}${path}`,
       method: body ? "POST" : "GET",
@@ -81,7 +83,7 @@ function request(path: string, key: string, body?: Record<string, unknown>) {
         "X-API-Key": key.trim(),
         ...(body ? { "Content-Type": "application/json" } : {}),
       },
-      ...(body ? { body: encodeJson(body) } : {}),
+      ...(encoded === undefined ? {} : { body: encoded }),
     });
     const result = yield* parse(
       Schema.Struct({ success: Schema.Boolean, data: Schema.Unknown }),

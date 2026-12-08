@@ -27,6 +27,7 @@ import {
   protoNodeTypeToLocal,
 } from "./nodes/types";
 
+import { Record as Rec } from "effect";
 type LayoutNodeKey =
   | "reroute"
   | "frame"
@@ -177,7 +178,7 @@ export function NodeTypesProvider({
 
   // Initialize node definitions for port type lookup
   useEffect(() => {
-    initNodeDefinitions(Object.values(definitions));
+    initNodeDefinitions(Rec.values(definitions));
   }, [definitions]);
 
   // Create React Flow node types. They only change with the server's node
@@ -224,7 +225,7 @@ export function NodeTypesProvider({
     for (const category of categories) {
       result[category] = [];
     }
-    for (const node of Object.values(definitions)) {
+    for (const node of Rec.values(definitions)) {
       // A group creates its own input and output node. Extra ones break it.
       if (isGroupInterfaceNode(node)) continue;
       (result[node.category] ??= []).push(node);

@@ -15,6 +15,7 @@ import {
 import { useNodeTypes } from "./node-types-context";
 import { ScriptTemplatePicker } from "./ScriptTemplatePicker";
 
+import { Record as Rec } from "effect";
 const STARTER_TRIGGERS = [
   "trigger.on_join",
   "trigger.on_chat",
@@ -33,7 +34,7 @@ export function ScriptFirstUse() {
   const scriptName = useSelector(editor.document, (state) => state.scriptName);
   const { definitions } = useNodeTypes();
   const templates = useMemo(() => {
-    const contracts = Object.values(definitions);
+    const contracts = Rec.values(definitions);
     return SCRIPT_TEMPLATES.filter((template) =>
       isTemplateSupported(template, contracts),
     );

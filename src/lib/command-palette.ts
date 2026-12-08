@@ -29,6 +29,7 @@ import {
   type ShortcutEvent,
 } from "@/lib/keyboard-shortcuts";
 
+import { Number as Num, Array as Arr } from "effect";
 export type PaletteOperation =
   | {
       kind: "bot";
@@ -851,7 +852,11 @@ export function searchPaletteCommands(
   if (tokens.length === 0) return commands;
   return commands
     .map((command) => {
-      const sources = [
+      const sources: Arr.NonEmptyArray<{
+        text: string;
+        weight: number;
+        strict: boolean;
+      }> = [
         { text: command.label, weight: 8, strict: false },
         { text: command.context ?? "", weight: 3, strict: false },
         { text: command.description ?? "", weight: 2, strict: false },
@@ -874,16 +879,15 @@ export function searchPaletteCommands(
           source.strict ? { threshold: rankings.CONTAINS } : undefined,
         );
       const ranks = tokens.map((token) =>
-        Math.max(
-          ...sources.map((source) => {
+        Arr.max(
+          Arr.map(sources, (source) => {
             const rank = passes(source, token);
             return rank.passed ? rank.rank * source.weight : 0;
           }),
+          Num.Order,
         ),
       );
-      let score = ranks.every((rank) => rank > 0)
-        ? ranks.reduce((sum, rank) => sum + rank, 0)
-        : 0;
+      let score = ranks.every((rank) => rank > 0) ? Num.sumAll(ranks) : 0;
       if (score) {
         const label = normalizePaletteText(command.label);
         const query = normalizePaletteText(search.trim());

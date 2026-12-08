@@ -1,5 +1,6 @@
 import i18n from "i18next";
 
+import { Record as Rec } from "effect";
 interface PseudoLocale {
   /** Name in the language menu. Intl does not know these languages. */
   name: string;
@@ -17,7 +18,7 @@ export const PSEUDO_LOCALES: Readonly<Record<string, PseudoLocale>> = {
 };
 
 export function getPseudoLocale(language: string): PseudoLocale | undefined {
-  return Object.hasOwn(PSEUDO_LOCALES, language)
+  return Rec.has(PSEUDO_LOCALES, language)
     ? PSEUDO_LOCALES[language]
     : undefined;
 }

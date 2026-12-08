@@ -1,7 +1,7 @@
 import { create, type JsonValue } from "@bufbuild/protobuf";
 import type { ConnectError, Transport } from "@connectrpc/connect";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import { BotService } from "@/generated/soulfire/bot_pb";
 import {
@@ -49,7 +49,7 @@ export class DemoReadOnlyError extends TaggedFailure<
 export function isDemoReadOnlyError(
   error: unknown,
 ): error is DemoReadOnlyError {
-  return error instanceof DemoReadOnlyError;
+  return Schema.is(DemoReadOnlyError)(error);
 }
 
 /** One optimistic change to a cached query. */

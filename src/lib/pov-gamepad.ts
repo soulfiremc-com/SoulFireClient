@@ -5,6 +5,7 @@ import {
   PovInputEventSchema,
 } from "@/generated/soulfire/pov_pb";
 
+import { Number as Num } from "effect";
 const deadzone = (value: number) =>
   Math.abs(value) < 0.18
     ? 0
@@ -63,8 +64,8 @@ export class PovGamepad {
       } else {
         hold(Kind.BUTTON, 0, button(0) || button(7));
         hold(Kind.BUTTON, 1, button(2) || button(6));
-        this.x = Math.max(0, Math.min(1, this.x + x * seconds));
-        this.y = Math.max(0, Math.min(1, this.y + y * seconds));
+        this.x = Num.clamp(this.x + x * seconds, { minimum: 0, maximum: 1 });
+        this.y = Num.clamp(this.y + y * seconds, { minimum: 0, maximum: 1 });
         if (x || y)
           events.push(
             create(PovInputEventSchema, {

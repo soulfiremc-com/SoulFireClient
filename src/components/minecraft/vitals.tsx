@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils.tsx";
 import { generateN } from "@/lib/generate-n.ts";
 
+import { Number as Num } from "effect";
 /// A single meter icon (e.g. a heart) rendered as an empty base with a
 /// horizontally clipped filled overlay, so half-filled units render cleanly.
 function MeterIcon({
@@ -18,7 +19,7 @@ function MeterIcon({
   baseClassName: string;
   fillClassName: string;
 }) {
-  const clamped = Math.min(1, Math.max(0, fill));
+  const clamped = Num.clamp(fill, { minimum: 0, maximum: 1 });
   return (
     <span
       className="relative inline-block size-(--meter-size)"
@@ -109,7 +110,10 @@ export function HeartsBar({
   className?: string | undefined;
 }) {
   const { t } = useTranslation("instance");
-  const units = Math.min(10, Math.max(1, Math.ceil(maxHealth / 2)));
+  const units = Num.clamp(Math.ceil(maxHealth / 2), {
+    minimum: 1,
+    maximum: 10,
+  });
   return (
     <Meter
       value={health}

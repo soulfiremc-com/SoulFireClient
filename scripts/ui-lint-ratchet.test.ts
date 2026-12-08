@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { Schema } from "effect";
+import { Schema, Record as Rec } from "effect";
 
 // Counts the exceptions to the shadcn lint rules. Each count may only go down.
 // When you remove an exception, lower its baseline here in the same change.
@@ -122,7 +122,7 @@ function readCss(directory: string): string[] {
 function measure(config: OxlintConfig): typeof baseline {
   const overrides = (config.overrides ?? []).map((override) => ({
     files: override.files,
-    shadcnRules: Object.entries(override.rules ?? {}).filter(([name]) =>
+    shadcnRules: Rec.toEntries(override.rules ?? {}).filter(([name]) =>
       name.startsWith("shadcn/"),
     ),
   }));
@@ -166,8 +166,8 @@ function measure(config: OxlintConfig): typeof baseline {
 
 test("shadcn lint exceptions do not grow", () => {
   const actual = measure(resolvedConfig());
-  const changes = Object.entries(baseline).flatMap(([key, expected]) => {
-    const value = Object.entries(actual).find(([name]) => name === key)?.[1];
+  const changes = Rec.toEntries(baseline).flatMap(([key, expected]) => {
+    const value = Rec.toEntries(actual).find(([name]) => name === key)?.[1];
     if (value === undefined) return [`${key} has no measurement.`];
     if (value > expected) {
       return [

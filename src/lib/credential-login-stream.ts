@@ -4,6 +4,7 @@ import type { CredentialsAuthResponse } from "@/generated/soulfire/mc-auth_pb";
 import { observeServerStream } from "@/lib/protobuf.ts";
 import type { ProfileAccount } from "@/lib/types.ts";
 
+import { Deferred, Effect } from "effect";
 export interface CredentialLoginProgress {
   checked: number;
   total: number;
@@ -44,20 +45,20 @@ export function collectCredentialLogins(
   let success = 0;
   let failed = 0;
   let settled = false;
-  // The Promise executor runs at once, so this is set before any use.
-  let resolveResult: ((result: CredentialLoginResult) => void) | undefined;
-  const result = new Promise<CredentialLoginResult>((resolve) => {
-    resolveResult = resolve;
-  });
+  const done = Deferred.makeUnsafe<CredentialLoginResult>();
+  const result = Deferred.await(done).pipe(Effect.runPromise);
   const finish = (outcome: CredentialLoginOutcome, error?: unknown) => {
     if (settled) return;
     settled = true;
-    resolveResult?.({
-      outcome,
-      accounts: [...accounts],
-      failed,
-      ...(error === undefined ? {} : { error }),
-    });
+    Deferred.doneUnsafe(
+      done,
+      Effect.succeed({
+        outcome,
+        accounts: [...accounts],
+        failed,
+        ...(error === undefined ? {} : { error }),
+      }),
+    );
   };
   const report = () => {
     onProgress({ checked: success + failed, total, success, failed });

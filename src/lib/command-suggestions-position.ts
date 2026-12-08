@@ -1,10 +1,14 @@
+import { Number as Num } from "effect";
 export function getCommandSuggestionsPosition(
   anchor: { left: number; top: number; bottom: number },
   viewport: { width: number; height: number },
 ) {
   const gap = 8;
   const gutter = 8;
-  const width = Math.min(448, Math.max(0, viewport.width - gutter * 2));
+  const width = Num.clamp(viewport.width - gutter * 2, {
+    minimum: 0,
+    maximum: 448,
+  });
   const spaceBelow = Math.max(
     0,
     viewport.height - anchor.bottom - gap - gutter,

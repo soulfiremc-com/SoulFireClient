@@ -56,6 +56,7 @@ import {
   setAuthentication,
 } from "@/lib/web-rpc.ts";
 
+import { Schema } from "effect";
 /** After this long without a join or a failure, the project opens anyway. */
 const FIRST_BOT_TIMEOUT_MS = 60_000;
 
@@ -241,7 +242,7 @@ function WelcomePage() {
         await openProject(plan, result.instanceId);
       } catch (error) {
         console.error(error);
-        if (error instanceof WelcomeSetupError) {
+        if (Schema.is(WelcomeSetupError)(error)) {
           progress.current = error.progress;
           setFinish({
             status: "failed",

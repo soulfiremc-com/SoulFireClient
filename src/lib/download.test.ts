@@ -6,6 +6,7 @@ import {
   DownloadHttpError,
 } from "./download.ts";
 
+import { Schema } from "effect";
 test("text exports encode non-ASCII credentials as UTF-8", async () => {
   const text = "127.0.0.1:1080:用户:pässβ🔑\n[::1]:1080:qa:東京";
   const blob = createTextBlob(text);
@@ -32,7 +33,7 @@ test("HTTP error responses cannot import their bodies as proxy lists", () => {
     assert.throws(
       () => decodeTextDownload({ statusCode, data }),
       (error) =>
-        error instanceof DownloadHttpError && error.statusCode === statusCode,
+        Schema.is(DownloadHttpError)(error) && error.statusCode === statusCode,
     );
   }
   assert.equal(decodeTextDownload({ statusCode: 200, data }), "127.0.0.1:1080");

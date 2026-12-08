@@ -11,6 +11,7 @@ import {
   setFilteredRowsSelected,
 } from "./data-table-state.ts";
 
+import { Record as Rec } from "effect";
 const features = tableFeatures({
   ...dataTableFeatures,
   coreReactivityFeature: storeReactivityBindings(),
@@ -149,8 +150,7 @@ test("select all only changes rows that pass the current filters", () => {
     enableRowSelection: (row) => row.id !== "two",
     initialState: { columnFilters: [{ id: "text", value: "table-qa" }] },
   });
-  const selectedIds = () =>
-    Object.keys(table.atoms.rowSelection.get()).toSorted();
+  const selectedIds = () => Rec.keys(table.atoms.rowSelection.get()).toSorted();
 
   // "two" passes the filter but cannot be selected, and "three" is hidden.
   setFilteredRowsSelected(table, true);

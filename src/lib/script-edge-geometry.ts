@@ -1,5 +1,6 @@
 import type { Edge, Node, XYPosition } from "@xyflow/react";
 
+import { Number as Num } from "effect";
 /** Points along each drawn wire, by edge ID, in flow coordinates. */
 export type EdgeShapes = ReadonlyMap<string, readonly XYPosition[]>;
 
@@ -13,10 +14,10 @@ function pointToSegmentDistance(
   const dy = b.y - a.y;
   const lenSq = dx * dx + dy * dy;
   if (lenSq === 0) return Math.hypot(p.x - a.x, p.y - a.y);
-  const t = Math.max(
-    0,
-    Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq),
-  );
+  const t = Num.clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq, {
+    minimum: 0,
+    maximum: 1,
+  });
   return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
 }
 

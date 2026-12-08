@@ -4,6 +4,7 @@ import {
   ScriptQuotasSchema,
 } from "@/generated/soulfire/script_pb";
 
+import { Record as Rec } from "effect";
 const INT64_MAX = 9_223_372_036_854_775_807n;
 const INT32_MAX = 2_147_483_647n;
 
@@ -40,8 +41,7 @@ export function parseScriptQuotaInputs(
   | { valid: false; fields: ScriptQuotaField[] } {
   const fields: ScriptQuotaField[] = [];
   const values: Partial<Record<ScriptQuotaField, bigint>> = {};
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.keys returns the keys of SCRIPT_QUOTA_LIMITS, which are the quota fields
-  for (const field of Object.keys(SCRIPT_QUOTA_LIMITS) as ScriptQuotaField[]) {
+  for (const field of Rec.keys(SCRIPT_QUOTA_LIMITS)) {
     const input = inputs[field].trim();
     if (!input) continue;
     const limit = SCRIPT_QUOTA_LIMITS[field];
@@ -54,7 +54,7 @@ export function parseScriptQuotaInputs(
     else values[field] = value;
   }
   if (fields.length > 0) return { valid: false, fields };
-  if (Object.keys(values).length === 0 && !inputs.disableTimeouts)
+  if (Rec.keys<string, bigint>(values).length === 0 && !inputs.disableTimeouts)
     return { valid: true, quotas: undefined };
   return {
     valid: true,

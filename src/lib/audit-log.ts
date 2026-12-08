@@ -1,4 +1,4 @@
-import { Option, Schema } from "effect";
+import { Option, Schema, Number as Num } from "effect";
 import {
   type InstanceAuditLogResponse_AuditLogEntry,
   InstanceAuditLogResponse_AuditLogEntryType,
@@ -168,7 +168,7 @@ export function filterAuditLogByUserAndTime<
     }
     if (first === null && last === null) return true;
     const time = auditLogEntryTime(entry);
-    return time >= from && time <= to;
+    return Num.between(time, { minimum: from, maximum: to });
   });
 }
 

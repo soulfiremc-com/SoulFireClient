@@ -11,6 +11,7 @@ import {
   type TranslationKeyReport,
 } from "./translation-keys.ts";
 
+import { Record as Rec } from "effect";
 const rootDirectory = fileURLToPath(new URL("..", import.meta.url));
 
 // Keys that come from variables cannot be checked statically. Each entry names
@@ -166,7 +167,7 @@ function fixture(
   t.after(() => {
     rmSync(root, { recursive: true, force: true });
   });
-  for (const [path, contents] of Object.entries(files)) {
+  for (const [path, contents] of Rec.toEntries(files)) {
     const target = join(root, path);
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, contents);
@@ -343,7 +344,7 @@ test("flags translation placeholders and ICU syntax that en-US lacks", (t) => {
       rows_other: "{count, plural, one {# ligne} other {# lignes}}",
     },
   };
-  for (const [path, contents] of Object.entries(files)) {
+  for (const [path, contents] of Rec.toEntries(files)) {
     const target = join(root, path);
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, JSON.stringify(contents));

@@ -4,6 +4,7 @@ import type { PortType } from "@/components/script-editor/nodes/types";
 import { valueToJson } from "./protobuf";
 import { InvalidMockInput, parseMockInputs } from "./script-dry-run";
 
+import { Schema, Record as Rec } from "effect";
 test("mock inputs preserve text, numbers, booleans, and omitted defaults", () => {
   const parsed = parseMockInputs(
     [
@@ -15,8 +16,8 @@ test("mock inputs preserve text, numbers, booleans, and omitted defaults", () =>
     { text: "  123  ", count: "2.5", enabled: "false", default: " " },
   );
   assert.deepEqual(
-    Object.fromEntries(
-      Object.entries(parsed).map(([key, value]) => [key, valueToJson(value)]),
+    Rec.fromEntries(
+      Rec.toEntries(parsed).map(([key, value]) => [key, valueToJson(value)]),
     ),
     {
       text: "  123  ",
@@ -56,7 +57,7 @@ test("invalid typed mocks identify the field that needs correction", () => {
   for (const [type, value] of invalid) {
     assert.throws(
       () => parseMockInputs([{ id: "value", type }], { value }),
-      (error) => error instanceof InvalidMockInput && error.portId === "value",
+      (error) => Schema.is(InvalidMockInput)(error) && error.portId === "value",
     );
   }
 });

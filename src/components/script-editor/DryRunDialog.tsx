@@ -1,5 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
-import { Schema, Effect, Stream } from "effect";
+import { Schema, Effect, Stream, Record as Rec } from "effect";
 
 import { useSelector } from "@tanstack/react-store";
 import { FlaskConical, LoaderCircle } from "lucide-react";
@@ -62,6 +62,7 @@ interface RunResult {
   error: string | null;
 }
 
+// oxlint-disable-next-line effecttsgo/schema-sync -- Formats node outputs inside the synchronous Effect.try body that handles one stream event.
 const encodeOutput = Schema.encodeSync(
   Schema.fromJsonString(Schema.MutableJson),
 );
@@ -139,7 +140,7 @@ export function DryRunDialog({ instanceId }: { instanceId: string }) {
         setLogs((previous) => [...previous, entry].slice(-500));
       };
       try {
-        const inputs = Object.fromEntries(
+        const inputs = Rec.fromEntries(
           triggerOutputs.map((port) => [port.id, formText(form.get(port.id))]),
         );
         const parsedInputs = parseMockInputs(triggerOutputs, inputs);
@@ -173,13 +174,13 @@ export function DryRunDialog({ instanceId }: { instanceId: string }) {
                         break;
                       }
                       case "nodeCompleted": {
-                        const outputs = Object.fromEntries(
-                          Object.entries(event.value.outputs).map(
+                        const outputs = Rec.fromEntries(
+                          Rec.toEntries(event.value.outputs).map(
                             ([key, value]) => [key, valueToJson(value)],
                           ),
                         );
                         const outputText =
-                          Object.keys(outputs).length > 0
+                          Rec.keys(outputs).length > 0
                             ? encodeOutput(outputs)
                             : "";
                         addLog(
@@ -241,8 +242,9 @@ export function DryRunDialog({ instanceId }: { instanceId: string }) {
           return { status: "cancelled", error: null };
         const error = streamHandlerFailure(error_);
         // Read the port id before the closure so the catch binding is not captured.
-        const portId =
-          error instanceof InvalidMockInput ? error.portId : undefined;
+        const portId = Schema.is(InvalidMockInput)(error)
+          ? error.portId
+          : undefined;
         const port =
           portId === undefined
             ? undefined

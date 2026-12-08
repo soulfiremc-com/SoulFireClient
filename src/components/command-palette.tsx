@@ -113,6 +113,7 @@ import { createSettingFocusState } from "@/lib/settings-focus";
 import { cn, hasGlobalPermission, hasInstancePermission } from "@/lib/utils";
 import { getServerAddress } from "@/lib/web-rpc";
 
+import { Number as Num } from "effect";
 const DEFAULT_GROUP_ORDER: PaletteGroup[] = [
   "navigation",
   "currentProject",
@@ -666,7 +667,7 @@ function CommandPaletteContent({
   };
   const savePins = (next: PalettePin[]) => {
     pinCache.set(pinKey, next);
-    setPinRevision((revision) => revision + 1);
+    setPinRevision(Num.increment);
     if (!client.data) return;
     try {
       localStorage.setItem(pinKey, JSON.stringify(next));

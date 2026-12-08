@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils.tsx";
 import { useNodeTypes } from "./node-types-context";
 import type { CategoryInfo, NodeDefinition } from "./nodes/types.ts";
 
+import { Record as Rec } from "effect";
 /** Drops a dragged node at a screen position. */
 type NodeDropHandler = (nodeType: string, x: number, y: number) => void;
 
@@ -279,7 +280,7 @@ export function NodePalette({
 
   const totalFilteredNodes = useMemo(
     () =>
-      Object.values(filteredNodesByCategory).reduce(
+      Rec.values(filteredNodesByCategory).reduce(
         (sum, nodes) => sum + nodes.length,
         0,
       ),

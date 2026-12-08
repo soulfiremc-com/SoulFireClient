@@ -1,5 +1,5 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
-import { Schema } from "effect";
+import { Schema, Effect } from "effect";
 /** Why the browser did not capture the mouse for the POV view. */
 export type PovPointerLockFailure = "cooldown" | "timeout" | "denied";
 
@@ -58,53 +58,43 @@ async function request(canvas: PointerLockTarget) {
   }
 }
 
-async function attempt(canvas: PointerLockTarget) {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    await Promise.race([
-      request(canvas),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => {
-          reject(PovPointerLockError.new("timeout"));
-        }, ATTEMPT_TIMEOUT_MS);
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-const wait = (ms: number) =>
-  new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
-  });
+const attempt = (canvas: PointerLockTarget) =>
+  Effect.tryPromise({
+    try: () => request(canvas),
+    catch: (error) =>
+      isPointerLockCooldown(error)
+        ? PovPointerLockError.new("cooldown")
+        : toLockError(error),
+  }).pipe(
+    Effect.timeoutOrElse({
+      duration: ATTEMPT_TIMEOUT_MS,
+      orElse: () => Effect.fail(PovPointerLockError.new("timeout")),
+    }),
+  );
 
 /**
  * Locks the mouse to the POV canvas. When the browser still blocks a new lock
  * after a recent release, waits out the block and tries once more.
  */
-export async function lockPovPointer(
+export function lockPovPointer(
   canvas: PointerLockTarget,
   options: { cooldownMs?: number } = {},
-) {
-  try {
-    await attempt(canvas);
-    return;
-  } catch (error) {
-    if (!isPointerLockCooldown(error)) throw toLockError(error);
-  }
-  await wait(options.cooldownMs ?? POINTER_LOCK_COOLDOWN_MS);
-  try {
-    await attempt(canvas);
-  } catch (error) {
-    throw isPointerLockCooldown(error)
-      ? PovPointerLockError.new("cooldown")
-      : toLockError(error);
-  }
+): Promise<void> {
+  return Effect.runPromise(
+    attempt(canvas).pipe(
+      Effect.catchIf(
+        (error) => error.reason === "cooldown",
+        () =>
+          Effect.sleep(options.cooldownMs ?? POINTER_LOCK_COOLDOWN_MS).pipe(
+            Effect.andThen(attempt(canvas)),
+          ),
+      ),
+    ),
+  );
 }
 
 function toLockError(error: unknown) {
-  return error instanceof PovPointerLockError
+  return Schema.is(PovPointerLockError)(error)
     ? error
     : PovPointerLockError.new("denied");
 }

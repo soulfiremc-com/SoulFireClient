@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { createHash, createHmac, randomUUID } from "node:crypto";
+import { once } from "node:events";
 import { createReadStream } from "node:fs";
 import {
   copyFile,
@@ -47,8 +48,8 @@ const AdmZip = require("adm-zip") as new (archive: Buffer) => {
   ) => Promise<unknown>;
 };
 
-const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
-const encodeJarIndex = Schema.encodeSync(
+const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
+const encodeJarIndex = Schema.encodeEffect(
   Schema.fromJsonString(Schema.Unknown, { space: 2 }),
 );
 
@@ -313,7 +314,7 @@ export async function runIntegratedServer(
       const secretKey = yield* preparationStep(() =>
         readFile(path.join(soulFireRunDir, "secret-key.bin")),
       );
-      const token = createRootApiToken(secretKey);
+      const token = yield* createRootApiToken(secretKey);
       return `http://127.0.0.1:${availablePort}\n${token}`;
     }),
   );
@@ -475,7 +476,7 @@ function customJarPath(app: App, sha256: string): string {
   return path.join(getCustomJarsDir(app), `${sha256}.jar`);
 }
 
-const decodeCustomJarIndex = Schema.decodeUnknownSync(
+const decodeCustomJarIndex = Schema.decodeUnknownEffect(
   Schema.fromJsonString(Schema.Struct({ jars: Schema.Array(Schema.Unknown) })),
 );
 const isCustomJarEntry = Schema.is(
@@ -508,7 +509,8 @@ function updateCustomJarIndex<A>(
     if (jars !== null) {
       await mkdir(path.dirname(indexPath), { recursive: true });
       const temporary = `${indexPath}.tmp`;
-      await writeFile(temporary, `${encodeJarIndex({ jars })}\n`, "utf8");
+      const index = await Effect.runPromise(encodeJarIndex({ jars }));
+      await writeFile(temporary, `${index}\n`, "utf8");
       await rename(temporary, indexPath);
     }
     return result;
@@ -532,8 +534,9 @@ async function readCustomJarIndex(
   }
   try {
     // Paths come from the ID, so an edited index cannot point at other files.
-    return decodeCustomJarIndex(contents)
-      .jars.filter(isCustomJarEntry)
+    const index = await Effect.runPromise(decodeCustomJarIndex(contents));
+    return index.jars
+      .filter(isCustomJarEntry)
       .filter((jar) => CUSTOM_JAR_ID.test(jar.id))
       .map((jar) => ({
         id: jar.id,
@@ -753,15 +756,11 @@ async function sha256FileHex(
   const hash = createHash("sha256");
   const stream = createReadStream(filePath, { signal });
 
-  await new Promise<void>((resolve, reject) => {
-    stream.on("data", (chunk) => {
-      hash.update(chunk);
-    });
-    stream.on("end", () => {
-      resolve();
-    });
-    stream.on("error", reject);
+  stream.on("data", (chunk) => {
+    hash.update(chunk);
   });
+  // Rejects when the stream emits "error", including an abort.
+  await once(stream, "end");
 
   return hash.digest("hex");
 }
@@ -783,28 +782,26 @@ async function atomicReplaceDirectory(
   await rename(replacementPath, targetPath);
 }
 
-function createRootApiToken(secretKey: Buffer): string {
-  const issuedAt = Math.floor(
-    DateTime.toEpochMillis(DateTime.nowUnsafe()) / 1000,
-  );
-  const header = base64urlEncode(
-    encodeJson({
-      alg: "HS256",
-      typ: "JWT",
-    }),
-  );
-  const claims = base64urlEncode(
-    encodeJson({
+function createRootApiToken(secretKey: Buffer): Effect.Effect<string> {
+  // Plain JSON objects always encode, so a failure is a defect.
+  return Effect.gen(function* () {
+    const issuedAt = Math.floor(
+      DateTime.toEpochMillis(DateTime.nowUnsafe()) / 1000,
+    );
+    const headerJson = yield* encodeJson({ alg: "HS256", typ: "JWT" });
+    const claimsJson = yield* encodeJson({
       sub: ROOT_USER_UUID,
       iat: issuedAt,
       aud: ["api"],
-    }),
-  );
-  const unsignedToken = `${header}.${claims}`;
-  const signature = createHmac("sha256", secretKey)
-    .update(unsignedToken)
-    .digest("base64url");
-  return `${unsignedToken}.${signature}`;
+    });
+    const header = base64urlEncode(headerJson);
+    const claims = base64urlEncode(claimsJson);
+    const unsignedToken = `${header}.${claims}`;
+    const signature = createHmac("sha256", secretKey)
+      .update(unsignedToken)
+      .digest("base64url");
+    return `${unsignedToken}.${signature}`;
+  }).pipe(Effect.orDie);
 }
 
 function base64urlEncode(value: string): string {
@@ -881,26 +878,16 @@ function getJavaHomeDir(baseDir: string): string {
 
 async function findRandomAvailablePort(): Promise<number> {
   const server = net.createServer();
-
-  return new Promise<number>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      if (!address || typeof address === "string") {
-        reject(new Error("Failed to resolve an available port"));
-        return;
-      }
-
-      const port = address.port;
-      server.close((error) => {
-        if (error) {
-          reject(error);
-          return;
-        }
-        resolve(port);
-      });
-    });
-  });
+  server.listen(0, "127.0.0.1");
+  // Rejects when the server emits "error" first.
+  await once(server, "listening");
+  const address = server.address();
+  if (!address || typeof address === "string") {
+    throw new Error("Failed to resolve an available port");
+  }
+  server.close();
+  await once(server, "close");
+  return address.port;
 }
 
 async function exists(targetPath: string): Promise<boolean> {

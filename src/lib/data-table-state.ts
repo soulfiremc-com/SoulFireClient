@@ -5,6 +5,7 @@ import type {
 } from "@tanstack/react-table";
 import type { TableColumnMeta } from "@/types/data-table";
 
+import { Number as Num, Record as Rec } from "effect";
 export function getTablePagination(
   page: number,
   pageSize: number,
@@ -22,14 +23,16 @@ export function getTablePagination(
 }
 
 export function getValidPageIndex(pageIndex: number, pageCount: number) {
-  return pageCount >= 0 && pageIndex >= pageCount ? 0 : pageIndex;
+  return Num.between(pageCount, { minimum: 0, maximum: pageIndex })
+    ? 0
+    : pageIndex;
 }
 
 export function getTableColumnFilters(
   values: Record<string, string | string[] | null>,
   columns: readonly { id?: string; meta?: TableColumnMeta }[],
 ): ColumnFiltersState {
-  return Object.entries(values).flatMap(([id, value]) => {
+  return Rec.toEntries(values).flatMap(([id, value]) => {
     if (value === null) return [];
     const variant = columns.find((column) => column.id === id)?.meta?.variant;
     return [
@@ -74,8 +77,8 @@ export function setFilteredRowsSelected(
       return next;
     }
     const cleared = new Set(ids);
-    return Object.fromEntries(
-      Object.entries(old).filter(([id]) => !cleared.has(id)),
+    return Rec.fromEntries(
+      Rec.toEntries(old).filter(([id]) => !cleared.has(id)),
     );
   });
 }

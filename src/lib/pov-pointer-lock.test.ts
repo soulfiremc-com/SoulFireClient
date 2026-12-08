@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lockPovPointer, PovPointerLockError } from "./pov-pointer-lock.ts";
 
+import { Schema } from "effect";
 function domError(name: string, message: string) {
   return Object.assign(new Error(message), { name });
 }
@@ -52,7 +53,7 @@ test("reports a cooldown when the retry is also blocked", async () => {
   await assert.rejects(
     lockPovPointer(target, { cooldownMs: 0 }),
     (error) =>
-      error instanceof PovPointerLockError && error.reason === "cooldown",
+      Schema.is(PovPointerLockError)(error) && error.reason === "cooldown",
   );
 });
 
@@ -66,7 +67,7 @@ test("does not retry when the browser denies capture", async () => {
   await assert.rejects(
     lockPovPointer(target, { cooldownMs: 0 }),
     (error) =>
-      error instanceof PovPointerLockError && error.reason === "denied",
+      Schema.is(PovPointerLockError)(error) && error.reason === "denied",
   );
   assert.equal(calls.length, 1);
 });

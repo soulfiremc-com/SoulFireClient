@@ -32,6 +32,7 @@ const INDEXED_KEYS = [
   queryKeys.scripts("")[0],
   queryKeys.serverInfo()[0],
 ];
+// oxlint-disable-next-line effecttsgo/schema-sync -- Atom.family builds each atom synchronously from a key this module encodes.
 const decodeIndexKey = Schema.decodeUnknownSync(
   Schema.fromJsonString(
     Schema.Struct({

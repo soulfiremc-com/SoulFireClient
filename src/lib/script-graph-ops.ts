@@ -23,6 +23,7 @@ import {
   withParentGroup,
 } from "@/lib/script-subgraph";
 
+import { Number as Num, Array as Arr } from "effect";
 export interface ScriptGraph {
   nodes: Node[];
   edges: Edge[];
@@ -391,16 +392,28 @@ export function createFrame(
   const framed = nodes.filter(
     (node) => ids.has(node.id) && parentGroupOf(node) === groupId,
   );
-  if (framed.length === 0) return null;
+  if (!Arr.isArrayNonEmpty(framed)) return null;
 
-  const minX = Math.min(...framed.map((n) => n.position.x)) - FRAME_PADDING;
-  const minY = Math.min(...framed.map((n) => n.position.y)) - FRAME_PADDING;
+  const minX =
+    Arr.min(
+      Arr.map(framed, (n) => n.position.x),
+      Num.Order,
+    ) - FRAME_PADDING;
+  const minY =
+    Arr.min(
+      Arr.map(framed, (n) => n.position.y),
+      Num.Order,
+    ) - FRAME_PADDING;
   const maxX =
-    Math.max(...framed.map((n) => n.position.x + nodeSize(n).width)) +
-    FRAME_PADDING;
+    Arr.max(
+      Arr.map(framed, (n) => n.position.x + nodeSize(n).width),
+      Num.Order,
+    ) + FRAME_PADDING;
   const maxY =
-    Math.max(...framed.map((n) => n.position.y + nodeSize(n).height)) +
-    FRAME_PADDING;
+    Arr.max(
+      Arr.map(framed, (n) => n.position.y + nodeSize(n).height),
+      Num.Order,
+    ) + FRAME_PADDING;
 
   return {
     id: generateId(),
@@ -427,7 +440,7 @@ export function groupSelection(
   const selectedNodes = canvasSelection(nodes, groupId).filter(
     (n) => !isGroupInterfaceNode(n),
   );
-  if (selectedNodes.length === 0) return null;
+  if (!Arr.isArrayNonEmpty(selectedNodes)) return null;
   const selectedIds = new Set(selectedNodes.map((n) => n.id));
 
   const incomingEdges = edges.filter(
@@ -470,11 +483,18 @@ export function groupSelection(
   };
 
   // Keep interfaces outside the contents, including wide or spread-out nodes.
-  const contentLeft = Math.min(...selectedNodes.map((n) => n.position.x));
-  const contentRight = Math.max(
-    ...selectedNodes.map((n) => n.position.x + nodeSize(n).width),
+  const contentLeft = Arr.min(
+    Arr.map(selectedNodes, (n) => n.position.x),
+    Num.Order,
   );
-  const contentTop = Math.min(...selectedNodes.map((n) => n.position.y));
+  const contentRight = Arr.max(
+    Arr.map(selectedNodes, (n) => n.position.x + nodeSize(n).width),
+    Num.Order,
+  );
+  const contentTop = Arr.min(
+    Arr.map(selectedNodes, (n) => n.position.y),
+    Num.Order,
+  );
   const interfaceGap = 80;
 
   const groupInputNode: Node = {
@@ -832,8 +852,7 @@ export type AlignDirection =
   | "centerH"
   | "centerV";
 
-const average = (values: number[]) =>
-  values.reduce((sum, value) => sum + value, 0) / values.length;
+const average = (values: number[]) => Num.sumAll(values) / values.length;
 
 /** Aligns the selected nodes on a canvas. Needs at least two nodes. */
 export function alignSelection(
@@ -842,12 +861,24 @@ export function alignSelection(
   direction: AlignDirection,
 ): Node[] | null {
   const selected = canvasSelection(nodes, groupId);
-  if (selected.length < 2) return null;
-  const boxes = selected.map((n) => ({ ...n.position, ...nodeSize(n) }));
-  const left = Math.min(...boxes.map((b) => b.x));
-  const right = Math.max(...boxes.map((b) => b.x + b.width));
-  const top = Math.min(...boxes.map((b) => b.y));
-  const bottom = Math.max(...boxes.map((b) => b.y + b.height));
+  if (selected.length < 2 || !Arr.isArrayNonEmpty(selected)) return null;
+  const boxes = Arr.map(selected, (n) => ({ ...n.position, ...nodeSize(n) }));
+  const left = Arr.min(
+    Arr.map(boxes, (b) => b.x),
+    Num.Order,
+  );
+  const right = Arr.max(
+    Arr.map(boxes, (b) => b.x + b.width),
+    Num.Order,
+  );
+  const top = Arr.min(
+    Arr.map(boxes, (b) => b.y),
+    Num.Order,
+  );
+  const bottom = Arr.max(
+    Arr.map(boxes, (b) => b.y + b.height),
+    Num.Order,
+  );
   const centerX = average(boxes.map((b) => b.x + b.width / 2));
   const centerY = average(boxes.map((b) => b.y + b.height / 2));
   const placements: Record<

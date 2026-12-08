@@ -36,6 +36,7 @@ export function serializeScriptFile(data: ScriptDocumentData): string {
 }
 
 export function parseScriptFile(content: string): ImportedScript {
+  // oxlint-disable-next-line effecttsgo/schema-sync -- File import parses synchronously, and its caller turns the thrown error into an import failure.
   const data = Schema.decodeUnknownSync(scriptFileSchema, { errors: "all" })(
     JSON.parse(content),
   );

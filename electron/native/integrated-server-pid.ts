@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
-import { Schema } from "effect";
+import { Schema, Option, Effect } from "effect";
 
 // oxlint-disable-next-line typescript/strict-void-return -- promisify reads the result from the execFile callback, not from the returned ChildProcess
 const executeFile = promisify(execFile);
@@ -14,14 +14,16 @@ const PidRecordSchema = Schema.Struct({
 });
 type PidRecord = typeof PidRecordSchema.Type;
 
-const decodeRecord = Schema.decodeUnknownSync(
+const decodeRecord = Schema.decodeUnknownOption(
   Schema.fromJsonString(PidRecordSchema),
 );
-const encodeRecord = Schema.encodeSync(Schema.fromJsonString(PidRecordSchema));
+const encodeRecord = Schema.encodeEffect(
+  Schema.fromJsonString(PidRecordSchema),
+);
 
 async function readRecord(pidFilePath: string): Promise<PidRecord | null> {
   try {
-    return decodeRecord(await readFile(pidFilePath, "utf8"));
+    return Option.getOrNull(decodeRecord(await readFile(pidFilePath, "utf8")));
   } catch {
     return null;
   }
@@ -33,7 +35,11 @@ export async function writeIntegratedServerPid(
   record: PidRecord,
 ): Promise<void> {
   const temporary = `${pidFilePath}.tmp`;
-  await writeFile(temporary, encodeRecord(record), "utf8");
+  await writeFile(
+    temporary,
+    await Effect.runPromise(encodeRecord(record)),
+    "utf8",
+  );
   await rename(temporary, pidFilePath);
 }
 

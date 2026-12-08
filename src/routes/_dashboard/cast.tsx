@@ -74,7 +74,7 @@ import { getCastSource } from "@/lib/web-rpc";
 
 const Search = Schema.Struct({ instance: Schema.optional(Schema.String) });
 export const Route = createFileRoute("/_dashboard/cast")({
-  validateSearch: Schema.decodeUnknownSync(Search),
+  validateSearch: Schema.toStandardSchemaV1(Search),
   beforeLoad: () => staticRouteTitle(() => i18n.t("cast:title")),
   component: CastPage,
 });
@@ -654,11 +654,12 @@ function DisplayForm({ settings }: { settings: DisplaySettings }) {
                   items={historyItems}
                   value={String(field.state.value)}
                   onValueChange={(value) => {
-                    field.handleChange(
-                      Schema.decodeUnknownSync(
-                        DisplaySettings.fields.historySeconds,
-                      )(Number(value)),
-                    );
+                    const seconds = Number(value);
+                    if (
+                      !Schema.is(DisplaySettings.fields.historySeconds)(seconds)
+                    )
+                      return;
+                    field.handleChange(seconds);
                     submit();
                   }}
                 >
@@ -686,11 +687,8 @@ function DisplayForm({ settings }: { settings: DisplaySettings }) {
                   items={scaleItems}
                   value={field.state.value}
                   onValueChange={(value) => {
-                    field.handleChange(
-                      Schema.decodeUnknownSync(DisplaySettings.fields.scale)(
-                        value,
-                      ),
-                    );
+                    if (!Schema.is(DisplaySettings.fields.scale)(value)) return;
+                    field.handleChange(value);
                     submit();
                   }}
                 >

@@ -1,5 +1,6 @@
 import { afterAll, expect, mock, test } from "bun:test";
 
+import { Record as Rec } from "effect";
 const values = new Map<string, string>();
 const storage: Storage = {
   get length() {
@@ -29,7 +30,7 @@ Object.assign(globalThis, {
 });
 // Other test files share this process, so put the real globals back.
 afterAll(() => {
-  for (const [name, descriptor] of Object.entries(originalGlobals)) {
+  for (const [name, descriptor] of Rec.toEntries(originalGlobals)) {
     if (descriptor) Object.defineProperty(globalThis, name, descriptor);
     else Reflect.deleteProperty(globalThis, name);
   }

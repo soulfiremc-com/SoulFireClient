@@ -1,5 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
-import { Effect } from "effect";
+import { Effect, Number as Num } from "effect";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -232,7 +232,7 @@ export function FleetStatus({
   const averagePing =
     pings.length === 0
       ? undefined
-      : Math.round(pings.reduce((sum, ping) => sum + ping, 0) / pings.length);
+      : Math.round(Num.sumAll(pings) / pings.length);
 
   // The icon repeats the headline's tone. A stopped fleet uses the stopped
   // icon in a muted color.

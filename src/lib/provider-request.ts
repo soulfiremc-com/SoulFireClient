@@ -85,7 +85,7 @@ export async function runProviderEffect<A, E>(
           Effect.tryPromise({
             try: (requestSignal) => fetcher(request, requestSignal),
             catch: (error) =>
-              error instanceof ProviderApiError
+              Schema.is(ProviderApiError)(error)
                 ? error
                 : ProviderApiError.new("network"),
           }),

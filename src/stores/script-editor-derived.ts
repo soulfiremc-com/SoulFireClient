@@ -8,6 +8,7 @@ import type {
   ScriptValidationState,
 } from "./script-editor-types";
 
+import { Record as Rec } from "effect";
 const VISUAL_NODE_FIELDS = new Set(["collapsed", "hiddenSockets", "isActive"]);
 
 // Validation operates on the graph's meaning, independently of canvas layout.
@@ -16,8 +17,8 @@ function validationNode(node: Node): Node {
     id: node.id,
     type: node.type,
     position: { x: 0, y: 0 },
-    data: Object.fromEntries(
-      Object.entries(node.data).filter(([key]) => !VISUAL_NODE_FIELDS.has(key)),
+    data: Rec.fromEntries(
+      Rec.toEntries(node.data).filter(([key]) => !VISUAL_NODE_FIELDS.has(key)),
     ),
   };
 }

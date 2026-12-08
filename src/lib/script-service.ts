@@ -1,6 +1,6 @@
 import { createRpcClient } from "@/lib/rpc";
 import { pollingInterval } from "@/lib/polling-interval";
-import { Effect } from "effect";
+import { Effect, Record as Rec } from "effect";
 import { create } from "@bufbuild/protobuf";
 import {
   ListValueSchema,
@@ -192,7 +192,7 @@ function toProtoValue(value: unknown): Value {
   }
   if (typeof value === "object") {
     const fields: Record<string, Value> = {};
-    for (const [k, v] of Object.entries(value)) {
+    for (const [k, v] of Rec.toEntries(value)) {
       fields[k] = toProtoValue(v);
     }
     return create(ValueSchema, {
@@ -229,7 +229,7 @@ function fromProtoValue(value: Value): unknown {
     }
     case "structValue": {
       const result: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(value.kind.value.fields)) {
+      for (const [k, v] of Rec.toEntries(value.kind.value.fields)) {
         result[k] = fromProtoValue(v);
       }
       return result;
@@ -248,7 +248,7 @@ export function nodesToProto(nodes: Node[]): ScriptNode[] {
   return nodes.map((node) => {
     const data: Record<string, Value> = {};
     const nodeData = node.data;
-    for (const [key, value] of Object.entries(nodeData)) {
+    for (const [key, value] of Rec.toEntries(nodeData)) {
       // Skip fields that the proto holds separately, editor-only fields,
       // and the frame membership that older clients stored.
       if (
@@ -293,7 +293,7 @@ export function nodesToProto(nodes: Node[]): ScriptNode[] {
 export function protoToNodes(nodes: ScriptNode[]): Node[] {
   return nodes.map((node) => {
     const data: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(node.data)) {
+    for (const [key, value] of Rec.toEntries(node.data)) {
       data[key] = fromProtoValue(value);
     }
     // Restore top-level proto fields that nodesToProto() extracts from data

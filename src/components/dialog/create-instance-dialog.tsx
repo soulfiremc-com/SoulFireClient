@@ -94,9 +94,11 @@ function CreateInstanceDialog({
 
       const instanceService = createRpcClient(InstanceService, transport);
       const promise = Effect.runPromise(
-        instanceService.createInstance({
-          friendlyName: Schema.decodeSync(formSchema)(values).friendlyName,
-        }),
+        Schema.decodeEffect(formSchema)(values).pipe(
+          Effect.flatMap(({ friendlyName }) =>
+            instanceService.createInstance({ friendlyName }),
+          ),
+        ),
       );
       toast.promise(promise, {
         loading: t("dialog.createInstance.createToast.loading"),

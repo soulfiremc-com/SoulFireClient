@@ -11,6 +11,7 @@ import {
   type CommandHistoryPosition,
 } from "./command-history";
 
+import { Record as Rec } from "effect";
 const read = (value: string | null) =>
   readCommandHistory(COMMAND_HISTORY_KEY, { getItem: () => value });
 
@@ -18,7 +19,7 @@ const token = (payload: object) =>
   `header.${btoa(JSON.stringify(payload)).replaceAll("=", "").replaceAll("+", "-").replaceAll("/", "_")}.signature`;
 
 function memoryStorage(values: Record<string, string>) {
-  const map = new Map(Object.entries(values));
+  const map = new Map(Rec.toEntries(values));
   return {
     get length() {
       return map.size;

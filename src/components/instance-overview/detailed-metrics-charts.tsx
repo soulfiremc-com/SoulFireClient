@@ -24,6 +24,7 @@ import {
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty.tsx";
 import type { GetInstanceMetricsResponse } from "@/generated/soulfire/metrics_pb";
 
+import { Record as Rec } from "effect";
 // Each slice color pairs a chart fill with the matching swatch utility.
 const PIE_COLORS = [
   { fill: "var(--chart-1)", swatch: "bg-chart-1" },
@@ -123,7 +124,7 @@ function WorldCompositionCard({
 
   const dimensionData = useMemo(
     () =>
-      Object.entries(distributions?.dimensionCounts ?? {}).map(
+      Rec.toEntries(distributions?.dimensionCounts ?? {}).map(
         ([dim, count], index) => ({
           name: dim.replace("minecraft:", ""),
           value: count,
@@ -136,7 +137,7 @@ function WorldCompositionCard({
 
   const gameModeData = useMemo(
     () =>
-      Object.entries(distributions?.gameModeCounts ?? {}).map(
+      Rec.toEntries(distributions?.gameModeCounts ?? {}).map(
         ([mode, count], index) => ({
           name: gameModeLabel(mode, t),
           value: count,

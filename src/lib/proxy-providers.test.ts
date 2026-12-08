@@ -431,7 +431,7 @@ test("HTTP and JSON errors do not expose provider secrets", async () => {
         fetcher,
       ),
       (cause: unknown) =>
-        cause instanceof ProviderApiError &&
+        Schema.is(ProviderApiError)(cause) &&
         cause.reason ===
           (status >= 500
             ? "response"

@@ -22,6 +22,7 @@ import {
   SCRIPT_TEMPLATES,
 } from "./lib/script-templates.ts";
 
+import { Record as Rec } from "effect";
 const catalogs = [
   { pages: demoInstanceSettings, definitions: demoInstanceSettingsDefinitions },
   { pages: demoServerSettings, definitions: demoServerSettingsDefinitions },
@@ -143,7 +144,9 @@ test("demo grants contain each numeric permission once", () => {
     assert.deepEqual(
       new Set<number>(permissions),
       new Set(
-        Object.values(values).filter((value) => typeof value === "number"),
+        Rec.values<string, unknown>(values).filter(
+          (value) => typeof value === "number",
+        ),
       ),
     );
   }

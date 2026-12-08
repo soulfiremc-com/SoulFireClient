@@ -34,6 +34,7 @@ import {
   padSnapshots,
 } from "@/lib/metrics-utils";
 
+import { Record as Rec } from "effect";
 function formatMB(bytes: number): string {
   return formatMegabytes(bytes / BYTES_PER_MEGABYTE);
 }
@@ -307,7 +308,7 @@ export function MemoryUsageChart({
                       />
                       <div className="flex flex-1 items-center justify-between leading-none">
                         <span className="text-muted-foreground">
-                          {Object.entries(memoryChartConfig).find(
+                          {Rec.toEntries(memoryChartConfig).find(
                             ([key]) => key === name,
                           )?.[1].label ?? name}
                         </span>

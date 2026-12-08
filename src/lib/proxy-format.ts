@@ -3,6 +3,7 @@ import { ProxyProto_Type } from "@/generated/soulfire/common_pb";
 import { stripAddressPrefix } from "@/lib/proxy-address";
 import type { ProfileProxy } from "@/lib/types";
 
+import { Number as Num } from "effect";
 const URI_PROXY_TYPES = new Map([
   ["http", ProxyProto_Type.HTTP],
   ["socks4", ProxyProto_Type.SOCKS4],
@@ -22,7 +23,9 @@ export function parseNormalProxy(
     throw new Error("Invalid proxy format");
   }
   const port = Number(parts[2]);
-  if (port < 1 || port > 65_535) throw new Error("Invalid proxy port");
+  if (!Num.between(port, { minimum: 1, maximum: 65_535 })) {
+    throw new Error("Invalid proxy port");
+  }
 
   const credentials = atIndex === -1 ? parts[3] : line.slice(0, atIndex);
   const separator = credentials?.indexOf(":") ?? -1;

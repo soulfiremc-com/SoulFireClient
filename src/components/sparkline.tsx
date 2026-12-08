@@ -1,3 +1,4 @@
+import { Number as Num } from "effect";
 const SPARK_BARS = 40;
 
 /**
@@ -10,7 +11,7 @@ function bucket(values: readonly number[], count: number): number[] {
     const from = Math.floor((index * values.length) / count);
     const to = Math.floor(((index + 1) * values.length) / count);
     const slice = values.slice(from, to);
-    return slice.reduce((sum, value) => sum + value, 0) / slice.length;
+    return Num.sumAll(slice) / slice.length;
   });
 }
 

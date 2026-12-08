@@ -35,6 +35,7 @@ export function readImportFile(
   signal: AbortSignal,
 ): Promise<string> {
   signal.throwIfAborted();
+  // oxlint-disable-next-line effecttsgo/new-promise -- FileReader reports through events, and callers need a Promise that rejects with the abort reason.
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     const abort = () => {

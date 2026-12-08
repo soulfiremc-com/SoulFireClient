@@ -111,6 +111,7 @@ export function DataTableSliderFilter<TData extends RowData>({
   const onFromInputChange = React.useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
       const numValue = Number(event.target.value);
+      // oxlint-disable-next-line effecttsgo/prefer-effect-number -- Number() maps a cleared input to 0, which Number.parse rejects.
       if (!Number.isNaN(numValue) && numValue >= min && numValue <= range[1]) {
         column.setFilterValue([numValue, range[1]]);
       }
@@ -121,6 +122,7 @@ export function DataTableSliderFilter<TData extends RowData>({
   const onToInputChange = React.useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
       const numValue = Number(event.target.value);
+      // oxlint-disable-next-line effecttsgo/prefer-effect-number -- Number() maps a cleared input to 0, which Number.parse rejects.
       if (!Number.isNaN(numValue) && numValue <= max && numValue >= range[0]) {
         column.setFilterValue([range[0], numValue]);
       }

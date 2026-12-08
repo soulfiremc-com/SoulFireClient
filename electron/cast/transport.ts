@@ -151,7 +151,7 @@ export const makeCastTransport = (loadBindings: () => CastBindings) =>
             }
             pending.set(message.requestId, (reply) => {
               pending.delete(message.requestId);
-              if (reply instanceof CastError) resume(Effect.fail(reply));
+              if (Schema.is(CastError)(reply)) resume(Effect.fail(reply));
               else if (reply.type === "ERROR")
                 resume(
                   Effect.fail(
@@ -175,7 +175,7 @@ export const makeCastTransport = (loadBindings: () => CastBindings) =>
           }).pipe(
             Effect.timeout("10 seconds"),
             Effect.mapError((error) =>
-              error instanceof CastError
+              Schema.is(CastError)(error)
                 ? error
                 : castError("receiverNoResponse"),
             ),
@@ -270,7 +270,7 @@ export const makeCastTransport = (loadBindings: () => CastBindings) =>
         }).pipe(
           Effect.timeout("15 seconds"),
           Effect.mapError((error) =>
-            error instanceof CastError ? error : castError("launchTimeout"),
+            Schema.is(CastError)(error) ? error : castError("launchTimeout"),
           ),
         );
 
@@ -283,7 +283,7 @@ export const makeCastTransport = (loadBindings: () => CastBindings) =>
           }).pipe(
             Effect.timeout("3 seconds"),
             Effect.mapError((error) =>
-              error instanceof CastError
+              Schema.is(CastError)(error)
                 ? error
                 : castError("receiverStarting"),
             ),

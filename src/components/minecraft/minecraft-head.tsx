@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { minecraftAvatarUrl } from "@/lib/minecraft-avatar.ts";
 import { cn } from "@/lib/utils.tsx";
 
+import { Number as Num } from "effect";
 /// Renders a Minecraft player head from a skin texture hash.
 export function MinecraftHead({
   skinTextureHash,
@@ -20,7 +21,7 @@ export function MinecraftHead({
       src={minecraftAvatarUrl(
         "head",
         skinTextureHash,
-        Math.min(512, Math.max(64, Math.round(size * 2))),
+        Num.clamp(Math.round(size * 2), { minimum: 64, maximum: 512 }),
       )}
       alt={name ?? t("minecraftHead")}
       width={size}

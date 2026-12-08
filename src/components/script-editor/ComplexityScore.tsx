@@ -7,6 +7,7 @@ import {
 } from "@/components/script-editor/nodes/types";
 import { useScriptEditor } from "@/components/script-editor/script-editor-context";
 
+import { Record as Rec } from "effect";
 /**
  * Computes and displays a complexity score for the current script.
  * Score: nodeCount * 1 + edgeCount * 0.5 + loopNodes * 3 + maxFanOut * 2
@@ -24,7 +25,7 @@ export function ComplexityScore() {
     for (const edge of edges) {
       fanOutCount[edge.source] = (fanOutCount[edge.source] ?? 0) + 1;
     }
-    for (const count of Object.values(fanOutCount)) {
+    for (const count of Rec.values(fanOutCount)) {
       if (count > maxFanOut) maxFanOut = count;
     }
 

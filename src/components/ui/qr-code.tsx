@@ -8,6 +8,7 @@ import { useLazyRef } from "@/hooks/use-lazy-ref";
 
 import { cn } from "@/lib/utils";
 
+import { Record as Rec } from "effect";
 const ROOT_NAME = "QRCode";
 
 const SVG_NAME = "QRCodeSvg";
@@ -138,7 +139,7 @@ function QRCode(props: QRCodeProps) {
       setStates: (updates) => {
         let hasChanged = false;
 
-        for (const key of Object.keys(updates) as (keyof StoreState)[]) {
+        for (const key of Rec.keys<string, unknown>(updates) as (keyof StoreState)[]) {
           const value = updates[key];
           if (value !== undefined && !Object.is(stateRef.current[key], value)) {
             Object.assign(stateRef.current, { [key]: value });

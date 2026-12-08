@@ -21,6 +21,7 @@ import { PovCanvasTouches } from "@/lib/pov-touch-input";
 import { isCaptured, type PovPlayerStore } from "@/stores/pov-player-store";
 import { type KeyboardCapture, POV_LOCKED_KEYS } from "./use-pov-capture";
 
+import { Number as Num } from "effect";
 // Forwards keyboard, mouse, wheel, touch, and text input to the bot while the
 // user controls it, and releases control when the window loses focus.
 export function usePovInput({
@@ -199,8 +200,14 @@ export function usePovInput({
       const rect = canvas.getBoundingClientRect();
       enqueue({
         kind: PovInputEvent_Kind.MOVE,
-        x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
-        y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)),
+        x: Num.clamp((event.clientX - rect.left) / rect.width, {
+          minimum: 0,
+          maximum: 1,
+        }),
+        y: Num.clamp((event.clientY - rect.top) / rect.height, {
+          minimum: 0,
+          maximum: 1,
+        }),
       });
     };
     const touches = new PovCanvasTouches();

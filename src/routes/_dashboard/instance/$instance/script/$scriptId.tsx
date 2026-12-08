@@ -1,6 +1,6 @@
 import { createRpcClient } from "@/lib/rpc";
 import { useAtomSet } from "@effect/atom-react";
-import { Effect } from "effect";
+import { Effect, Number as Num, Record as Rec } from "effect";
 import { Atom } from "effect/reactivity";
 
 import {
@@ -553,14 +553,11 @@ function ScriptEditorContent() {
           batch(() => {
             completeNode(nodeId, executionId);
             // Converting outputs is costly, so skip nodes nobody watches.
-            if (
-              Object.keys(outputs).length > 0 &&
-              observesNodeOutputs(nodeId)
-            ) {
+            if (Rec.keys(outputs).length > 0 && observesNodeOutputs(nodeId)) {
               recordNodeOutputs(
                 nodeId,
-                Object.fromEntries(
-                  Object.entries(outputs).map(([port, value]) => [
+                Rec.fromEntries(
+                  Rec.toEntries(outputs).map(([port, value]) => [
                     port,
                     valueToJson(value),
                   ]),
@@ -781,7 +778,10 @@ function ScriptEditorContent() {
       if (!wrapper || !definition) return;
 
       const rect = wrapper.getBoundingClientRect();
-      if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+      if (
+        !Num.between(x, { minimum: rect.left, maximum: rect.right }) ||
+        !Num.between(y, { minimum: rect.top, maximum: rect.bottom })
+      ) {
         return;
       }
 

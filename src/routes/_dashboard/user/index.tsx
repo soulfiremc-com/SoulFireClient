@@ -1,6 +1,6 @@
 import { createRpcClient } from "@/lib/rpc";
 import { toFormSchema } from "@/lib/form-validation";
-import { Effect, Schema } from "effect";
+import { Effect, Schema, Number as Num, Option } from "effect";
 
 import { useForm } from "@tanstack/react-form";
 import {
@@ -192,7 +192,9 @@ function DuplicateInstanceDialog({
     },
     onSubmit: async ({ value }) => {
       try {
-        await onDuplicate(Schema.decodeSync(formSchema)(value));
+        await onDuplicate(
+          await Effect.runPromise(Schema.decodeEffect(formSchema)(value)),
+        );
       } catch {
         // The mutation reports errors and keeps the draft available for corrections.
       }
@@ -349,9 +351,12 @@ function ProjectStats({
           </>
         }
         footer={t("projectStats.connectedShare", {
-          value: formatNumber(total === 0 ? 0 : online / total, {
-            style: "percent",
-          }),
+          value: formatNumber(
+            Option.getOrElse(Num.divide(online, total), () => 0),
+            {
+              style: "percent",
+            },
+          ),
         })}
       />
       <StatTile

@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Schema, Option } from "effect";
 import type { Edge, Node } from "@xyflow/react";
 import { scriptGraphSchema } from "@/lib/script-graph";
 
@@ -22,8 +22,8 @@ function serializeClipboardData(data: ScriptClipboardData): string {
  */
 function parseClipboardJson(text: string): ScriptClipboardData | null {
   try {
-    return Schema.decodeUnknownSync(scriptGraphSchema, { errors: "all" })(
-      JSON.parse(text),
+    return Option.getOrNull(
+      Schema.decodeUnknownOption(scriptGraphSchema)(JSON.parse(text)),
     );
   } catch {
     return null;

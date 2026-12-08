@@ -475,20 +475,21 @@ function sellerOrderBody(order: SellerOrder) {
 // The pure proxy decoders also serve synchronous consumers. Their domain
 // errors become typed failures when they are used inside an Effect workflow.
 const providerParsing = Effect.catchDefect((error) =>
-  error instanceof ProviderApiError ? Effect.fail(error) : Effect.die(error),
+  Schema.is(ProviderApiError)(error) ? Effect.fail(error) : Effect.die(error),
 );
 
-const encodeSellerOrder = Schema.encodeSync(
+const encodeSellerOrder = Schema.encodeEffect(
   Schema.fromJsonString(Schema.Unknown),
 );
 
 function sellerQuoteEffect(key: string, order: SellerOrder) {
   return Effect.gen(function* () {
+    const body = yield* Effect.orDie(encodeSellerOrder(sellerOrderBody(order)));
     const result = yield* providerJsonEffect({
       url: `${sellerBase(key)}/order/calc`,
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: encodeSellerOrder(sellerOrderBody(order)),
+      body,
     });
     return parse(
       Schema.Struct({
@@ -530,11 +531,14 @@ export function purchaseSellerOrder(
         current.balance < current.total
       )
         return yield* ProviderApiError.new("priceChanged");
+      const body = yield* Effect.orDie(
+        encodeSellerOrder(sellerOrderBody(order)),
+      );
       const result = yield* providerJsonEffect({
         url: `${sellerBase(key)}/order/make`,
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: encodeSellerOrder(sellerOrderBody(order)),
+        body,
       });
       return parse(
         Schema.Struct({

@@ -42,6 +42,7 @@ import {
 } from "./types";
 import { nodeDataString } from "@/lib/script-node-data";
 
+import { Number as Num } from "effect";
 const NO_HIDDEN_SOCKETS: readonly string[] = [];
 
 // Stable empty object to avoid creating new references in selectors
@@ -322,7 +323,7 @@ function ExecutionTimeBadge({ nodeId }: { nodeId: string }) {
   );
   if (!times || times.length === 0) return null;
 
-  const avg = times.reduce((a, b) => a + b, 0) / times.length;
+  const avg = Num.sumAll(times) / times.length;
   const display =
     avg < 1 ? `<${formatMilliseconds(1)}` : formatMilliseconds(avg);
   const colorClass =

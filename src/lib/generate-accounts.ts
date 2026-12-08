@@ -1,3 +1,4 @@
+import { Number as Num } from "effect";
 /**
  * The most accounts one generation can create. The client builds every name
  * before it sends the request, so a larger amount would freeze the page.
@@ -9,7 +10,9 @@ export function parseAccountAmount(value: string): number | null {
   const trimmed = value.trim();
   if (!/^\d+$/u.test(trimmed)) return null;
   const amount = Number(trimmed);
-  return amount >= 1 && amount <= MAX_GENERATED_ACCOUNTS ? amount : null;
+  return Num.between(amount, { minimum: 1, maximum: MAX_GENERATED_ACCOUNTS })
+    ? amount
+    : null;
 }
 
 export const ACCOUNT_NUMBER_PLACEHOLDER = "%d";

@@ -1,6 +1,7 @@
 import type { XYPosition } from "@xyflow/react";
 import type { EdgeShapes } from "@/lib/script-edge-geometry";
 
+import { Number as Num } from "effect";
 /** Sample about every 16 flow units, which is closer than a cut can miss. */
 const SAMPLE_SPACING = 16;
 const MAX_SAMPLES = 96;
@@ -21,10 +22,10 @@ export function readDrawnEdgeShapes(root: ParentNode | null): EdgeShapes {
     );
     if (!id || !path) continue;
     const length = path.getTotalLength();
-    const steps = Math.min(
-      MAX_SAMPLES,
-      Math.max(1, Math.ceil(length / SAMPLE_SPACING)),
-    );
+    const steps = Num.clamp(Math.ceil(length / SAMPLE_SPACING), {
+      minimum: 1,
+      maximum: MAX_SAMPLES,
+    });
     const points: XYPosition[] = [];
     for (let i = 0; i <= steps; i++) {
       const point = path.getPointAtLength((length * i) / steps);

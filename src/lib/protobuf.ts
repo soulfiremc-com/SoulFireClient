@@ -16,7 +16,7 @@ export class StreamHandlerError extends TaggedFailure<
 }) {}
 
 export function streamHandlerFailure(error: unknown): unknown {
-  return error instanceof StreamHandlerError ? error.cause : error;
+  return Schema.is(StreamHandlerError)(error) ? error.cause : error;
 }
 
 export function parseJsonValue(value: string): JsonValue | undefined {

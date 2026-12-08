@@ -6,6 +6,7 @@ import {
   SETTING_SAVE_DELAY_MS,
 } from "@/lib/debounced-commit.ts";
 
+import { Number as Num } from "effect";
 /**
  * Saves the latest edit once typing pauses, on unmount, and when the page is
  * hidden. React does not unmount on reload or window close, so hiding the
@@ -44,13 +45,13 @@ export function useSettingDraft<Draft, Value>(options: {
 
   const save = async (value: Value) => {
     setScheduled(false);
-    setPendingWrites((count) => count + 1);
+    setPendingWrites(Num.increment);
     try {
       await options.commit(value);
     } catch {
       // The mutation reports the failure and reloads the stored value.
     } finally {
-      setPendingWrites((count) => count - 1);
+      setPendingWrites(Num.decrement);
     }
   };
 

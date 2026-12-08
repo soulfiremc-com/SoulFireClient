@@ -7,6 +7,7 @@ import {
   type TypeDescriptor as ProtoTypeDescriptor,
 } from "@/generated/soulfire/script_pb";
 
+import { Record as Rec } from "effect";
 export type PortType =
   | "execution"
   | "number"
@@ -514,7 +515,7 @@ export function protoNodeTypeToLocal(
     icon: proto.icon || "circle",
     inputs: proto.inputs.map(protoPortToLocal),
     outputs: proto.outputs.map(protoPortToLocal),
-    defaultData: Object.keys(defaultData).length > 0 ? defaultData : undefined,
+    defaultData: Rec.keys(defaultData).length > 0 ? defaultData : undefined,
     description: proto.description || undefined,
     isTrigger: proto.isTrigger || undefined,
     keywords: proto.keywords.length > 0 ? proto.keywords : undefined,

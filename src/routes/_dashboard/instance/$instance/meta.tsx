@@ -145,7 +145,9 @@ function InstanceNameField({
     defaultValues: { name: value },
     validators: { onSubmit: toFormSchema(Schema.Struct({ name: schema })) },
     onSubmit: async ({ value: fields, formApi }) => {
-      const name = Schema.decodeSync(schema)(fields.name);
+      const name = await Effect.runPromise(
+        Schema.decodeEffect(schema)(fields.name),
+      );
       if (name === value) return;
       try {
         await onSave(name);

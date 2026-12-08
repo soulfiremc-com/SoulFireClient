@@ -36,6 +36,7 @@ import {
   type PortType,
 } from "./nodes/types";
 
+import { Number as Num, Record as Rec } from "effect";
 // Matches the canvas rule: execution ports only pair with execution ports.
 function portsFit(from: PortType, to: PortType) {
   return (
@@ -105,20 +106,14 @@ export function QuickAddMenu({
     const reposition = () => {
       const bounds = menu.getBoundingClientRect();
       setMenuPosition({
-        left: Math.max(
-          8,
-          Math.min(
-            quickAddMenu.screenPosition.x,
-            innerWidth - bounds.width - 8,
-          ),
-        ),
-        top: Math.max(
-          8,
-          Math.min(
-            quickAddMenu.screenPosition.y,
-            innerHeight - bounds.height - 8,
-          ),
-        ),
+        left: Num.clamp(quickAddMenu.screenPosition.x, {
+          minimum: 8,
+          maximum: innerWidth - bounds.width - 8,
+        }),
+        top: Num.clamp(quickAddMenu.screenPosition.y, {
+          minimum: 8,
+          maximum: innerHeight - bounds.height - 8,
+        }),
       });
     };
     reposition();
@@ -159,7 +154,7 @@ export function QuickAddMenu({
 
     const sourceSocket = quickAddMenu.sourceSocket;
     // Groups create their own input and output nodes.
-    let nodeDefinitions = Object.values(definitions).filter(
+    let nodeDefinitions = Rec.values(definitions).filter(
       (node) => !isGroupInterfaceNode(node),
     );
 
@@ -219,7 +214,7 @@ export function QuickAddMenu({
 
   useLayoutEffect(() => {
     setSelectedIndex((index) =>
-      Math.min(index, Math.max(0, flatList.length - 1)),
+      Num.min(index, Math.max(0, flatList.length - 1)),
     );
   }, [flatList.length]);
 
@@ -296,7 +291,7 @@ export function QuickAddMenu({
         case "ArrowDown": {
           e.preventDefault();
           setSelectedIndex((i) =>
-            Math.min(i + 1, Math.max(0, flatList.length - 1)),
+            Num.min(i + 1, Math.max(0, flatList.length - 1)),
           );
           break;
         }

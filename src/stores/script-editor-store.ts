@@ -49,6 +49,7 @@ import type {
 } from "./script-editor-types";
 import { nodeDataStrings } from "@/lib/script-node-data";
 
+import { Record as Rec } from "effect";
 const HISTORY_LIMIT = 100;
 const sameItems = <T>(first: readonly T[], second: readonly T[]) =>
   first === second ||
@@ -382,7 +383,7 @@ export function createScriptEditorSession() {
             ),
           isDirty: true,
         }),
-        `${nodeId}:${Object.keys(data).toSorted().join(",")}`,
+        `${nodeId}:${Rec.keys(data).toSorted().join(",")}`,
       );
     },
     deleteSelected: () => {
@@ -478,7 +479,7 @@ export function createScriptEditorSession() {
       // The server skips layout nodes, so debug nodes show the output that
       // reaches them through reroutes, other debug nodes, and groups.
       const sources = derived.debugOutputs.get();
-      const debugValues = Object.entries(outputs).flatMap(([port, value]) =>
+      const debugValues = Rec.toEntries(outputs).flatMap(([port, value]) =>
         (sources.get(outputKey(nodeId, port)) ?? []).map((debugId) => ({
           debugId,
           value,

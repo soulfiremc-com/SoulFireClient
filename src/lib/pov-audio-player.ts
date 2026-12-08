@@ -1,5 +1,6 @@
 import { t } from "i18next";
 
+import { Number as Num } from "effect";
 interface AudioPacket {
   data: Uint8Array;
   timestampUs: bigint;
@@ -38,6 +39,7 @@ export class PovAudioPlayer {
     });
     // Each call owns its rejection, so aborting one start never cancels another.
     let rejectAbort: ((reason: unknown) => void) | undefined;
+    // oxlint-disable-next-line effecttsgo/new-promise -- Promise.race with browser audio Promises needs a Promise that rejects with the abort reason.
     const aborted = new Promise<never>((_resolve, reject) => {
       rejectAbort = reject;
     });
@@ -95,7 +97,7 @@ export class PovAudioPlayer {
   volume(value: number) {
     if (!Number.isFinite(value)) return;
     this.gain.gain.setTargetAtTime(
-      Math.min(1, Math.max(0, value)),
+      Num.clamp(value, { minimum: 0, maximum: 1 }),
       this.context.currentTime,
       0.01,
     );

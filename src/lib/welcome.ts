@@ -5,6 +5,7 @@ import {
   JVM_ARGS_KEY,
 } from "@/components/launcher/integrated-settings.ts";
 
+import { Number as Num } from "effect";
 export const WELCOME_COMPLETED_KEY = "welcome-completed";
 
 /** Settings that only exist after someone used the launcher. */
@@ -42,7 +43,9 @@ export function parseWelcomeBotCount(value: string): number | null {
   const trimmed = value.trim();
   if (!/^\d+$/u.test(trimmed)) return null;
   const count = Number(trimmed);
-  return count >= 1 && count <= MAX_WELCOME_BOTS ? count : null;
+  return Num.between(count, { minimum: 1, maximum: MAX_WELCOME_BOTS })
+    ? count
+    : null;
 }
 
 /**
@@ -53,7 +56,10 @@ export function parseMinecraftAddress(value: string): string | null {
   const trimmed = value.trim();
   if (trimmed === "" || /\s|\/|^:|:$/u.test(trimmed)) return null;
   const port = /:(\d+)$/u.exec(trimmed)?.[1];
-  if (port !== undefined && (Number(port) < 1 || Number(port) > 65_535)) {
+  if (
+    port !== undefined &&
+    !Num.between(Number(port), { minimum: 1, maximum: 65_535 })
+  ) {
     return null;
   }
   return trimmed;

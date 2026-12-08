@@ -7,6 +7,7 @@ import * as RechartsPrimitive from "recharts";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+import { Record as Rec } from "effect";
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: "", dark: ".dark" } as const;
 
@@ -103,7 +104,7 @@ function ChartContainer({
 }
 
 function ChartStyle({ id, config }: { id: string; config: ChartConfig }) {
-  const colorConfig = Object.entries(config).filter(
+  const colorConfig = Rec.toEntries(config).filter(
     ([, config]) => config.theme ?? config.color,
   );
 
@@ -115,7 +116,7 @@ function ChartStyle({ id, config }: { id: string; config: ChartConfig }) {
     <style
       // oxlint-disable-next-line react/no-danger -- shadcn/ui injects CSS variables built from the chart config, not user input
       dangerouslySetInnerHTML={{
-        __html: Object.entries(THEMES)
+        __html: Rec.toEntries(THEMES)
           .map(
             ([theme, prefix]) => `
 ${prefix} [data-chart=${id}] {

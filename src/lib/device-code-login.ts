@@ -4,6 +4,7 @@ import type { DeviceCodeAuthResponse } from "@/generated/soulfire/mc-auth_pb";
 import { observeServerStream } from "@/lib/protobuf.ts";
 import type { ProfileAccount } from "@/lib/types.ts";
 
+import { Deferred, Effect } from "effect";
 export interface DeviceCodeData {
   userCode: string;
   verificationUri: string;
@@ -33,15 +34,12 @@ export function watchDeviceCodeLogin(
 ): DeviceCodeLoginJob {
   const controller = new AbortController();
   let settled = false;
-  // The Promise executor runs at once, so this is set before any use.
-  let resolveResult: ((result: DeviceCodeLoginResult) => void) | undefined;
-  const result = new Promise<DeviceCodeLoginResult>((resolve) => {
-    resolveResult = resolve;
-  });
+  const done = Deferred.makeUnsafe<DeviceCodeLoginResult>();
+  const result = Deferred.await(done).pipe(Effect.runPromise);
   const finish = (next: DeviceCodeLoginResult) => {
     if (settled) return;
     settled = true;
-    resolveResult?.(next);
+    Deferred.doneUnsafe(done, Effect.succeed(next));
   };
 
   void observeServerStream(open(controller.signal), {

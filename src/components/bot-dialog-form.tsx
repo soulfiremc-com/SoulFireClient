@@ -24,6 +24,7 @@ import {
 } from "@/lib/server-input-draft";
 import { cn } from "@/lib/utils";
 
+import { Record as Rec } from "effect";
 function inputValue(input: DialogInput["input"]): string {
   switch (input.case) {
     case "text": {
@@ -100,7 +101,7 @@ export function BotDialogForm({
     changed ||= current !== draft;
   }
   if (changed) setDrafts(currentDrafts);
-  const values = Object.fromEntries(
+  const values = Rec.fromEntries(
     Array.from(currentDrafts, ([key, draft]) => [key, draft.value]),
   );
   const update = (input: DialogInput["input"], value: string) => {
@@ -124,7 +125,7 @@ export function BotDialogForm({
     const index =
       submitter instanceof HTMLButtonElement ? Number(submitter.value) : 0;
     if (pending) return;
-    const inputValues = new Map(Object.entries(values));
+    const inputValues = new Map(Rec.toEntries(values));
     if (index === -1) {
       // Cancel keeps native range values when their text drafts are incomplete.
       for (const { input } of dialog.inputs) {
@@ -146,7 +147,7 @@ export function BotDialogForm({
     }
     let updated: ServerDialog | undefined;
     try {
-      updated = await onSubmit(index, Object.fromEntries(inputValues));
+      updated = await onSubmit(index, Rec.fromEntries(inputValues));
     } catch {
       // The mutation reports the error. Keep all local drafts for a retry.
       return;

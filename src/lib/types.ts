@@ -21,6 +21,7 @@ import type {
 } from "@/generated/soulfire/server_pb";
 import { jsonToValue, valueToJson } from "@/lib/protobuf.ts";
 
+import { Record as Rec } from "effect";
 export const SF_SERVER_TYPES = ["integrated", "dedicated"] as const;
 export type SFServerType = (typeof SF_SERVER_TYPES)[number];
 
@@ -49,25 +50,24 @@ export type InstanceInfoQueryData = InstanceInfo & {
   profile: ProfileRoot;
 };
 
-export function getEnumKeyByValue<E extends object>(
+export function getEnumKeyByValue<E extends Record<string, unknown>>(
   enumObj: E,
   value: E[keyof E],
 ): keyof E {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- generic enum helpers cannot express that Object.entries keys and values belong to the enum type
-  return Object.entries(enumObj).find(([, v]) => v === value)?.[0] as keyof E;
+  return Rec.toEntries(enumObj).find(([, v]) => v === value)?.[0] as keyof E;
 }
 
-export function getEnumEntries<E extends object>(
+export function getEnumEntries<E extends Record<string, unknown>>(
   enumObj: E,
 ): {
   key: keyof E;
   value: E[keyof E];
 }[] {
-  return Object.entries(enumObj)
+  return Rec.toEntries(enumObj)
     .filter(([key]) => Number.isNaN(Number.parseInt(key, 10)))
     .map(([key, value]) => ({
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- generic enum helpers cannot express that Object.entries keys and values belong to the enum type
-      key: key as keyof E,
+      key,
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- generic enum helpers cannot express that Object.entries keys and values belong to the enum type
       value: value as E[keyof E],
     }));
@@ -102,7 +102,7 @@ export function toSettingsNamespace(
 ): SettingsNamespace {
   return create(SettingsNamespaceSchema, {
     namespace,
-    entries: Object.entries(entries).map(([key, value]) =>
+    entries: Rec.toEntries(entries).map(([key, value]) =>
       create(SettingsNamespace_SettingsEntrySchema, {
         key,
         value: jsonToValue(value),
@@ -123,7 +123,7 @@ export function toProxyProto(proxy: ProfileProxy): ProxyProto {
 
 export function convertToInstanceProto(data: ProfileRoot): InstanceConfig {
   return create(InstanceConfigSchema, {
-    settings: Object.entries(data.settings).map(([key, value]) =>
+    settings: Rec.toEntries(data.settings).map(([key, value]) =>
       toSettingsNamespace(key, value),
     ),
     accounts: data.accounts.map(toMinecraftAccountProto),
@@ -135,10 +135,10 @@ export function convertToInstanceProto(data: ProfileRoot): InstanceConfig {
 function settingsFromProto(
   namespaces: readonly SettingsNamespace[],
 ): BaseSettings["settings"] {
-  return Object.fromEntries(
+  return Rec.fromEntries(
     namespaces.map((namespace) => [
       namespace.namespace,
-      Object.fromEntries(
+      Rec.fromEntries(
         namespace.entries.map((entry) => [entry.key, valueToJson(entry.value)]),
       ),
     ]),

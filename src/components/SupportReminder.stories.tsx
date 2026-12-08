@@ -14,6 +14,7 @@ import { BotConnectionPhase } from "@/generated/soulfire/bot_pb";
 import { createSupportReminder } from "@/lib/support-reminder";
 import { SupportReminder } from "./support-reminder";
 
+import { Number as Num } from "effect";
 let reminder: ReturnType<typeof createSupportReminder>;
 let now: number;
 const firstUse = Date.UTC(2026, 0, 1, 12);
@@ -38,7 +39,7 @@ function OverviewExample({
       <div className="flex flex-wrap gap-2">
         <Button
           onClick={() => {
-            setVisit((value) => value + 1);
+            setVisit(Num.increment);
           }}
         >
           Revisit overview

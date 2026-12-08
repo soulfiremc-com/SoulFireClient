@@ -1,5 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
-import { Effect } from "effect";
+import { Effect, Number as Num, Option, Record as Rec } from "effect";
 
 import {
   useMutation,
@@ -505,8 +505,8 @@ function ExtraHeader(props: {
       // Failed rows stay selected so the admin can retry them.
       const succeededIds = new Set(succeeded.map((user) => user.id));
       props.table.setRowSelection((selection) =>
-        Object.fromEntries(
-          Object.entries(selection).filter(([id]) => !succeededIds.has(id)),
+        Rec.fromEntries(
+          Rec.toEntries(selection).filter(([id]) => !succeededIds.has(id)),
         ),
       );
       if (failed.length === 0) {
@@ -657,9 +657,12 @@ function UserStats({ users }: { users: readonly UserListResponse_User[] }) {
   );
   const share = (part: number) =>
     t("users.stats.share", {
-      value: formatNumber(stats.total === 0 ? 0 : part / stats.total, {
-        style: "percent",
-      }),
+      value: formatNumber(
+        Option.getOrElse(Num.divide(part, stats.total), () => 0),
+        {
+          style: "percent",
+        },
+      ),
     });
 
   return (

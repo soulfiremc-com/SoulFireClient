@@ -26,6 +26,7 @@ import type { InstanceInfoQueryData } from "@/lib/types.ts";
 import { cn, timestampToDate } from "@/lib/utils.tsx";
 import { BOT_STATE_META } from "./fleet-status-meta.ts";
 
+import { Number as Num, Option } from "effect";
 const MAX_ROWS = 8;
 /** Columns of the connected bots chart, 30 seconds each. */
 const CONNECTED_SLOTS = 60;
@@ -64,10 +65,10 @@ const LEGEND_STATES: readonly BotDisplayState[] = [
 ];
 
 function percentOf(time: number, start: number): number {
-  return Math.min(
-    100,
-    Math.max(0, ((time - start) / BOT_HISTORY_WINDOW_MS) * 100),
-  );
+  return Num.clamp(((time - start) / BOT_HISTORY_WINDOW_MS) * 100, {
+    minimum: 0,
+    maximum: 100,
+  });
 }
 
 /**
@@ -88,7 +89,10 @@ function connectedSlots(
     if (slot < 0 || slot >= CONNECTED_SLOTS) continue;
     shares.set(
       slot,
-      snapshot.botsTotal === 0 ? 0 : snapshot.botsOnline / snapshot.botsTotal,
+      Option.getOrElse(
+        Num.divide(snapshot.botsOnline, snapshot.botsTotal),
+        () => 0,
+      ),
     );
   }
   return [...shares].map(([slot, share]) => ({ slot, share }));

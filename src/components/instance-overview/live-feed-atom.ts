@@ -147,6 +147,7 @@ function liveFeed(
   );
 }
 
+// oxlint-disable-next-line effecttsgo/schema-sync -- Atom.family builds each atom synchronously from a key this module encodes.
 const decodeFeedKey = Schema.decodeUnknownSync(
   Schema.fromJsonString(
     Schema.Struct({

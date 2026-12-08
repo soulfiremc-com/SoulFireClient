@@ -9,7 +9,7 @@ import {
   WalletIcon,
 } from "lucide-react";
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
-import { Option } from "effect";
+import { Option, Schema, Record as Rec } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -67,7 +67,7 @@ export function RavealtsFlow({
   const { busy, error, setError, run } = useProviderTask({
     onBusyChange,
     describeError: (cause) => {
-      if (cause instanceof RavealtsApiError) {
+      if (Schema.is(RavealtsApiError)(cause)) {
         switch (cause.errorType) {
           case "rate_limited": {
             return t("account.ravealts.rateLimited");
@@ -83,7 +83,7 @@ export function RavealtsFlow({
           }
         }
       }
-      if (cause instanceof ProviderApiError && cause.reason !== "network")
+      if (Schema.is(ProviderApiError)(cause) && cause.reason !== "network")
         return t(`providers.errors.${cause.reason}`);
       return t("account.ravealts.networkError");
     },
@@ -105,9 +105,7 @@ export function RavealtsFlow({
   const copyToClipboard = useCopyToClipboard({ sensitive: true });
   const [uncertain, setUncertain] = useState(false);
 
-  const available = Object.entries(stock ?? {}).filter(
-    ([, count]) => count > 0,
-  );
+  const available = Rec.toEntries(stock ?? {}).filter(([, count]) => count > 0);
   const selectedStock = stock?.[selected] ?? 0;
   const maxAmount = Math.min(10, selectedStock);
   const validAmount =
@@ -229,7 +227,7 @@ export function RavealtsFlow({
                       .catch(() => undefined);
                   } catch (error_) {
                     if (
-                      !(error_ instanceof RavealtsApiError) &&
+                      !Schema.is(RavealtsApiError)(error_) &&
                       isUncertainPurchase(error_)
                     )
                       setUncertain(true);

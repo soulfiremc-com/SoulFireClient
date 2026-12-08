@@ -13,6 +13,7 @@ import { dirname, join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { Record as Rec } from "effect";
 const script = fileURLToPath(
   new URL("prepare-crowdin-upload.ts", import.meta.url),
 );
@@ -38,7 +39,7 @@ function prepare(
   });
   const repository = join(root, "repository");
   const destination = join(root, "upload");
-  for (const [path, contents] of Object.entries({
+  for (const [path, contents] of Rec.toEntries({
     "locales/en-US/common.json": '{"greeting":"Hello"}',
     "locales/en-US/script.editor.json": '{"title":"Editor"}',
     "locales/de-DE/common.json": '{"greeting":"Hallo"}',

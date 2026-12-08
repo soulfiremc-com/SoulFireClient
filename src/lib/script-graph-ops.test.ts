@@ -17,6 +17,7 @@ import {
   ungroup,
 } from "./script-graph-ops";
 
+import { Record as Rec } from "effect";
 const port = (
   id: string,
   type: PortType,
@@ -279,7 +280,7 @@ test("loading repairs nodes left behind by a deleted group", () => {
   const parents = new Map(
     graph.nodes.map((n) => [n.id, n.data["parentGroupId"] ?? null]),
   );
-  assert.deepEqual(Object.fromEntries(parents), {
+  assert.deepEqual(Rec.fromEntries(parents), {
     orphan: null,
     "not-a-group": null,
     "loop-a": "loop-b",

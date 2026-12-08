@@ -189,6 +189,7 @@ export function validateProviderRequest(
   ) {
     throw new Error("Invalid provider request headers");
   }
+  // oxlint-disable-next-line effecttsgo/prefer-effect-record -- The headers are an unvalidated object, which Record.toEntries cannot type.
   for (const [key, header] of Object.entries(value.headers ?? {})) {
     if (
       !allowedHeaders.has(key.toLowerCase()) ||

@@ -38,7 +38,7 @@ export class IntegratedServerPreparationError extends TaggedFailure<
 
 function startupFailure(cause: Cause.Cause<unknown>): unknown {
   const error = Cause.squash(cause);
-  return error instanceof IntegratedServerPreparationError
+  return Schema.is(IntegratedServerPreparationError)(error)
     ? error.cause
     : error;
 }

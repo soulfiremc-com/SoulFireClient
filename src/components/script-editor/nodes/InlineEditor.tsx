@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import type { PortType } from "./types";
 import { displayText } from "@/lib/display-text";
 
+import { Number as Num, Option } from "effect";
 /**
  * Number input that keeps partial text such as "-" or "" while typing.
  * Only parseable values reach onChange, and blur shows the stored value again.
@@ -25,8 +26,8 @@ function DraftNumberInput({
       value={draft ?? value}
       onChange={(e) => {
         setDraft(e.target.value);
-        const num = Number.parseFloat(e.target.value);
-        if (!Number.isNaN(num)) onChange(num);
+        const num = Num.parse(e.target.value);
+        if (Option.isSome(num)) onChange(num.value);
       }}
       onBlur={(e) => {
         setDraft(null);

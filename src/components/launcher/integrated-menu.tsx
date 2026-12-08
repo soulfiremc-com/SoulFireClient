@@ -63,6 +63,7 @@ import type {
   LocalServerStartTrigger,
 } from "@/lib/local-server-analytics.ts";
 
+import { Number as Num } from "effect";
 type IntegratedState = "configure" | "loading" | "error";
 
 export function IntegratedMenu({
@@ -101,7 +102,7 @@ export function IntegratedMenu({
           await onReady(credentials);
         },
         onError: () => {
-          setFailedAttempts((count) => count + 1);
+          setFailedAttempts(Num.increment);
           setIntegratedState("error");
           // Read the newest output, so the failure category sees the crash.
           void tracker.fail(fetchIntegratedDiagnostics(queryClient));

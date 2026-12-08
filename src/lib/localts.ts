@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { Effect, Schema, Record as Rec } from "effect";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import {
   ProviderApiError,
@@ -115,7 +115,7 @@ export function fetchLocaltsBalance(
 export function localtsPrice(product: LocaltsProduct, amount: number): number {
   if (!Number.isInteger(amount) || amount < 1 || amount > 1000)
     throw ProviderApiError.new("limit");
-  const tier = Object.entries(product.quantityDiscounts ?? {})
+  const tier = Rec.toEntries(product.quantityDiscounts ?? {})
     .filter(([quantity]) => Number(quantity) <= amount)
     .toSorted(([a], [b]) => Number(b) - Number(a))[0];
   return Number(

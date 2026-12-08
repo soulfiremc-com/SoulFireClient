@@ -2,10 +2,11 @@ import { useTranslation } from "react-i18next";
 import { toIntlLocale } from "@/lib/intl-locale.ts";
 import { ProviderApiError } from "@/lib/provider-request.ts";
 
+import { Schema } from "effect";
 /** Network and malformed responses can follow an accepted purchase. */
 export function isUncertainPurchase(cause: unknown): boolean {
   return (
-    !(cause instanceof ProviderApiError) ||
+    !Schema.is(ProviderApiError)(cause) ||
     cause.reason === "network" ||
     cause.reason === "response"
   );

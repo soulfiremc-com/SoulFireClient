@@ -1,6 +1,7 @@
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { currentIntlLocale } from "@/lib/intl-locale.ts";
 
+import { Record as Rec } from "effect";
 const INTERVAL_SECONDS = 3;
 const MAX_SNAPSHOTS = 600; // 30 minutes at 3-second intervals
 const MAX_CHART_POINTS = 120;
@@ -109,7 +110,7 @@ export function padSnapshots<T extends HasTimestamp>(
 }
 
 function hasChartValue(point: ChartPoint): boolean {
-  return Object.entries(point).some(
+  return Rec.toEntries(point).some(
     ([key, value]) =>
       key !== "timestampMs" && key !== "timeLabel" && typeof value === "number",
   );

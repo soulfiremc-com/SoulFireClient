@@ -9,12 +9,13 @@ import { TooltipProvider } from "../src/components/ui/tooltip";
 import "../src/App.css";
 import "./preview.css";
 
+import { Record as Rec } from "effect";
 const translations = import.meta.glob<ResourceLanguage>(
   "../locales/en-US/*.json",
   { eager: true, import: "default" },
 );
-const resources = Object.fromEntries(
-  Object.entries(translations).map(([path, resource]) => [
+const resources = Rec.fromEntries(
+  Rec.toEntries(translations).map(([path, resource]) => [
     path.slice(path.lastIndexOf("/") + 1).replace(".json", ""),
     resource,
   ]),

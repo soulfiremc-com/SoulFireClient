@@ -1,3 +1,4 @@
+import { Number as Num } from "effect";
 export function editBoxValue(value: string, maxLength: number): string {
   let filtered = "";
   for (const character of value) {
@@ -6,7 +7,7 @@ export function editBoxValue(value: string, maxLength: number): string {
       code < 32 ||
       code === 127 ||
       code === 167 ||
-      (code >= 0xd8_00 && code <= 0xdf_ff)
+      Num.between(code, { minimum: 0xd8_00, maximum: 0xdf_ff })
     ) {
       continue;
     }

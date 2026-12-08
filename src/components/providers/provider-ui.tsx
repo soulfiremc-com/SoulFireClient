@@ -36,6 +36,7 @@ import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard.ts";
 import type { ResourceProvider } from "@/lib/resource-providers.ts";
 import { cn } from "@/lib/utils.tsx";
 
+import { Number as Num } from "effect";
 export interface ProviderFlowProps<Result> {
   provider: ResourceProvider;
   canWrite: boolean;
@@ -422,7 +423,7 @@ export function QuantityField({
           aria-label={t("providers.decrease")}
           disabled={disabled || value <= 1}
           onClick={() => {
-            onChange(Math.min(top, Math.max(1, value - 1)));
+            onChange(Num.clamp(value - 1, { minimum: 1, maximum: top }));
           }}
         >
           <MinusIcon />
@@ -445,7 +446,7 @@ export function QuantityField({
           aria-label={t("providers.increase")}
           disabled={disabled || value >= top}
           onClick={() => {
-            onChange(Math.max(1, Math.min(top, value + 1)));
+            onChange(Num.clamp(value + 1, { minimum: 1, maximum: top }));
           }}
         >
           <PlusIcon />

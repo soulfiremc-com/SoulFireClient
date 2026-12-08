@@ -10,6 +10,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 
+import { Record as Rec } from "effect";
 const releaseArtifactsDir = path.resolve(
   process.argv[2] ?? "release-artifacts",
 );
@@ -169,8 +170,8 @@ const artifactMap = {
   ),
 };
 
-const platforms = Object.fromEntries(
-  Object.entries(artifactMap).map(([target, filePath]) => {
+const platforms = Rec.fromEntries(
+  Rec.toEntries(artifactMap).map(([target, filePath]) => {
     const { signature } = signArtifact(filePath);
 
     return [
@@ -195,7 +196,7 @@ writeFileSync(
   JSON.stringify(latestManifest, null, 2),
 );
 
-for (const filePath of Object.values(artifactMap)) {
+for (const filePath of Rec.values(artifactMap)) {
   const signaturePath = `${filePath}.sig`;
   if (statSync(signaturePath, { throwIfNoEntry: false })) {
     rmSync(signaturePath, { force: true });

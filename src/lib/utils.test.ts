@@ -7,6 +7,7 @@ import {
 } from "@/generated/soulfire/common_pb";
 import { getSettingValue } from "./utils.tsx";
 
+import { Record as Rec } from "effect";
 type DefinitionInit = Exclude<
   MessageInitShape<typeof SettingsDefinitionSchema>,
   SettingsDefinition
@@ -49,7 +50,7 @@ test("each setting type falls back to its default when no value is stored", () =
 test("a stored value wins over the default, including falsy values", () => {
   for (const stored of ["", 0, false, null, [], { min: 0, max: 0 }]) {
     const config = { settings: { bot: { value: stored } } };
-    for (const item of Object.values(definitions)) {
+    for (const item of Rec.values(definitions)) {
       assert.deepEqual(getSettingValue(config, item), stored);
     }
   }

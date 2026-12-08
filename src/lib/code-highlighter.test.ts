@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { highlightCode, type CodeLanguage } from "./code-highlighter.ts";
 
+import { Record as Rec } from "effect";
 const samples: Record<CodeLanguage, string> = {
   typescript: 'const value = "Hello";\nconsole.log(value);\n',
   python: 'import os\nprint("Hello", 42)\n',
@@ -11,10 +12,9 @@ const samples: Record<CodeLanguage, string> = {
     "$env:SOULFIRE_TOKEN = 'PASTE_YOUR_API_TOKEN'\nbun run example.ts",
 };
 
-for (const [language, code] of Object.entries(samples)) {
+for (const [language, code] of Rec.toEntries(samples)) {
   test(`${language} highlights both themes without changing copyable text`, async () => {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
-    const lines = await highlightCode(code, language as CodeLanguage);
+    const lines = await highlightCode(code, language);
     assert.equal(
       lines
         .map(
