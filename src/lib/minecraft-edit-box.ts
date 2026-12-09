@@ -1,4 +1,5 @@
 import { Number as Num } from "effect";
+
 export function editBoxValue(value: string, maxLength: number): string {
   let filtered = "";
   for (const character of value) {

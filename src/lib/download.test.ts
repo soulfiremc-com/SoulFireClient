@@ -7,6 +7,7 @@ import {
 } from "./download.ts";
 
 import { Schema } from "effect";
+
 test("text exports encode non-ASCII credentials as UTF-8", async () => {
   const text = "127.0.0.1:1080:用户:pässβ🔑\n[::1]:1080:qa:東京";
   const blob = createTextBlob(text);

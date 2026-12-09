@@ -16,6 +16,7 @@ import { useNodeTypes } from "./node-types-context";
 import { ScriptTemplatePicker } from "./ScriptTemplatePicker";
 
 import { Record as Rec } from "effect";
+
 const STARTER_TRIGGERS = [
   "trigger.on_join",
   "trigger.on_chat",

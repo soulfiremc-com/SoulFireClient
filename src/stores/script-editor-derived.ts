@@ -9,6 +9,7 @@ import type {
 } from "./script-editor-types";
 
 import { Record as Rec } from "effect";
+
 const VISUAL_NODE_FIELDS = new Set(["collapsed", "hiddenSockets", "isActive"]);
 
 // Validation operates on the graph's meaning, independently of canvas layout.

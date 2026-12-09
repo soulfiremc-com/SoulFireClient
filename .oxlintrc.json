@@ -914,7 +914,28 @@
     "vitest/prefer-spy-on": "error",
     "vitest/prefer-to-have-length": "error",
     "effecttsgo/strict-effect-provide": "error",
-    "eslint/arrow-body-style": "error"
+    "eslint/arrow-body-style": "error",
+    "effecttsgo/global-random": "error",
+    "effecttsgo/global-fetch": "error",
+    "effecttsgo/global-timers": "error",
+    "effecttsgo/process-env": "error",
+    "eslint/no-template-curly-in-string": "error",
+    "typescript/no-empty-object-type": "error",
+    "typescript/no-empty-interface": "error",
+    "unicorn/require-array-join-separator": "error",
+    "eslint/prefer-object-spread": "error",
+    "typescript/no-var-requires": "error",
+    "eslint/no-labels": "error",
+    "unicorn/no-unreadable-array-destructuring": "error",
+    "typescript/non-nullable-type-assertion-style": "error",
+    "unicorn/custom-error-definition": "error",
+    "promise/param-names": "error",
+    "eslint/func-name-matching": "error",
+    "typescript/parameter-properties": "error",
+    "import/extensions": "error",
+    "import/newline-after-import": "error",
+    // Unstable Effect modules such as effect/http are allowed. HTTP goes through HttpClient.
+    "effecttsgo/unstable-api-usage": "off"
   },
   "overrides": [
     {
@@ -927,26 +948,6 @@
     {
       "files": ["electron/cast/transport.ts"],
       "rules": { "typescript/method-signature-style": "off" }
-    },
-    {
-      "files": [
-        "src/components/command-input.tsx",
-        "src/components/instance-overview/live-feed{,-atom,-atom.test}.ts{,x}",
-        "src/components/providers/flows/{localts,ravealts}-flow.tsx",
-        "src/hooks/use-bot-status-stream.ts",
-        "src/hooks/use-palette-search-index.ts",
-        "src/hooks/use-terminal-logs.ts",
-        "src/lib/command-completion-request{,.test}.ts",
-        "src/lib/command-palette-index{,.test}.ts",
-        "src/lib/provider-catalog-atoms{,.test}.ts",
-        "src/lib/script-editor-atoms{,.test}.ts",
-        "src/lib/watch-bot-statuses{,.test}.ts",
-        "src/routes/_dashboard/instance/$instance/script/$scriptId.tsx",
-        "src/stores/terminal-log-store{,.test}.ts"
-      ],
-      "rules": {
-        "effecttsgo/unstable-api-usage": "off"
-      }
     },
     {
       "files": [
@@ -973,6 +974,50 @@
       ],
       "rules": {
         "effecttsgo/node-builtin-import": "off"
+      }
+    },
+    // React components, hooks and browser helpers use DOM timers, UI randomness
+    // and bundler-inlined env values outside any Effect program.
+    // Stories stub timers to drive the UI.
+    {
+      "files": [
+        "src/components/**",
+        "src/hooks/**",
+        "src/routes/**",
+        "src/lib/{debounced-commit,pov-pointer-lock,ticker}.ts",
+        "src/lib/utils.tsx"
+      ],
+      "rules": {
+        "effecttsgo/global-random": "off",
+        "effecttsgo/global-timers": "off",
+        "effecttsgo/process-env": "off"
+      }
+    },
+    // The Electron main process is callback-based Node code, not an Effect program.
+    {
+      "files": [
+        "electron/{main,updater}.ts",
+        "electron/ipc/**",
+        "electron/native/integrated-server-diagnostics.ts"
+      ],
+      "rules": {
+        "effecttsgo/global-timers": "off",
+        "effecttsgo/process-env": "off"
+      }
+    },
+    // Promise-based tests wait on the real event loop and pass the environment to child processes.
+    {
+      "files": ["**/*.test.ts"],
+      "rules": {
+        "effecttsgo/global-timers": "off",
+        "effecttsgo/process-env": "off"
+      }
+    },
+    // Vite reads build settings from the environment.
+    {
+      "files": ["vite.config.ts"],
+      "rules": {
+        "effecttsgo/process-env": "off"
       }
     },
     {

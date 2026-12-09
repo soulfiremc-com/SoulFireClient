@@ -6,6 +6,7 @@ import {
 } from "@/components/launcher/integrated-settings.ts";
 
 import { Number as Num } from "effect";
+
 export const WELCOME_COMPLETED_KEY = "welcome-completed";
 
 /** Settings that only exist after someone used the launcher. */

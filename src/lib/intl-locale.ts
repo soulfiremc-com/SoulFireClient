@@ -1,6 +1,7 @@
 import i18n from "i18next";
 
 import { Record as Rec } from "effect";
+
 interface PseudoLocale {
   /** Name in the language menu. Intl does not know these languages. */
   name: string;

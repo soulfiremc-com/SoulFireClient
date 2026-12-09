@@ -6,6 +6,7 @@ import {
 } from "@/generated/soulfire/pov_pb";
 
 import { Number as Num } from "effect";
+
 function keyPress(code: number, modifiers = 0): PovInputEvent[] {
   return [1, 0].map((action) =>
     create(PovInputEventSchema, { kind: Kind.KEY, code, action, modifiers }),

@@ -6,6 +6,7 @@ import {
 } from "@/lib/resource-providers.ts";
 
 import { Record as Rec } from "effect";
+
 test("keeps exact affiliate identifiers", () => {
   const urls = Rec.fromEntries(
     [...PROXY_PROVIDERS, ...ACCOUNT_PROVIDERS].map((entry) => [

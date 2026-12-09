@@ -11,13 +11,13 @@ import {
 } from "./command-palette-index";
 
 function deferred() {
-  let resolve!: () => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise<void>((accept, fail) => {
-    resolve = accept;
-    reject = fail;
+  let resolvePromise!: () => void;
+  let rejectPromise!: (reason: unknown) => void;
+  const promise = new Promise<void>((resolve, reject) => {
+    resolvePromise = resolve;
+    rejectPromise = reject;
   });
-  return { promise, resolve, reject };
+  return { promise, resolve: resolvePromise, reject: rejectPromise };
 }
 
 const hang = () => new Promise<never>(() => {});

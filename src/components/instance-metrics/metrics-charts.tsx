@@ -35,6 +35,7 @@ import {
 } from "@/lib/metrics-utils";
 
 import { Record as Rec } from "effect";
+
 const TIME_AXIS_PROPS = {
   dataKey: "timestampMs",
   domain: ["dataMin", "dataMax"] as const,

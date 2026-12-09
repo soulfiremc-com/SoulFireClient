@@ -12,6 +12,7 @@ import {
 } from "./command-history";
 
 import { Record as Rec } from "effect";
+
 const read = (value: string | null) =>
   readCommandHistory(COMMAND_HISTORY_KEY, { getItem: () => value });
 

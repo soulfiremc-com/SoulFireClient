@@ -11,6 +11,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { Record as Rec } from "effect";
+
 const releaseArtifactsDir = path.resolve(
   process.argv[2] ?? "release-artifacts",
 );

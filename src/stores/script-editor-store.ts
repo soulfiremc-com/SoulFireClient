@@ -50,6 +50,7 @@ import type {
 import { nodeDataStrings } from "@/lib/script-node-data";
 
 import { Record as Rec } from "effect";
+
 const HISTORY_LIMIT = 100;
 const sameItems = <T>(first: readonly T[], second: readonly T[]) =>
   first === second ||

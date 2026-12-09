@@ -88,7 +88,7 @@ export function startPovSession(
   // A timeout before the first connection means the server cannot stream.
   // After that, a slow reconnect is retried like other transient failures.
   let connectedOnce = false;
-  let flushTimer: ReturnType<typeof setTimeout> | undefined;
+  let flushFiber: Fiber.Fiber<void> | undefined;
   // stop() sets this flag from outside the reconnect loop.
   const isStopped = () => stopped;
   let attempt: {
@@ -116,8 +116,8 @@ export function startPovSession(
   function stop() {
     if (stopped) return;
     stopped = true;
-    clearTimeout(flushTimer);
-    flushTimer = undefined;
+    if (flushFiber) flushFiber.pipe(Fiber.interrupt, Effect.runFork);
+    flushFiber = undefined;
     sessionFiber.pipe(Fiber.interrupt, Effect.runFork);
     inputs.reset();
   }
@@ -138,11 +138,16 @@ export function startPovSession(
     Deferred.doneUnsafe(attempt.failure, Effect.fail(sessionFailure(reason)));
   }
   function scheduleFlush() {
-    if (flushTimer !== undefined || stopped) return;
-    flushTimer = setTimeout(() => {
-      flushTimer = undefined;
-      flush();
-    }, INPUT_BATCH_MS);
+    if (flushFiber !== undefined || stopped) return;
+    flushFiber = Effect.sleep(INPUT_BATCH_MS).pipe(
+      Effect.andThen(
+        Effect.sync(() => {
+          flushFiber = undefined;
+          flush();
+        }),
+      ),
+      Effect.runFork,
+    );
   }
   function flush() {
     const current = attempt;

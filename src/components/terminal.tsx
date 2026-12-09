@@ -174,7 +174,7 @@ export function TerminalView({
     const background =
       (style && cssColorToHex(style.backgroundColor)) ?? colors.base.hex;
     const foreground = (style && cssColorToHex(style.color)) ?? colors.text.hex;
-    const key = [theme, background, foreground].join();
+    const key = [theme, background, foreground].join(",");
     if (key === themeKey.current || !terminalRef.current) return;
     themeKey.current = key;
     const dark =

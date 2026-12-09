@@ -1,4 +1,5 @@
 import { Number as Num } from "effect";
+
 export function getCommandSuggestionsPosition(
   anchor: { left: number; top: number; bottom: number },
   viewport: { width: number; height: number },

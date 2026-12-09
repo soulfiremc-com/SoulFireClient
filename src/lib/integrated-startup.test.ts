@@ -5,13 +5,13 @@ import { createIntegratedStartup } from "./integrated-startup";
 const credentials = { address: "http://127.0.0.1:38765", token: "jwt" };
 
 function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (error: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
+  let resolvePromise!: (value: T) => void;
+  let rejectPromise!: (error: unknown) => void;
+  const promise = new Promise<T>((resolve, reject) => {
+    resolvePromise = resolve;
+    rejectPromise = reject;
   });
-  return { promise, resolve, reject };
+  return { promise, resolve: resolvePromise, reject: rejectPromise };
 }
 
 const failure = (promise: Promise<unknown>) =>

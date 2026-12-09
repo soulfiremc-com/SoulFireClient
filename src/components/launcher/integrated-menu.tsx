@@ -64,6 +64,7 @@ import type {
 } from "@/lib/local-server-analytics.ts";
 
 import { Number as Num } from "effect";
+
 type IntegratedState = "configure" | "loading" | "error";
 
 export function IntegratedMenu({

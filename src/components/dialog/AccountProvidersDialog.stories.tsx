@@ -49,7 +49,7 @@ const meta = {
           accounts: [{ cookie: "cookie-data", filename: "a.txt" }],
         });
       }
-      return original(input, options);
+      throw new Error(`Unexpected request: ${url}`);
     };
     return () => {
       globalThis.fetch = original;

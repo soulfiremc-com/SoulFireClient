@@ -79,7 +79,8 @@ const meta = {
     const recoverStatus = text(parameters["recoverStatus"]);
     globalThis.fetch = async (input, options) => {
       const url = new URL(requestUrl(input));
-      if (url.origin !== "https://altsmc.com") return original(input, options);
+      if (url.origin !== "https://altsmc.com")
+        throw new Error(`Unexpected request: ${url.href}`);
       const headers = new Headers(options?.headers);
       if (headers.get("X-API-Key") !== "amc_live_test")
         return error("INVALID_API_KEY", 401);

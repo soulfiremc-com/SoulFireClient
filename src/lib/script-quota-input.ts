@@ -5,6 +5,7 @@ import {
 } from "@/generated/soulfire/script_pb";
 
 import { Record as Rec } from "effect";
+
 const INT64_MAX = 9_223_372_036_854_775_807n;
 const INT32_MAX = 2_147_483_647n;
 

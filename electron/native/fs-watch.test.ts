@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { watch, type FSWatcher } from "chokidar";
 
 import { Record as Rec } from "effect";
+
 function event(watcher: FSWatcher, name: string, target: string) {
   return new Promise<void>((resolve, reject) => {
     const timeout = setTimeout(() => {

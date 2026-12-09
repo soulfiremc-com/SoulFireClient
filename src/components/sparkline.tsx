@@ -1,4 +1,5 @@
 import { Number as Num } from "effect";
+
 const SPARK_BARS = 40;
 
 /**

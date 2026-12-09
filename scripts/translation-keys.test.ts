@@ -12,6 +12,7 @@ import {
 } from "./translation-keys.ts";
 
 import { Record as Rec } from "effect";
+
 const rootDirectory = fileURLToPath(new URL("..", import.meta.url));
 
 // Keys that come from variables cannot be checked statically. Each entry names
@@ -252,7 +253,9 @@ test("checks templates, ternaries, wrappers, and qualified literals", (t) => {
   assert.deepEqual(result.missing.map((item) => item.key).toSorted(), [
     "common:absent",
     "common:dataTable.reset",
+    // oxlint-disable-next-line eslint/no-template-curly-in-string -- the scanner reports dynamic keys with their source placeholder
     "common:missing.${kind}",
+    // oxlint-disable-next-line eslint/no-template-curly-in-string -- the scanner reports dynamic keys with their source placeholder
     "instance:gone.${kind}",
     "instance:proxy.gone",
   ]);

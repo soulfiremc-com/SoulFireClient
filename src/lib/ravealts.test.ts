@@ -8,6 +8,7 @@ import {
 import { assertDefined } from "@/lib/assert-defined";
 
 import { Schema } from "effect";
+
 test("Ravealts preserves purchases without adding unsupported affiliate fields", async () => {
   const original = globalThis.fetch;
   const requests: RequestInit[] = [];

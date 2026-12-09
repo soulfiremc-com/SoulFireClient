@@ -1,4 +1,5 @@
 import type { Edge, Node } from "@xyflow/react";
+import { assertDefined } from "@/lib/assert-defined";
 import { edgesToProto, nodesToProto } from "@/lib/script-service";
 
 export type ScriptTemplateId =
@@ -184,8 +185,8 @@ export function instantiateScriptTemplate(
   createId: () => string = () => crypto.randomUUID(),
 ): { nodes: Node[]; edges: Edge[] } {
   const ids = new Map(template.nodes.map((node) => [node.id, createId()]));
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every template node ID is in the map that the loop above built
-  const newId = (id: string) => ids.get(id) as string;
+  const newId = (id: string) =>
+    assertDefined(ids.get(id), `Missing template node ${id}`);
   return {
     nodes: template.nodes.map((node) => ({
       id: newId(node.id),

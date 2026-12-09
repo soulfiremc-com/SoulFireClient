@@ -5,6 +5,7 @@ import { observeServerStream } from "@/lib/protobuf.ts";
 import type { ProfileAccount } from "@/lib/types.ts";
 
 import { Deferred, Effect } from "effect";
+
 export interface CredentialLoginProgress {
   checked: number;
   total: number;

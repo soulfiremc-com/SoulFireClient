@@ -1,7 +1,13 @@
 import type { JsonValue } from "@bufbuild/protobuf";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { type ClassValue, clsx } from "clsx";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
+import {
+  FetchHttpClient,
+  HttpBody,
+  HttpClient,
+  HttpClientResponse,
+} from "effect/http";
 import { sha256 } from "js-sha256";
 import type { ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
@@ -172,16 +178,13 @@ const McLogsResponseSchema = Schema.Union([
 ]);
 type McLogsResponse = typeof McLogsResponseSchema.Type;
 
-export async function uploadToMcLogs(content: string): Promise<McLogsResponse> {
-  const response = await fetch("https://api.mclo.gs/1/log", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: new URLSearchParams({ content }),
-  });
-
-  return Schema.decodeUnknownPromise(McLogsResponseSchema)(
-    await response.json(),
+export function uploadToMcLogs(content: string): Promise<McLogsResponse> {
+  return Effect.runPromise(
+    HttpClient.post("https://api.mclo.gs/1/log", {
+      body: HttpBody.urlParams({ content }),
+    }).pipe(
+      Effect.flatMap(HttpClientResponse.schemaBodyJson(McLogsResponseSchema)),
+      Effect.provide(FetchHttpClient.layer),
+    ),
   );
 }

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { displayText } from "@/lib/display-text";
 
 import { Record as Rec } from "effect";
+
 interface NodePreviewProps {
   /** The preview values to display (output port ID -> value) */
   values: Record<string, unknown>;

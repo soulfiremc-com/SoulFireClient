@@ -79,7 +79,7 @@ const meta = {
           },
         });
       }
-      return original(input, options);
+      throw new Error(`Unexpected request: ${url}`);
     };
     return () => {
       globalThis.fetch = original;

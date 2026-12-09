@@ -66,6 +66,7 @@ import type { ProxyProviderId } from "@/lib/resource-providers.ts";
 import type { ProfileProxy } from "@/lib/types.ts";
 
 import { Schema } from "effect";
+
 type Stage = "connect" | "choose" | "review" | "ordered" | "import";
 const CREDENTIALS = new Set<ConnectionField>([
   "apiKey",

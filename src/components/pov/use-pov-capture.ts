@@ -7,6 +7,7 @@ import type { PovSession } from "@/lib/pov-session";
 import type { PovPlayerStore } from "@/stores/pov-player-store";
 
 import { Schema } from "effect";
+
 export type KeyboardCapture = Navigator & {
   keyboard?: { lock: (keys?: string[]) => Promise<void>; unlock: () => void };
 };

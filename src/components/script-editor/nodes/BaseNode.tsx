@@ -43,6 +43,7 @@ import {
 import { nodeDataString } from "@/lib/script-node-data";
 
 import { Number as Num } from "effect";
+
 const NO_HIDDEN_SOCKETS: readonly string[] = [];
 
 // Stable empty object to avoid creating new references in selectors

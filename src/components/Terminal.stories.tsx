@@ -89,10 +89,14 @@ const meta = {
     const originalFetch = globalThis.fetch;
     writeClipboard.mockClear();
     uploadLog.mockClear();
-    globalThis.fetch = (input, init) =>
-      input === "https://api.mclo.gs/1/log"
-        ? uploadLog(init?.body)
-        : originalFetch(input, init);
+    // The HTTP client keeps the first fetch it sees, so every story stub
+    // forwards to the same shared mock.
+    globalThis.fetch = async (input, init) => {
+      const url = input instanceof Request ? input.url : input.toString();
+      if (url !== "https://api.mclo.gs/1/log")
+        throw new Error(`Unexpected request: ${url}`);
+      return uploadLog(init?.body);
+    };
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
       value: { writeText: writeClipboard },
@@ -257,7 +261,5 @@ export const SelectAndCopy: Story = {
 };
 
 function uploadedBody(body: BodyInit | null | undefined): string {
-  return typeof body === "string" || body instanceof URLSearchParams
-    ? body.toString()
-    : "";
+  return body instanceof Uint8Array ? new TextDecoder().decode(body) : "";
 }

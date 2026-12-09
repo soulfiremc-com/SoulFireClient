@@ -8,6 +8,7 @@ import {
 import { getSettingValue } from "./utils.tsx";
 
 import { Record as Rec } from "effect";
+
 type DefinitionInit = Exclude<
   MessageInitShape<typeof SettingsDefinitionSchema>,
   SettingsDefinition

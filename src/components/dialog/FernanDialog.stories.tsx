@@ -39,7 +39,7 @@ const meta = {
     globalThis.fetch = async (input, options) => {
       const url = requestUrl(input);
       if (!url.startsWith("https://api.fernan.club/"))
-        return original(input, options);
+        throw new Error(`Unexpected request: ${url}`);
       const path = new URL(url).pathname;
       let data: unknown;
       if (path.endsWith("/me"))

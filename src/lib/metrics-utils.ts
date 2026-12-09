@@ -2,6 +2,7 @@ import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { currentIntlLocale } from "@/lib/intl-locale.ts";
 
 import { Record as Rec } from "effect";
+
 const INTERVAL_SECONDS = 3;
 const MAX_SNAPSHOTS = 600; // 30 minutes at 3-second intervals
 const MAX_CHART_POINTS = 120;

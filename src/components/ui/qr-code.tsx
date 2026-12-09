@@ -9,6 +9,7 @@ import { useLazyRef } from "@/hooks/use-lazy-ref";
 import { cn } from "@/lib/utils";
 
 import { Record as Rec } from "effect";
+
 const ROOT_NAME = "QRCode";
 
 const SVG_NAME = "QRCodeSvg";

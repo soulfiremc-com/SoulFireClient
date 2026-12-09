@@ -35,6 +35,7 @@ import {
 } from "@/lib/metrics-utils";
 
 import { Record as Rec } from "effect";
+
 function formatMB(bytes: number): string {
   return formatMegabytes(bytes / BYTES_PER_MEGABYTE);
 }

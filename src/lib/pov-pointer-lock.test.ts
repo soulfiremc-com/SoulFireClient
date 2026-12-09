@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { lockPovPointer, PovPointerLockError } from "./pov-pointer-lock.ts";
 
 import { Schema } from "effect";
+
 function domError(name: string, message: string) {
   return Object.assign(new Error(message), { name });
 }

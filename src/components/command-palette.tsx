@@ -114,6 +114,7 @@ import { cn, hasGlobalPermission, hasInstancePermission } from "@/lib/utils";
 import { getServerAddress } from "@/lib/web-rpc";
 
 import { Number as Num } from "effect";
+
 const DEFAULT_GROUP_ORDER: PaletteGroup[] = [
   "navigation",
   "currentProject",

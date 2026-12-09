@@ -4,11 +4,11 @@ import { MutationObserver, QueryClient } from "@tanstack/react-query";
 import { settingMutationOptions } from "./setting-mutation-options";
 
 function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((complete) => {
-    resolve = complete;
+  let resolvePromise!: (value: T) => void;
+  const promise = new Promise<T>((resolve) => {
+    resolvePromise = resolve;
   });
-  return { promise, resolve };
+  return { promise, resolve: resolvePromise };
 }
 
 const instanceA = {

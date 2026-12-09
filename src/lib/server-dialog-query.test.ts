@@ -10,11 +10,11 @@ import { applyServerDialogRefresh } from "./server-dialog-query";
 import { assertDefined } from "@/lib/assert-defined";
 
 function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((complete) => {
-    resolve = complete;
+  let resolvePromise!: (value: T) => void;
+  const promise = new Promise<T>((resolve) => {
+    resolvePromise = resolve;
   });
-  return { promise, resolve };
+  return { promise, resolve: resolvePromise };
 }
 
 const queryKey = ["bot-dialog", crypto.randomUUID(), crypto.randomUUID()];

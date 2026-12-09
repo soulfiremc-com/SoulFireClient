@@ -60,15 +60,12 @@ function fetchMetadata(
   headers?: Record<string, string>,
 ): Promise<unknown> {
   return Effect.runPromise(
-    // oxlint-disable-next-line effecttsgo/unstable-api-usage -- Effect v4 exposes HTTP clients through its unstable HTTP module
     HttpClient.get(url, headers ? { headers } : undefined).pipe(
-      // oxlint-disable-next-line effecttsgo/unstable-api-usage -- Status checks use the same Effect HTTP client response API
       Effect.flatMap(HttpClientResponse.filterStatusOk),
       Effect.mapError(() =>
         IntegratedServerError.make({ message: errorMessage }),
       ),
       Effect.flatMap((response) => response.json),
-      // oxlint-disable-next-line effecttsgo/unstable-api-usage -- The metadata requests use the Fetch implementation of the Effect HTTP client
       Effect.provide(FetchHttpClient.layer),
     ),
     { signal },

@@ -5,11 +5,11 @@ import { createMutationScopePendingStore } from "@/hooks/use-mutation-scope-pend
 import { dialogMutationOptions } from "./dialog-mutation-options";
 
 function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>((complete) => {
-    resolve = complete;
+  let resolvePromise!: () => void;
+  const promise = new Promise<void>((resolve) => {
+    resolvePromise = resolve;
   });
-  return { promise, resolve };
+  return { promise, resolve: resolvePromise };
 }
 
 test("a replacement dialog does not adopt or wait for the old screen's action", async () => {

@@ -30,6 +30,7 @@ import {
 } from "@/lib/keyboard-shortcuts";
 
 import { Number as Num, Array as Arr } from "effect";
+
 export type PaletteOperation =
   | {
       kind: "bot";

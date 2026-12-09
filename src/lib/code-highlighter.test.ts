@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { highlightCode, type CodeLanguage } from "./code-highlighter.ts";
 
 import { Record as Rec } from "effect";
+
 const samples: Record<CodeLanguage, string> = {
   typescript: 'const value = "Hello";\nconsole.log(value);\n',
   python: 'import os\nprint("Hello", 42)\n',

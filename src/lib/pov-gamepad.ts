@@ -6,6 +6,7 @@ import {
 } from "@/generated/soulfire/pov_pb";
 
 import { Number as Num } from "effect";
+
 const deadzone = (value: number) =>
   Math.abs(value) < 0.18
     ? 0

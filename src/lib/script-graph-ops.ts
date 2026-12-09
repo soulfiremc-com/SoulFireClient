@@ -24,6 +24,7 @@ import {
 } from "@/lib/script-subgraph";
 
 import { Number as Num, Array as Arr } from "effect";
+
 export interface ScriptGraph {
   nodes: Node[];
   edges: Edge[];

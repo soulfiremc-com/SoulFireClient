@@ -4,13 +4,13 @@ import { NumericRangeEditor } from "./numeric-range-editor";
 import type { NumericRange } from "./numeric-setting-value";
 
 function deferred() {
-  let resolve!: () => void;
-  let reject!: (error: Error) => void;
-  const promise = new Promise<void>((complete, fail) => {
-    resolve = complete;
-    reject = fail;
+  let resolvePromise!: () => void;
+  let rejectPromise!: (error: Error) => void;
+  const promise = new Promise<void>((resolve, reject) => {
+    resolvePromise = resolve;
+    rejectPromise = reject;
   });
-  return { promise, resolve, reject };
+  return { promise, resolve: resolvePromise, reject: rejectPromise };
 }
 
 test("switching bounds includes the latest local edit while saves are pending", async () => {

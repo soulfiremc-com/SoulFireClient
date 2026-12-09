@@ -4,6 +4,7 @@ import { stripAddressPrefix } from "@/lib/proxy-address";
 import type { ProfileProxy } from "@/lib/types";
 
 import { Number as Num } from "effect";
+
 const URI_PROXY_TYPES = new Map([
   ["http", ProxyProto_Type.HTTP],
   ["socks4", ProxyProto_Type.SOCKS4],

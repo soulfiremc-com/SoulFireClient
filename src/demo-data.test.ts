@@ -23,6 +23,7 @@ import {
 } from "./lib/script-templates.ts";
 
 import { Record as Rec } from "effect";
+
 const catalogs = [
   { pages: demoInstanceSettings, definitions: demoInstanceSettingsDefinitions },
   { pages: demoServerSettings, definitions: demoServerSettingsDefinitions },

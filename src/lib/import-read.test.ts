@@ -3,13 +3,13 @@ import { test } from "node:test";
 import { ImportReadSession } from "./import-read";
 
 function deferred() {
-  let resolve!: (value: string[]) => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise<string[]>((accept, fail) => {
-    resolve = accept;
-    reject = fail;
+  let resolvePromise!: (value: string[]) => void;
+  let rejectPromise!: (reason: unknown) => void;
+  const promise = new Promise<string[]>((resolve, reject) => {
+    resolvePromise = resolve;
+    rejectPromise = reject;
   });
-  return { promise, resolve, reject };
+  return { promise, resolve: resolvePromise, reject: rejectPromise };
 }
 
 test("dismissal cancels pending reads and ignores late results and failures", async () => {

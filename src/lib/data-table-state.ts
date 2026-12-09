@@ -6,6 +6,7 @@ import type {
 import type { TableColumnMeta } from "@/types/data-table";
 
 import { Number as Num, Record as Rec } from "effect";
+
 export function getTablePagination(
   page: number,
   pageSize: number,

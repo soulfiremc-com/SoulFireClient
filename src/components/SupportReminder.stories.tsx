@@ -15,6 +15,7 @@ import { createSupportReminder } from "@/lib/support-reminder";
 import { SupportReminder } from "./support-reminder";
 
 import { Number as Num } from "effect";
+
 let reminder: ReturnType<typeof createSupportReminder>;
 let now: number;
 const firstUse = Date.UTC(2026, 0, 1, 12);

@@ -161,14 +161,14 @@ test("closing the window during startup reports an abandoned start", () => {
 test("a retry during a slow failure report starts a new attempt", async () => {
   const { tracker, events } = setup();
   tracker.begin("manual", context);
-  let resolve!: (value: ReturnType<typeof diagnostics>) => void;
+  let finishDiagnostics!: (value: ReturnType<typeof diagnostics>) => void;
   const failure = tracker.fail(
-    new Promise((res) => {
-      resolve = res;
+    new Promise((resolve) => {
+      finishDiagnostics = resolve;
     }),
   );
   tracker.begin("retry", context);
-  resolve(diagnostics());
+  finishDiagnostics(diagnostics());
   await failure;
 
   expect(tracker.running).toBe(true);

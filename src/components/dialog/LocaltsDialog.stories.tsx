@@ -25,10 +25,10 @@ const meta = {
   beforeEach: ({ parameters }) => {
     const original = globalThis.fetch;
     purchases.length = 0;
-    globalThis.fetch = async (input, options) => {
+    globalThis.fetch = async (input) => {
       const url = requestUrl(input);
       if (!url.startsWith("https://localts.store/v1/"))
-        return original(input, options);
+        throw new Error(`Unexpected request: ${url}`);
       if (url.endsWith("/products") && parameters["catalogFails"])
         return new Response("", { status: 500 });
       if (url.endsWith("/products"))

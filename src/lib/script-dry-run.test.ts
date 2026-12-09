@@ -5,6 +5,7 @@ import { valueToJson } from "./protobuf";
 import { InvalidMockInput, parseMockInputs } from "./script-dry-run";
 
 import { Schema, Record as Rec } from "effect";
+
 test("mock inputs preserve text, numbers, booleans, and omitted defaults", () => {
   const parsed = parseMockInputs(
     [

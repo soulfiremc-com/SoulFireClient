@@ -12,6 +12,7 @@ import {
 } from "./data-table-state.ts";
 
 import { Record as Rec } from "effect";
+
 const features = tableFeatures({
   ...dataTableFeatures,
   coreReactivityFeature: storeReactivityBindings(),

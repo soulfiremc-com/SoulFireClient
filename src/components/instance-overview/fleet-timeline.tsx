@@ -27,6 +27,7 @@ import { cn, timestampToDate } from "@/lib/utils.tsx";
 import { BOT_STATE_META } from "./fleet-status-meta.ts";
 
 import { Number as Num, Option } from "effect";
+
 const MAX_ROWS = 8;
 /** Columns of the connected bots chart, 30 seconds each. */
 const CONNECTED_SLOTS = 60;

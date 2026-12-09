@@ -6,6 +6,7 @@ import { jsonToValue } from "@/lib/protobuf.ts";
 import { metadataEntriesFromProto, updateMetadataEntry } from "./metadata.ts";
 
 import { Record as Rec } from "effect";
+
 function serverMetadata(entries: Record<string, Record<string, JsonValue>>) {
   return Rec.toEntries(entries).map(([namespace, values]) =>
     create(SettingsNamespaceSchema, {

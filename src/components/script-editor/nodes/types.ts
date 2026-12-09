@@ -8,6 +8,7 @@ import {
 } from "@/generated/soulfire/script_pb";
 
 import { Record as Rec } from "effect";
+
 export type PortType =
   | "execution"
   | "number"

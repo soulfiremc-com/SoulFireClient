@@ -22,6 +22,7 @@ import type {
 import { jsonToValue, valueToJson } from "@/lib/protobuf.ts";
 
 import { Record as Rec } from "effect";
+
 export const SF_SERVER_TYPES = ["integrated", "dedicated"] as const;
 export type SFServerType = (typeof SF_SERVER_TYPES)[number];
 

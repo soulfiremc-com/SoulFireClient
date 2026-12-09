@@ -14,6 +14,7 @@ import { test, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { Record as Rec } from "effect";
+
 const script = fileURLToPath(
   new URL("prepare-crowdin-upload.ts", import.meta.url),
 );

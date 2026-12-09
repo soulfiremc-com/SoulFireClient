@@ -11,6 +11,7 @@ import {
 import { getWelcomeSetupStages } from "./welcome-setup";
 
 import { Record as Rec } from "effect";
+
 function storage(values: Record<string, string> = {}) {
   const map = new Map(Rec.toEntries(values));
   return {
