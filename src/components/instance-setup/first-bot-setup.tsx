@@ -760,6 +760,24 @@ export function FirstBotSetup({
                                   })}
                                 </FieldError>
                               )}
+                              {/* Stepping the number field one by one is slow
+                                  for large fleets, so offer the whole list. */}
+                              {accounts.length > 1 &&
+                                requestedCount !== accounts.length && (
+                                  <Button
+                                    type="button"
+                                    variant="link"
+                                    size="inline"
+                                    className="w-fit"
+                                    onClick={() => {
+                                      setStartCount(String(accounts.length));
+                                    }}
+                                  >
+                                    {t("setup.start.useAll", {
+                                      count: accounts.length,
+                                    })}
+                                  </Button>
+                                )}
                               {atAccountLimit && canConfigure && (
                                 <Button
                                   type="button"

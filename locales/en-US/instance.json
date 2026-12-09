@@ -1685,6 +1685,8 @@
       "countInvalid_one": "You have {{count}} account, so you can start only {{count}} bot.",
       "countInvalid_other": "Enter a whole number from 1 to {{count}}.",
       "addAccounts": "Add more accounts",
+      "useAll_one": "Use your {{count}} account",
+      "useAll_other": "Use all {{count}} accounts",
       "error": "Could not start bots",
       "noneStarted": "No bots were started. Check the bot list for bots that are already running."
     },
