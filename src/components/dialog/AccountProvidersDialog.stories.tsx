@@ -103,6 +103,7 @@ export const RavealtsPurchaseImportsImmediately: Story = {
     await expect(args.onImport).toHaveBeenCalledWith(
       ["cookie-data"],
       AccountTypeCredentials.MICROSOFT_JAVA_COOKIES,
+      "ravealts",
     );
   },
 };

@@ -129,14 +129,17 @@ export const ImportExisting: Story = {
     await userEvent.click(
       dialog.getByRole("button", { name: "Import 1 proxy" }),
     );
-    await expect(args.onImport).toHaveBeenCalledWith([
-      {
-        type: ProxyProto_Type.SOCKS5,
-        address: "inet://192.0.2.1:1080",
-        username: "test-user",
-        password: "test-password",
-      },
-    ]);
+    await expect(args.onImport).toHaveBeenCalledWith(
+      [
+        {
+          type: ProxyProto_Type.SOCKS5,
+          address: "inet://192.0.2.1:1080",
+          username: "test-user",
+          password: "test-password",
+        },
+      ],
+      "webshare",
+    );
     await expect(args.onOpenChange).toHaveBeenCalledWith(false);
   },
 };

@@ -139,6 +139,7 @@ export const PurchaseWithReferral: Story = {
     await expect(args.onImport).toHaveBeenCalledWith(
       ["test-access-token"],
       AccountTypeCredentials.MICROSOFT_JAVA_ACCESS_TOKEN,
+      "fernan",
     );
     await expect(args.onOpenChange).toHaveBeenCalledWith(false);
   },
@@ -180,6 +181,7 @@ export const RecoverEarlierOrder: Story = {
     await expect(args.onImport).toHaveBeenCalledWith(
       ["cookie-data"],
       AccountTypeCredentials.MICROSOFT_JAVA_COOKIES,
+      "fernan",
     );
     await expect(purchases).toHaveLength(0);
   },

@@ -136,6 +136,7 @@ export const PurchaseAndImport: Story = {
         ]),
       ],
       AccountTypeCredentials.MICROSOFT_JAVA_COOKIES,
+      "localts",
     );
   },
 };
