@@ -1295,6 +1295,12 @@
       "flashproxy": {
         "summary": "Pay-as-you-go residential, datacenter, ISP, mobile and IPv6 proxies."
       },
+      "loopway": {
+        "summary": "Residential, mobile, static ISP, datacenter and IPv6 proxies, with a free trial."
+      },
+      "serpproxies": {
+        "summary": "Residential, mobile, static ISP, datacenter and IPv6 proxies, with free samples."
+      },
       "ravealts": {
         "summary": "Spend your credits here, and purchased accounts import right away.",
         "offer": "10% off with this code when you buy credits at Ravealts checkout."
@@ -1308,7 +1314,7 @@
         "offer": "5% off checkout when you register through this link. Localts purchases made here do not send a code."
       },
       "alts-fast": {
-        "summary": "Full-access accounts, pre-checked before delivery.",
+        "summary": "Full-access accounts, pre-checked before delivery, with a 7-day replacement warranty.",
         "offer": "10% off at checkout when you register through this link."
       },
       "kynoselling": {

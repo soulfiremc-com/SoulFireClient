@@ -20,7 +20,13 @@ test("keeps exact affiliate identifiers", () => {
   assert.ok(urls["decodo"]?.includes("/K0rr7e"));
   assert.ok(urls["oxylabs"]?.includes("aff_id=1896"));
   assert.equal(urls["localts"], "https://localts.store/?campaign=soulfire");
-  assert.equal(urls["alts-fast"], "https://alts.fast/?referral=SOULFIRE");
+  assert.equal(urls["alts-fast"], "https://altsmc.com/?referral=SOULFIRE");
+  assert.equal(urls["ravealts"], "https://ravealts.com?via=soulfire");
+  assert.equal(urls["loopway"], "https://app.loopway.io/sign-up?ref=soulfire");
+  assert.equal(
+    urls["serpproxies"],
+    "https://app.serpproxies.com/sign-up?ref=soulfire",
+  );
   assert.equal(urls["kynoselling"], "https://kynoselling.xyz/?ref=SOULFIRE");
 });
 

@@ -200,7 +200,13 @@
   --provider-accent: #1d5fbf;
 }
 [data-provider="alts-fast"] {
-  --provider-accent: #2aa8e0;
+  --provider-accent: #5cb030;
+}
+[data-provider="loopway"] {
+  --provider-accent: #886eff;
+}
+[data-provider="serpproxies"] {
+  --provider-accent: #0382f7;
 }
 [data-provider="kynoselling"] {
   --provider-accent: #12c9c9;
@@ -210,6 +216,9 @@
 }
 [data-provider="kynoselling"] {
   --provider-tile: #05070d;
+}
+[data-provider="alts-fast"] {
+  --provider-tile: #052e16;
 }
 
 @layer base {

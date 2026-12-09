@@ -121,8 +121,10 @@ export const PROXY_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
   {
     id: "bright-data",
     name: "Bright Data",
-    url: "https://get.brightdata.com/soulfire?utm_source=soulfire-client",
-    affiliate: true,
+    // The website dropped the broken Bright Data referral, so this link
+    // does not credit SoulFire.
+    url: "https://brightdata.com/?utm_source=soulfire-client",
+    affiliate: false,
     capabilities: ["checkout"],
     needs: [],
     tags: ["residential", "datacenter", "mobile"],
@@ -163,13 +165,31 @@ export const PROXY_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     needs: [],
     tags: ["residential", "isp", "mobile"],
   },
+  {
+    id: "loopway",
+    name: "Loopway",
+    url: "https://app.loopway.io/sign-up?ref=soulfire",
+    affiliate: true,
+    capabilities: ["checkout"],
+    needs: [],
+    tags: ["residential", "mobile", "freeTier"],
+  },
+  {
+    id: "serpproxies",
+    name: "SerpProxies",
+    url: "https://app.serpproxies.com/sign-up?ref=soulfire",
+    affiliate: true,
+    capabilities: ["checkout"],
+    needs: [],
+    tags: ["residential", "mobile", "freeTier"],
+  },
 ];
 
 export const ACCOUNT_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
   {
     id: "ravealts",
     name: "Ravealts",
-    url: "https://dash.ravealts.com",
+    url: "https://ravealts.com?via=soulfire",
     affiliate: true,
     coupon: "SOULFIRE",
     capabilities: ["buy", "import"],
@@ -202,8 +222,8 @@ export const ACCOUNT_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
   },
   {
     id: "alts-fast",
-    name: "Alts.fast",
-    url: "https://alts.fast/?referral=SOULFIRE",
+    name: "AltsMC",
+    url: "https://altsmc.com/?referral=SOULFIRE",
     affiliate: true,
     capabilities: ["checkout"],
     needs: [],
