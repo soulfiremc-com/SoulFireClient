@@ -15,7 +15,12 @@ type ObservedBot = Pick<
   "isOnline" | "connectionPhase" | "status"
 >;
 
-interface MeasurementProperties {
+export type ProductMeasurementEvent =
+  | "product_session_started"
+  | "product_activated"
+  | "first_bot_connect_failed";
+
+export interface ProductMeasurementProperties {
   client_surface: "desktop" | "web";
   measurement_version: number;
   activation?: "first_bot_spawned";
@@ -38,11 +43,8 @@ export function createProductActivationTracker({
   now = () => new Date(),
 }: {
   capture: (
-    event:
-      | "product_session_started"
-      | "product_activated"
-      | "first_bot_connect_failed",
-    properties: MeasurementProperties,
+    event: ProductMeasurementEvent,
+    properties: ProductMeasurementProperties,
   ) => boolean;
   surface: "desktop" | "web";
   storage?: Pick<Storage, "getItem" | "setItem"> | undefined;

@@ -64,7 +64,12 @@ function TitlebarExternalLinks() {
           size="titlebar"
           variant="titlebar"
           nativeButton={false}
-          render={<ExternalLink href={item.url} />}
+          render={
+            <ExternalLink
+              href={item.url}
+              tracking={{ placement: "titlebar" }}
+            />
+          }
           aria-label={item.title}
           title={item.title}
         >

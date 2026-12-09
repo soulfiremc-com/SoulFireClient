@@ -1,8 +1,14 @@
-import { posthog } from "posthog-js";
+import { type CaptureOptions, posthog } from "posthog-js";
 import {
   analyticsConsentConfig,
   createAnalyticsConsent,
 } from "@/lib/analytics-consent";
+import {
+  type AnalyticsEventArgs,
+  type AnalyticsEventName,
+  type BotStartSource,
+  markFirstBotStart,
+} from "@/lib/analytics-events";
 import { resetLegacyAnalyticsIdentity } from "@/lib/analytics-identity";
 import { filterExpectedExceptions } from "@/lib/error-reporting";
 
@@ -46,6 +52,44 @@ if (!projectToken || !host) {
       analyticsConsent.synchronize();
     },
   });
+}
+
+/**
+ * Sends a custom event from the typed catalog in `analytics-events.ts`.
+ * Returns whether PostHog accepted it. Consent is enforced by PostHog itself.
+ */
+export function captureEvent<Event extends AnalyticsEventName>(
+  event: Event,
+  ...[properties, options]: AnalyticsEventArgs<Event, CaptureOptions>
+): boolean {
+  if (!isPostHogConfigured) return false;
+  return posthog.capture(event, { ...properties }, options) !== undefined;
+}
+
+function localStorageOrUndefined() {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    // Some privacy settings block storage access.
+    return undefined;
+  }
+}
+
+/**
+ * Reports started bots. The first start of a project on this device also
+ * sends `instance_first_bot_started`, which marks the end of project setup.
+ */
+export function reportBotStart(
+  instanceId: string,
+  botCount: number,
+  source: BotStartSource,
+) {
+  if (botCount <= 0) return;
+  const properties = { bot_count: botCount, source };
+  if (!captureEvent("bot_start_completed", properties)) return;
+  if (markFirstBotStart(localStorageOrUndefined(), instanceId)) {
+    captureEvent("instance_first_bot_started", properties);
+  }
 }
 
 export default posthog;

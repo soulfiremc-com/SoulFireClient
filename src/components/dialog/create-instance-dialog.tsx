@@ -7,7 +7,6 @@ import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
 import { LoaderCircleIcon, PlusIcon, XIcon } from "lucide-react";
-import { usePostHog } from "posthog-js/react";
 import { type ReactNode, use, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -21,7 +20,7 @@ import {
 import { Input } from "@/components/ui/input.tsx";
 import { createInstanceNameSchema } from "@/lib/instance-name.ts";
 import { InstanceService } from "@/generated/soulfire/instance_pb";
-import { isPostHogConfigured } from "@/lib/posthog.ts";
+import { captureEvent } from "@/lib/posthog.ts";
 import { TransportContext } from "../providers/transport-context.tsx";
 import {
   Credenza,
@@ -74,7 +73,6 @@ function CreateInstanceDialog({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const transport = use(TransportContext);
-  const posthog = usePostHog();
   const { t } = useTranslation("common");
   const formSchema = Schema.Struct({
     friendlyName: createInstanceNameSchema({
@@ -103,9 +101,7 @@ function CreateInstanceDialog({
       toast.promise(promise, {
         loading: t("dialog.createInstance.createToast.loading"),
         success: (r) => {
-          if (isPostHogConfigured) {
-            posthog.capture("instance_created");
-          }
+          captureEvent("instance_created");
           setOpen(false);
           void navigate({
             to: "/instance/$instance",

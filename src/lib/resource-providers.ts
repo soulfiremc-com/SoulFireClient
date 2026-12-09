@@ -1,3 +1,5 @@
+import type { OutboundLinkTracking } from "@/lib/analytics-events.ts";
+
 export type ProxyProviderId =
   | "webshare"
   | "proxy-seller"
@@ -20,6 +22,8 @@ export interface ResourceProvider {
   id: string;
   name: string;
   url: string;
+  /** The link or coupon credits SoulFire, for `outbound_link_clicked`. */
+  affiliate: boolean;
   coupon?: string;
   connection?: ProxyProviderId;
   docs?: string;
@@ -37,6 +41,7 @@ export const PROXY_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     id: "webshare",
     name: "Webshare",
     url: "https://www.webshare.io/?referral_code=36gneippfiwt&utm_source=soulfire-client",
+    affiliate: true,
     connection: "webshare",
     docs: "https://apidocs.webshare.io/proxy-list/list",
     capabilities: ["import"],
@@ -47,6 +52,7 @@ export const PROXY_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     id: "proxy-seller",
     name: "Proxy-Seller",
     url: "https://proxy-seller.com/?partner=GRJY71PA3XWPPP&utm_source=soulfiremc&utm_medium=referral&utm_campaign=partner_promo",
+    affiliate: true,
     coupon: "SOULFIREMC",
     connection: "proxy-seller",
     docs: "https://docs.proxy-seller.com/api-v2/authorization",
@@ -59,6 +65,7 @@ export const PROXY_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     id: "proxyscrape",
     name: "ProxyScrape",
     url: "https://proxyscrape.com/?ref=mge4mtc&utm_source=soulfire-client",
+    affiliate: true,
     connection: "proxyscrape",
     docs: "https://docs.proxyscrape.com/api/account/authentication",
     capabilities: ["import"],
@@ -69,6 +76,7 @@ export const PROXY_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     id: "iproyal",
     name: "IPRoyal",
     url: "https://iproyal.com/?r=soulfire&utm_source=soulfire-client",
+    affiliate: true,
     connection: "iproyal",
     docs: "https://docs.iproyal.com/proxies/isp/api",
     capabilities: ["import"],
@@ -79,6 +87,7 @@ export const PROXY_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     id: "decodo",
     name: "Decodo",
     url: "https://visit.decodo.com/K0rr7e?utm_source=soulfire-client",
+    affiliate: true,
     connection: "decodo",
     docs: "https://help.decodo.com/api-reference/endpoints/generate-custom-back-connect-endpoints",
     capabilities: ["import"],
@@ -89,6 +98,7 @@ export const PROXY_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     id: "oxylabs",
     name: "Oxylabs",
     url: "https://oxylabs.go2cloud.org/aff_c?offer_id=7&aff_id=1896&url_id=144&utm_source=soulfire-client",
+    affiliate: true,
     connection: "oxylabs",
     docs: "https://developers.oxylabs.io/products/proxies/dedicated-datacenter-proxies/enterprise/proxy-lists",
     capabilities: ["import"],
@@ -99,6 +109,7 @@ export const PROXY_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     id: "thordata",
     name: "Thordata",
     url: "https://affiliate.thordata.com/soulfire?utm_source=soulfire-client",
+    affiliate: true,
     coupon: "THORDATA",
     connection: "thordata",
     docs: "https://doc.thordata.com/interface-documentation/public-api-new/instructions-for-use",
@@ -111,6 +122,7 @@ export const PROXY_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     id: "bright-data",
     name: "Bright Data",
     url: "https://get.brightdata.com/soulfire?utm_source=soulfire-client",
+    affiliate: true,
     capabilities: ["checkout"],
     needs: [],
     tags: ["residential", "datacenter", "mobile"],
@@ -119,6 +131,7 @@ export const PROXY_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     id: "legionproxy",
     name: "LegionProxy",
     url: "https://legionproxy.io/?utm_source=github&utm_campaign=soulfire",
+    affiliate: false,
     capabilities: ["checkout"],
     needs: [],
     tags: ["residential", "isp", "datacenter"],
@@ -127,6 +140,7 @@ export const PROXY_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     id: "plainproxies",
     name: "PlainProxies",
     url: "https://dashboard.plainproxies.com/?ref=wTOIS7dS&utm_source=soulfire-client",
+    affiliate: true,
     capabilities: ["checkout"],
     needs: [],
     tags: ["residential", "datacenter", "isp"],
@@ -135,6 +149,7 @@ export const PROXY_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     id: "flameproxies",
     name: "FlameProxies",
     url: "https://flameproxies.com/register?referral=42M1SH76&utm_source=soulfire-client",
+    affiliate: true,
     capabilities: ["checkout"],
     needs: [],
     tags: ["residential", "mobile", "datacenter"],
@@ -143,6 +158,7 @@ export const PROXY_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     id: "flashproxy",
     name: "FlashProxy",
     url: "https://flashproxy.com/auth/register?r=3iBXdeFq44ez75bmNsOr6P04l4x1&utm_source=soulfire-client",
+    affiliate: true,
     capabilities: ["checkout"],
     needs: [],
     tags: ["residential", "isp", "mobile"],
@@ -154,6 +170,7 @@ export const ACCOUNT_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     id: "ravealts",
     name: "Ravealts",
     url: "https://dash.ravealts.com",
+    affiliate: true,
     coupon: "SOULFIRE",
     capabilities: ["buy", "import"],
     needs: ["apiKey", "balance"],
@@ -164,6 +181,7 @@ export const ACCOUNT_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     id: "fernan",
     name: "Fernan's Club",
     url: "https://fernan.club",
+    affiliate: true,
     coupon: "SOULFIRE",
     docs: "https://fernan.club/api",
     capabilities: ["buy", "import", "recover"],
@@ -175,6 +193,7 @@ export const ACCOUNT_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     id: "localts",
     name: "Localts",
     url: "https://localts.store/?campaign=soulfire",
+    affiliate: true,
     docs: "https://localts.store/api-docs",
     capabilities: ["buy", "import", "recover"],
     needs: ["apiKey", "balance"],
@@ -185,6 +204,7 @@ export const ACCOUNT_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     id: "alts-fast",
     name: "Alts.fast",
     url: "https://alts.fast/?referral=SOULFIRE",
+    affiliate: true,
     capabilities: ["checkout"],
     needs: [],
     tags: ["fullAccess", "instantDelivery"],
@@ -194,6 +214,7 @@ export const ACCOUNT_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     id: "kynoselling",
     name: "KynoSelling",
     url: "https://kynoselling.xyz/?ref=SOULFIRE",
+    affiliate: true,
     coupon: "SOULFIRE10",
     capabilities: ["checkout"],
     needs: [],
@@ -201,3 +222,20 @@ export const ACCOUNT_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     hasOffer: true,
   },
 ];
+
+/** How a provider link appears in `outbound_link_clicked`. */
+export function providerLinkTracking(
+  provider: ResourceProvider,
+  placement: string,
+  position: number | null = null,
+): OutboundLinkTracking {
+  return {
+    placement,
+    partnerId: provider.id,
+    category: PROXY_PROVIDERS.some((entry) => entry.id === provider.id)
+      ? "proxy"
+      : "account",
+    position,
+    isAffiliate: provider.affiliate,
+  };
+}

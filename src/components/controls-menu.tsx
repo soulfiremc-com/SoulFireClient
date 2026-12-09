@@ -15,7 +15,6 @@ import {
   RefreshCwIcon,
   SquareIcon,
 } from "lucide-react";
-import { usePostHog } from "posthog-js/react";
 import { use, useCallback, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -48,7 +47,7 @@ import { InstancePermission } from "@/generated/soulfire/common_pb";
 import { useMutationScopePending } from "@/hooks/use-mutation-scope-pending";
 import { parseBotStartCount, selectBotsToStart } from "@/lib/bot-fleet.ts";
 import { botStatusQueryOptions } from "@/lib/bot-status-query.ts";
-import { isPostHogConfigured } from "@/lib/posthog.ts";
+import { captureEvent, reportBotStart } from "@/lib/posthog.ts";
 import type { GenerateAccountsMode, ProfileAccount } from "@/lib/types.ts";
 import {
   applyGeneratedAccounts,
@@ -60,7 +59,6 @@ import { displayText } from "@/lib/display-text";
 export default function ControlsMenu() {
   const { t } = useTranslation("common");
   const { t: tInstance } = useTranslation("instance");
-  const posthog = usePostHog();
   const { instanceInfoQueryOptions, metricsQueryOptions } = useRouteContext({
     from: "/_dashboard/instance/$instance",
     select: (context) => ({
@@ -175,12 +173,7 @@ export default function ControlsMenu() {
       return promise;
     },
     onSuccess: (bots) => {
-      if (isPostHogConfigured && bots.length > 0) {
-        posthog.capture("bot_start_completed", {
-          bot_count: bots.length,
-          source: "controls",
-        });
-      }
+      reportBotStart(instanceInfo.id, bots.length, "controls");
     },
     onSettled: invalidateBotQueries,
   });
@@ -204,8 +197,8 @@ export default function ControlsMenu() {
       return promise;
     },
     onSuccess: (bots) => {
-      if (isPostHogConfigured && bots.length > 0) {
-        posthog.capture("bot_restart_completed", { bot_count: bots.length });
+      if (bots.length > 0) {
+        captureEvent("bot_restart_completed", { bot_count: bots.length });
       }
     },
     onSettled: invalidateBotQueries,
@@ -224,8 +217,8 @@ export default function ControlsMenu() {
       return promise;
     },
     onSuccess: (bots) => {
-      if (isPostHogConfigured && bots.length > 0) {
-        posthog.capture("bot_stop_completed", { bot_count: bots.length });
+      if (bots.length > 0) {
+        captureEvent("bot_stop_completed", { bot_count: bots.length });
       }
     },
     onSettled: invalidateBotQueries,
@@ -255,12 +248,7 @@ export default function ControlsMenu() {
             ? undefined
             : pendingStartCount,
         );
-        if (isPostHogConfigured && bots.length > 0) {
-          posthog.capture("bot_start_completed", {
-            bot_count: bots.length,
-            source: "controls",
-          });
-        }
+        reportBotStart(instanceInfo.id, bots.length, "controls");
       }
     },
     onSettled: async () => {

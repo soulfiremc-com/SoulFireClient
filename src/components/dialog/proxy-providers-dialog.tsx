@@ -14,7 +14,7 @@ export default function ProxyProvidersDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onImport: (proxies: ProfileProxy[]) => Promise<void>;
+  onImport: (proxies: ProfileProxy[], providerId: string) => Promise<void>;
   canImport: boolean;
 }) {
   const [busy, setBusy] = useState(false);
@@ -49,7 +49,7 @@ function ProxyProvidersContent({
   canImport: boolean;
   onBusyChange: (busy: boolean) => void;
   onClose: () => void;
-  onImport: (proxies: ProfileProxy[]) => Promise<void>;
+  onImport: (proxies: ProfileProxy[], providerId: string) => Promise<void>;
 }) {
   const { t } = useTranslation("instance");
   const [selectedId, setSelectedId] = useState(PROXY_PROVIDERS[0].id);
@@ -67,7 +67,7 @@ function ProxyProvidersContent({
         }}
         onBusyChange={onBusyChange}
         onClose={onClose}
-        onImport={onImport}
+        onImport={(proxies) => onImport(proxies, active.id)}
       />
     );
   return (

@@ -3,7 +3,11 @@ import { use, useEffect } from "react";
 import { TransportContext } from "@/components/providers/transport-context";
 import { isDesktopApp } from "@/lib/desktop";
 import { useAnalyticsConsent } from "@/hooks/use-analytics-consent";
-import posthog, { analyticsConsent, isPostHogConfigured } from "@/lib/posthog";
+import {
+  analyticsConsent,
+  captureEvent,
+  isPostHogConfigured,
+} from "@/lib/posthog";
 import {
   createProductActivationTracker,
   watchProductActivation,
@@ -38,7 +42,7 @@ export function useProductActivation(userId: string, enabled: boolean) {
       capture: (event, properties) => {
         if (analyticsConsent.getStatus() !== "granted") return false;
         try {
-          return posthog.capture(event, properties) !== undefined;
+          return captureEvent(event, properties);
         } catch {
           return false;
         }

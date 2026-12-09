@@ -33,7 +33,10 @@ import {
 import { Input } from "@/components/ui/input.tsx";
 import { RadioGroupItem } from "@/components/ui/radio-group.tsx";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard.ts";
-import type { ResourceProvider } from "@/lib/resource-providers.ts";
+import {
+  providerLinkTracking,
+  type ResourceProvider,
+} from "@/lib/resource-providers.ts";
 import { cn } from "@/lib/utils.tsx";
 
 import { Number as Num } from "effect";
@@ -509,7 +512,12 @@ export function ShopLink({
       variant={variant}
       size={size}
       nativeButton={false}
-      render={<ExternalLink href={provider.url} />}
+      render={
+        <ExternalLink
+          href={provider.url}
+          tracking={providerLinkTracking(provider, "provider_flow")}
+        />
+      }
     >
       <ExternalLinkIcon data-icon="inline-start" />
       {label}
@@ -549,7 +557,16 @@ export function FlowAside({
               variant="ghost"
               size="sm"
               nativeButton={false}
-              render={<ExternalLink href={provider.docs} />}
+              render={
+                <ExternalLink
+                  href={provider.docs}
+                  tracking={{
+                    placement: "provider_flow_docs",
+                    partnerId: provider.id,
+                    category: "docs",
+                  }}
+                />
+              }
             >
               {t("providers.connectionHelp")}
             </Button>

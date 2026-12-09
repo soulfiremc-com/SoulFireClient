@@ -1,7 +1,6 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { pollingInterval } from "@/lib/polling-interval";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { usePostHog } from "posthog-js/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { IntegratedServerProcessOutput } from "@/components/IntegratedServerDiagnostics.tsx";
@@ -36,12 +35,13 @@ import {
   getLauncherStartupStage,
 } from "@/lib/launcher-startup.ts";
 import type { LocalServerStartTrigger } from "@/lib/local-server-analytics.ts";
-import { isPostHogConfigured } from "@/lib/posthog.ts";
+import { captureEvent, reportBotStart } from "@/lib/posthog.ts";
 import { SOULFIRE_LOGO_ICON, staticRouteChrome } from "@/lib/route-title.ts";
 import { isDemo } from "@/lib/utils.tsx";
 import {
   markWelcomeCompleted,
   type WelcomePlan,
+  type WelcomeStep,
   welcomeDestination,
 } from "@/lib/welcome.ts";
 import {
@@ -89,7 +89,6 @@ function WelcomePage() {
   const { t } = useTranslation("login");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const posthog = usePostHog();
   const { data: diagnostics } = useIntegratedDiagnostics();
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -108,13 +107,6 @@ function WelcomePage() {
     refetchInterval: pollingInterval(1500),
   });
   const firstBot = summarizeFirstBot(botList?.bots ?? []);
-
-  const capture = useCallback(
-    (event: string, properties: Record<string, unknown> = {}) => {
-      if (isPostHogConfigured) posthog.capture(event, properties);
-    },
-    [posthog],
-  );
 
   const launch = useCallback(
     (trigger: LocalServerStartTrigger) => {
@@ -157,9 +149,9 @@ function WelcomePage() {
     if (launched.current) return;
     launched.current = true;
     startedAt.current = Date.now();
-    capture("welcome_viewed");
+    captureEvent("welcome_viewed");
     launch("welcome");
-  }, [capture, launch]);
+  }, [launch]);
 
   useEffect(() => {
     if (ready) return undefined;
@@ -219,14 +211,9 @@ function WelcomePage() {
         markWelcomeCompleted(localStorage, "finished");
         // The next launch starts the same local server without asking.
         localStorage.setItem(AUTO_START_KEY, "true");
-        capture("instance_created", { source: "welcome" });
-        if (result.startedBots > 0) {
-          capture("bot_start_completed", {
-            bot_count: result.startedBots,
-            source: "welcome",
-          });
-        }
-        capture("welcome_completed", {
+        captureEvent("instance_created", { source: "welcome" });
+        reportBotStart(result.instanceId, result.startedBots, "welcome");
+        captureEvent("welcome_completed", {
           goal: plan.goal,
           accounts: plan.accounts,
           bot_count: plan.botCount,
@@ -249,7 +236,7 @@ function WelcomePage() {
             stage: error.stage,
             canOpenProject: error.progress.instanceId !== null,
           });
-          capture("welcome_setup_failed", {
+          captureEvent("welcome_setup_failed", {
             goal: plan.goal,
             stage: error.stage,
           });
@@ -262,7 +249,7 @@ function WelcomePage() {
         }
       }
     },
-    [capture, openProject, t],
+    [openProject, t],
   );
 
   // Runs the setup that waited for the server.
@@ -281,7 +268,7 @@ function WelcomePage() {
     if (firstBot.connectedBotId !== null) {
       if (!reportedConnect.current) {
         reportedConnect.current = true;
-        capture("welcome_first_bot_connected", { wait_ms: waited() });
+        captureEvent("welcome_first_bot_connected", { wait_ms: waited() });
       }
       void navigate({
         to: "/instance/$instance/bot/$botId",
@@ -296,7 +283,7 @@ function WelcomePage() {
     if (firstBot.failure !== null) {
       if (!reportedConnect.current) {
         reportedConnect.current = true;
-        capture("welcome_first_bot_failed", {
+        captureEvent("welcome_first_bot_failed", {
           kind: firstBot.failure.kind,
           wait_ms: waited(),
         });
@@ -304,14 +291,13 @@ function WelcomePage() {
       return undefined;
     }
     const timer = setTimeout(() => {
-      capture("welcome_first_bot_slow", { wait_ms: waited() });
+      captureEvent("welcome_first_bot_slow", { wait_ms: waited() });
       void openProject(null, connectingInstance);
     }, FIRST_BOT_TIMEOUT_MS);
     return () => {
       clearTimeout(timer);
     };
   }, [
-    capture,
     connectingInstance,
     firstBot.connectedBotId,
     firstBot.failure,
@@ -339,9 +325,9 @@ function WelcomePage() {
       ? { status: "ready" }
       : { status: "starting", stage: getLauncherStartupStage(diagnostics) };
 
-  const leave = async (step: string) => {
+  const leave = async (step: WelcomeStep | "server_failed") => {
     markWelcomeCompleted(localStorage, "skipped");
-    capture("welcome_skipped", { step, server_ready: ready });
+    captureEvent("welcome_skipped", { step, server_ready: ready });
     if (ready) {
       await navigate({ to: "/user", reloadDocument: true });
       return;
@@ -377,7 +363,7 @@ function WelcomePage() {
             finish={shownFinish}
             serverOutput={<IntegratedServerProcessOutput />}
             onStepComplete={(step, goal) => {
-              capture("welcome_step_completed", { step, goal });
+              captureEvent("welcome_step_completed", { step, goal });
             }}
             onFinish={(plan) => {
               if (ready) {

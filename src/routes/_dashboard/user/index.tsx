@@ -22,7 +22,6 @@ import {
   TrashIcon,
   XIcon,
 } from "lucide-react";
-import { usePostHog } from "posthog-js/react";
 import { Suspense, type ComponentType, use, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -111,7 +110,7 @@ import {
   getDuplicateInstanceName,
 } from "@/lib/instance-name.ts";
 import { formatShortcut, isDesktopApp } from "@/lib/desktop.ts";
-import { isPostHogConfigured } from "@/lib/posthog.ts";
+import { captureEvent } from "@/lib/posthog.ts";
 import { staticRouteChrome } from "@/lib/route-title.ts";
 import { hasGlobalPermission, hasInstancePermission } from "@/lib/utils.tsx";
 import { generateN } from "@/lib/generate-n.ts";
@@ -421,7 +420,6 @@ function InstanceSelectPage() {
 
 function Content() {
   const { t } = useTranslation("common");
-  const posthog = usePostHog();
   const { clientDataQueryOptions, instanceListQueryOptions } =
     Route.useRouteContext();
   const { data: instanceList } = useSuspenseQuery(instanceListQueryOptions);
@@ -508,9 +506,7 @@ function Content() {
       toast.promise(promise, {
         loading: t("dialog.duplicateInstance.duplicateToast.loading"),
         success: (created) => {
-          if (isPostHogConfigured) {
-            posthog.capture("instance_duplicated");
-          }
+          captureEvent("instance_duplicated");
           setDuplicateSource(null);
           void navigate({
             to: "/instance/$instance",
@@ -547,9 +543,7 @@ function Content() {
       toast.promise(promise, {
         loading: t("instanceSidebar.deleteToast.loading"),
         success: () => {
-          if (isPostHogConfigured) {
-            posthog.capture("instance_deleted");
-          }
+          captureEvent("instance_deleted");
           return t("instanceSidebar.deleteToast.success");
         },
         error: (e) => {

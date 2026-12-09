@@ -20,7 +20,6 @@ import {
   SparklesIcon,
   UsersIcon,
 } from "lucide-react";
-import { usePostHog } from "posthog-js/react";
 import { use, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -60,7 +59,7 @@ import {
   DemoReadOnlyError,
   isDemoReadOnlyError,
 } from "@/lib/instance-mutations.ts";
-import { isPostHogConfigured } from "@/lib/posthog.ts";
+import { reportBotStart } from "@/lib/posthog.ts";
 import {
   dismissFirstBotSetup,
   getFirstBotSetupState,
@@ -231,7 +230,6 @@ export function FirstBotSetup({
   const transport = use(TransportContext);
   // The demo cannot save, so the guide previews each step instead.
   const demo = transport === null;
-  const posthog = usePostHog();
   const instanceInfoQueryOptions = useRouteContext({
     from: "/_dashboard/instance/$instance",
     select: (context) => context.instanceInfoQueryOptions,
@@ -348,12 +346,7 @@ export function FirstBotSetup({
       }
       setStarting(true);
       // Count guide starts too, or the first-run funnel misses these users.
-      if (isPostHogConfigured) {
-        posthog.capture("bot_start_completed", {
-          bot_count: bots.length,
-          source: "setup_guide",
-        });
-      }
+      reportBotStart(instanceInfo.id, bots.length, "setup_guide");
     },
     onError: (error) => {
       // The app explains demo writes once, for every page.

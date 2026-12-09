@@ -10,6 +10,11 @@ import { ProviderGallery } from "@/components/providers/provider-gallery.tsx";
 import { Credenza, CredenzaContent } from "@/components/ui/credenza.tsx";
 import { ACCOUNT_PROVIDERS } from "@/lib/resource-providers.ts";
 
+/** An account import, with the provider it came from. */
+export type ProviderAccountImport = (
+  ...args: [...Parameters<AccountImport>, providerId: string]
+) => void;
+
 const FLOWS: Partial<Record<string, typeof FernanFlow>> = {
   fernan: FernanFlow,
   localts: LocaltsFlow,
@@ -25,7 +30,7 @@ export default function AccountProvidersDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onImport: AccountImport;
+  onImport: ProviderAccountImport;
   canPurchase: boolean;
   initialProviderId?: string | undefined;
 }) {
@@ -64,7 +69,7 @@ function AccountProvidersContent({
   initialProviderId?: string | undefined;
   onBusyChange: (busy: boolean) => void;
   onClose: () => void;
-  onImport: AccountImport;
+  onImport: ProviderAccountImport;
 }) {
   const { t } = useTranslation("instance");
   const [selectedId, setSelectedId] = useState(
@@ -84,7 +89,9 @@ function AccountProvidersContent({
         }}
         onBusyChange={onBusyChange}
         onClose={onClose}
-        onImport={onImport}
+        onImport={(payload, type) => {
+          onImport(payload, type, active.id);
+        }}
       />
     );
   return (

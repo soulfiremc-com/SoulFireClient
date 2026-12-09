@@ -109,6 +109,8 @@ import {
   updateInstanceConfigEntry,
 } from "@/lib/instance-mutations.ts";
 import { runAsync } from "@/lib/utils.tsx";
+import { proxyBatchType } from "@/lib/analytics-events.ts";
+import { captureEvent } from "@/lib/posthog.ts";
 import { toastError, toastMutation } from "@/lib/error-toast.ts";
 import { requireField } from "@/lib/require-field";
 
@@ -528,7 +530,7 @@ function AddButton({ checkProxies }: { checkProxies: CheckProxies }) {
         open={providerDialogOpen}
         onOpenChange={setProviderDialogOpen}
         canImport={transport !== null}
-        onImport={async (proxies) => {
+        onImport={async (proxies, providerId) => {
           if (transport === null) throw new Error(t("common:demoReadOnly"));
           const current = queryClient.getQueryData<InstanceInfoQueryData>(
             instanceInfoQueryOptions.queryKey,
@@ -542,6 +544,18 @@ function AddButton({ checkProxies }: { checkProxies: CheckProxies }) {
             return;
           }
           await addProxiesBatchMutation(additions);
+          captureEvent("proxies_imported", {
+            source: "provider",
+            partner_id: providerId,
+            proxy_type: proxyBatchType(
+              additions.map((proxy) =>
+                getEnumKeyByValue(ProxyProto_Type, proxy.type),
+              ),
+            ),
+            proxy_count: additions.length,
+            skipped_count: 0,
+            duplicate_count: proxies.length - additions.length,
+          });
           setImportedProxies(additions);
           toast.success(
             t("proxy.listImportToast.success", { count: additions.length }),
@@ -629,6 +643,17 @@ function AddButton({ checkProxies }: { checkProxies: CheckProxies }) {
           existingProxies={instanceInfo.profile.proxies}
           onImport={async (additions, skippedLines, duplicates) => {
             await addProxiesBatchMutation(additions);
+            captureEvent("proxies_imported", {
+              source: "manual",
+              partner_id: null,
+              proxy_type: getEnumKeyByValue(
+                UIProxyType,
+                proxyTypeSelected,
+              ).toLowerCase(),
+              proxy_count: additions.length,
+              skipped_count: skippedLines,
+              duplicate_count: duplicates,
+            });
             setImportedProxies(additions);
             setImportDraft(null);
             setProxyTypeSelected(null);

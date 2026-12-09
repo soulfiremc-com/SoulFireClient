@@ -21,7 +21,6 @@ import {
   WorkflowIcon,
   ZapIcon,
 } from "lucide-react";
-import { usePostHog } from "posthog-js/react";
 import { use, useDeferredValue, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -86,7 +85,7 @@ import { ScriptTemplatePicker } from "@/components/script-editor/ScriptTemplateP
 import { useContextMenu } from "@/hooks/use-context-menu.ts";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard.ts";
 import i18n from "@/lib/i18n";
-import { isPostHogConfigured } from "@/lib/posthog.ts";
+import { captureEvent } from "@/lib/posthog.ts";
 import { resumeScript } from "@/lib/resume-script.ts";
 import { staticRouteChrome } from "@/lib/route-title.ts";
 import {
@@ -178,7 +177,6 @@ function InstanceScripts() {
 function Content() {
   const { t } = useTranslation("common");
   const { t: tInstance } = useTranslation("instance");
-  const posthog = usePostHog();
   const { instance: instanceId } = Route.useParams();
   const { instanceInfoQueryOptions } = Route.useRouteContext();
   const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
@@ -224,9 +222,7 @@ function Content() {
       );
     },
     onSuccess: (response) => {
-      if (isPostHogConfigured) {
-        posthog.capture("script_created", { source: "template" });
-      }
+      captureEvent("script_created", { source: "template" });
       toast.success(tInstance("scripts.createSuccess"));
       if (response.script) {
         void navigate({
@@ -261,9 +257,7 @@ function Content() {
       await Effect.runPromise(client.deleteScript({ instanceId, scriptId }));
     },
     onSuccess: () => {
-      if (isPostHogConfigured) {
-        posthog.capture("script_deleted");
-      }
+      captureEvent("script_deleted");
       toast.success(tInstance("scripts.deleteSuccess"));
     },
     onError: (error) => {
@@ -283,9 +277,7 @@ function Content() {
       await resumeScript(transport, instanceId, scriptId);
     },
     onSuccess: () => {
-      if (isPostHogConfigured) {
-        posthog.capture("script_resumed");
-      }
+      captureEvent("script_resumed");
       toast.success(tInstance("scripts.resumeSuccess"));
     },
     onError: (error) => {
@@ -308,9 +300,7 @@ function Content() {
       );
     },
     onSuccess: () => {
-      if (isPostHogConfigured) {
-        posthog.capture("script_paused");
-      }
+      captureEvent("script_paused");
       toast.success(tInstance("scripts.pauseSuccess"));
     },
     onError: (error) => {
@@ -650,7 +640,6 @@ function Content() {
 function CreateScriptDialog() {
   const { t } = useTranslation("common");
   const { t: tInstance } = useTranslation("instance");
-  const posthog = usePostHog();
   const { instance: instanceId } = Route.useParams();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -676,9 +665,7 @@ function CreateScriptDialog() {
       return result;
     },
     onSuccess: (response) => {
-      if (isPostHogConfigured) {
-        posthog.capture("script_created");
-      }
+      captureEvent("script_created");
       toast.success(tInstance("scripts.createSuccess"));
       setIsCreateDialogOpen(false);
       if (response.script) {

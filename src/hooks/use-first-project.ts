@@ -6,7 +6,6 @@ import {
 } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Effect } from "effect";
-import { usePostHog } from "posthog-js/react";
 import { use, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -18,7 +17,7 @@ import {
   markFirstProjectCreated,
   shouldCreateFirstProject,
 } from "@/lib/first-project.ts";
-import { isPostHogConfigured } from "@/lib/posthog.ts";
+import { captureEvent } from "@/lib/posthog.ts";
 import { createRpcClient } from "@/lib/rpc";
 import { getServerType } from "@/lib/web-rpc.ts";
 
@@ -43,7 +42,6 @@ export function useFirstProject({
   const transport = use(TransportContext);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const posthog = usePostHog();
   const storageKey = firstProjectStorageKey(installationId, userId);
   const shouldCreate = shouldCreateFirstProject({
     serverType: getServerType(),
@@ -66,9 +64,7 @@ export function useFirstProject({
     },
     onSuccess: async (created) => {
       markFirstProjectCreated(localStorage, storageKey);
-      if (isPostHogConfigured) {
-        posthog.capture("instance_created", { source: "first_run" });
-      }
+      captureEvent("instance_created", { source: "first_run" });
       await queryClient.invalidateQueries({ queryKey: instanceListQueryKey });
       await navigate({
         to: "/instance/$instance",

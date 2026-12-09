@@ -15,6 +15,7 @@ import {
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink } from "@/components/external-link.tsx";
+import type { OutboundLinkTracking } from "@/lib/analytics-events.ts";
 import { ProviderLogo } from "@/components/providers/provider-logo.tsx";
 import {
   ChoiceCard,
@@ -26,10 +27,11 @@ import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { RadioGroup } from "@/components/ui/radio-group.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
-import type {
-  ProviderCapability,
-  ProviderRequirement,
-  ResourceProvider,
+import {
+  type ProviderCapability,
+  type ProviderRequirement,
+  providerLinkTracking,
+  type ResourceProvider,
 } from "@/lib/resource-providers.ts";
 import { isOneOf } from "@/lib/is-one-of";
 
@@ -92,6 +94,11 @@ export function ProviderGallery({
     visible.find((provider) => provider.id === selectedId) ?? visible[0];
   if (!selected) return null;
   const native = !selected.capabilities.includes("checkout");
+  const tracking = providerLinkTracking(
+    selected,
+    "provider_gallery",
+    visible.indexOf(selected) + 1,
+  );
 
   return (
     <ProviderFrame
@@ -103,6 +110,7 @@ export function ProviderGallery({
           provider={selected}
           resource={resource}
           canWrite={canWrite}
+          tracking={tracking}
         />
       }
       footer={
@@ -111,7 +119,15 @@ export function ProviderGallery({
             variant="ghost"
             size="sm"
             nativeButton={false}
-            render={<ExternalLink href={compareUrl} />}
+            render={
+              <ExternalLink
+                href={compareUrl}
+                tracking={{
+                  placement: "provider_gallery",
+                  category: resource === "accounts" ? "account" : "proxy",
+                }}
+              />
+            }
           >
             {t("providers.allProviders")}
           </Button>
@@ -132,7 +148,7 @@ export function ProviderGallery({
           ) : (
             <Button
               nativeButton={false}
-              render={<ExternalLink href={selected.url} />}
+              render={<ExternalLink href={selected.url} tracking={tracking} />}
             >
               {t("providers.openCheckout", { provider: selected.name })}
               <ExternalLinkIcon data-icon="inline-end" />
@@ -211,10 +227,12 @@ function ProviderDetail({
   provider,
   resource,
   canWrite,
+  tracking,
 }: {
   provider: ResourceProvider;
   resource: "accounts" | "proxies";
   canWrite: boolean;
+  tracking: OutboundLinkTracking;
 }) {
   const { t } = useTranslation("instance");
   const checkoutOnly = provider.capabilities.includes("checkout");
@@ -285,7 +303,7 @@ function ProviderDetail({
           variant="outline"
           size="sm"
           nativeButton={false}
-          render={<ExternalLink href={provider.url} />}
+          render={<ExternalLink href={provider.url} tracking={tracking} />}
         >
           <ExternalLinkIcon data-icon="inline-start" />
           {t("providers.createAccount", { provider: provider.name })}

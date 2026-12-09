@@ -15,8 +15,7 @@ import {
   ShoppingCartIcon,
   SparklesIcon,
 } from "lucide-react";
-import { usePostHog } from "posthog-js/react";
-import { use, useCallback, useMemo, useState } from "react";
+import { use, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type ExternalToast, toast } from "sonner";
 import AccountProvidersDialog from "@/components/dialog/account-providers-dialog.tsx";
@@ -54,7 +53,7 @@ import { useDeviceCodeLogin } from "@/hooks/use-device-code-login.ts";
 import { splitAccountCredentialPayloads } from "@/lib/account-credential-payloads.ts";
 import { keepExistingAccountState } from "@/lib/account-list.ts";
 import { getConnectionErrorKind } from "@/lib/connection-errors.ts";
-import { isPostHogConfigured } from "@/lib/posthog.ts";
+import { captureEvent } from "@/lib/posthog.ts";
 import { ACCOUNT_PROVIDERS } from "@/lib/resource-providers.ts";
 import {
   type GenerateAccountsMode,
@@ -86,6 +85,15 @@ function credentialFormatKey(type: AccountTypeCredentials) {
 type ImportOption =
   | { kind: "credentials"; type: AccountTypeCredentials }
   | { kind: "deviceCode"; type: AccountTypeDeviceCode };
+
+/** The import format as a snake_case analytics value, such as `offline`. */
+function accountTypeName(option: ImportOption) {
+  const name =
+    option.kind === "deviceCode"
+      ? getEnumKeyByValue(AccountTypeDeviceCode, option.type)
+      : getEnumKeyByValue(AccountTypeCredentials, option.type);
+  return name.toLowerCase();
+}
 
 interface ImportGroup {
   label: string;
@@ -255,7 +263,6 @@ function GenerateAccountsButton({
   const transport = use(TransportContext);
   const { instanceInfo, queryKey } = useInstanceInfo();
   const currentAccounts = useCurrentAccounts();
-  const posthog = usePostHog();
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const { mutateAsync: generate } = useMutation({
@@ -306,12 +313,10 @@ function GenerateAccountsButton({
         onOpenChange={setDialogOpen}
         onGenerate={async (newAccounts, mode) => {
           await generate({ newAccounts, mode });
-          if (isPostHogConfigured) {
-            posthog.capture("accounts_generated", {
-              account_count: newAccounts.length,
-              generation_mode: mode,
-            });
-          }
+          captureEvent("accounts_generated", {
+            account_count: newAccounts.length,
+            generation_mode: mode,
+          });
         }}
         existingUsernames={existingUsernames}
         successToast={successToast}
@@ -370,17 +375,35 @@ export function AddAccountsMenu({
     setProviderDialogOpen(true);
   };
 
+  // The device code flow does not report its type, so remember the last one.
+  const deviceCodeType = useRef<AccountTypeDeviceCode | null>(null);
   const deviceCodeLogin = useDeviceCodeLogin({
     instanceId: instanceInfo.id,
     saveAccount: async (account) => {
       await saveAccounts([account]);
+      if (deviceCodeType.current !== null) {
+        captureEvent("accounts_imported", {
+          source: "manual",
+          partner_id: null,
+          account_type: accountTypeName({
+            kind: "deviceCode",
+            type: deviceCodeType.current,
+          }),
+          account_count: 1,
+          failed_count: 0,
+        });
+      }
     },
     successToast: startBotsToastAction,
   });
 
   const startCredentialLogin = useCredentialLoginStream();
   const importCredentials = useCallback(
-    (payload: string[], type: AccountTypeCredentials) => {
+    (
+      payload: string[],
+      type: AccountTypeCredentials,
+      providerId: string | null = null,
+    ) => {
       const formatHint = t(credentialFormatKey(type));
       // The server does not say which payload failed, so offer all of them.
       // Purchased credentials cannot be delivered again.
@@ -425,6 +448,14 @@ export function AddAccountsMenu({
               });
               return;
             }
+            // Only counts and the format leave the client, never credentials.
+            captureEvent("accounts_imported", {
+              source: providerId === null ? "manual" : "provider",
+              partner_id: providerId,
+              account_type: accountTypeName({ kind: "credentials", type }),
+              account_count: accounts.length,
+              failed_count: failed,
+            });
           }
 
           const finished =
@@ -632,6 +663,7 @@ export function AddAccountsMenu({
                 onClick={() => {
                   const type = pendingDeviceCodeType;
                   setPendingDeviceCodeType(null);
+                  deviceCodeType.current = type;
                   deviceCodeLogin.start(type);
                 }}
               >
