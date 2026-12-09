@@ -244,6 +244,24 @@ export const ACCOUNT_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     tags: ["cookieAccounts", "fullAccess"],
     hasOffer: true,
   },
+  {
+    id: "g2g",
+    name: "G2G",
+    url: "https://www.g2g.com/r/f9dcd2c282ff4d989cc083c4bed2424a",
+    affiliate: true,
+    capabilities: ["checkout"],
+    needs: [],
+    tags: ["marketplace", "fullAccess"],
+  },
+  {
+    id: "shibamc",
+    name: "Shiba Market Club",
+    url: "https://shibamc.club/r/SOULFIRE",
+    affiliate: true,
+    capabilities: ["checkout"],
+    needs: [],
+    tags: ["marketplace", "fullAccess"],
+  },
 ];
 
 /** How a provider link appears in `outbound_link_clicked`. */

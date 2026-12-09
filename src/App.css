@@ -202,6 +202,12 @@
 [data-provider="alts-fast"] {
   --provider-accent: #5cb030;
 }
+[data-provider="g2g"] {
+  --provider-accent: #e51c28;
+}
+[data-provider="shibamc"] {
+  --provider-accent: #c0f82a;
+}
 [data-provider="loopway"] {
   --provider-accent: #886eff;
 }
@@ -219,6 +225,9 @@
 }
 [data-provider="alts-fast"] {
   --provider-tile: #052e16;
+}
+[data-provider="shibamc"] {
+  --provider-tile: #0b0f0d;
 }
 
 @layer base {

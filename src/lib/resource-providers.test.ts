@@ -28,6 +28,8 @@ test("keeps exact affiliate identifiers", () => {
     "https://app.serpproxies.com/sign-up?ref=soulfire",
   );
   assert.equal(urls["kynoselling"], "https://kynoselling.xyz/?ref=SOULFIRE");
+  assert.ok(urls["g2g"]?.includes("/r/f9dcd2c282ff4d989cc083c4bed2424a"));
+  assert.equal(urls["shibamc"], "https://shibamc.club/r/SOULFIRE");
 });
 
 test("only documented integrations advertise in-app purchases", () => {

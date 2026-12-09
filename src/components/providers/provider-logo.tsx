@@ -4,6 +4,7 @@ import decodo from "@/assets/providers/decodo.svg";
 import fernan from "@/assets/providers/fernan.webp";
 import flameProxies from "@/assets/providers/flameproxies.svg";
 import flashProxy from "@/assets/providers/flashproxy.webp";
+import g2g from "@/assets/providers/g2g.webp";
 import iproyal from "@/assets/providers/iproyal.svg";
 import kynoSelling from "@/assets/providers/kynoselling.webp";
 import legionProxy from "@/assets/providers/legionproxy.png";
@@ -15,6 +16,7 @@ import proxyScrape from "@/assets/providers/proxyscrape.svg";
 import proxySeller from "@/assets/providers/proxyseller.webp";
 import ravealts from "@/assets/providers/ravealts.webp";
 import serpProxies from "@/assets/providers/serpproxies.svg";
+import shibaMc from "@/assets/providers/shibamc.webp";
 import thordata from "@/assets/providers/thordata.png";
 import webshare from "@/assets/providers/webshare.svg";
 import { cn } from "@/lib/utils.tsx";
@@ -28,6 +30,7 @@ const LOGOS: Record<string, { src: string; fill?: boolean }> = {
   fernan: { src: fernan, fill: true },
   flameproxies: { src: flameProxies },
   flashproxy: { src: flashProxy, fill: true },
+  g2g: { src: g2g },
   iproyal: { src: iproyal },
   kynoselling: { src: kynoSelling, fill: true },
   legionproxy: { src: legionProxy },
@@ -39,6 +42,7 @@ const LOGOS: Record<string, { src: string; fill?: boolean }> = {
   proxyscrape: { src: proxyScrape },
   ravealts: { src: ravealts, fill: true },
   serpproxies: { src: serpProxies, fill: true },
+  shibamc: { src: shibaMc },
   thordata: { src: thordata },
   webshare: { src: webshare },
 };

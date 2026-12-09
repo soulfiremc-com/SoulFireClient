@@ -1254,7 +1254,8 @@
       "freeTier": "Free tier",
       "cookieAccounts": "Cookie accounts",
       "fullAccess": "Full access",
-      "instantDelivery": "Instant delivery"
+      "instantDelivery": "Instant delivery",
+      "marketplace": "Marketplace"
     },
     "catalog": {
       "webshare": {
@@ -1320,6 +1321,12 @@
       "kynoselling": {
         "summary": "Budget cookie accounts and full-access accounts with automated delivery.",
         "offer": "10% off at KynoSelling checkout with this code."
+      },
+      "g2g": {
+        "summary": "Marketplace with full-access Java and Bedrock accounts from many sellers. GamerProtect covers eligible accounts for 14 days."
+      },
+      "shibamc": {
+        "summary": "Peer-to-peer marketplace for full-access accounts and cape codes, with escrow for crypto payments."
       }
     },
     "steps": {
