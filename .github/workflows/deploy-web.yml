@@ -72,8 +72,8 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           PR_NUMBER: ${{ github.event.number }}
         run: |
-          bunx cf previews deploy --mode preview "pr-$PR_NUMBER" > preview.json
-          url=$(jq -r '(.preview_urls // .deployment_urls)[0]' preview.json)
+          bunx cf previews deploy --mode preview --preview-name "pr-$PR_NUMBER" > preview.json
+          url=$(jq -er '.preview_urls[0] // .deployment_urls[0]' preview.json) || { cat preview.json; exit 1; }
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
 
