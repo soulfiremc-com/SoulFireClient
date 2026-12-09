@@ -19,6 +19,8 @@ export interface ProviderRequest {
 export interface ProviderResponse {
   status: number;
   body: string;
+  // Raw Retry-After header, for providers that rate limit with it.
+  retryAfter?: string | undefined;
 }
 
 export function executeProviderRequestEffect(
@@ -53,7 +55,12 @@ export function executeProviderRequestEffect(
           throw ProviderRequestError.make({
             message: "Provider response too large",
           });
-        return { status: response.status, body };
+        const retryAfter = response.headers.get("retry-after");
+        return {
+          status: response.status,
+          body,
+          ...(retryAfter !== null && { retryAfter }),
+        };
       },
       // Fetch errors can include the credential-bearing request URL.
       catch: () =>
@@ -132,6 +139,9 @@ const routes: [string, RegExp, ProviderRequest["method"][]][] = [
     ["GET"],
   ],
   ["https://api.fernan.club", /^\/api\/v1\/store\/purchase$/u, ["POST"]],
+  ["https://altsmc.com", /^\/v1\/(?:me|products|orders)$/u, ["GET"]],
+  ["https://altsmc.com", /^\/v1\/orders\/[\w-]+(?:\/delivery)?$/u, ["GET"]],
+  ["https://altsmc.com", /^\/v1\/(?:quotes|orders)$/u, ["POST"]],
 ];
 
 // Requests can come from the renderer over IPC, so the shape is decoded first.
@@ -180,6 +190,7 @@ export function validateProviderRequest(
     "sign",
     "apikey",
     "x-api-key",
+    "idempotency-key",
   ]);
   if (
     value.headers !== undefined &&

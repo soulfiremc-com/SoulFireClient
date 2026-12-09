@@ -1538,7 +1538,99 @@
       "copyCredentials_one": "Copy {{count}} credential",
       "copyCredentials_other": "Copy {{count}} credentials"
     },
-    "keyPrivacySaved": "SoulFire saves this API key on this device after it connects. Requests go directly to the provider."
+    "keyPrivacySaved": "SoulFire saves this API key on this device after it connects. Requests go directly to the provider.",
+    "altsmc": {
+      "description": "Buy full-access accounts with your AltsMC balance or reload an earlier order.",
+      "steps": {
+        "connect": "Connect",
+        "choose": "Choose",
+        "review": "Review",
+        "secure": "Secure"
+      },
+      "stage": {
+        "connect": "Connect AltsMC",
+        "choose": "Choose your accounts",
+        "review": "Review your order",
+        "secure": "Secure your accounts"
+      },
+      "stageHelp": {
+        "connect": "Your API key loads your balance, products and recent orders.",
+        "choose": "Pick a product, or reload an earlier order.",
+        "review": "Nothing is charged until you confirm.",
+        "secure": "AltsMC delivers recovery codes, not ready logins. Secure each account before you sign in."
+      },
+      "keyHelp": "Create a key under API keys in your AltsMC profile. Give it the account, catalog, quotes, orders and delivery scopes.",
+      "createKey": "Create an API key",
+      "forgetKey": "Forget saved key",
+      "perAccount": "{{price}} each",
+      "bulkTier": "{{price}} each from {{quantity}}",
+      "estimate": "About {{total}}. The next step shows the exact price.",
+      "getQuote": "Get exact price",
+      "newQuote": "Get a new price",
+      "discounts": "Discounts",
+      "quoteHolds_one": "This price holds for {{count}} more second.",
+      "quoteHolds_other": "This price holds for {{count}} more seconds.",
+      "quoteExpired": "This price expired. Get a new price to continue.",
+      "pay": "Pay {{total}}",
+      "retryPay": "Retry payment of {{total}}",
+      "notPlaced": "AltsMC has no order for this payment. A retry sends the same request, so AltsMC cannot charge you twice.",
+      "topUp": "Top up balance",
+      "orderLine_one": "{{product}}, {{count}} account",
+      "orderLine_other": "{{product}}, {{count}} accounts",
+      "status": {
+        "processing": "Processing",
+        "completed": "Completed",
+        "partially_refunded": "Partly refunded",
+        "refunded": "Refunded",
+        "failed": "Failed"
+      },
+      "orderPage": "Open order on AltsMC",
+      "processingTitle": "AltsMC is delivering your order",
+      "processingBody": "This usually takes a few seconds. SoulFire checks again automatically.",
+      "processingStopped": "Delivery is taking longer than usual. Check delivery again in a moment.",
+      "refundedTitle": "This order was refunded",
+      "refundedBody": "AltsMC returned the full amount to your balance. There are no accounts to secure.",
+      "failedTitle": "This order failed",
+      "failedBody": "AltsMC did not charge you, or returned the full amount to your balance.",
+      "partialBody_one": "AltsMC could not deliver {{count}} account and returned {{amount}} to your balance.",
+      "partialBody_other": "AltsMC could not deliver {{count}} accounts and returned {{amount}} to your balance.",
+      "secureTitle": "Before you sign in",
+      "secureStep1": "Open the AltsMC securing page. Enter the account email and its recovery code.",
+      "secureStep2": "Follow the steps to set your own password and security info.",
+      "secureStep3": "Select Sign in with Microsoft and log in with the secured account.",
+      "secureStep3Manual": "Add the secured account in SoulFire with a Microsoft sign-in.",
+      "openSecure": "Open securing page",
+      "copyAll": "Copy all account details",
+      "signIn": "Sign in with Microsoft",
+      "warrantyUntil": "Replacement warranty until {{date}}.",
+      "deliveredAccounts": "Delivered accounts",
+      "noItems": "This order has no delivered accounts.",
+      "fields": {
+        "email": "Email",
+        "password": "Password",
+        "recoveryCode": "Recovery code",
+        "recoveryEmail": "Recovery email"
+      },
+      "twoFactor": "Security codes go to the recovery email.",
+      "codeInbox": "Open the code inbox",
+      "withRequestId": "{{message}} Request ID: {{id}}",
+      "errors": {
+        "QUOTE_EXPIRED": "The price expired before the payment. Get a new price and confirm again.",
+        "PRICE_CHANGED": "The price changed. Get a new price and confirm again.",
+        "OUT_OF_STOCK": "There is not enough stock for this order. Refresh and choose again.",
+        "INSUFFICIENT_BALANCE": "Your AltsMC balance is too low for this order. Top up, then get a new price.",
+        "QUANTITY_LIMIT": "This quantity is outside the limits for this product.",
+        "INVALID_API_KEY": "AltsMC rejected this API key. Check that you copied all of it and that it is not revoked.",
+        "INSUFFICIENT_SCOPE": "This API key is missing a scope. Create a key with all the scopes listed on the connect step.",
+        "FORBIDDEN": "AltsMC blocked this request. Contact AltsMC support.",
+        "NOT_FOUND": "AltsMC could not find this order or product.",
+        "INTERNAL_ERROR": "AltsMC had an internal error. Try again in a moment.",
+        "UNAVAILABLE": "AltsMC is unavailable right now. Try again in a moment.",
+        "RATE_LIMITED_one": "Too many requests to AltsMC. Wait {{count}} second, then try again.",
+        "RATE_LIMITED_other": "Too many requests to AltsMC. Wait {{count}} seconds, then try again.",
+        "other": "AltsMC rejected the request ({{code}})."
+      }
+    }
   },
   "fleet": {
     "headline": {

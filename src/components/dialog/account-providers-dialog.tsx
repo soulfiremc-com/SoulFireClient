@@ -1,5 +1,9 @@
-import { useState } from "react";
+import { type ComponentType, useState } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  AltsmcFlow,
+  type AltsmcFlowProps,
+} from "@/components/providers/flows/altsmc-flow.tsx";
 import {
   type AccountImport,
   FernanFlow,
@@ -15,7 +19,8 @@ export type ProviderAccountImport = (
   ...args: [...Parameters<AccountImport>, providerId: string]
 ) => void;
 
-const FLOWS: Partial<Record<string, typeof FernanFlow>> = {
+const FLOWS: Partial<Record<string, ComponentType<AltsmcFlowProps>>> = {
+  "alts-fast": AltsmcFlow,
   fernan: FernanFlow,
   localts: LocaltsFlow,
   ravealts: RavealtsFlow,
@@ -25,12 +30,14 @@ export default function AccountProvidersDialog({
   open,
   onOpenChange,
   onImport,
+  onMicrosoftSignIn,
   canPurchase,
   initialProviderId,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onImport: ProviderAccountImport;
+  onMicrosoftSignIn?: (() => void) | undefined;
   canPurchase: boolean;
   initialProviderId?: string | undefined;
 }) {
@@ -51,6 +58,7 @@ export default function AccountProvidersDialog({
             onOpenChange(false);
           }}
           onImport={onImport}
+          onMicrosoftSignIn={onMicrosoftSignIn}
         />
       </CredenzaContent>
     </Credenza>
@@ -64,12 +72,14 @@ function AccountProvidersContent({
   onBusyChange,
   onClose,
   onImport,
+  onMicrosoftSignIn,
 }: {
   canPurchase: boolean;
   initialProviderId?: string | undefined;
   onBusyChange: (busy: boolean) => void;
   onClose: () => void;
   onImport: ProviderAccountImport;
+  onMicrosoftSignIn?: (() => void) | undefined;
 }) {
   const { t } = useTranslation("instance");
   const [selectedId, setSelectedId] = useState(
@@ -92,6 +102,7 @@ function AccountProvidersContent({
         onImport={(payload, type) => {
           onImport(payload, type, active.id);
         }}
+        onMicrosoftSignIn={onMicrosoftSignIn}
       />
     );
   return (

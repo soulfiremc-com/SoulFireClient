@@ -34,7 +34,13 @@ test("only documented integrations advertise in-app purchases", () => {
   const buyers = [...PROXY_PROVIDERS, ...ACCOUNT_PROVIDERS]
     .filter((entry) => entry.capabilities.includes("buy"))
     .map((entry) => entry.id);
-  assert.deepEqual(buyers, ["proxy-seller", "ravealts", "fernan", "localts"]);
+  assert.deepEqual(buyers, [
+    "proxy-seller",
+    "ravealts",
+    "fernan",
+    "localts",
+    "alts-fast",
+  ]);
 });
 
 test("checkout-only providers have no connection or requirements", () => {

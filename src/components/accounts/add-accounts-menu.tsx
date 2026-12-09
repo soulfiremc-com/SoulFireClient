@@ -594,6 +594,11 @@ export function AddAccountsMenu({
         onOpenChange={setProviderDialogOpen}
         initialProviderId={initialProviderId}
         onImport={importCredentials}
+        onMicrosoftSignIn={() => {
+          setPendingDeviceCodeType(
+            AccountTypeDeviceCode.MICROSOFT_JAVA_DEVICE_CODE,
+          );
+        }}
         canPurchase={transport !== null}
       />
       <DropdownMenu>

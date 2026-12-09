@@ -225,8 +225,11 @@ export const ACCOUNT_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     name: "AltsMC",
     url: "https://altsmc.com/?referral=SOULFIRE",
     affiliate: true,
-    capabilities: ["checkout"],
-    needs: [],
+    docs: "https://altsmc.com/profile?tab=api-keys",
+    // Deliveries are recovery codes that users secure before they sign in,
+    // so AltsMC buys and recovers orders but cannot import them directly.
+    capabilities: ["buy", "recover"],
+    needs: ["apiKey", "balance"],
     tags: ["fullAccess", "instantDelivery"],
     hasOffer: true,
   },

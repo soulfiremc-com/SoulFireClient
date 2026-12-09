@@ -179,3 +179,39 @@ test("caller cancellation aborts a provider HTTP request", async () => {
   await assert.rejects(pending, { message: "Provider connection failed" });
   assert.equal(requestSignal?.aborted, true);
 });
+
+test("AltsMC requests allow only its documented customer API", () => {
+  for (const [path, method] of [
+    ["/v1/me", "GET"],
+    ["/v1/products", "GET"],
+    ["/v1/orders?client_reference=soulfire-1", "GET"],
+    ["/v1/orders/EVsgxTdmxsVd", "GET"],
+    ["/v1/orders/EVsgxTdmxsVd/delivery?limit=100", "GET"],
+    ["/v1/quotes", "POST"],
+    ["/v1/orders", "POST"],
+  ] as const)
+    validateProviderRequest({
+      url: `https://altsmc.com${path}`,
+      method,
+      headers: { "X-API-Key": "key", "Idempotency-Key": "uuid" },
+    });
+  for (const [path, method] of [
+    ["/v1/quotes", "GET"],
+    ["/v1/orders/EVsgxTdmxsVd", "POST"],
+    ["/v1/orders/a/b/delivery", "GET"],
+    ["/api/v1/me", "GET"],
+    ["/v1/admin", "GET"],
+  ] as const)
+    assert.throws(() => {
+      validateProviderRequest({ url: `https://altsmc.com${path}`, method });
+    });
+});
+
+test("provider responses keep the Retry-After header", async () => {
+  const response = await executeProviderRequest(
+    { url: "https://altsmc.com/v1/me", method: "GET" },
+    async () =>
+      new Response("{}", { status: 429, headers: { "Retry-After": "5" } }),
+  );
+  assert.deepEqual(response, { status: 429, body: "{}", retryAfter: "5" });
+});
