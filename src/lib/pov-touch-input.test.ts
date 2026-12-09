@@ -9,6 +9,7 @@ import {
   POV_TOUCH_CONTROLS_SOURCE,
   PovCanvasTouches,
   PovTouchInput,
+  tryCapturePointer,
 } from "./pov-touch-input";
 
 const actions = (events: PovInputEvent[]) =>
@@ -85,4 +86,27 @@ test("a GUI click stays pressed until the last canvas finger lifts", () => {
   assert.deepEqual(actions(queue.drain()), [[Kind.BUTTON, 0, 0]]);
   assert.equal(canvas.end(2), null);
   assert.equal(canvas.move(2, 1, 1), null);
+});
+
+test("pointer capture failures do not break touch input", () => {
+  const ended = {
+    setPointerCapture: () => {
+      throw new DOMException("pointer ended", "InvalidStateError");
+    },
+  };
+  assert.equal(tryCapturePointer(ended, 1), false);
+  let captured: number | null = null;
+  const active = {
+    setPointerCapture: (id: number) => {
+      captured = id;
+    },
+  };
+  assert.equal(tryCapturePointer(active, 7), true);
+  assert.equal(captured, 7);
+  const broken = {
+    setPointerCapture: () => {
+      throw new TypeError("unexpected");
+    },
+  };
+  assert.throws(() => tryCapturePointer(broken, 1), TypeError);
 });

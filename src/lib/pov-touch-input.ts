@@ -110,3 +110,21 @@ export class PovCanvasTouches {
     };
   }
 }
+
+/**
+ * Captures a pointer and returns whether it worked. Browsers throw when the
+ * pointer already ended, for example after a quick tap, or when the element
+ * left the page. The input still works without capture.
+ */
+export function tryCapturePointer(
+  element: Pick<Element, "setPointerCapture">,
+  pointerId: number,
+): boolean {
+  try {
+    element.setPointerCapture(pointerId);
+    return true;
+  } catch (error) {
+    if (error instanceof DOMException) return false;
+    throw error;
+  }
+}

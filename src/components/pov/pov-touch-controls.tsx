@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import type { PovInputEvent } from "@/generated/soulfire/pov_pb";
-import { PovTouchInput } from "@/lib/pov-touch-input";
+import { PovTouchInput, tryCapturePointer } from "@/lib/pov-touch-input";
 
 export function PovTouchControls({
   send,
@@ -50,7 +50,7 @@ export function PovTouchControls({
   ) => {
     event.preventDefault();
     event.stopPropagation();
-    if (pressed) event.currentTarget.setPointerCapture(event.pointerId);
+    if (pressed) tryCapturePointer(event.currentTarget, event.pointerId);
     send(input.update(event.pointerId, pressed ? [{ code, mouse }] : []));
   };
   if (screenOpen) return null;
@@ -68,7 +68,7 @@ export function PovTouchControls({
         className="pointer-events-auto absolute bottom-4 left-4 flex size-20 touch-none items-center justify-center rounded-full border border-white/40 bg-black/30 text-white select-none"
         onPointerDown={(event) => {
           event.preventDefault();
-          event.currentTarget.setPointerCapture(event.pointerId);
+          tryCapturePointer(event.currentTarget, event.pointerId);
           move(event);
         }}
         onPointerMove={(event) => {

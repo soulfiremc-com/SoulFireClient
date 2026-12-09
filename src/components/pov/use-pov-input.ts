@@ -17,7 +17,7 @@ import {
 } from "@/lib/pov-input";
 import type { PovSession } from "@/lib/pov-session";
 import { textEditEvents, textInputEvents } from "@/lib/pov-text-input";
-import { PovCanvasTouches } from "@/lib/pov-touch-input";
+import { PovCanvasTouches, tryCapturePointer } from "@/lib/pov-touch-input";
 import { isCaptured, type PovPlayerStore } from "@/stores/pov-player-store";
 import { type KeyboardCapture, POV_LOCKED_KEYS } from "./use-pov-capture";
 
@@ -214,7 +214,7 @@ export function usePovInput({
     const touchStart = (event: PointerEvent) => {
       if (event.pointerType !== "touch" || !captured()) return;
       event.preventDefault();
-      canvas.setPointerCapture(event.pointerId);
+      tryCapturePointer(canvas, event.pointerId);
       const screenOpen = playerStore.get().screenOpen;
       if (screenOpen) moveInScreen(event);
       const press = touches.start(
