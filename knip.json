@@ -16,6 +16,5 @@
     "src/**/*.{ts,tsx}",
     "src/**/*.css"
   ],
-  "ignoreDependencies": ["@bufbuild/protoc-gen-es"],
-  "ignoreUnresolved": ["bun-types/test"]
+  "ignoreDependencies": ["@bufbuild/protoc-gen-es", "bun-types"]
 }
