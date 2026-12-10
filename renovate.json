@@ -10,6 +10,11 @@
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "automerge": true,
       "automergeType": "branch"
+    },
+    {
+      "description": "Update the coupled Cloudflare CLI, config, build output and Miniflare packages together",
+      "matchPackageNames": ["cf", "@cloudflare/**", "miniflare"],
+      "groupName": "Cloudflare packages"
     }
   ]
 }
