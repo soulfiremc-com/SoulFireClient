@@ -1,5 +1,5 @@
 import { batch, createStore } from "@tanstack/store";
-import { applyEdgeChanges, applyNodeChanges, type Node } from "@xyflow/react";
+import type { Node } from "@xyflow/react";
 import { mergeExecutionLogs } from "@/lib/script-logs";
 import { sameScriptDocument } from "@/lib/script-document";
 import { outputKey } from "@/lib/script-debug-sources";
@@ -290,7 +290,8 @@ export function createScriptEditorSession() {
   const derived = createEditorDerivedStores(document, ui);
 
   const actions: ScriptEditorActions = {
-    onNodesChange: (changes) => {
+    onNodesChange: (changeset) => {
+      const changes = changeset.toArray();
       // Only mark as dirty for actual content changes, not internal React Flow events
       // like selection changes or dimension recalculations
       const hasMeaningfulChange = changes.some(
@@ -324,7 +325,7 @@ export function createScriptEditorSession() {
       }
       const update = (state: ScriptDocumentState) => ({
         ...state,
-        nodes: applyNodeChanges(changes, document.get().nodes),
+        nodes: changeset.applyTo(document.get().nodes),
         ...(hasMeaningfulChange && { isDirty: true }),
       });
       if (hasMeaningfulChange) commit(update);
@@ -334,7 +335,8 @@ export function createScriptEditorSession() {
         actions.endHistoryGesture();
       }
     },
-    onEdgesChange: (changes) => {
+    onEdgesChange: (changeset) => {
+      const changes = changeset.toArray();
       // Only mark as dirty for actual content changes, not selection changes
       const hasMeaningfulChange = changes.some(
         (change) =>
@@ -342,7 +344,7 @@ export function createScriptEditorSession() {
           change.type === "add" ||
           change.type === "replace",
       );
-      const nextEdges = applyEdgeChanges(changes, document.get().edges);
+      const nextEdges = changeset.applyTo(document.get().edges);
       if (!hasMeaningfulChange) {
         document.setState((state) => ({ ...state, edges: nextEdges }));
         return;

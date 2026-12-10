@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Edge, Node } from "@xyflow/react";
+import { type Edge, type Node, NodeChangeset } from "@xyflow/react";
 import { parseScriptFile, serializeScriptFile } from "@/lib/script-file";
 import { createScriptEditorSession } from "./script-editor-store";
 import { assertDefined } from "@/lib/assert-defined";
@@ -53,7 +53,9 @@ test("grouping and ungrouping restores node positions and graph connections", ()
   });
   const original = editor.actions.getScriptData();
   editor.actions.onNodesChange(
-    [first, second].map((id) => ({ id, type: "select", selected: true })),
+    new NodeChangeset(
+      [first, second].map((id) => ({ id, type: "select", selected: true })),
+    ),
   );
   editor.actions.createGroupFromSelection();
   const group = assertDefined(

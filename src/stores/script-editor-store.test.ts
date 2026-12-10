@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { create } from "@bufbuild/protobuf";
+import { EdgeChangeset, NodeChangeset } from "@xyflow/react";
 import {
   ScriptQuotasSchema,
   ScriptStatusSchema,
@@ -87,7 +88,9 @@ test("canonical documents retain selection and newer drafts until remote content
   );
   const saved = { ...editor.actions.getScriptData(), id: "script" };
   editor.actions.markSaved(saved, saved.id);
-  editor.actions.onNodesChange([{ type: "select", id, selected: true }]);
+  editor.actions.onNodesChange(
+    new NodeChangeset([{ type: "select", id, selected: true }]),
+  );
   editor.actions.setSelectedNode(id);
   const selected = editor.document.get();
 
@@ -225,13 +228,19 @@ test("validation ignores canvas changes but observes graph edits", () => {
   const sub = session.validationGraph.subscribe(() => {
     updates++;
   });
-  session.actions.onNodesChange([{ type: "select", id, selected: true }]);
-  session.actions.onNodesChange([
-    { type: "dimensions", id, dimensions: { width: 100, height: 100 } },
-  ]);
-  session.actions.onNodesChange([
-    { type: "position", id, position: { x: 50, y: 50 }, dragging: true },
-  ]);
+  session.actions.onNodesChange(
+    new NodeChangeset([{ type: "select", id, selected: true }]),
+  );
+  session.actions.onNodesChange(
+    new NodeChangeset([
+      { type: "dimensions", id, dimensions: { width: 100, height: 100 } },
+    ]),
+  );
+  session.actions.onNodesChange(
+    new NodeChangeset([
+      { type: "position", id, position: { x: 50, y: 50 }, dragging: true },
+    ]),
+  );
   session.actions.toggleCollapse(id);
   assert.equal(session.validationGraph.get(), initial);
   assert.equal(updates, 0);
@@ -249,9 +258,11 @@ test("validation ignores canvas changes but observes graph edits", () => {
   const connected = session.validationGraph.get();
   const connectedEdge = connected.edges[0];
   assert.ok(connectedEdge);
-  session.actions.onEdgesChange([
-    { type: "select", id: connectedEdge.id, selected: true },
-  ]);
+  session.actions.onEdgesChange(
+    new EdgeChangeset([
+      { type: "select", id: connectedEdge.id, selected: true },
+    ]),
+  );
   assert.equal(session.validationGraph.get(), connected);
   sub.unsubscribe();
 });
@@ -307,9 +318,9 @@ function nestedGraph() {
     sourceHandle: null,
     targetHandle: null,
   });
-  session.actions.onNodesChange([
-    { type: "select", id: group, selected: true },
-  ]);
+  session.actions.onNodesChange(
+    new NodeChangeset([{ type: "select", id: group, selected: true }]),
+  );
   return { session, group, outside, nested, first };
 }
 
@@ -381,9 +392,9 @@ test("duplicating a group clones its nested graph", () => {
 
 test("pasting groups into another group retains hierarchy and offsets only root nodes", () => {
   const { session: source, outside } = nestedGraph();
-  source.actions.onNodesChange([
-    { type: "select", id: outside, selected: true },
-  ]);
+  source.actions.onNodesChange(
+    new NodeChangeset([{ type: "select", id: outside, selected: true }]),
+  );
   const clipboard = source.actions.getSelectedForClipboard();
   assert.ok(clipboard);
   assert.equal(clipboard.nodes.length, source.document.get().nodes.length);
@@ -454,19 +465,19 @@ test("copying from inside a group rebases roots without retaining the source par
 
 test("deleting a visible selection preserves selected edges in hidden groups", () => {
   const { session, group } = nestedGraph();
-  session.actions.onNodesChange([
-    { type: "select", id: group, selected: false },
-  ]);
+  session.actions.onNodesChange(
+    new NodeChangeset([{ type: "select", id: group, selected: false }]),
+  );
   const hiddenEdge = session.document.get().edges[0];
   assert.ok(hiddenEdge);
-  session.actions.onEdgesChange([
-    { type: "select", id: hiddenEdge.id, selected: true },
-  ]);
+  session.actions.onEdgesChange(
+    new EdgeChangeset([{ type: "select", id: hiddenEdge.id, selected: true }]),
+  );
   const visibleEdge = session.visibleEdges.get()[0];
   assert.ok(visibleEdge);
-  session.actions.onEdgesChange([
-    { type: "select", id: visibleEdge.id, selected: true },
-  ]);
+  session.actions.onEdgesChange(
+    new EdgeChangeset([{ type: "select", id: visibleEdge.id, selected: true }]),
+  );
   session.actions.deleteSelected();
   assert.equal(session.document.get().nodes.length, 7);
   assert.equal(
@@ -504,9 +515,11 @@ test("React Flow changes preserve untouched node identities and saved graphs", (
   session.actions.addNode("value", { x: 1, y: 1 });
   session.actions.markSaved(session.actions.getScriptData());
   const before = session.document.get();
-  session.actions.onNodesChange([
-    { type: "position", id: first, position: { x: 2, y: 2 } },
-  ]);
+  session.actions.onNodesChange(
+    new NodeChangeset([
+      { type: "position", id: first, position: { x: 2, y: 2 } },
+    ]),
+  );
   const after = session.document.get();
   assert.equal(after.nodes[1], before.nodes[1]);
   assert.notEqual(after.nodes[0], before.nodes[0]);
@@ -562,15 +575,23 @@ test("canvas selection and measurement do not make an acknowledged save dirty", 
     targetHandle: null,
   });
   const submitted = session.actions.getScriptData();
-  session.actions.onNodesChange([
-    { type: "select", id: first, selected: true },
-    { type: "dimensions", id: first, dimensions: { width: 160, height: 100 } },
-  ]);
+  session.actions.onNodesChange(
+    new NodeChangeset([
+      { type: "select", id: first, selected: true },
+      {
+        type: "dimensions",
+        id: first,
+        dimensions: { width: 160, height: 100 },
+      },
+    ]),
+  );
   const submittedEdge = submitted.edges[0];
   assert.ok(submittedEdge);
-  session.actions.onEdgesChange([
-    { type: "select", id: submittedEdge.id, selected: true },
-  ]);
+  session.actions.onEdgesChange(
+    new EdgeChangeset([
+      { type: "select", id: submittedEdge.id, selected: true },
+    ]),
+  );
   session.actions.markSaved(submitted);
   assert.equal(session.document.get().isDirty, false);
   assert.equal(session.document.get().nodes[0]?.selected, true);
@@ -598,38 +619,44 @@ test("explicit frame resizes change the saved document while measurements stay c
     ],
     edges: [],
   });
-  session.actions.onNodesChange([
-    { type: "dimensions", id, dimensions: { width: 300, height: 160 } },
-  ]);
+  session.actions.onNodesChange(
+    new NodeChangeset([
+      { type: "dimensions", id, dimensions: { width: 300, height: 160 } },
+    ]),
+  );
   assert.equal(session.document.get().isDirty, false);
   for (const [setAttributes, width, height] of [
     [true, 348, 192],
     ["width", 384, 192],
     ["height", 384, 224],
   ] as const) {
-    session.actions.onNodesChange([
-      {
-        type: "dimensions",
-        id,
-        dimensions: { width, height },
-        resizing: true,
-        setAttributes,
-      },
-    ]);
+    session.actions.onNodesChange(
+      new NodeChangeset([
+        {
+          type: "dimensions",
+          id,
+          dimensions: { width, height },
+          resizing: true,
+          setAttributes,
+        },
+      ]),
+    );
     assert.equal(session.document.get().isDirty, true);
     if (setAttributes === true) {
       assert.equal(session.document.get().lastSavedNodes?.[0]?.width, 300);
       assert.equal(session.document.get().lastSavedNodes?.[0]?.height, 160);
     }
     session.actions.markSaved(session.actions.getScriptData());
-    session.actions.onNodesChange([
-      {
-        type: "dimensions",
-        id,
-        dimensions: { width, height },
-        resizing: false,
-      },
-    ]);
+    session.actions.onNodesChange(
+      new NodeChangeset([
+        {
+          type: "dimensions",
+          id,
+          dimensions: { width, height },
+          resizing: false,
+        },
+      ]),
+    );
     assert.equal(session.document.get().isDirty, false);
   }
   assert.equal(session.document.get().nodes[0]?.width, 384);
@@ -681,13 +708,15 @@ test("acknowledgement detects node values and edge rewiring without metadata cha
   assert.equal(session.document.get().isDirty, false);
   const edge = submitted.edges[0];
   assert.ok(edge);
-  session.actions.onEdgesChange([
-    {
-      type: "replace",
-      id: edge.id,
-      item: { ...edge, source: second, target: first },
-    },
-  ]);
+  session.actions.onEdgesChange(
+    new EdgeChangeset([
+      {
+        type: "replace",
+        id: edge.id,
+        item: { ...edge, source: second, target: first },
+      },
+    ]),
+  );
   session.actions.markSaved(submitted);
   assert.equal(session.document.get().isDirty, true);
   assert.equal(session.document.get().lastSavedEdges?.[0]?.source, first);
@@ -697,9 +726,11 @@ test("acknowledgement detects node values and edge rewiring without metadata cha
 test("framing selected nodes creates explicit dimensions for saving and resizing", () => {
   const session = createScriptEditorSession();
   const id = session.actions.addNode("constant.string", { x: 10, y: 20 });
-  session.actions.onNodesChange([
-    { type: "dimensions", id, dimensions: { width: 160, height: 100 } },
-  ]);
+  session.actions.onNodesChange(
+    new NodeChangeset([
+      { type: "dimensions", id, dimensions: { width: 160, height: 100 } },
+    ]),
+  );
   session.actions.createFrame([id]);
   const frame = session.document
     .get()
@@ -717,21 +748,25 @@ test("new group interfaces sit outside all selected content bounds", () => {
     const second = editor.actions.addNode("action.print", { x: 850, y: 700 });
     editor.actions.addNode("action.print", { x: 10_000, y: 0 });
     if (measured) {
-      editor.actions.onNodesChange([
-        {
-          id: first,
-          type: "dimensions",
-          dimensions: { width: 520, height: 240 },
-        },
-        {
-          id: second,
-          type: "dimensions",
-          dimensions: { width: 3500, height: 100 },
-        },
-      ]);
+      editor.actions.onNodesChange(
+        new NodeChangeset([
+          {
+            id: first,
+            type: "dimensions",
+            dimensions: { width: 520, height: 240 },
+          },
+          {
+            id: second,
+            type: "dimensions",
+            dimensions: { width: 3500, height: 100 },
+          },
+        ]),
+      );
     }
     editor.actions.onNodesChange(
-      [first, second].map((id) => ({ id, type: "select", selected: true })),
+      new NodeChangeset(
+        [first, second].map((id) => ({ id, type: "select", selected: true })),
+      ),
     );
     editor.actions.createGroupFromSelection();
     const nodes = editor.document.get().nodes;
@@ -791,7 +826,9 @@ test("grouping preserves unique nodes through nesting, export, and clipboard clo
   for (let depth = 0; depth < 2; depth++) {
     editor.actions.deselectAll();
     editor.actions.onNodesChange(
-      selection.map((id) => ({ type: "select", id, selected: true })),
+      new NodeChangeset(
+        selection.map((id) => ({ type: "select", id, selected: true })),
+      ),
     );
     const before = editor.actions.getScriptData();
     const oldIds = new Set(before.nodes.map((node) => node.id));
@@ -832,9 +869,9 @@ test("grouping preserves unique nodes through nesting, export, and clipboard clo
   editor.actions.deselectAll();
   const [selectedGroup] = selection;
   assert.ok(selectedGroup);
-  editor.actions.onNodesChange([
-    { type: "select", id: selectedGroup, selected: true },
-  ]);
+  editor.actions.onNodesChange(
+    new NodeChangeset([{ type: "select", id: selectedGroup, selected: true }]),
+  );
   const copied = assertDefined(
     editor.actions.getSelectedForClipboard(),
     "Expected editor.actions.getSelectedForClipboard() to exist",

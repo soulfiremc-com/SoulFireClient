@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Edge, Node } from "@xyflow/react";
+import { type Edge, type Node, NodeChangeset } from "@xyflow/react";
 import { createScriptEditorSession } from "./script-editor-store";
 
 function connect(
@@ -75,7 +75,9 @@ test("group input and output nodes survive select-all deletes and duplicates", (
   connect(editor, first, second);
   connect(editor, second, outside);
   editor.actions.onNodesChange(
-    [first, second].map((id) => ({ id, type: "select", selected: true })),
+    new NodeChangeset(
+      [first, second].map((id) => ({ id, type: "select", selected: true })),
+    ),
   );
   editor.actions.createGroupFromSelection();
   const group = editor.document
@@ -202,14 +204,16 @@ test("dragging inside a group keeps the visible edge list", () => {
     edges.map((edge) => edge.id),
     [innerEdge.id],
   );
-  editor.actions.onNodesChange([
-    {
-      type: "position",
-      id: innerEdge.source,
-      position: { x: 40, y: 40 },
-      dragging: true,
-    },
-  ]);
+  editor.actions.onNodesChange(
+    new NodeChangeset([
+      {
+        type: "position",
+        id: innerEdge.source,
+        position: { x: 40, y: 40 },
+        dragging: true,
+      },
+    ]),
+  );
   assert.equal(editor.visibleEdges.get(), edges);
 });
 
