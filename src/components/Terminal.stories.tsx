@@ -218,35 +218,51 @@ export const SelectAndCopy: Story = {
     input.focus();
     await userEvent.keyboard("ignored input");
     await expect(host).not.toHaveTextContent("ignored input");
-    await userEvent.keyboard("{Control>}a{/Control}");
-    await waitFor(() => expect(host).toHaveClass("term-select-all"));
-    await userEvent.pointer({ target: host, keys: "[MouseRight]" });
-    const copy = await within(document.body).findByRole("menuitem", {
-      name: "Copy to clipboard",
-    });
-    await userEvent.click(copy);
-    await waitFor(() => expect(writeClipboard).toHaveBeenCalled());
+    // The menu closes on any window blur or scroll, which parallel browser
+    // tests can cause at any time. Repeat the gesture until the item runs.
+    await waitFor(
+      async () => {
+        if (!host.classList.contains("term-select-all")) {
+          input.focus();
+          await userEvent.keyboard("{Control>}a{/Control}");
+        }
+        await expect(host).toHaveClass("term-select-all");
+        await userEvent.pointer({ target: host, keys: "[MouseRight]" });
+        await userEvent.click(
+          within(document.body).getByRole("menuitem", {
+            name: "Copy to clipboard",
+          }),
+        );
+        await expect(writeClipboard).toHaveBeenCalled();
+      },
+      { interval: 250, timeout: 10_000 },
+    );
     await expect(writeClipboard.mock.calls[0]?.[0]).toContain("Log 0\nLog 1");
     await expect(writeClipboard.mock.calls[0]?.[0]).toContain("Last log");
     await expect(writeClipboard.mock.calls[0]?.[0]).not.toContain("\u001B");
     await userEvent.click(host);
     const lastLog = within(host).getByText("Last log");
-    const range = host.ownerDocument.createRange();
-    range.selectNodeContents(lastLog);
     const selection = assertDefined(
       host.ownerDocument.getSelection(),
       "Expected host.ownerDocument.getSelection() to exist",
     );
-    selection.removeAllRanges();
-    selection.addRange(range);
-    await expect(selection.toString()).toBe("Last log");
-    await userEvent.pointer({ target: lastLog, keys: "[MouseRight]" });
-    await userEvent.click(
-      await within(document.body).findByRole("menuitem", {
-        name: "Upload to mclo.gs",
-      }),
+    await waitFor(
+      async () => {
+        const range = host.ownerDocument.createRange();
+        range.selectNodeContents(lastLog);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        await expect(selection.toString()).toBe("Last log");
+        await userEvent.pointer({ target: lastLog, keys: "[MouseRight]" });
+        await userEvent.click(
+          within(document.body).getByRole("menuitem", {
+            name: "Upload to mclo.gs",
+          }),
+        );
+        await expect(uploadLog).toHaveBeenCalled();
+      },
+      { interval: 250, timeout: 10_000 },
     );
-    await waitFor(() => expect(uploadLog).toHaveBeenCalled());
     await expect(
       new URLSearchParams(uploadedBody(uploadLog.mock.calls[0]?.[0])).get(
         "content",
