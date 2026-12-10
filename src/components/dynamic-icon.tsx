@@ -43,6 +43,7 @@ const DynamicIcon = React.memo(function DynamicIcon({
 
   return (
     <Suspense fallback={<div className={props.className} />}>
+      {/* oxlint-disable-next-line react/static-components -- loadCachedIcon returns the same lazy component for each name, so it keeps its identity across renders */}
       <LazyIcon {...props} />
     </Suspense>
   );
