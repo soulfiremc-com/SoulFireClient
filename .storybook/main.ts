@@ -10,6 +10,10 @@ const config: StorybookConfig = {
     "@storybook/addon-themes",
     "@storybook/addon-vitest",
   ],
+  typescript: {
+    // Docgen needs the TypeScript compiler API, which TypeScript 7.0 lacks.
+    docgenSpecifier: "@typescript/typescript6",
+  },
   framework: {
     name: "@storybook/react-vite",
     options: {

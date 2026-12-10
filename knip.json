@@ -16,5 +16,9 @@
     "src/**/*.{ts,tsx}",
     "src/**/*.css"
   ],
-  "ignoreDependencies": ["@bufbuild/protoc-gen-es", "bun-types"]
+  "ignoreDependencies": [
+    "@bufbuild/protoc-gen-es",
+    "@typescript/typescript6",
+    "bun-types"
+  ]
 }
