@@ -11,8 +11,10 @@ import {
   type Node,
   ReactFlow,
   type ReactFlowInstance,
+  NodeChangeset,
+  EdgeChangeset,
   useNodesInitialized,
-  useStore,
+  useViewportStore,
 } from "@xyflow/react";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -93,7 +95,7 @@ export function ScriptEditor() {
     useState<ReactFlowInstance | null>(null);
   const nodesInitialized = useNodesInitialized();
   // The 200x150 overview needs room beside the graph and its navigation controls.
-  const showMiniMap = useStore(
+  const showMiniMap = useViewportStore(
     (state) => state.width >= 640 && state.height >= 400,
   );
   // oxlint-disable-next-line react/hook-use-state -- Keep the lazily initialized value for the lifetime of the component.
@@ -290,11 +292,13 @@ export function ScriptEditor() {
         }
         case "deselectAll": {
           actions.onNodesChange(
-            selectedNodes.map((n) => ({
-              type: "select" as const,
-              id: n.id,
-              selected: false,
-            })),
+            new NodeChangeset(
+              selectedNodes.map((n) => ({
+                type: "select" as const,
+                id: n.id,
+                selected: false,
+              })),
+            ),
           );
           return true;
         }
@@ -519,16 +523,18 @@ export function ScriptEditor() {
     (event: React.MouseEvent | MouseEvent, nodeId: string) => {
       const { nodes } = editor.document.get();
       if (!nodes.find((n) => n.id === nodeId)?.selected) {
-        onNodesChange([
-          ...nodes
-            .filter((n) => n.selected && n.id !== nodeId)
-            .map((n) => ({
-              type: "select" as const,
-              id: n.id,
-              selected: false,
-            })),
-          { type: "select" as const, id: nodeId, selected: true },
-        ]);
+        onNodesChange(
+          new NodeChangeset([
+            ...nodes
+              .filter((n) => n.selected && n.id !== nodeId)
+              .map((n) => ({
+                type: "select" as const,
+                id: n.id,
+                selected: false,
+              })),
+            { type: "select" as const, id: nodeId, selected: true },
+          ]),
+        );
       }
       openNodeContextMenu(event, nodeId);
     },
@@ -687,7 +693,7 @@ export function ScriptEditor() {
     (_: MouseEvent | TouchEvent, edge: Edge) => {
       if (!edgeReconnectSuccessful.current) {
         // Dropped on empty space: delete the edge
-        onEdgesChange([{ id: edge.id, type: "remove" }]);
+        onEdgesChange(new EdgeChangeset([{ id: edge.id, type: "remove" }]));
       }
       edgeReconnectSuccessful.current = true;
       editor.actions.endHistoryGesture();
@@ -740,7 +746,7 @@ export function ScriptEditor() {
             index: currentEdges.indexOf(edge),
             wasDirty: isDirty,
           };
-          onEdgesChange([{ id: edge.id, type: "remove" }]);
+          onEdgesChange(new EdgeChangeset([{ id: edge.id, type: "remove" }]));
         }
       }
     },
@@ -880,7 +886,7 @@ export function ScriptEditor() {
           onReconnectStart={handleReconnectStart}
           onReconnect={handleReconnect}
           onReconnectEnd={handleReconnectEnd}
-          colorMode={canvasColorMode(forcedTheme ?? resolvedTheme)}
+          forceColorMode={canvasColorMode(forcedTheme ?? resolvedTheme)}
           minZoom={0.1}
           snapToGrid
           snapGrid={[16, 16]}

@@ -1,5 +1,5 @@
 import { useSelector } from "@tanstack/react-store";
-import { Panel, useReactFlow, useStoreApi } from "@xyflow/react";
+import { Panel, useReactFlow, useReactFlowStoreApi } from "@xyflow/react";
 import { MousePointerClickIcon, SearchIcon, ZapIcon } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -29,7 +29,7 @@ export function ScriptFirstUse() {
   const { t } = useTranslation("instance");
   const editor = useScriptEditor();
   const reactFlow = useReactFlow();
-  const flowStore = useStoreApi();
+  const { optionsStore } = useReactFlowStoreApi();
   const nodeCount = useSelector(editor.document, (state) => state.nodes.length);
   const edgeCount = useSelector(editor.document, (state) => state.edges.length);
   const scriptName = useSelector(editor.document, (state) => state.scriptName);
@@ -46,7 +46,7 @@ export function ScriptFirstUse() {
   );
   // Use the canvas, not the window. The sidebar and palette offset it.
   const canvasCenter = () => {
-    const rect = flowStore.getState().domNode?.getBoundingClientRect();
+    const rect = optionsStore.getState().domNode?.getBoundingClientRect();
     const screen = rect
       ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
       : { x: window.innerWidth / 2, y: window.innerHeight / 2 };

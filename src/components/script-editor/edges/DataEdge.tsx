@@ -4,7 +4,7 @@ import {
   EdgeLabelRenderer,
   type EdgeProps,
   getBezierPath,
-  useStore,
+  useNodesStore,
 } from "@xyflow/react";
 
 import { Badge } from "@/components/ui/badge";
@@ -37,7 +37,7 @@ function DataEdge({
 }: EdgeProps<DataEdgeType>) {
   // The wire takes the color of the port it leaves. Reroutes keep their
   // resolved type in their data.
-  const portType = useStore((state) => {
+  const portType = useNodesStore((state) => {
     const node = state.nodeLookup.get(source);
     if (!node) return "any";
     return (

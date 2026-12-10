@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { EdgeChangeset, NodeChangeset } from "@xyflow/react";
 import { createScriptEditorSession } from "./script-editor-store";
 
 function positionOf(
@@ -48,15 +49,21 @@ test("a drag records one undo step and selection records none", () => {
   const id = editor.actions.addNode("action.print", { x: 0, y: 0 });
   const before = editor.history.get().past.length;
 
-  editor.actions.onNodesChange([{ id, type: "select", selected: true }]);
+  editor.actions.onNodesChange(
+    new NodeChangeset([{ id, type: "select", selected: true }]),
+  );
   for (const x of [10, 20, 30]) {
-    editor.actions.onNodesChange([
-      { id, type: "position", position: { x, y: 0 }, dragging: true },
-    ]);
+    editor.actions.onNodesChange(
+      new NodeChangeset([
+        { id, type: "position", position: { x, y: 0 }, dragging: true },
+      ]),
+    );
   }
-  editor.actions.onNodesChange([
-    { id, type: "position", position: { x: 30, y: 0 }, dragging: false },
-  ]);
+  editor.actions.onNodesChange(
+    new NodeChangeset([
+      { id, type: "position", position: { x: 30, y: 0 }, dragging: false },
+    ]),
+  );
   assert.equal(editor.history.get().past.length, before + 1);
 
   editor.actions.undo();
@@ -99,7 +106,9 @@ test("a rewiring gesture that ends where it started records nothing", () => {
   assert.ok(edge);
 
   editor.actions.beginHistoryGesture();
-  editor.actions.onEdgesChange([{ id: edge.id, type: "remove" }]);
+  editor.actions.onEdgesChange(
+    new EdgeChangeset([{ id: edge.id, type: "remove" }]),
+  );
   editor.document.setState((state) => ({
     ...state,
     edges: [edge],
@@ -108,7 +117,9 @@ test("a rewiring gesture that ends where it started records nothing", () => {
   assert.equal(editor.history.get().past.length, before);
 
   editor.actions.beginHistoryGesture();
-  editor.actions.onEdgesChange([{ id: edge.id, type: "remove" }]);
+  editor.actions.onEdgesChange(
+    new EdgeChangeset([{ id: edge.id, type: "remove" }]),
+  );
   editor.actions.endHistoryGesture();
   assert.equal(editor.history.get().past.length, before + 1);
   editor.actions.undo();
@@ -121,7 +132,9 @@ test("a rewiring gesture that ends where it started records nothing", () => {
 test("undoing a group while inside it returns to the remaining graph", () => {
   const editor = createScriptEditorSession();
   const id = editor.actions.addNode("action.print", { x: 0, y: 0 });
-  editor.actions.onNodesChange([{ id, type: "select", selected: true }]);
+  editor.actions.onNodesChange(
+    new NodeChangeset([{ id, type: "select", selected: true }]),
+  );
   editor.actions.createGroupFromSelection();
   const group = editor.document
     .get()
@@ -162,23 +175,25 @@ test("revealing a node opens its nested groups and selects only that node", () =
   const editor = createScriptEditorSession();
   const outside = editor.actions.addNode("action.print", { x: 0, y: 0 });
   const inner = editor.actions.addNode("action.print", { x: 300, y: 0 });
-  editor.actions.onNodesChange([{ id: inner, type: "select", selected: true }]);
+  editor.actions.onNodesChange(
+    new NodeChangeset([{ id: inner, type: "select", selected: true }]),
+  );
   editor.actions.createGroupFromSelection();
   const outer = editor.document
     .get()
     .nodes.find((node) => node.type === "layout.group");
   assert.ok(outer);
-  editor.actions.onNodesChange([
-    { id: outer.id, type: "select", selected: true },
-  ]);
+  editor.actions.onNodesChange(
+    new NodeChangeset([{ id: outer.id, type: "select", selected: true }]),
+  );
   editor.actions.createGroupFromSelection();
   const top = editor.document
     .get()
     .nodes.find((node) => node.type === "layout.group" && node.id !== outer.id);
   assert.ok(top);
-  editor.actions.onNodesChange([
-    { id: outside, type: "select", selected: true },
-  ]);
+  editor.actions.onNodesChange(
+    new NodeChangeset([{ id: outside, type: "select", selected: true }]),
+  );
 
   assert.equal(editor.actions.revealNode(inner), true);
   assert.deepEqual(editor.ui.get().groupEditStack, [top.id, outer.id]);
