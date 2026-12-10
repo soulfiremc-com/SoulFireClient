@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { expect, waitFor, within } from "storybook/test";
-import { page } from "@vitest/browser/context";
+import { page } from "vitest/browser";
 import { Button } from "@/components/ui/button";
 import {
   CategoryDefinitionSchema,

@@ -19,6 +19,9 @@ export default mergeConfig(
           ],
           test: {
             name: "storybook",
+            // Storybook 11 turns these off unless the config opts in. The
+            // touch stories need CDP, which needs both.
+            api: { allowExec: true, allowWrite: true },
             browser: {
               enabled: true,
               headless: true,

@@ -1481,7 +1481,7 @@ export const HeaderSearchOnNarrowScreen: Story = {
   beforeEach: async () => {
     // Vitest's browser module throws when loaded in regular Storybook.
     if (import.meta.env.MODE !== "test") return undefined;
-    const { page: browserPage } = await import("@vitest/browser/context");
+    const { page: browserPage } = await import("vitest/browser");
     const original = { width: innerWidth, height: innerHeight };
     await browserPage.viewport(320, 640);
     return () => browserPage.viewport(original.width, original.height);

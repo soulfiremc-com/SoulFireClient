@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactFlowProvider } from "@xyflow/react";
 import { useState } from "react";
 import { expect, waitFor, within } from "storybook/test";
-import { cdp, userEvent as browserUser } from "@vitest/browser/context";
+import { cdp, userEvent as browserUser } from "vitest/browser";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import {
   CategoryDefinitionSchema,

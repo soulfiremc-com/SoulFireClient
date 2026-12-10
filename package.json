@@ -148,6 +148,7 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@types/urijs": "^1.19.26",
+    "@typescript/typescript6": "^6.0.2",
     "@vitejs/plugin-react": "^6.0.1",
     "@vitest/browser-playwright": "^5.0.5",
     "app-builder-bin": "5.0.0-alpha.13",
