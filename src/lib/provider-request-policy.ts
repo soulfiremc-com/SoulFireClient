@@ -1,5 +1,6 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import { Effect, Schema } from "effect";
+import { Base64 } from "effect/encoding";
 
 export class ProviderRequestError extends TaggedFailure<
   ProviderRequestError,
@@ -14,10 +15,14 @@ export interface ProviderRequest {
   method: "GET" | "POST";
   headers?: Record<string, string> | undefined;
   body?: string | undefined;
+  // Binary downloads return their body as base64, because IPC and the text
+  // body cannot carry raw bytes.
+  responseType?: "base64" | undefined;
 }
 
 export interface ProviderResponse {
   status: number;
+  // Response text, or base64 when the request asked for it.
   body: string;
   // Raw Retry-After header, for providers that rate limit with it.
   retryAfter?: string | undefined;
@@ -50,7 +55,10 @@ export function executeProviderRequestEffect(
           referrerPolicy: "no-referrer",
           signal,
         });
-        const body = await response.text();
+        const body =
+          request.responseType === "base64"
+            ? new Uint8Array(await response.arrayBuffer())
+            : await response.text();
         if (body.length > 8_000_000)
           throw ProviderRequestError.make({
             message: "Provider response too large",
@@ -58,7 +66,7 @@ export function executeProviderRequestEffect(
         const retryAfter = response.headers.get("retry-after");
         return {
           status: response.status,
-          body,
+          body: typeof body === "string" ? body : Base64.encode(body),
           ...(retryAfter !== null && { retryAfter }),
         };
       },
@@ -148,6 +156,7 @@ const routes: [string, RegExp, ProviderRequest["method"][]][] = [
     /^\/api\/(?:balance|history|purchase)$/u,
     ["POST"],
   ],
+  ["https://app.nicealts.com", /^\/api\/download-file$/u, ["GET"]],
 ];
 
 // Requests can come from the renderer over IPC, so the shape is decoded first.
@@ -157,6 +166,7 @@ const isProviderRequestShape = Schema.is(
     method: Schema.Literals(["GET", "POST"]),
     headers: Schema.optional(Schema.Unknown),
     body: Schema.optional(Schema.Unknown),
+    responseType: Schema.optional(Schema.Literal("base64")),
   }),
 );
 

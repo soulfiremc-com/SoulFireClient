@@ -1,6 +1,9 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
-import { Effect, Schema, Record as Rec } from "effect";
+import { Effect, Result, Schema, Record as Rec } from "effect";
+import { Base64 } from "effect/encoding";
+import { strFromU8, unzipSync } from "fflate";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
+import { splitAccountCredentialPayloads } from "@/lib/account-credential-payloads.ts";
 import { parseRetryAfter } from "@/lib/altsmc.ts";
 import {
   decodeProviderJson,
@@ -11,7 +14,8 @@ import {
   withProviderHttp,
 } from "@/lib/provider-request.ts";
 
-// Contract: https://docs.nicealts.com (stock, balance, history and purchase).
+// Contract: https://docs.nicealts.com (stock, balance, history, purchase and
+// the cookie download).
 const base = "https://app.nicealts.com";
 export const NICEALTS_API_KEY_DOCS_URL =
   "https://docs.nicealts.com/api/api-key";
@@ -23,7 +27,7 @@ export type NicealtsGroup = "hypixelUnbanned" | "donutSmp" | "banned";
 export interface NicealtsProduct {
   id: string;
   group: NicealtsGroup;
-  // Cookie products deliver a zip file, which SoulFire cannot import.
+  // Cookie products deliver a zip file through the download endpoint.
   cookie: boolean;
 }
 
@@ -214,8 +218,7 @@ export function purchaseNicealtsAccount(
   return runProviderEffect(
     Effect.gen(function* () {
       const product = nicealtsProduct(productId);
-      if (!product || product.cookie)
-        return yield* ProviderApiError.new("rejected");
+      if (!product) return yield* ProviderApiError.new("rejected");
       const body = yield* keyBody(key);
       const [account, offers] = yield* Effect.all(
         [balanceEffect(key), offersEffect],
@@ -230,12 +233,98 @@ export function purchaseNicealtsAccount(
         ...body,
         product_id: productId,
       });
+      // Cookie products deliver their accounts through the download endpoint.
       if (
-        result.items.length === 0 ||
-        result.items.some((item) => !item.trim())
+        !product.cookie &&
+        (result.items.length === 0 || result.items.some((item) => !item.trim()))
       )
         return yield* ProviderApiError.new("response");
       return { orderId: result.order_id, items: result.items };
+    }),
+    signal,
+    fetcher,
+  );
+}
+
+// Bounds for untrusted cookie archives. fflate inflates each file into a
+// buffer of its declared size, so checking those sizes bounds the memory.
+const ARCHIVE_LIMITS = {
+  files: 500,
+  fileBytes: 1_000_000,
+  totalBytes: 16_000_000,
+};
+
+function isMetadataPath(path: string) {
+  const name = path.split("/").at(-1) ?? "";
+  return path.startsWith("__MACOSX/") || name.startsWith(".");
+}
+
+/** Reads every cookie file in a zip archive, one or more accounts per file. */
+export function nicealtsCookieFiles(archive: Uint8Array) {
+  return Effect.gen(function* () {
+    const seen = { files: 0, bytes: 0, tooLarge: false };
+    const entries = yield* Effect.try({
+      try: () =>
+        unzipSync(archive, {
+          filter: (file) => {
+            if (file.name.endsWith("/") || isMetadataPath(file.name))
+              return false;
+            seen.files += 1;
+            seen.bytes += file.originalSize;
+            seen.tooLarge ||=
+              seen.files > ARCHIVE_LIMITS.files ||
+              file.originalSize > ARCHIVE_LIMITS.fileBytes ||
+              seen.bytes > ARCHIVE_LIMITS.totalBytes;
+            return !seen.tooLarge;
+          },
+        }),
+      catch: () => ProviderApiError.new("response"),
+    });
+    if (seen.tooLarge) return yield* ProviderApiError.new("response");
+    const payload = Rec.values(entries).flatMap((bytes) =>
+      splitAccountCredentialPayloads(
+        strFromU8(bytes),
+        AccountTypeCredentials.MICROSOFT_JAVA_COOKIES,
+      ),
+    );
+    if (payload.length === 0) return yield* ProviderApiError.new("empty");
+    return payload;
+  });
+}
+
+/**
+ * Downloads the zip file of a cookie order and returns one cookie payload per
+ * account. The docs send the API key in the query for this endpoint only.
+ */
+export function downloadNicealtsCookies(
+  key: string,
+  orderId: string,
+  signal?: AbortSignal,
+  fetcher?: ProviderFetch,
+): Promise<string[]> {
+  return runProviderEffect(
+    Effect.gen(function* () {
+      const { api_key } = yield* keyBody(key);
+      const query = new URLSearchParams({ api_key, order_id: orderId });
+      const response = yield* providerResponseEffect({
+        url: `${base}/api/download-file?${query.toString()}`,
+        method: "GET",
+        responseType: "base64",
+      });
+      if (response.status === 401)
+        return yield* ProviderApiError.new("authentication");
+      if (response.status >= 500)
+        return yield* ProviderApiError.new("response");
+      if (response.status < 200 || response.status >= 300)
+        return yield* NicealtsApiError.make({
+          status: response.status,
+          retryAfterSeconds: parseRetryAfter(response.retryAfter),
+          message: `Nicealts request failed: ${response.status}`,
+        });
+      const archive = Base64.decode(response.body);
+      if (Result.isFailure(archive))
+        return yield* ProviderApiError.new("response");
+      return yield* nicealtsCookieFiles(archive.success);
     }),
     signal,
     fetcher,
@@ -246,6 +335,7 @@ export const NICEALTS_IMPORT_FORMATS = [
   "access-token",
   "refresh-token",
   "credentials",
+  "cookies",
 ] as const;
 export type NicealtsImportFormat = (typeof NICEALTS_IMPORT_FORMATS)[number];
 
@@ -276,6 +366,7 @@ export function nicealtsAccounts(
       "access-token": AccountTypeCredentials.MICROSOFT_JAVA_ACCESS_TOKEN,
       "refresh-token": AccountTypeCredentials.MICROSOFT_JAVA_REFRESH_TOKEN,
       credentials: AccountTypeCredentials.MICROSOFT_JAVA_CREDENTIALS,
+      cookies: AccountTypeCredentials.MICROSOFT_JAVA_COOKIES,
     }[format],
   };
 }

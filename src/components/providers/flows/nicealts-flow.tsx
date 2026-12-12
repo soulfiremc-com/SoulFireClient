@@ -44,6 +44,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { useProviderTask } from "@/hooks/use-provider-task.ts";
 import { isOneOf } from "@/lib/is-one-of.ts";
 import {
+  downloadNicealtsCookies,
   fetchNicealtsAccount,
   guessNicealtsFormat,
   NICEALTS_API_KEY_DOCS_URL,
@@ -72,12 +73,13 @@ const API_ERRORS: Partial<Record<number, string>> = {
   404: "outOfStock",
 };
 
-// Cookie purchases deliver a zip file, and refunded ones no longer work.
+// Refunded purchases no longer work. Cookie purchases download as a zip file.
 function importable(entry: NicealtsPurchase) {
+  const product = nicealtsProduct(entry.productId);
   return (
     !entry.refunded &&
-    entry.items.length > 0 &&
-    nicealtsProduct(entry.productId)?.cookie === false
+    product !== undefined &&
+    (product.cookie || entry.items.length > 0)
   );
 }
 
@@ -85,6 +87,8 @@ function importable(entry: NicealtsPurchase) {
 interface Delivery {
   id: string;
   productId: string;
+  // Cookie orders fill items with the downloaded cookie files.
+  cookie: boolean;
   items: readonly string[];
 }
 
@@ -177,8 +181,15 @@ export function NicealtsFlow({
     });
   const showDelivery = (next: Delivery) => {
     setDelivery(next);
-    setImportFormat(guessNicealtsFormat(next.items) ?? "");
+    setImportFormat(
+      next.cookie ? "cookies" : (guessNicealtsFormat(next.items) ?? ""),
+    );
     setStage("import");
+  };
+  const downloadCookies = async (next: Delivery, signal: AbortSignal) => {
+    const items = await downloadNicealtsCookies(key, next.id, signal);
+    signal.throwIfAborted();
+    showDelivery({ ...next, items });
   };
 
   const steps = STAGES.map((id) => ({
@@ -201,7 +212,11 @@ export function NicealtsFlow({
       stepper={<Stepper steps={steps} current={stage} />}
       stageKey={stage}
       heading={t(`providers.nicealts.stage.${stage}`)}
-      subheading={t(`providers.nicealts.stageHelp.${stage}`)}
+      subheading={
+        stage === "import" && delivery?.cookie
+          ? t("providers.nicealts.stageHelp.importCookies")
+          : t(`providers.nicealts.stageHelp.${stage}`)
+      }
       aside={
         <FlowAside provider={provider} savesKey>
           {balance !== null && (
@@ -245,7 +260,6 @@ export function NicealtsFlow({
               disabled={
                 busy ||
                 !offer ||
-                offer.product.cookie ||
                 offer.stock < 1 ||
                 insufficient ||
                 uncertain ||
@@ -265,11 +279,16 @@ export function NicealtsFlow({
               onClick={() => {
                 if (!historyEntry) return;
                 setJustBought(false);
-                showDelivery({
+                const next = {
                   id: historyEntry.id,
                   productId: historyEntry.productId,
+                  cookie:
+                    nicealtsProduct(historyEntry.productId)?.cookie ?? false,
                   items: historyEntry.items,
-                });
+                };
+                if (next.cookie)
+                  void run((signal) => downloadCookies(next, signal));
+                else showDelivery(next);
               }}
             >
               <HistoryIcon data-icon="inline-start" />
@@ -306,11 +325,15 @@ export function NicealtsFlow({
                   setCooldownUntil(started + NICEALTS_PURCHASE_COOLDOWN_MS);
                   setBalance(subtractAmount(balance ?? 0, offer.price));
                   setJustBought(true);
-                  showDelivery({
+                  const next = {
                     id: result.orderId,
                     productId: offer.product.id,
-                    items: result.items,
-                  });
+                    cookie: offer.product.cookie,
+                    items: offer.product.cookie ? [] : result.items,
+                  };
+                  showDelivery(next);
+                  // A failed download keeps the order, so it can be retried.
+                  if (next.cookie) await downloadCookies(next, signal);
                 })
               }
             >
@@ -323,7 +346,23 @@ export function NicealtsFlow({
               })}
             </Button>
           )}
-          {stage === "import" && delivery && (
+          {stage === "import" &&
+            delivery?.cookie &&
+            delivery.items.length === 0 && (
+              <Button
+                disabled={busy}
+                onClick={() =>
+                  void run((signal) => downloadCookies(delivery, signal))
+                }
+              >
+                <BusyIcon
+                  busy={busy}
+                  icon={<DownloadIcon data-icon="inline-start" />}
+                />
+                {t("providers.nicealts.downloadCookies")}
+              </Button>
+            )}
+          {stage === "import" && delivery && delivery.items.length > 0 && (
             <Button
               disabled={busy || !canWrite || !importFormat}
               onClick={() => {
@@ -406,24 +445,22 @@ export function NicealtsFlow({
                 ))}
               </div>
             )}
-            {offers
-              ?.filter((entry) => !entry.product.cookie)
-              .map((entry) => (
-                <div
-                  key={entry.product.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-2.5 text-sm"
-                >
-                  <span className="min-w-0 truncate">
-                    {productName(entry.product.id)}
-                  </span>
-                  <span className="shrink-0 text-xs text-foreground/70 tabular-nums">
-                    {t("providers.nicealts.priceStock", {
-                      price: format(entry.price),
-                      stock: format(entry.stock),
-                    })}
-                  </span>
-                </div>
-              ))}
+            {offers?.map((entry) => (
+              <div
+                key={entry.product.id}
+                className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-2.5 text-sm"
+              >
+                <span className="min-w-0 truncate">
+                  {productName(entry.product.id)}
+                </span>
+                <span className="shrink-0 text-xs text-foreground/70 tabular-nums">
+                  {t("providers.nicealts.priceStock", {
+                    price: format(entry.price),
+                    stock: format(entry.stock),
+                  })}
+                </span>
+              </div>
+            ))}
           </section>
         </>
       )}
@@ -494,7 +531,7 @@ export function NicealtsFlow({
                     <ChoiceCard
                       key={entry.product.id}
                       value={entry.product.id}
-                      disabled={entry.product.cookie || entry.stock < 1}
+                      disabled={entry.stock < 1}
                     >
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-provider/10 text-primary">
                         <PackageIcon aria-hidden className="size-4" />
@@ -509,21 +546,20 @@ export function NicealtsFlow({
                               `providers.nicealts.groups.${entry.product.group}`,
                             )}
                           </Badge>
-                          {entry.product.cookie ? (
+                          {entry.product.cookie && (
                             <Badge variant="outline">
-                              {t("providers.nicealts.websiteOnly")}
-                            </Badge>
-                          ) : (
-                            <Badge
-                              variant={entry.stock ? "secondary" : "outline"}
-                            >
-                              {entry.stock
-                                ? t("providers.inStock", {
-                                    count: entry.stock,
-                                  })
-                                : t("providers.outOfStock")}
+                              {t("providers.nicealts.cookies")}
                             </Badge>
                           )}
+                          <Badge
+                            variant={entry.stock ? "secondary" : "outline"}
+                          >
+                            {entry.stock
+                              ? t("providers.inStock", {
+                                  count: entry.stock,
+                                })
+                              : t("providers.outOfStock")}
+                          </Badge>
                           <span className="text-xs text-foreground/70">
                             {t("providers.nicealts.perAccount", {
                               price: format(entry.price),
@@ -648,11 +684,19 @@ export function NicealtsFlow({
             </Notice>
           )}
           <p className="text-sm text-foreground/70">
-            {t("providers.nicealts.delivered", {
-              count: delivery.items.length,
-              product: productName(delivery.productId),
-            })}
+            {delivery.cookie && delivery.items.length === 0
+              ? t("providers.nicealts.cookiePending", {
+                  product: productName(delivery.productId),
+                })
+              : t("providers.nicealts.delivered", {
+                  count: delivery.items.length,
+                  product: productName(delivery.productId),
+                })}
           </p>
+        </>
+      )}
+      {stage === "import" && delivery && !delivery.cookie && (
+        <>
           <RadioGroup
             aria-label={t("providers.importFormat")}
             value={importFormat}

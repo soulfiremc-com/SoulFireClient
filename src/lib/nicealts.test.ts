@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Schema } from "effect";
+import { Record as Rec, Schema } from "effect";
+import { Base64 } from "effect/encoding";
+import { strToU8, zipSync } from "fflate";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import {
+  downloadNicealtsCookies,
   fetchNicealtsAccount,
   guessNicealtsFormat,
   NicealtsApiError,
@@ -156,8 +159,17 @@ test("a changed price, low balance or empty stock stops the purchase", async () 
   }
 });
 
-test("cookie and undocumented products are never bought", async () => {
-  for (const product of ["4", "67", "7"]) {
+test("cookie products are bought, undocumented ones never are", async () => {
+  const cookie = mock({ purchase: json({ items: [], order_id: "#Ck1" }) });
+  assert.deepEqual(
+    await purchaseNicealtsAccount("key", "4", 5, undefined, cookie.fetcher),
+    { orderId: "#Ck1", items: [] },
+  );
+  assert.equal(
+    cookie.requests.at(-1)?.url,
+    "https://app.nicealts.com/api/purchase",
+  );
+  for (const product of ["67", "7"]) {
     const { requests, fetcher } = mock();
     await assert.rejects(
       purchaseNicealtsAccount("key", product, 5, undefined, fetcher),
@@ -225,8 +237,13 @@ test("Nicealts requests allow only the documented endpoints", () => {
       method: "POST",
       body: "{}",
     });
+  validateProviderRequest({
+    url: "https://app.nicealts.com/api/download-file?api_key=k&order_id=%231",
+    method: "GET",
+    responseType: "base64",
+  });
   for (const [path, method] of [
-    ["/api/download-file", "GET"],
+    ["/api/download-file", "POST"],
     ["/api/generate", "POST"],
     ["/api/custompurchase", "POST"],
     ["/api/balance", "GET"],
@@ -238,4 +255,106 @@ test("Nicealts requests allow only the documented endpoints", () => {
         method,
       });
     });
+});
+
+function cookieJar(user: string) {
+  return [
+    "# Netscape HTTP Cookie File",
+    "",
+    `.login.live.com\tTRUE\t/\tTRUE\t0\t__Host-MSAAUTHP\t${user}`,
+    `.live.com\tTRUE\t/\tTRUE\t0\tMSPAuth\t${user}-auth`,
+  ].join("\n");
+}
+
+function zip(files: Record<string, string>): Uint8Array {
+  return zipSync(Rec.map(files, (content) => strToU8(content)));
+}
+
+function download(response: ProviderResponse | Uint8Array) {
+  const requests: ProviderRequest[] = [];
+  const fetcher: ProviderFetch = async (request) => {
+    validateProviderRequest(request);
+    requests.push(request);
+    return response instanceof Uint8Array
+      ? { status: 200, body: Base64.encode(response) }
+      : response;
+  };
+  return { requests, fetcher };
+}
+
+test("cookie orders download as a zip and import one payload per account", async () => {
+  const archive = zip({
+    "cookies/first.txt": cookieJar("first"),
+    "cookies/more.txt": `${cookieJar("second")}\n\n${cookieJar("third")}`,
+    "__MACOSX/cookies/._first.txt": "metadata",
+    "cookies/empty.txt": "",
+  });
+  const { requests, fetcher } = download(archive);
+  const cookies = await downloadNicealtsCookies(
+    " key ",
+    "#Ce9j",
+    undefined,
+    fetcher,
+  );
+  assert.equal(cookies.length, 3);
+  assert.ok(cookies.every((cookie) => cookie.includes("__Host-MSAAUTHP")));
+  assert.ok(cookies[2]?.includes("third-auth"));
+  assert.equal(requests.length, 1);
+  const [request] = requests;
+  assert.equal(request?.method, "GET");
+  assert.equal(request.responseType, "base64");
+  assert.equal(
+    request.url,
+    "https://app.nicealts.com/api/download-file?api_key=key&order_id=%23Ce9j",
+  );
+});
+
+test("unreadable, oversized and empty archives are not imported", async () => {
+  const many: Record<string, string> = {};
+  for (let index = 0; index < 501; index += 1)
+    many[`${index}.txt`] = cookieJar(String(index));
+  const cases: [Uint8Array, string][] = [
+    [strToU8('{"error":"not a zip"}'), "response"],
+    [zip({ "big.txt": "0".repeat(1_100_000) }), "response"],
+    [zip(many), "response"],
+    [zip({ "readme.txt": "  " }), "empty"],
+  ];
+  for (const [archive, reason] of cases) {
+    const { fetcher } = download(archive);
+    await assert.rejects(
+      downloadNicealtsCookies("key", "#1", undefined, fetcher),
+      (error: unknown) =>
+        Schema.is(ProviderApiError)(error) && error.reason === reason,
+    );
+  }
+});
+
+test("cookie download errors keep their meaning", async () => {
+  const unauthorized = download({ status: 401, body: "" });
+  await assert.rejects(
+    downloadNicealtsCookies("key", "#1", undefined, unauthorized.fetcher),
+    (error: unknown) =>
+      Schema.is(ProviderApiError)(error) && error.reason === "authentication",
+  );
+  const missing = download({ status: 404, body: "" });
+  const error = await downloadNicealtsCookies(
+    "key",
+    "#1",
+    undefined,
+    missing.fetcher,
+  ).catch((error_: unknown) => error_);
+  assert.ok(Schema.is(NicealtsApiError)(error));
+  assert.equal(error.status, 404);
+  const empty = download({ status: 200, body: "" });
+  await assert.rejects(
+    downloadNicealtsCookies("", "#1", undefined, empty.fetcher),
+  );
+  assert.equal(empty.requests.length, 0);
+});
+
+test("cookie deliveries import as cookies", () => {
+  assert.equal(
+    nicealtsAccounts([cookieJar("a")], "cookies").credentialType,
+    AccountTypeCredentials.MICROSOFT_JAVA_COOKIES,
+  );
 });

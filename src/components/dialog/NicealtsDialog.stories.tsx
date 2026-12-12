@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { strToU8, zipSync } from "fflate";
 import { expect, fn, type userEvent, waitFor } from "storybook/test";
 
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
@@ -17,7 +18,26 @@ function text(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
+function cookieJar(user: string) {
+  return [
+    "# Netscape HTTP Cookie File",
+    "",
+    `.login.live.com\tTRUE\t/\tTRUE\t0\t__Host-MSAAUTHP\t${user}`,
+  ].join("\n");
+}
+
+const cookieJars = [cookieJar("first"), cookieJar("second")];
+
+function cookieArchive(): Blob {
+  const archive = zipSync({
+    "first.txt": strToU8(cookieJars[0] ?? ""),
+    "second.txt": strToU8(cookieJars[1] ?? ""),
+  });
+  return new Blob([new Uint8Array(archive)]);
+}
+
 const purchases: string[] = [];
+const downloads: string[] = [];
 const meta = {
   title: "Providers/Nicealts accounts",
   component: AccountProvidersDialog,
@@ -33,7 +53,9 @@ const meta = {
     // Stories share browser storage, so start each one without a saved key.
     localStorage.removeItem("nicealts-api-key");
     purchases.length = 0;
+    downloads.length = 0;
     const purchaseFailure = text(parameters["purchaseFailure"]);
+    let downloadFailures = parameters["downloadFailures"] === 1 ? 1 : 0;
     globalThis.fetch = async (input, options) => {
       const url = new URL(requestUrl(input));
       if (url.origin !== "https://app.nicealts.com")
@@ -44,6 +66,16 @@ const meta = {
           stock: { "1": 9, "4": 3, "5": 0, "6": 2, "68": 1 },
           prices: { "1": 10, "4": 5, "5": 5, "6": 2, "68": 0 },
         });
+      if (url.pathname === "/api/download-file") {
+        downloads.push(url.search);
+        if (url.searchParams.get("api_key") !== "nice-key")
+          return new Response("", { status: 401 });
+        if (downloadFailures > 0) {
+          downloadFailures -= 1;
+          return new Response("", { status: 502 });
+        }
+        return new Response(cookieArchive());
+      }
       const body = text(options?.body) ?? "";
       if (!body.includes('"api_key":"nice-key"'))
         return Response.json({ error: "Invalid API key" }, { status: 401 });
@@ -71,7 +103,9 @@ const meta = {
           { error: "Rate limited" },
           { status: 429, headers: { "Retry-After": "40" } },
         );
-      return Response.json({ items: [token], order_id: "#Ce9j" });
+      return body.includes('"product_id":"4"')
+        ? Response.json({ items: [], order_id: "#Ck1" })
+        : Response.json({ items: [token], order_id: "#Ce9j" });
     };
     return () => {
       globalThis.fetch = original;
@@ -102,10 +136,6 @@ async function review(
 ) {
   const dialog = await connect(canvasElement, userEvent);
   await expect(dialog.getByText("500 credits")).toBeVisible();
-  // Cookie products deliver a zip file, so they are sold on Nicealts only.
-  await expect(
-    dialog.getByRole("radio", { name: /DonutSMP cookies/u }),
-  ).toHaveAttribute("aria-disabled", "true");
   await userEvent.click(
     dialog.getByRole("radio", { name: /Unbanned, level 1-7/u }),
   );
@@ -141,6 +171,62 @@ export const PurchaseAndImport: Story = {
       AccountTypeCredentials.MICROSOFT_JAVA_ACCESS_TOKEN,
       "nicealts",
     );
+  },
+};
+
+async function buyCookies(
+  canvasElement: HTMLElement,
+  userEvent: { type: UserEvent["type"]; click: UserEvent["click"] },
+) {
+  const dialog = await connect(canvasElement, userEvent);
+  await userEvent.click(
+    dialog.getByRole("radio", { name: /DonutSMP cookies/u }),
+  );
+  await userEvent.click(dialog.getByRole("button", { name: "Review order" }));
+  await userEvent.click(dialog.getByRole("button", { name: "Pay 5 credits" }));
+  await expect(await dialog.findByText("Purchase complete")).toBeVisible();
+  await expect(purchases).toEqual([
+    JSON.stringify({ api_key: "nice-key", product_id: "4" }),
+  ]);
+  return dialog;
+}
+
+export const CookiePurchaseAndImport: Story = {
+  play: async ({ args, canvasElement, userEvent }) => {
+    const dialog = await buyCookies(canvasElement, userEvent);
+    await userEvent.click(
+      await dialog.findByRole("button", { name: "Import 2 accounts" }),
+    );
+    await expect(downloads).toEqual(["?api_key=nice-key&order_id=%23Ck1"]);
+    // Cookie files have only one login format, so no choice is shown.
+    await expect(
+      dialog.queryByRole("radio", { name: "Microsoft access token" }),
+    ).not.toBeInTheDocument();
+    await expect(args.onImport).toHaveBeenCalledWith(
+      cookieJars.map((jar) => jar.split("\n").at(-1)),
+      AccountTypeCredentials.MICROSOFT_JAVA_COOKIES,
+      "nicealts",
+    );
+  },
+};
+
+export const CookieDownloadCanBeRetried: Story = {
+  parameters: { downloadFailures: 1 },
+  play: async ({ args, canvasElement, userEvent }) => {
+    const dialog = await buyCookies(canvasElement, userEvent);
+    await expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "unsupported response",
+    );
+    // The order went through, so the retry downloads it without buying again.
+    await userEvent.click(
+      dialog.getByRole("button", { name: "Download cookies" }),
+    );
+    await userEvent.click(
+      await dialog.findByRole("button", { name: "Import 2 accounts" }),
+    );
+    await expect(downloads).toHaveLength(2);
+    await expect(purchases).toHaveLength(1);
+    await expect(args.onImport).toHaveBeenCalledOnce();
   },
 };
 

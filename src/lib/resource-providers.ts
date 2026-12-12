@@ -241,7 +241,7 @@ export const ACCOUNT_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     docs: "https://docs.nicealts.com",
     capabilities: ["buy", "import", "recover"],
     needs: ["apiKey", "balance"],
-    tags: ["instantDelivery"],
+    tags: ["cookieAccounts", "instantDelivery"],
   },
   {
     id: "kynoselling",
