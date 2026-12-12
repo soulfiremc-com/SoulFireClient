@@ -43,6 +43,7 @@ test("only documented integrations advertise in-app purchases", () => {
     "fernan",
     "localts",
     "alts-fast",
+    "nicealts",
   ]);
 });
 

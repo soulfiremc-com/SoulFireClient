@@ -9,6 +9,7 @@ import {
   FernanFlow,
 } from "@/components/providers/flows/fernan-flow.tsx";
 import { LocaltsFlow } from "@/components/providers/flows/localts-flow.tsx";
+import { NicealtsFlow } from "@/components/providers/flows/nicealts-flow.tsx";
 import { RavealtsFlow } from "@/components/providers/flows/ravealts-flow.tsx";
 import { ProviderGallery } from "@/components/providers/provider-gallery.tsx";
 import { Credenza, CredenzaContent } from "@/components/ui/credenza.tsx";
@@ -23,6 +24,7 @@ const FLOWS: Partial<Record<string, ComponentType<AltsmcFlowProps>>> = {
   "alts-fast": AltsmcFlow,
   fernan: FernanFlow,
   localts: LocaltsFlow,
+  nicealts: NicealtsFlow,
   ravealts: RavealtsFlow,
 };
 

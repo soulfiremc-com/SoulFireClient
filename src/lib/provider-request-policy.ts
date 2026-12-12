@@ -142,6 +142,12 @@ const routes: [string, RegExp, ProviderRequest["method"][]][] = [
   ["https://altsmc.com", /^\/v1\/(?:me|products|orders)$/u, ["GET"]],
   ["https://altsmc.com", /^\/v1\/orders\/[\w-]+(?:\/delivery)?$/u, ["GET"]],
   ["https://altsmc.com", /^\/v1\/(?:quotes|orders)$/u, ["POST"]],
+  ["https://app.nicealts.com", /^\/public\/stock$/u, ["GET"]],
+  [
+    "https://app.nicealts.com",
+    /^\/api\/(?:balance|history|purchase)$/u,
+    ["POST"],
+  ],
 ];
 
 // Requests can come from the renderer over IPC, so the shape is decoded first.

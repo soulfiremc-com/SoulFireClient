@@ -1327,6 +1327,9 @@
       },
       "shibamc": {
         "summary": "Peer-to-peer marketplace for full-access accounts and cape codes, with escrow for crypto payments."
+      },
+      "nicealts": {
+        "summary": "Token accounts for Hypixel and DonutSMP, bought one at a time with your Nicealts credits."
       }
     },
     "steps": {
@@ -1636,6 +1639,60 @@
         "RATE_LIMITED_one": "Too many requests to AltsMC. Wait {{count}} second, then try again.",
         "RATE_LIMITED_other": "Too many requests to AltsMC. Wait {{count}} seconds, then try again.",
         "other": "AltsMC rejected the request ({{code}})."
+      }
+    },
+    "nicealts": {
+      "description": "Buy accounts with Nicealts credits or import a recent purchase.",
+      "stage": {
+        "connect": "Connect Nicealts",
+        "choose": "Choose your account",
+        "review": "Review your order",
+        "import": "Import your account"
+      },
+      "stageHelp": {
+        "connect": "Your API key loads your credits and recent purchases.",
+        "choose": "Pick a product, or reload one of your 5 most recent purchases.",
+        "review": "Nothing is charged until you confirm.",
+        "import": "Choose how SoulFire should log in to these accounts."
+      },
+      "keyHelp": "Find your API key on nicealts.com under Settings, then API.",
+      "findKey": "Where to find the key",
+      "credits": "{{balance}} credits",
+      "priceStock": "{{price}} credits, {{stock}} in stock",
+      "perAccount": "{{price}} credits each",
+      "groups": {
+        "hypixelUnbanned": "Hypixel unbanned",
+        "donutSmp": "DonutSMP",
+        "banned": "Hypixel banned"
+      },
+      "products": {
+        "1": "Unbanned, level 1-7",
+        "2": "Unbanned, level 8+",
+        "3": "Unbanned, ranked",
+        "9": "Unbanned cookies",
+        "10": "Unbanned cookies, level 8+",
+        "11": "Unbanned cookies, ranked",
+        "5": "DonutSMP",
+        "4": "DonutSMP cookies",
+        "6": "Banned"
+      },
+      "websiteOnly": "Buy on Nicealts",
+      "cookieHelp": "Nicealts delivers cookie products as a zip file. Buy them on Nicealts and import the file with Add accounts.",
+      "reviewNote": "Nicealts sells one account per purchase and allows one purchase a minute. SoulFire checks the price, stock and your credits again before it charges you.",
+      "purchase": "Pay {{total}} credits",
+      "purchased": "Nicealts delivered your account.",
+      "cooldown": "Purchase complete. Nicealts allows the next purchase in a minute.",
+      "refunded": "Refunded",
+      "historyHelp": "Nicealts shows your 5 most recent purchases. Refunded and cookie purchases cannot be imported here.",
+      "delivered_one": "{{count}} account delivered ({{product}}).",
+      "delivered_other": "{{count}} accounts delivered ({{product}}).",
+      "formatHelp": "Nicealts does not document its delivery format. Token deliveries are selected as access tokens automatically.",
+      "errors": {
+        "balance": "Your Nicealts credits are too low for this account. Add credits, then try again.",
+        "forbidden": "Nicealts does not sell this product through the API, or it restricted your account.",
+        "outOfStock": "This product is out of stock. Refresh and choose again.",
+        "rateLimited_one": "Nicealts is limiting requests. Wait {{count}} second, then try again.",
+        "rateLimited_other": "Nicealts is limiting requests. Wait {{count}} seconds, then try again."
       }
     }
   },

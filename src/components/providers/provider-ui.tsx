@@ -579,9 +579,11 @@ export function FlowAside({
           <ShieldCheckIcon aria-hidden className="size-4 shrink-0" />
           {t(savesKey ? "providers.keyPrivacySaved" : "providers.keyPrivacy")}
         </p>
-        <p className="text-xs text-foreground/70">
-          {t("providers.affiliateDisclosure")}
-        </p>
+        {provider.affiliate && (
+          <p className="text-xs text-foreground/70">
+            {t("providers.affiliateDisclosure")}
+          </p>
+        )}
       </div>
     </>
   );

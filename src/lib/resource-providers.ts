@@ -234,6 +234,16 @@ export const ACCOUNT_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     hasOffer: true,
   },
   {
+    id: "nicealts",
+    name: "Nicealts",
+    url: "https://nicealts.com",
+    affiliate: false,
+    docs: "https://docs.nicealts.com",
+    capabilities: ["buy", "import", "recover"],
+    needs: ["apiKey", "balance"],
+    tags: ["instantDelivery"],
+  },
+  {
     id: "kynoselling",
     name: "KynoSelling",
     url: "https://kynoselling.xyz/?ref=SOULFIRE",

@@ -5,6 +5,7 @@ import { Record as Rec } from "effect";
 const STORAGE_KEYS = {
   "alts-fast": "altsmc-api-key",
   webshare: "webshare-api-key",
+  nicealts: "nicealts-api-key",
 } as const;
 
 export type SavedKeyProvider = keyof typeof STORAGE_KEYS;

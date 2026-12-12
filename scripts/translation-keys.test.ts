@@ -35,6 +35,7 @@ const dynamicAllowlist = [
   // Inline tuples of [value, literal key] for provider choice cards.
   "src/components/providers/flows/fernan-flow.tsx label",
   "src/components/providers/flows/localts-flow.tsx label",
+  "src/components/providers/flows/nicealts-flow.tsx label",
   // Cast error codes from the desktop process, checked with exists() first.
   "src/lib/cast-client.ts key",
   // Lookup table of credential types to literal format hint keys, and the

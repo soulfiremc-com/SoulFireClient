@@ -10,6 +10,7 @@ import kynoSelling from "@/assets/providers/kynoselling.webp";
 import legionProxy from "@/assets/providers/legionproxy.png";
 import localts from "@/assets/providers/localts.webp";
 import loopway from "@/assets/providers/loopway.svg";
+import nicealts from "@/assets/providers/nicealts.webp";
 import oxylabs from "@/assets/providers/oxylabs.png";
 import plainProxies from "@/assets/providers/plainproxies.png";
 import proxyScrape from "@/assets/providers/proxyscrape.svg";
@@ -36,6 +37,7 @@ const LOGOS: Record<string, { src: string; fill?: boolean }> = {
   legionproxy: { src: legionProxy },
   localts: { src: localts, fill: true },
   loopway: { src: loopway, fill: true },
+  nicealts: { src: nicealts, fill: true },
   oxylabs: { src: oxylabs, fill: true },
   plainproxies: { src: plainProxies },
   "proxy-seller": { src: proxySeller },
