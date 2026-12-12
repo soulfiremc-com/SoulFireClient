@@ -121,7 +121,7 @@
     "@bufbuild/buf": "1.76.0",
     "@bufbuild/protoc-gen-es": "2.17.0",
     "@cloudflare/vite-plugin": "2.0.3",
-    "@effect/tsgo": "0.76.2",
+    "@effect/tsgo": "0.77.1",
     "@posthog/rollup-plugin": "^1.6.2",
     "@rolldown/plugin-babel": "^0.3.0",
     "@shadcn/lint": "0.2.5",
