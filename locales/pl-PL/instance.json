@@ -927,5 +927,191 @@
   "metadataValidation": {
     "invalidNamespace": "",
     "invalidKey": ""
+  },
+  "providers": {
+    "tags": {
+      "marketplace": "Marketplace"
+    },
+    "catalog": {
+      "loopway": {
+        "summary": "Proxy rezydencjalne, mobilne, statyczne ISP, centrów danych i IPv6, z darmowym okresem próbnym."
+      },
+      "serpproxies": {
+        "summary": "Proxy rezydencjalne, mobilne, statyczne ISP, centrów danych i IPv6, z darmowymi próbkami."
+      },
+      "alts-fast": {
+        "summary": "Konta z pełnym dostępem, sprawdzane przed dostawą, z 7-dniową gwarancją wymiany."
+      },
+      "g2g": {
+        "summary": "Marketplace z kontami Java i Bedrock z pełnym dostępem od wielu sprzedawców. GamerProtect chroni kwalifikujące się konta przez 14 dni."
+      },
+      "shibamc": {
+        "summary": "Marketplace peer-to-peer z kontami z pełnym dostępem i kodami peleryn, z escrow dla płatności kryptowalutami."
+      },
+      "nicealts": {
+        "summary": "Konta z tokenem i ciasteczkami dla Hypixel i DonutSMP, kupowane pojedynczo za Twoje kredyty Nicealts."
+      }
+    },
+    "forgetKey": "Zapomnij zapisany klucz",
+    "altsmc": {
+      "description": "Kupuj konta z pełnym dostępem za saldo AltsMC lub wczytaj wcześniejsze zamówienie.",
+      "steps": {
+        "connect": "Połącz",
+        "choose": "Wybierz",
+        "review": "Sprawdź",
+        "secure": "Zabezpiecz"
+      },
+      "stage": {
+        "connect": "Połącz AltsMC",
+        "choose": "Wybierz konta",
+        "review": "Sprawdź zamówienie",
+        "secure": "Zabezpiecz konta"
+      },
+      "stageHelp": {
+        "connect": "Twój klucz API wczytuje saldo, produkty i ostatnie zamówienia.",
+        "choose": "Wybierz produkt lub wczytaj wcześniejsze zamówienie.",
+        "review": "Nic nie zostanie pobrane, dopóki nie potwierdzisz.",
+        "secure": "AltsMC dostarcza kody odzyskiwania, a nie gotowe dane logowania. Zabezpiecz każde konto, zanim się zalogujesz."
+      },
+      "keyHelp": "Utwórz klucz w sekcji API keys w swoim profilu AltsMC. Nadaj mu zakresy account, catalog, quotes, orders i delivery.",
+      "createKey": "Utwórz klucz API",
+      "perAccount": "{{price}} za sztukę",
+      "bulkTier": "{{price}} za sztukę od {{quantity}}",
+      "estimate": "Około {{total}}. Dokładna cena pojawi się w następnym kroku.",
+      "getQuote": "Pobierz dokładną cenę",
+      "newQuote": "Pobierz nową cenę",
+      "discounts": "Rabaty",
+      "quoteHolds_one": "Ta cena obowiązuje jeszcze przez {{count}} sekundę.",
+      "quoteHolds_few": "Ta cena obowiązuje jeszcze przez {{count}} sekundy.",
+      "quoteHolds_many": "Ta cena obowiązuje jeszcze przez {{count}} sekund.",
+      "quoteHolds_other": "Ta cena obowiązuje jeszcze przez {{count}} sekundy.",
+      "quoteExpired": "Ta cena wygasła. Pobierz nową cenę, aby kontynuować.",
+      "pay": "Zapłać {{total}}",
+      "retryPay": "Ponów płatność {{total}}",
+      "notPlaced": "AltsMC nie ma zamówienia dla tej płatności. Ponowienie wysyła to samo żądanie, więc AltsMC nie obciąży Cię dwukrotnie.",
+      "topUp": "Doładuj saldo",
+      "orderLine_one": "{{product}}, {{count}} konto",
+      "orderLine_few": "{{product}}, {{count}} konta",
+      "orderLine_many": "{{product}}, {{count}} kont",
+      "orderLine_other": "{{product}}, {{count}} konta",
+      "status": {
+        "processing": "W realizacji",
+        "completed": "Zrealizowane",
+        "partially_refunded": "Częściowo zwrócone",
+        "refunded": "Zwrócone",
+        "failed": "Nieudane"
+      },
+      "orderPage": "Otwórz zamówienie w AltsMC",
+      "processingTitle": "AltsMC dostarcza Twoje zamówienie",
+      "processingBody": "Zwykle trwa to kilka sekund. SoulFire sprawdza ponownie automatycznie.",
+      "processingStopped": "Dostawa trwa dłużej niż zwykle. Za chwilę sprawdź dostawę ponownie.",
+      "refundedTitle": "To zamówienie zostało zwrócone",
+      "refundedBody": "AltsMC zwróciło pełną kwotę na Twoje saldo. Nie ma kont do zabezpieczenia.",
+      "failedTitle": "To zamówienie nie powiodło się",
+      "failedBody": "AltsMC nie pobrało opłaty lub zwróciło pełną kwotę na Twoje saldo.",
+      "partialBody_one": "AltsMC nie dostarczyło {{count}} konta i zwróciło {{amount}} na Twoje saldo.",
+      "partialBody_few": "AltsMC nie dostarczyło {{count}} kont i zwróciło {{amount}} na Twoje saldo.",
+      "partialBody_many": "AltsMC nie dostarczyło {{count}} kont i zwróciło {{amount}} na Twoje saldo.",
+      "partialBody_other": "AltsMC nie dostarczyło {{count}} konta i zwróciło {{amount}} na Twoje saldo.",
+      "secureTitle": "Zanim się zalogujesz",
+      "secureStep1": "Otwórz stronę zabezpieczania AltsMC. Wpisz adres e-mail konta i jego kod odzyskiwania.",
+      "secureStep2": "Wykonaj kroki, aby ustawić własne hasło i dane zabezpieczające.",
+      "secureStep3": "Wybierz Zaloguj się przez Microsoft i zaloguj się zabezpieczonym kontem.",
+      "secureStep3Manual": "Dodaj zabezpieczone konto w SoulFire, logując się przez Microsoft.",
+      "openSecure": "Otwórz stronę zabezpieczania",
+      "copyAll": "Kopiuj wszystkie dane kont",
+      "signIn": "Zaloguj się przez Microsoft",
+      "warrantyUntil": "Gwarancja wymiany do {{date}}.",
+      "deliveredAccounts": "Dostarczone konta",
+      "noItems": "To zamówienie nie ma dostarczonych kont.",
+      "fields": {
+        "email": "E-mail",
+        "password": "Hasło",
+        "recoveryCode": "Kod odzyskiwania",
+        "recoveryEmail": "E-mail odzyskiwania"
+      },
+      "twoFactor": "Kody zabezpieczające trafiają na e-mail odzyskiwania.",
+      "codeInbox": "Otwórz skrzynkę z kodami",
+      "withRequestId": "{{message}} ID żądania: {{id}}",
+      "errors": {
+        "QUOTE_EXPIRED": "Cena wygasła przed płatnością. Pobierz nową cenę i potwierdź ponownie.",
+        "PRICE_CHANGED": "Cena się zmieniła. Pobierz nową cenę i potwierdź ponownie.",
+        "OUT_OF_STOCK": "Brak wystarczającego zapasu dla tego zamówienia. Odśwież i wybierz ponownie.",
+        "INSUFFICIENT_BALANCE": "Twoje saldo AltsMC jest za niskie na to zamówienie. Doładuj je, a potem pobierz nową cenę.",
+        "QUANTITY_LIMIT": "Ta ilość wykracza poza limity tego produktu.",
+        "INVALID_API_KEY": "AltsMC odrzuciło ten klucz API. Sprawdź, czy skopiowano go w całości i czy nie został unieważniony.",
+        "INSUFFICIENT_SCOPE": "Temu kluczowi API brakuje zakresu. Utwórz klucz ze wszystkimi zakresami wymienionymi w kroku połączenia.",
+        "FORBIDDEN": "AltsMC zablokowało to żądanie. Skontaktuj się z pomocą techniczną AltsMC.",
+        "NOT_FOUND": "AltsMC nie znalazło tego zamówienia ani produktu.",
+        "INTERNAL_ERROR": "W AltsMC wystąpił błąd wewnętrzny. Spróbuj ponownie za chwilę.",
+        "UNAVAILABLE": "AltsMC jest teraz niedostępne. Spróbuj ponownie za chwilę.",
+        "RATE_LIMITED_one": "Zbyt wiele żądań do AltsMC. Odczekaj {{count}} sekundę, a potem spróbuj ponownie.",
+        "RATE_LIMITED_few": "Zbyt wiele żądań do AltsMC. Odczekaj {{count}} sekundy, a potem spróbuj ponownie.",
+        "RATE_LIMITED_many": "Zbyt wiele żądań do AltsMC. Odczekaj {{count}} sekund, a potem spróbuj ponownie.",
+        "RATE_LIMITED_other": "Zbyt wiele żądań do AltsMC. Odczekaj {{count}} sekundy, a potem spróbuj ponownie.",
+        "other": "AltsMC odrzuciło żądanie ({{code}})."
+      }
+    },
+    "nicealts": {
+      "description": "Kupuj konta za kredyty Nicealts lub zaimportuj ostatni zakup.",
+      "stage": {
+        "connect": "Połącz Nicealts",
+        "choose": "Wybierz konto",
+        "review": "Sprawdź zamówienie",
+        "import": "Zaimportuj konto"
+      },
+      "stageHelp": {
+        "connect": "Twój klucz API wczytuje kredyty i ostatnie zakupy.",
+        "choose": "Wybierz produkt lub wczytaj jeden z 5 ostatnich zakupów.",
+        "review": "Nic nie zostanie pobrane, dopóki nie potwierdzisz.",
+        "import": "Wybierz, jak SoulFire ma logować się na te konta.",
+        "importCookies": "SoulFire loguje się na te konta za pomocą ich ciasteczek Microsoft."
+      },
+      "keyHelp": "Klucz API znajdziesz na nicealts.com w Settings, a następnie API.",
+      "findKey": "Gdzie znaleźć klucz",
+      "credits": "Kredyty: {{balance}}",
+      "priceStock": "Kredyty: {{price}}, dostępne: {{stock}}",
+      "perAccount": "Kredyty za sztukę: {{price}}",
+      "groups": {
+        "hypixelUnbanned": "Hypixel bez bana",
+        "donutSmp": "DonutSMP",
+        "banned": "Hypixel z banem"
+      },
+      "products": {
+        "1": "Bez bana, poziom 1-7",
+        "2": "Bez bana, poziom 8+",
+        "3": "Bez bana, z rangą",
+        "9": "Ciasteczka bez bana",
+        "10": "Ciasteczka bez bana, poziom 8+",
+        "11": "Ciasteczka bez bana, z rangą",
+        "5": "DonutSMP",
+        "4": "Ciasteczka DonutSMP",
+        "6": "Z banem"
+      },
+      "cookies": "Ciasteczka",
+      "cookieHelp": "Nicealts dostarcza produkty z ciasteczkami jako plik zip. SoulFire pobiera go i importuje każdy zawarty w nim plik ciasteczek.",
+      "cookiePending": "Nicealts dostarcza {{product}} jako plik zip. Pobierz go, aby zaimportować konta.",
+      "downloadCookies": "Pobierz ciasteczka",
+      "reviewNote": "Nicealts sprzedaje jedno konto na zakup i pozwala na jeden zakup na minutę. SoulFire ponownie sprawdza cenę, dostępność i Twoje kredyty, zanim pobierze opłatę.",
+      "purchase": "Zapłać {{total}} kredytów",
+      "purchased": "Nicealts dostarczyło Twoje konto.",
+      "cooldown": "Zakup zakończony. Nicealts pozwoli na kolejny zakup za minutę.",
+      "refunded": "Zwrócone",
+      "historyHelp": "Nicealts pokazuje 5 ostatnich zakupów. Zwróconych zakupów nie można zaimportować.",
+      "delivered_one": "Dostarczono {{count}} konto ({{product}}).",
+      "delivered_few": "Dostarczono {{count}} konta ({{product}}).",
+      "delivered_many": "Dostarczono {{count}} kont ({{product}}).",
+      "delivered_other": "Dostarczono {{count}} konta ({{product}}).",
+      "formatHelp": "Nicealts nie dokumentuje swojego formatu dostawy. Dostawy z tokenem są automatycznie wybierane jako tokeny dostępu.",
+      "errors": {
+        "balance": "Masz za mało kredytów Nicealts na to konto. Dodaj kredyty, a potem spróbuj ponownie.",
+        "forbidden": "Nicealts nie sprzedaje tego produktu przez API lub ograniczyło Twoje konto.",
+        "outOfStock": "Ten produkt jest niedostępny. Odśwież i wybierz ponownie.",
+        "rateLimited_one": "Nicealts ogranicza żądania. Odczekaj {{count}} sekundę, a potem spróbuj ponownie.",
+        "rateLimited_few": "Nicealts ogranicza żądania. Odczekaj {{count}} sekundy, a potem spróbuj ponownie.",
+        "rateLimited_many": "Nicealts ogranicza żądania. Odczekaj {{count}} sekund, a potem spróbuj ponownie.",
+        "rateLimited_other": "Nicealts ogranicza żądania. Odczekaj {{count}} sekundy, a potem spróbuj ponownie."
+      }
+    }
   }
 }

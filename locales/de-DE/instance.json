@@ -907,5 +907,179 @@
   "metadataValidation": {
     "invalidNamespace": "",
     "invalidKey": ""
+  },
+  "providers": {
+    "tags": {
+      "marketplace": "Marktplatz"
+    },
+    "catalog": {
+      "loopway": {
+        "summary": "Residential-, Mobile-, statische ISP-, Rechenzentrums- und IPv6-Proxys, mit kostenloser Testphase."
+      },
+      "serpproxies": {
+        "summary": "Residential-, Mobile-, statische ISP-, Rechenzentrums- und IPv6-Proxys, mit kostenlosen Testproxys."
+      },
+      "alts-fast": {
+        "summary": "Konten mit Vollzugriff, vor der Lieferung geprüft, mit 7 Tagen Ersatzgarantie."
+      },
+      "g2g": {
+        "summary": "Marktplatz mit Java- und Bedrock-Konten mit Vollzugriff von vielen Verkäufern. GamerProtect schützt berechtigte Konten 14 Tage lang."
+      },
+      "shibamc": {
+        "summary": "Peer-to-Peer-Marktplatz für Konten mit Vollzugriff und Cape-Codes, mit Treuhand für Krypto-Zahlungen."
+      },
+      "nicealts": {
+        "summary": "Token- und Cookie-Konten für Hypixel und DonutSMP, einzeln mit deinen Nicealts-Credits gekauft."
+      }
+    },
+    "forgetKey": "Gespeicherten Schlüssel vergessen",
+    "altsmc": {
+      "description": "Kaufe Konten mit Vollzugriff mit deinem AltsMC-Guthaben oder lade eine frühere Bestellung erneut.",
+      "steps": {
+        "connect": "Verbinden",
+        "choose": "Auswählen",
+        "review": "Prüfen",
+        "secure": "Absichern"
+      },
+      "stage": {
+        "connect": "AltsMC verbinden",
+        "choose": "Konten auswählen",
+        "review": "Bestellung prüfen",
+        "secure": "Konten absichern"
+      },
+      "stageHelp": {
+        "connect": "Dein API-Schlüssel lädt dein Guthaben, die Produkte und deine letzten Bestellungen.",
+        "choose": "Wähle ein Produkt oder lade eine frühere Bestellung erneut.",
+        "review": "Erst nach deiner Bestätigung wird etwas abgebucht.",
+        "secure": "AltsMC liefert Wiederherstellungscodes, keine fertigen Anmeldedaten. Sichere jedes Konto ab, bevor du dich anmeldest."
+      },
+      "keyHelp": "Erstelle in deinem AltsMC-Profil unter API keys einen Schlüssel. Gib ihm die Scopes account, catalog, quotes, orders und delivery.",
+      "createKey": "API-Schlüssel erstellen",
+      "perAccount": "{{price}} pro Stück",
+      "bulkTier": "{{price}} pro Stück ab {{quantity}}",
+      "estimate": "Etwa {{total}}. Im nächsten Schritt siehst du den genauen Preis.",
+      "getQuote": "Genauen Preis abrufen",
+      "newQuote": "Neuen Preis abrufen",
+      "discounts": "Rabatte",
+      "quoteHolds_one": "Dieser Preis gilt noch {{count}} Sekunde.",
+      "quoteHolds_other": "Dieser Preis gilt noch {{count}} Sekunden.",
+      "quoteExpired": "Dieser Preis ist abgelaufen. Rufe einen neuen Preis ab, um fortzufahren.",
+      "pay": "{{total}} bezahlen",
+      "retryPay": "Zahlung von {{total}} wiederholen",
+      "notPlaced": "AltsMC hat für diese Zahlung keine Bestellung. Eine Wiederholung sendet dieselbe Anfrage, daher kann AltsMC dir nicht doppelt etwas abbuchen.",
+      "topUp": "Guthaben aufladen",
+      "orderLine_one": "{{product}}, {{count}} Konto",
+      "orderLine_other": "{{product}}, {{count}} Konten",
+      "status": {
+        "processing": "In Bearbeitung",
+        "completed": "Abgeschlossen",
+        "partially_refunded": "Teilweise erstattet",
+        "refunded": "Erstattet",
+        "failed": "Fehlgeschlagen"
+      },
+      "orderPage": "Bestellung bei AltsMC öffnen",
+      "processingTitle": "AltsMC liefert deine Bestellung",
+      "processingBody": "Das dauert meist nur wenige Sekunden. SoulFire prüft automatisch erneut.",
+      "processingStopped": "Die Lieferung dauert länger als üblich. Prüfe die Lieferung gleich noch einmal.",
+      "refundedTitle": "Diese Bestellung wurde erstattet",
+      "refundedBody": "AltsMC hat den vollen Betrag deinem Guthaben gutgeschrieben. Es gibt keine Konten zum Absichern.",
+      "failedTitle": "Diese Bestellung ist fehlgeschlagen",
+      "failedBody": "AltsMC hat dir nichts abgebucht oder den vollen Betrag deinem Guthaben gutgeschrieben.",
+      "partialBody_one": "AltsMC konnte {{count}} Konto nicht liefern und hat {{amount}} deinem Guthaben gutgeschrieben.",
+      "partialBody_other": "AltsMC konnte {{count}} Konten nicht liefern und hat {{amount}} deinem Guthaben gutgeschrieben.",
+      "secureTitle": "Bevor du dich anmeldest",
+      "secureStep1": "Öffne die Absicherungsseite von AltsMC. Gib die E-Mail-Adresse des Kontos und seinen Wiederherstellungscode ein.",
+      "secureStep2": "Folge den Schritten, um dein eigenes Passwort und deine Sicherheitsinformationen festzulegen.",
+      "secureStep3": "Wähle „Mit Microsoft anmelden“ und melde dich mit dem abgesicherten Konto an.",
+      "secureStep3Manual": "Füge das abgesicherte Konto in SoulFire mit einer Microsoft-Anmeldung hinzu.",
+      "openSecure": "Absicherungsseite öffnen",
+      "copyAll": "Alle Kontodaten kopieren",
+      "signIn": "Mit Microsoft anmelden",
+      "warrantyUntil": "Ersatzgarantie bis {{date}}.",
+      "deliveredAccounts": "Gelieferte Konten",
+      "noItems": "Diese Bestellung hat keine gelieferten Konten.",
+      "fields": {
+        "email": "E-Mail",
+        "password": "Passwort",
+        "recoveryCode": "Wiederherstellungscode",
+        "recoveryEmail": "Wiederherstellungs-E-Mail"
+      },
+      "twoFactor": "Sicherheitscodes gehen an die Wiederherstellungs-E-Mail.",
+      "codeInbox": "Code-Postfach öffnen",
+      "withRequestId": "{{message}} Anfrage-ID: {{id}}",
+      "errors": {
+        "QUOTE_EXPIRED": "Der Preis ist vor der Zahlung abgelaufen. Rufe einen neuen Preis ab und bestätige erneut.",
+        "PRICE_CHANGED": "Der Preis hat sich geändert. Rufe einen neuen Preis ab und bestätige erneut.",
+        "OUT_OF_STOCK": "Für diese Bestellung ist nicht genug auf Lager. Aktualisiere und wähle erneut.",
+        "INSUFFICIENT_BALANCE": "Dein AltsMC-Guthaben reicht für diese Bestellung nicht. Lade es auf und rufe dann einen neuen Preis ab.",
+        "QUANTITY_LIMIT": "Diese Menge liegt außerhalb der Grenzen für dieses Produkt.",
+        "INVALID_API_KEY": "AltsMC hat diesen API-Schlüssel abgelehnt. Prüfe, ob du ihn vollständig kopiert hast und ob er nicht widerrufen ist.",
+        "INSUFFICIENT_SCOPE": "Diesem API-Schlüssel fehlt ein Scope. Erstelle einen Schlüssel mit allen Scopes aus dem Verbindungsschritt.",
+        "FORBIDDEN": "AltsMC hat diese Anfrage blockiert. Wende dich an den AltsMC-Support.",
+        "NOT_FOUND": "AltsMC konnte diese Bestellung oder dieses Produkt nicht finden.",
+        "INTERNAL_ERROR": "Bei AltsMC ist ein interner Fehler aufgetreten. Versuche es gleich noch einmal.",
+        "UNAVAILABLE": "AltsMC ist gerade nicht erreichbar. Versuche es gleich noch einmal.",
+        "RATE_LIMITED_one": "Zu viele Anfragen an AltsMC. Warte {{count}} Sekunde und versuche es dann erneut.",
+        "RATE_LIMITED_other": "Zu viele Anfragen an AltsMC. Warte {{count}} Sekunden und versuche es dann erneut.",
+        "other": "AltsMC hat die Anfrage abgelehnt ({{code}})."
+      }
+    },
+    "nicealts": {
+      "description": "Kaufe Konten mit Nicealts-Credits oder importiere einen kürzlichen Kauf.",
+      "stage": {
+        "connect": "Nicealts verbinden",
+        "choose": "Konto auswählen",
+        "review": "Bestellung prüfen",
+        "import": "Konto importieren"
+      },
+      "stageHelp": {
+        "connect": "Dein API-Schlüssel lädt deine Credits und deine letzten Käufe.",
+        "choose": "Wähle ein Produkt oder lade einen deiner 5 letzten Käufe erneut.",
+        "review": "Erst nach deiner Bestätigung wird etwas abgebucht.",
+        "import": "Wähle, wie SoulFire sich bei diesen Konten anmelden soll.",
+        "importCookies": "SoulFire meldet sich bei diesen Konten mit ihren Microsoft-Cookies an."
+      },
+      "keyHelp": "Deinen API-Schlüssel findest du auf nicealts.com unter Settings, dann API.",
+      "findKey": "Wo du den Schlüssel findest",
+      "credits": "{{balance}} Credits",
+      "priceStock": "{{price}} Credits, {{stock}} auf Lager",
+      "perAccount": "{{price}} Credits pro Stück",
+      "groups": {
+        "hypixelUnbanned": "Hypixel nicht gebannt",
+        "donutSmp": "DonutSMP",
+        "banned": "Hypixel gebannt"
+      },
+      "products": {
+        "1": "Nicht gebannt, Level 1-7",
+        "2": "Nicht gebannt, Level 8+",
+        "3": "Nicht gebannt, mit Rang",
+        "9": "Cookies, nicht gebannt",
+        "10": "Cookies, nicht gebannt, Level 8+",
+        "11": "Cookies, nicht gebannt, mit Rang",
+        "5": "DonutSMP",
+        "4": "DonutSMP-Cookies",
+        "6": "Gebannt"
+      },
+      "cookies": "Cookies",
+      "cookieHelp": "Nicealts liefert Cookie-Produkte als ZIP-Datei. SoulFire lädt sie herunter und importiert jede Cookie-Datei darin.",
+      "cookiePending": "Nicealts liefert {{product}} als ZIP-Datei. Lade sie herunter, um die Konten zu importieren.",
+      "downloadCookies": "Cookies herunterladen",
+      "reviewNote": "Nicealts verkauft ein Konto pro Kauf und erlaubt einen Kauf pro Minute. SoulFire prüft Preis, Bestand und deine Credits erneut, bevor etwas abgebucht wird.",
+      "purchase": "{{total}} Credits bezahlen",
+      "purchased": "Nicealts hat dein Konto geliefert.",
+      "cooldown": "Kauf abgeschlossen. Nicealts erlaubt den nächsten Kauf in einer Minute.",
+      "refunded": "Erstattet",
+      "historyHelp": "Nicealts zeigt deine 5 letzten Käufe. Erstattete Käufe können nicht importiert werden.",
+      "delivered_one": "{{count}} Konto geliefert ({{product}}).",
+      "delivered_other": "{{count}} Konten geliefert ({{product}}).",
+      "formatHelp": "Nicealts dokumentiert sein Lieferformat nicht. Token-Lieferungen werden automatisch als Zugriffstokens ausgewählt.",
+      "errors": {
+        "balance": "Deine Nicealts-Credits reichen für dieses Konto nicht. Lade Credits auf und versuche es dann erneut.",
+        "forbidden": "Nicealts verkauft dieses Produkt nicht über die API oder hat dein Konto eingeschränkt.",
+        "outOfStock": "Dieses Produkt ist nicht auf Lager. Aktualisiere und wähle erneut.",
+        "rateLimited_one": "Nicealts begrenzt die Anfragen. Warte {{count}} Sekunde und versuche es dann erneut.",
+        "rateLimited_other": "Nicealts begrenzt die Anfragen. Warte {{count}} Sekunden und versuche es dann erneut."
+      }
+    }
   }
 }
