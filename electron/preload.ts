@@ -26,6 +26,13 @@ const desktopApi: SoulFireDesktopApi = {
   providers: {
     request: (request) => invoke("providers:request", request),
   },
+  secrets: {
+    get: (name) => invoke("secrets:get", name),
+    set: (name, value) => invoke("secrets:set", name, value),
+    delete: async (name) => {
+      await invoke("secrets:delete", name);
+    },
+  },
   pov: {
     onReleased: (callback) => subscribe("pov:released", callback),
     setCaptured: (captured, target) =>

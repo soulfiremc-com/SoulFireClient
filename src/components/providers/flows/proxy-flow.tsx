@@ -49,6 +49,7 @@ import { RadioGroup } from "@/components/ui/radio-group.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { ProxyProto_Type } from "@/generated/soulfire/common_pb";
 import { useProviderTask } from "@/hooks/use-provider-task.ts";
+import { useSavedApiKey } from "@/hooks/use-saved-api-key.ts";
 import { ProviderApiError } from "@/lib/provider-request.ts";
 import { getProxyKey } from "@/lib/proxy-selection.ts";
 import {
@@ -63,12 +64,7 @@ import {
   type SellerQuote,
 } from "@/lib/proxy-providers.ts";
 import type { ProxyProviderId } from "@/lib/resource-providers.ts";
-import {
-  forgetApiKey,
-  getSavedApiKey,
-  hasSavedApiKey,
-  saveApiKey,
-} from "@/lib/saved-api-keys.ts";
+import { hasSavedApiKey } from "@/lib/saved-api-keys.ts";
 import type { ProfileProxy } from "@/lib/types.ts";
 
 import { Schema } from "effect";
@@ -114,11 +110,8 @@ export function ProxyFlow({
   const [mode, setMode] = useState(sellsHere ? "buy" : "import");
   // Only providers listed in saved-api-keys keep their key on this device.
   const keyStore = hasSavedApiKey(connection) ? connection : null;
-  const [savedKey, setSavedKey] = useState(
-    () => keyStore !== null && getSavedApiKey(keyStore) !== "",
-  );
   const [values, setValues] = useState<ProviderConnection>({
-    apiKey: keyStore === null ? "" : getSavedApiKey(keyStore),
+    apiKey: "",
     username: "",
     password: "",
     sign: "",
@@ -131,6 +124,12 @@ export function ProxyFlow({
       connection === "decodo" || connection === "oxylabs"
         ? ProxyProto_Type.HTTP
         : ProxyProto_Type.SOCKS5,
+  });
+  // A key typed before the saved one loads wins.
+  const savedKey = useSavedApiKey(keyStore, (saved) => {
+    setValues((previous) =>
+      previous.apiKey ? previous : { ...previous, apiKey: saved },
+    );
   });
   const [proxies, setProxies] = useState<ProfileProxy[] | null>(null);
   const [quote, setQuote] = useState<SellerQuote | null>(null);
@@ -200,8 +199,7 @@ export function ProxyFlow({
       const result = await loadProviderProxies(connection, values, signal);
       signal.throwIfAborted();
       // Save the key only after the provider accepted it.
-      if (keyStore !== null && saveApiKey(keyStore, values.apiKey))
-        setSavedKey(true);
+      await savedKey.save(values.apiKey);
       setProxies(result);
       setStage("import");
     });
@@ -395,15 +393,14 @@ export function ProxyFlow({
               {t("providers.proxyscrapeCredentials")}
             </FieldDescription>
           )}
-          {keyStore !== null && savedKey && (
+          {savedKey.saved && (
             <div>
               <Button
                 variant="ghost"
                 size="sm"
                 disabled={busy}
                 onClick={() => {
-                  forgetApiKey(keyStore);
-                  setSavedKey(false);
+                  savedKey.forget();
                   update("apiKey", "");
                 }}
               >

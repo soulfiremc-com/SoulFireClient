@@ -42,6 +42,7 @@ import { RadioGroup } from "@/components/ui/radio-group.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { useProviderTask } from "@/hooks/use-provider-task.ts";
+import { useSavedApiKey } from "@/hooks/use-saved-api-key.ts";
 import { isOneOf } from "@/lib/is-one-of.ts";
 import {
   downloadNicealtsCookies,
@@ -58,11 +59,6 @@ import {
 } from "@/lib/nicealts.ts";
 import { nicealtsCatalogAtom } from "@/lib/provider-catalog-atoms.ts";
 import { ProviderApiError } from "@/lib/provider-request.ts";
-import {
-  forgetApiKey,
-  getSavedApiKey,
-  saveApiKey,
-} from "@/lib/saved-api-keys.ts";
 
 type Stage = "connect" | "choose" | "review" | "import";
 const STAGES = ["connect", "choose", "review", "import"] as const;
@@ -122,10 +118,11 @@ export function NicealtsFlow({
   });
   const [stage, setStage] = useState<Stage>("connect");
   const [mode, setMode] = useState("buy");
-  const [key, setKey] = useState(() => getSavedApiKey("nicealts"));
-  const [savedKey, setSavedKey] = useState(
-    () => getSavedApiKey("nicealts") !== "",
-  );
+  const [key, setKey] = useState("");
+  // A key typed before the saved one loads wins.
+  const savedKey = useSavedApiKey("nicealts", (saved) => {
+    setKey((current) => current || saved);
+  });
   const [catalogResult, setOffers] = useAtom(nicealtsCatalogAtom);
   const offers = catalogResult.pipe(AsyncResult.value, Option.getOrNull);
   const catalogFailed = AsyncResult.isFailure(catalogResult);
@@ -173,7 +170,7 @@ export function NicealtsFlow({
     run(async (signal) => {
       const account = await fetchNicealtsAccount(key, signal);
       signal.throwIfAborted();
-      setSavedKey(saveApiKey("nicealts", key));
+      await savedKey.save(key);
       setBalance(account.balance);
       setHistory(account.history);
       setOffers(account.offers);
@@ -413,14 +410,13 @@ export function NicealtsFlow({
               <ExternalLinkIcon data-icon="inline-start" />
               {t("providers.nicealts.findKey")}
             </Button>
-            {savedKey && (
+            {savedKey.saved && (
               <Button
                 variant="ghost"
                 size="sm"
                 disabled={busy}
                 onClick={() => {
-                  forgetApiKey("nicealts");
-                  setSavedKey(false);
+                  savedKey.forget();
                   setKey("");
                 }}
               >

@@ -39,15 +39,14 @@ import { RadioGroup } from "@/components/ui/radio-group.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard.ts";
 import { useProviderTask } from "@/hooks/use-provider-task.ts";
+import { useSavedApiKey } from "@/hooks/use-saved-api-key.ts";
 import { ProviderApiError } from "@/lib/provider-request.ts";
 import {
   fetchKeyInfo,
   formatStockType,
-  getRavealtsApiKey,
   mapPurchasedAccounts,
   purchaseAccounts,
   RavealtsApiError,
-  setRavealtsApiKey,
 } from "@/lib/ravealts.ts";
 import { ravealtsStockAtom } from "@/lib/provider-catalog-atoms.ts";
 
@@ -89,7 +88,11 @@ export function RavealtsFlow({
     },
   });
   const [stage, setStage] = useState<Stage>("connect");
-  const [key, setKey] = useState(() => getRavealtsApiKey());
+  const [key, setKey] = useState("");
+  // A key typed before the saved one loads wins.
+  const savedKey = useSavedApiKey("ravealts", (saved) => {
+    setKey((current) => current || saved);
+  });
   const [credits, setCredits] = useState<number | null>(null);
   const stockResult = useAtomValue(ravealtsStockAtom);
   const loadStock = useAtomRefresh(ravealtsStockAtom);
@@ -175,7 +178,7 @@ export function RavealtsFlow({
                 void run(async () => {
                   const result = await fetchKeyInfo(key.trim());
                   setCredits(result.available_credits);
-                  setRavealtsApiKey(key.trim());
+                  await savedKey.save(key);
                   setStage("choose");
                 })
               }

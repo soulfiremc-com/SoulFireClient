@@ -39,6 +39,7 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard.ts";
 import { useProviderTask } from "@/hooks/use-provider-task.ts";
+import { useSavedApiKey } from "@/hooks/use-saved-api-key.ts";
 import {
   ALTSMC_API_KEYS_URL,
   ALTSMC_REFERRAL_CODE,
@@ -68,11 +69,6 @@ import {
 } from "@/lib/altsmc.ts";
 import { toIntlLocale } from "@/lib/intl-locale.ts";
 import { ProviderApiError } from "@/lib/provider-request.ts";
-import {
-  forgetApiKey,
-  getSavedApiKey,
-  saveApiKey,
-} from "@/lib/saved-api-keys.ts";
 
 type Stage = "connect" | "choose" | "review" | "secure";
 const STAGES = ["connect", "choose", "review", "secure"] as const;
@@ -158,10 +154,11 @@ export function AltsmcFlow({
   });
   const [stage, setStage] = useState<Stage>("connect");
   const [mode, setMode] = useState("buy");
-  const [key, setKey] = useState(() => getSavedApiKey("alts-fast"));
-  const [savedKey, setSavedKey] = useState(
-    () => getSavedApiKey("alts-fast") !== "",
-  );
+  const [key, setKey] = useState("");
+  // A key typed before the saved one loads wins.
+  const savedKey = useSavedApiKey("alts-fast", (saved) => {
+    setKey((current) => current || saved);
+  });
   const [me, setMe] = useState<AltsmcMe | null>(null);
   const [products, setProducts] = useState<readonly AltsmcProduct[]>([]);
   const [orders, setOrders] = useState<readonly AltsmcOrder[]>([]);
@@ -224,7 +221,7 @@ export function AltsmcFlow({
     run(async (signal) => {
       const account = await fetchAltsmcAccount(key, signal);
       signal.throwIfAborted();
-      setSavedKey(saveApiKey("alts-fast", key));
+      await savedKey.save(key);
       setMe(account.me);
       setProducts(account.products);
       setOrders(account.orders);
@@ -532,14 +529,13 @@ export function AltsmcFlow({
               <ExternalLinkIcon data-icon="inline-start" />
               {t("providers.altsmc.createKey")}
             </Button>
-            {savedKey && (
+            {savedKey.saved && (
               <Button
                 variant="ghost"
                 size="sm"
                 disabled={busy}
                 onClick={() => {
-                  forgetApiKey("alts-fast");
-                  setSavedKey(false);
+                  savedKey.forget();
                   setKey("");
                 }}
               >

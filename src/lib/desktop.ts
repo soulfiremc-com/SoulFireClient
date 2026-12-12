@@ -46,6 +46,11 @@ function updatesBridge(): SoulFireDesktopApi["updates"] | undefined {
   return requireDesktopRuntime().updates;
 }
 
+/** Older preload scripts have no secrets bridge. Their keys stay in localStorage. */
+function secretsBridge(): SoulFireDesktopApi["secrets"] | undefined {
+  return getDesktopRuntime()?.secrets;
+}
+
 function windowApi(target?: "pov") {
   return {
     close: () => requireDesktopRuntime().window.close(target),
@@ -64,6 +69,7 @@ export const desktop = {
       request: Parameters<SoulFireDesktopApi["providers"]["request"]>[0],
     ) => requireDesktopRuntime().providers.request(request),
   },
+  secrets: secretsBridge,
   pov: {
     onReleased: (callback: (target?: "pov") => void) =>
       requireDesktopRuntime().pov.onReleased(callback),

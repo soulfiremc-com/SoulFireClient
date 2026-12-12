@@ -10,7 +10,6 @@ import {
 } from "@/lib/provider-request.ts";
 
 const RAVEALTS_BASE_URL = "https://api.ravealts.com";
-const LOCAL_STORAGE_RAVEALTS_API_KEY = "ravealts-api-key";
 
 export type RavealtsStock = Record<string, number>;
 
@@ -39,14 +38,6 @@ export interface RavealtsErrorResponse {
   status: "error";
   error_type: string;
   message: string;
-}
-
-export function getRavealtsApiKey(): string {
-  return localStorage.getItem(LOCAL_STORAGE_RAVEALTS_API_KEY) ?? "";
-}
-
-export function setRavealtsApiKey(key: string): void {
-  localStorage.setItem(LOCAL_STORAGE_RAVEALTS_API_KEY, key);
 }
 
 function isRavealtsError(data: unknown): data is RavealtsErrorResponse {

@@ -8,6 +8,7 @@ import type {
   ProviderRequest,
   ProviderResponse,
 } from "./provider-request-policy";
+import type { SavedApiKeyName } from "./saved-api-key-names";
 
 export type DesktopTheme = "dark" | "light" | null;
 
@@ -136,6 +137,14 @@ export interface DesktopPovEscape {
 export interface SoulFireDesktopApi {
   providers: {
     request: (request: ProviderRequest) => Promise<ProviderResponse>;
+  };
+  /** Provider API keys, encrypted with the operating system keyring. */
+  secrets: {
+    /** The saved key, or null when none is saved or it cannot be read. */
+    get: (name: SavedApiKeyName) => Promise<string | null>;
+    /** Returns false when this device has no keyring to encrypt with. */
+    set: (name: SavedApiKeyName, value: string) => Promise<boolean>;
+    delete: (name: SavedApiKeyName) => Promise<void>;
   };
   pov: {
     onReleased: (

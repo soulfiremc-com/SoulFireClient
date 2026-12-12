@@ -14,6 +14,7 @@ import {
   type NativeImage,
   net,
   protocol,
+  safeStorage,
   screen,
   session,
   shell,
@@ -51,6 +52,9 @@ import { registerDialogIpc } from "./ipc/dialog";
 import { createFsIpc } from "./ipc/fs";
 import { createIpcRegistrar } from "./ipc/handle";
 import { registerIntegratedServerIpc } from "./ipc/integrated-server";
+import { registerSecretsIpc } from "./ipc/secrets";
+import { SecretStore } from "./native/secret-store";
+import type { SavedApiKeyName } from "../src/lib/saved-api-key-names";
 import { createQuitFlow } from "./quit-flow";
 import {
   APP_PROTOCOL,
@@ -112,6 +116,41 @@ const castSettingsStore = new Store<{ display: DisplaySettings }>({
   name: "cast-display",
   defaults: { display: DEFAULT_SETTINGS },
 });
+
+// Provider API keys, encrypted with the operating system keyring.
+const providerKeysStore = new Store<{
+  keys: Partial<Record<SavedApiKeyName, string>>;
+}>({
+  name: "provider-keys",
+  defaults: { keys: {} },
+});
+const secretStore = new SecretStore(
+  {
+    // Linux falls back to a hardcoded password without a keyring. That is no
+    // better than plain text, so the renderer keeps its own storage instead.
+    available: async () =>
+      (await safeStorage.isAsyncEncryptionAvailable()) &&
+      !(
+        process.platform === "linux" &&
+        safeStorage.getSelectedStorageBackend() === "basic_text"
+      ),
+    encrypt: (plainText) => safeStorage.encryptStringAsync(plainText),
+    decrypt: (encrypted) => safeStorage.decryptStringAsync(encrypted),
+  },
+  {
+    get: (name) => providerKeysStore.get("keys")[name],
+    set: (name, value) => {
+      providerKeysStore.set("keys", {
+        ...providerKeysStore.get("keys"),
+        [name]: value,
+      });
+    },
+    delete: (name) => {
+      const { [name]: _removed, ...keys } = providerKeysStore.get("keys");
+      providerKeysStore.set("keys", keys);
+    },
+  },
+);
 
 const integratedServerState = createIntegratedServerState();
 const discordPresence = new DiscordPresenceManager();
@@ -813,6 +852,7 @@ function registerIpcHandlers(): void {
   );
 
   registerDialogIpc(handleIpc, pathAccess);
+  registerSecretsIpc(handleIpc, secretStore);
   fsIpc.register(handleIpc);
   registerIntegratedServerIpc(handleIpc, {
     app,
