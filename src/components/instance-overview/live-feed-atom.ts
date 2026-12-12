@@ -5,6 +5,7 @@ import {
   type InstanceEvent,
   InstanceLiveService,
 } from "@/generated/soulfire/instance_live_pb";
+import { demoFeed } from "@/demo-data.ts";
 import { createRpcClient } from "@/lib/rpc";
 import { timestampToDate } from "@/lib/utils.tsx";
 import { addFeedEntry, type FeedEntry } from "./live-feed-buffer.ts";
@@ -156,6 +157,13 @@ const decodeFeedKey = Schema.decodeUnknownSync(
     }),
   ),
 );
+export const demoFeedAtom = Atom.family((botName: string | undefined) =>
+  Atom.make((): LiveFeedState => ({
+    entries: demoFeed(Date.now(), botName),
+    reconnecting: false,
+  })),
+);
+
 const idleFeedAtom = Atom.make(emptyFeed);
 const feedFamilies = new WeakMap<
   Transport,

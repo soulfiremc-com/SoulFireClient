@@ -4,6 +4,7 @@ import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import dynamicIconImports from "lucide-react/dynamicIconImports";
 import {
   demoClientData,
+  demoFeed,
   demoInstancePermissions,
   demoInstancePlugins,
   demoInstanceSettings,
@@ -22,7 +23,7 @@ import {
   SCRIPT_TEMPLATES,
 } from "./lib/script-templates.ts";
 
-import { Record as Rec } from "effect";
+import { Number as Num, Record as Rec } from "effect";
 
 const catalogs = [
   { pages: demoInstanceSettings, definitions: demoInstanceSettingsDefinitions },
@@ -187,4 +188,15 @@ test("demo script nodes have a category and a Lucide icon", () => {
     assert.ok(node.icon in dynamicIconImports, node.type);
   }
   assert.ok(demoNodeTypes.nodeTypes.some((node) => node.isTrigger));
+});
+
+test("demo feed shows only the requested bot and preserves event order", () => {
+  const now = Date.now();
+  const events = demoFeed(now);
+  assert.ok(events.some((entry) => entry.kind === "chat"));
+  assert.ok(events.some((entry) => entry.kind === "lifecycle"));
+  assert.deepEqual(demoFeed(now, "Pistonmaster"), events);
+  assert.deepEqual(demoFeed(now, "another bot"), []);
+  const times = events.map((entry) => entry.timestamp.getTime());
+  assert.deepEqual(times, times.toSorted(Num.Order));
 });

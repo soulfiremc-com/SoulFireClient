@@ -30,12 +30,16 @@ export function StatTileGrid({
  */
 export function StatTile({
   label,
+  icon,
+  tone,
   value,
   detail,
   trend,
   footer,
 }: {
   label: string;
+  icon?: ReactNode;
+  tone?: string;
   value: ReactNode;
   detail?: ReactNode;
   trend?: readonly number[];
@@ -44,28 +48,30 @@ export function StatTile({
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-col gap-1 overflow-hidden rounded-xl border bg-card pt-3",
+        "flex min-w-0 flex-col gap-1 overflow-hidden bg-card pt-4",
+        trend === undefined && "rounded-xl border",
         footer === undefined && "pb-3",
       )}
     >
-      <dt className="truncate px-3 font-mono text-xs tracking-wider text-muted-foreground uppercase">
-        {label}
+      <dt className="flex items-center gap-2 px-4 text-sm font-medium text-muted-foreground">
+        {icon}
+        <span className="truncate">{label}</span>
       </dt>
-      <dd className="truncate px-3 font-mono text-xl font-semibold tabular-nums">
+      <dd className="truncate px-4 text-2xl font-semibold tracking-tight tabular-nums">
         {value}
       </dd>
       {detail !== undefined && (
-        <dd className="truncate px-3 text-xs text-muted-foreground">
+        <dd className="truncate px-4 text-xs text-muted-foreground">
           {detail}
         </dd>
       )}
       {trend !== undefined && (
-        <dd className="px-3 pt-1">
+        <dd className={cn("px-4 pt-1", tone)}>
           <Sparkline values={trend} />
         </dd>
       )}
       {footer !== undefined && (
-        <dd className="mt-auto truncate border-t bg-muted/40 px-3 py-1.5 font-mono text-xs text-muted-foreground tabular-nums">
+        <dd className="mt-auto truncate px-4 pt-1 pb-3 text-xs text-muted-foreground tabular-nums">
           {footer}
         </dd>
       )}

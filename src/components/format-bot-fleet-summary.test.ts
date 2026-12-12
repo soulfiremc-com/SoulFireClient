@@ -32,3 +32,15 @@ test("a project with bots lists its counts", () => {
     'botFleetSummary {"online":1,"desired":2,"total":3}',
   );
 });
+
+test("a fully connected project reports its bot count once", () => {
+  const summary = create(BotFleetSummarySchema, {
+    totalBots: 2,
+    desiredBots: 2,
+    onlineBots: 2,
+  });
+  assert.equal(
+    formatBotFleetSummary(t, summary),
+    'botFleetConnected {"count":2}',
+  );
+});

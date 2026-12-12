@@ -91,6 +91,7 @@ function Bots() {
     <InstancePageLayout
       extraCrumbs={[{ id: "controls", content: t("breadcrumbs.controls") }]}
       pageName={t("pageName.bots")}
+      pageDescription={t("pageDescription.bots")}
       loadingSkeleton={
         <div className="container flex size-full grow flex-col gap-4">
           <BotGridSkeleton />
@@ -173,7 +174,9 @@ function Content() {
               {t("bots.filterAll")}
               <FilterCount count={counts?.total} />
             </ToggleGroupItem>
-            {BOT_DISPLAY_STATES.map((state) => (
+            {BOT_DISPLAY_STATES.filter(
+              (state) => state === status || counts?.[state] !== 0,
+            ).map((state) => (
               <ToggleGroupItem key={state} value={state}>
                 {t(`bots.displayState.${state}`)}
                 <FilterCount count={counts?.[state]} />

@@ -14,8 +14,8 @@ import { ScrollArea } from "@/components/ui/scroll-area.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { BotLifecycleKind } from "@/generated/soulfire/bot_live_pb";
 import { toIntlLocale } from "@/lib/intl-locale.ts";
-import { cn } from "@/lib/utils.tsx";
-import { liveFeedAtom } from "./live-feed-atom.ts";
+import { cn, isDemo } from "@/lib/utils.tsx";
+import { demoFeedAtom, liveFeedAtom } from "./live-feed-atom.ts";
 import type { FeedEntry } from "./live-feed-buffer.ts";
 
 const FEED_COLUMNS =
@@ -81,13 +81,13 @@ const FeedRow = memo(function FeedRow({
     <li className={showBot ? FEED_COLUMNS : SINGLE_BOT_COLUMNS}>
       <time
         dateTime={entry.timestamp.toISOString()}
-        className="hidden text-muted-foreground tabular-nums sm:block"
+        className="hidden text-xs/5 text-muted-foreground tabular-nums sm:block"
       >
         {timeFormatter.format(entry.timestamp)}
       </time>
       {showBot && (
         <span
-          className="truncate text-muted-foreground"
+          className="truncate font-medium text-primary"
           title={
             manyBots
               ? entry.botNames.slice(0, MAX_TITLE_BOTS).join(", ")
@@ -135,7 +135,9 @@ export function LiveFeed({
   const { t, i18n } = useTranslation("instance");
   const transport = use(TransportContext);
   const { entries, reconnecting } = useAtomValue(
-    liveFeedAtom(canWatch ? transport : null, instanceId, botName),
+    !transport && canWatch && isDemo()
+      ? demoFeedAtom(botName)
+      : liveFeedAtom(canWatch ? transport : null, instanceId, botName),
   );
   const [pausedEntries, setPausedEntries] = useState<
     readonly FeedEntry[] | null
@@ -259,7 +261,7 @@ export function LiveFeed({
           viewportRef={viewportRef}
           // The same height empty or full, so the page does not jump when
           // the first line arrives.
-          className={showBot ? "h-80 sm:h-96 xl:h-104" : "h-64"}
+          className="h-64"
           onScrollCapture={() => {
             const viewport = viewportRef.current;
             if (viewport)
@@ -273,7 +275,7 @@ export function LiveFeed({
           {showRows ? (
             <ol
               aria-label={title ?? t("overview.liveFeed.title")}
-              className="flex flex-col gap-2 px-3 pt-2 pb-3 font-mono text-xs/5 sm:px-4"
+              className="flex flex-col gap-3 px-3 py-4 text-sm sm:gap-4 sm:px-4"
             >
               {visibleEntries.map((entry) => (
                 <FeedRow

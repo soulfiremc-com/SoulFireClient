@@ -1,3 +1,5 @@
+import { BotLifecycleKind } from "@/generated/soulfire/bot_live_pb";
+import type { FeedEntry } from "@/components/instance-overview/live-feed-buffer";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { TimestampSchema } from "@bufbuild/protobuf/wkt";
 import {
@@ -80,6 +82,42 @@ export const demoClientData = {
 } as ClientDataResponse;
 
 // The overview and the bot page both read this, so they show the same vitals.
+/** Sample events for the read-only demo. No server stream is opened. */
+export function demoFeed(now: number, botName?: string): FeedEntry[] {
+  const name = demoBotList.bots[0]?.accountName;
+  if (!name || (botName !== undefined && botName !== name)) return [];
+  const event = (id: number, seconds: number) => ({
+    id,
+    botNames: [name],
+    timestamp: new Date(now - seconds * 1000),
+  });
+  return [
+    {
+      ...event(1, 126),
+      kind: "lifecycle",
+      lifecycleKind: BotLifecycleKind.BOT_LIFECYCLE_CONNECTING,
+    },
+    {
+      ...event(2, 125),
+      kind: "lifecycle",
+      lifecycleKind: BotLifecycleKind.BOT_LIFECYCLE_CONNECTED,
+    },
+    {
+      ...event(3, 124),
+      kind: "lifecycle",
+      lifecycleKind: BotLifecycleKind.BOT_LIFECYCLE_SPAWNED,
+    },
+    {
+      ...event(4, 123),
+      kind: "chat",
+      senderName: name,
+      text: "Hello from SoulFire",
+    },
+    { ...event(5, 35), kind: "chat", senderName: "Steve", text: "hello" },
+    { ...event(6, 34), kind: "chat", senderName: name, text: "Hello, Steve!" },
+  ];
+}
+
 const demoLiveState = {
   x: 0.5,
   y: 64,

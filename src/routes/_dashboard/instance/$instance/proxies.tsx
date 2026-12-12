@@ -900,6 +900,7 @@ function ProxySettings() {
         },
       ]}
       pageName={t("pageName.proxySettings")}
+      pageDescription={t("pageDescription.proxySettings")}
       documentationLink="https://soulfiremc.com/docs/usage/proxies?utm_source=soulfire-client&utm_medium=app&utm_campaign=proxies-docs"
       loadingSkeleton={<ProxySettingsSkeleton />}
     >

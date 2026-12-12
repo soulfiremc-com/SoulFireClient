@@ -1,3 +1,9 @@
+import {
+  ActivityIcon,
+  UsersIcon,
+  ArrowLeftRightIcon,
+  NetworkIcon,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   StatTile,
@@ -22,6 +28,18 @@ function packetsOf(snapshot: MetricsSnapshot) {
   return snapshot.packetsSentPerSecond + snapshot.packetsReceivedPerSecond;
 }
 
+const tones = {
+  connected: "text-chart-2",
+  traffic: "text-primary",
+  tick: "text-chart-3",
+  packets: "text-chart-5",
+};
+const icons = {
+  connected: UsersIcon,
+  traffic: ArrowLeftRightIcon,
+  tick: ActivityIcon,
+  packets: NetworkIcon,
+};
 const STATS: Record<
   StatId,
   {
@@ -59,16 +77,23 @@ export function FleetStatCards({
   if (!pending && latest === undefined) return null;
 
   return (
-    <StatTileGrid className="grid-cols-2 lg:grid-cols-4">
+    <StatTileGrid className="grid-cols-2 gap-px bg-border lg:grid-cols-4">
       {STAT_IDS.map((id) => {
         if (latest === undefined) {
           return <StatTileSkeleton key={id} className="h-36" />;
         }
+        const Icon = icons[id];
         const stat = STATS[id];
         const values = snapshots?.map((snapshot) => stat.value(snapshot)) ?? [];
         return (
           <StatTile
             key={id}
+            tone={tones[id]}
+            icon={
+              <span className={tones[id]}>
+                <Icon className="size-4" aria-hidden="true" />
+              </span>
+            }
             label={t(`overview.stats.${id}`)}
             value={
               <>

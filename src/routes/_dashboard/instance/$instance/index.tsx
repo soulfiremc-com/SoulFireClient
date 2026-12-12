@@ -78,7 +78,7 @@ function Overview() {
 function Content() {
   const { instance } = Route.useParams();
   return (
-    <div className="flex w-full flex-col gap-5 py-2 xl:px-2">
+    <div className="flex w-full flex-col gap-5">
       <Suspense fallback={<OverviewContentSkeleton />}>
         <OverviewContentSection key={instance} />
       </Suspense>
@@ -88,7 +88,7 @@ function Content() {
 
 function OverviewSkeleton() {
   return (
-    <div className="flex w-full flex-col gap-5 py-2 xl:px-2">
+    <div className="flex w-full flex-col gap-5">
       <OverviewContentSkeleton />
     </div>
   );
@@ -253,15 +253,15 @@ function OverviewContentSection() {
   const showSetup = setupActive && !setupDismissed;
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-6">
       {canReadBots && !showSetup && (
-        <>
+        <div className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
           <FleetStatus instanceInfo={instanceInfo} />
           <FleetStatCards
             snapshots={metricsData?.snapshots}
             pending={isPending}
           />
-        </>
+        </div>
       )}
       {transport && !isImpersonating() && (
         <SupportReminder
@@ -281,7 +281,7 @@ function OverviewContentSection() {
           }
         />
       )}
-      <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] xl:grid-cols-[minmax(0,1fr)_18rem] 2xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,31%)]">
         {showSetup ? (
           <FirstBotSetup
             instanceInfo={instanceInfo}

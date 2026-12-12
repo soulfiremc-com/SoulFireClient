@@ -223,6 +223,8 @@
     "positiveCount": "Enter a whole number of at least 1."
   },
   "botFleetSummary": "{{online}} connected · {{desired}} set to run · {{total}} total",
+  "botFleetConnected_one": "{{count}} bot connected",
+  "botFleetConnected_other": "{{count}} bots connected",
   "botFleetSummaryEmpty": "No bots yet",
   "dataTable": {
     "noResults": "No results.",
@@ -762,6 +764,13 @@
     "creating": "Creating your first project",
     "creatingDescription": "SoulFire sets up a project for you, then opens the guide to start your first bot.",
     "error": "Could not create your first project"
+  },
+  "pageDescription": {
+    "bots": "Select a bot to inspect its connection, health and position.",
+    "accountSettings": "Manage the Minecraft accounts your bots use to join servers.",
+    "proxySettings": "Route bot connections through proxies and check which ones are reachable.",
+    "audit-log": "Review who ran commands and changed this project.",
+    "instances": "Open a project to manage its bots, accounts and settings."
   },
   "pageName": {
     "terminal": "Terminal",

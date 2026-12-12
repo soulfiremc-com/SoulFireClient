@@ -7,6 +7,8 @@ export function formatBotFleetSummary(
 ): string {
   const total = summary?.totalBots ?? 0;
   if (total === 0) return t("botFleetSummaryEmpty");
+  if (summary?.desiredBots === total && summary.onlineBots === total)
+    return t("botFleetConnected", { count: total });
   return t("botFleetSummary", {
     online: summary?.onlineBots ?? 0,
     desired: summary?.desiredBots ?? 0,

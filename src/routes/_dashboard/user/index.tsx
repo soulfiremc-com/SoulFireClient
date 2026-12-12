@@ -124,8 +124,7 @@ export const Route = createFileRoute("/_dashboard/user/")({
   component: InstanceSelectPage,
 });
 
-const INSTANCE_GRID_CLASS =
-  "grid w-full grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3";
+const INSTANCE_GRID_CLASS = "grid w-full grid-cols-1 gap-4 xl:grid-cols-2";
 
 // Matches the Ctrl/Cmd+1-9 handler in the dashboard layout.
 const MAX_INSTANCE_SHORTCUTS = 9;
@@ -406,6 +405,7 @@ function InstanceSelectPage() {
     <UserPageLayout
       showUserCrumb
       pageName={t("pageName.instances")}
+      pageDescription={t("pageDescription.instances")}
       pageActions={
         <Suspense fallback={null}>
           <CreateProjectAction />
@@ -717,7 +717,7 @@ function Content() {
                 key={instance.id}
                 // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- ItemGroup from shadcn/ui renders a div with the list role, so its items cannot be li elements
                 role="listitem"
-                className="relative max-h-fit min-w-0"
+                className="relative max-h-fit min-w-0 rounded-lg bg-card transition-colors hover:bg-accent"
               >
                 <Item
                   variant="outline"

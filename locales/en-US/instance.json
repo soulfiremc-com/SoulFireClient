@@ -3,7 +3,7 @@
     "logsDescription": "Raw project output is available here when you need to inspect console details.",
     "liveFeed": {
       "title": "Live feed",
-      "empty": "Waiting for project activity...",
+      "empty": "Chat and connection events will appear here as they happen.",
       "emptyBot": "Waiting for chat and events from this bot...",
       "noPermission": "You do not have permission to view the live feed.",
       "lifecycle": {
@@ -797,7 +797,7 @@
   },
   "scripts": {
     "title": "Visual scripts",
-    "description": "Scripts make your bots react to events. Build them by connecting nodes.",
+    "description": "Connect triggers and actions to automate what your bots do.",
     "createScript": "New blank script",
     "createScriptTitle": "New blank script",
     "createScriptDescription": "Give the script a name. You add a trigger and actions in the editor. New scripts start off.",
@@ -809,7 +809,7 @@
     "createSuccess": "Script created",
     "createError": "Could not create script",
     "noScripts": "Start with a template",
-    "noScriptsDescription": "Each template is a working script that you can change. Templates start off, so nothing runs until you turn them on.",
+    "noScriptsDescription": "Choose a script to customize. It stays off until you turn it on.",
     "running": "On",
     "paused": "Off",
     "nodes_one": "{{count}} node",
@@ -1123,15 +1123,15 @@
       "title": "How scripts work",
       "saved": {
         "term": "Saved",
-        "description": "The server stores this version. Saving a script that is on applies the change right away."
+        "description": "The server keeps your changes. Active scripts update as soon as you save."
       },
       "on": {
         "term": "On",
-        "description": "The server listens for the script's triggers. Off means that nothing listens, and the script stays saved."
+        "description": "The script listens for events. Turn it off to stop listening without losing your work."
       },
       "run": {
         "term": "Run",
-        "description": "One trigger firing and its connected nodes executing. Logs show each run."
+        "description": "Each trigger starts a run. Open the logs to see what happened."
       },
       "test": {
         "term": "Test run",

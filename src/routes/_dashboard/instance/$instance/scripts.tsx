@@ -349,46 +349,16 @@ function Content() {
   };
 
   return (
-    <div className="container flex size-full grow flex-col gap-4 py-4">
+    <div className="container flex w-full grow flex-col gap-8">
       {/* Scripts Grid */}
       {scripts.length === 0 ? (
         <>
-          <section
-            aria-labelledby="script-empty-title"
-            className="flex max-w-5xl flex-col gap-4 rounded-lg border bg-card p-5"
-          >
-            <div className="flex flex-col gap-1">
-              <h3 id="script-empty-title" className="text-base font-semibold">
-                {tInstance("scripts.empty.title")}
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                {tInstance("scripts.empty.description")}
-              </p>
-            </div>
-            {/* Explains the terms once. The editor toolbar repeats it later. */}
-            <dl className="grid gap-3 sm:grid-cols-3">
-              {(["saved", "on", "run"] as const).map((term, index) => (
-                <div
-                  key={term}
-                  className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-3"
-                >
-                  <dt className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
-                    {`0${index + 1} · `}
-                    {tInstance(`scripts.lifecycle.${term}.term`)}
-                  </dt>
-                  <dd className="text-sm text-muted-foreground">
-                    {tInstance(`scripts.lifecycle.${term}.description`)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
           {/* The header already offers a blank script, so this section only
               appears when there are templates to pick from. */}
           {templates.length > 0 && (
             <section
               aria-labelledby="script-first-use-title"
-              className="flex max-w-3xl flex-col gap-3"
+              className="flex max-w-5xl flex-col gap-3"
             >
               <div className="flex flex-col gap-1">
                 <h3
@@ -414,6 +384,36 @@ function Content() {
               />
             </section>
           )}
+          <section
+            aria-labelledby={
+              templates.length === 0 ? "script-empty-title" : undefined
+            }
+            className="flex max-w-5xl flex-col gap-4 border-t pt-6"
+          >
+            {templates.length === 0 && (
+              <div className="flex flex-col gap-1">
+                <h3 id="script-empty-title" className="text-base font-semibold">
+                  {tInstance("scripts.empty.title")}
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  {tInstance("scripts.empty.description")}
+                </p>
+              </div>
+            )}
+            {/* Explains the terms once. The editor toolbar repeats it later. */}
+            <dl className="grid gap-3 sm:grid-cols-3">
+              {(["saved", "on", "run"] as const).map((term) => (
+                <div key={term} className="flex flex-col gap-1">
+                  <dt className="text-sm font-semibold">
+                    {tInstance(`scripts.lifecycle.${term}.term`)}
+                  </dt>
+                  <dd className="text-sm text-muted-foreground">
+                    {tInstance(`scripts.lifecycle.${term}.description`)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
         </>
       ) : (
         <>

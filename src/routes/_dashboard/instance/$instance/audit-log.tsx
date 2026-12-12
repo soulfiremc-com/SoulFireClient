@@ -176,6 +176,7 @@ function AuditLog() {
         },
       ]}
       pageName={t("pageName.audit-log")}
+      pageDescription={t("pageDescription.audit-log")}
       loadingSkeleton={
         <div className="container flex size-full grow flex-col gap-4">
           <TimelineSkeleton />

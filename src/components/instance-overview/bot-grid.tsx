@@ -231,18 +231,18 @@ const BotCard = memo(function BotCard({
             <div className="flex items-start gap-3">
               <MinecraftHead
                 skinTextureHash={bot.liveState?.skinTextureHash}
-                size={48}
+                size={56}
                 name={displayName}
               />
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <CardTitle className="truncate" title={displayName}>
                   {displayName}
                 </CardTitle>
-                <div className="flex flex-wrap gap-1">
-                  <Badge variant="outline" className="text-xs">
+                <div className="flex flex-col items-start gap-1">
+                  <span className="inline-flex items-center text-xs text-muted-foreground">
                     <Icon className="mr-1 size-3" />
                     {typeLabel}
-                  </Badge>
+                  </span>
                   <BotStateBadge bot={bot} />
                 </div>
               </div>
@@ -260,7 +260,7 @@ const BotCard = memo(function BotCard({
           )}
           {bot.isOnline && bot.liveState && (
             <CardContent className="flex flex-col gap-2 pt-0">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-4">
                 <HeartsBar
                   health={bot.liveState.health}
                   maxHealth={bot.liveState.maxHealth}
@@ -668,16 +668,18 @@ export function BotGrid({
                   aria-label={t(`bots.displayState.${group.state}`)}
                   className="flex flex-col gap-3"
                 >
-                  <GroupPill
-                    icon={meta.icon}
-                    iconClassName={cn(
-                      meta.text,
-                      meta.spin && "motion-safe:animate-spin",
-                    )}
-                    label={t(`bots.displayState.${group.state}`)}
-                    total={groupCounts.get(group.state) ?? 0}
-                  />
-                  <ul className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4">
+                  {visibleGroups.length > 1 && (
+                    <GroupPill
+                      icon={meta.icon}
+                      iconClassName={cn(
+                        meta.text,
+                        meta.spin && "motion-safe:animate-spin",
+                      )}
+                      label={t(`bots.displayState.${group.state}`)}
+                      total={groupCounts.get(group.state) ?? 0}
+                    />
+                  )}
+                  <ul className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3 @7xl:grid-cols-4">
                     {group.accounts.map((account) => (
                       <BotCard
                         key={account.profileId}

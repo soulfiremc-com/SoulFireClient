@@ -60,7 +60,7 @@ export function PageLayout(
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b">
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-card">
         {/* The breadcrumb shrinks first, so search stays visible on narrow screens. */}
         <div className="flex min-w-0 flex-1 items-center gap-2 pl-4">
           <SidebarTrigger className="-ml-1" />
@@ -116,18 +116,18 @@ export function PageLayout(
         </div>
       </header>
       <ScrollArea className="min-h-0 w-full max-w-dvw flex-1">
-        <div className="flex min-h-full w-full max-w-dvw flex-col gap-4 p-4">
+        <div className="flex min-h-full w-full max-w-dvw flex-col gap-6 p-4 md:p-6 xl:p-8">
           {!props.hidePageHeading && (
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <div className="flex min-w-0 flex-col gap-1">
                 <h1
-                  className="truncate text-xl font-semibold"
+                  className="truncate text-2xl font-bold tracking-tight md:text-3xl"
                   title={titleText}
                 >
                   {props.pageName}
                 </h1>
                 {props.pageDescription && (
-                  <p className="text-sm text-muted-foreground">
+                  <p className="max-w-2xl text-sm/relaxed text-muted-foreground">
                     {props.pageDescription}
                   </p>
                 )}

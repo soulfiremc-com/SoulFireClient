@@ -365,6 +365,7 @@ function AccountSettings() {
         },
       ]}
       pageName={t("pageName.accountSettings")}
+      pageDescription={t("pageDescription.accountSettings")}
       documentationLink="https://soulfiremc.com/docs/usage/accounts?utm_source=soulfire-client&utm_medium=app&utm_campaign=accounts-docs"
       loadingSkeleton={<AccountSettingsSkeleton />}
     >

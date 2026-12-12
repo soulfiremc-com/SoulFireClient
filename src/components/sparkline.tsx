@@ -1,9 +1,10 @@
+import { useId } from "react";
 import { Number as Num } from "effect";
 
-const SPARK_BARS = 40;
+const MAX_POINTS = 40;
 
 /**
- * Averages the values into at most `count` bars, so a long history and a
+ * Averages the values into at most `count` samples, so a long history and a
  * short one both fill the same width.
  */
 function bucket(values: readonly number[], count: number): number[] {
@@ -16,36 +17,43 @@ function bucket(values: readonly number[], count: number): number[] {
   });
 }
 
-/** Small bar chart of recent values. The newest bar is drawn stronger. */
+/** Scale the area to its peak, keeping a zero baseline for steady values. */
 export function Sparkline({ values }: { values: readonly number[] }) {
-  const bars = bucket(values, SPARK_BARS);
-  const max = Math.max(...bars, 0);
+  const gradient = useId();
+  const samples = bucket(values, MAX_POINTS);
+  if (samples.length === 1) samples.push(...samples);
+  const max = Math.max(...samples, 0);
+  if (samples.length === 0) return null;
+  const points = samples
+    .map((value, index) =>
+      [index, max === 0 ? 31 : 31 - (29 * value) / max].join(","),
+    )
+    .join(" ");
   return (
     <svg
       aria-hidden="true"
       className="h-8 w-full"
-      viewBox={`0 0 ${SPARK_BARS * 3} 32`}
+      viewBox={`0 0 ${samples.length - 1} 32`}
       preserveAspectRatio="none"
     >
-      {bars.map((value, index) => {
-        const height = max === 0 ? 1 : Math.max(1, (value / max) * 32);
-        const x = (SPARK_BARS - bars.length + index) * 3;
-        return (
-          <rect
-            // Each bar is a fixed slot on the x axis, so its position is its identity.
-            key={x}
-            x={x}
-            y={32 - height}
-            width={2}
-            height={height}
-            className={
-              index === bars.length - 1
-                ? "fill-foreground"
-                : "fill-muted-foreground/40"
-            }
-          />
-        );
-      })}
+      <defs>
+        <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
+          <stop stopColor="currentColor" stopOpacity=".24" />
+          <stop offset="1" stopColor="currentColor" stopOpacity=".01" />
+        </linearGradient>
+      </defs>
+      <polygon
+        points={`0,32 ${points} ${samples.length - 1},32`}
+        fill={`url(#${gradient})`}
+      />
+      <polyline
+        points={points}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        vectorEffect="non-scaling-stroke"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

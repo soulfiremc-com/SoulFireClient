@@ -57,7 +57,7 @@ export function BotFleetBar({
   summary?: BotFleetSummary | undefined;
 }) {
   const total = summary?.totalBots ?? 0;
-  if (!summary || total === 0) return null;
+  if (!summary || total === 0 || total === summary.onlineBots) return null;
   const shares: { state: BotDisplayState; count: number }[] = [
     { state: "connected", count: summary.onlineBots },
     { state: "starting", count: summary.startingBots },

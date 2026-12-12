@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils.tsx";
  * Settings layout rules, shared by server-driven settings pages, project
  * settings, and user settings:
  *
- * - SettingsContent sets the one content width (max-w-3xl) and is the
+ * - SettingsContent sets the one content width (max-w-4xl) and is the
  *   `settings` size container.
  * - When that container is at least 42rem wide, each setting is a row: the
  *   label and help text on the left, the control in a fixed 20rem column on
@@ -31,7 +31,7 @@ export function SettingsContent(props: {
     <div
       data-slot="settings-content"
       className={cn(
-        "@container/settings flex w-full max-w-3xl min-w-0 flex-col gap-8",
+        "@container/settings flex w-full max-w-4xl min-w-0 flex-col gap-5",
         props.className,
       )}
     >
@@ -55,15 +55,11 @@ export function SettingsSection(props: {
     <section
       id={props.id}
       aria-labelledby={props.title ? headingId : undefined}
-      // Without a header, a top divider still marks where the rows start.
-      className={cn("flex scroll-mt-4 flex-col", !props.title && "border-t")}
+      className="flex scroll-mt-4 flex-col rounded-xl border bg-card px-4 pb-5 sm:px-6"
     >
       {props.title && (
-        <div className="flex flex-col gap-1 border-b pb-3">
-          <h2
-            id={headingId}
-            className="font-mono text-xs tracking-wider text-muted-foreground uppercase"
-          >
+        <div className="flex flex-col gap-1 border-b py-4">
+          <h2 id={headingId} className="text-sm font-semibold tracking-tight">
             {props.title}
           </h2>
           {props.description && (
@@ -89,7 +85,7 @@ export function SettingsIndex(props: {
       aria-label={t("settingsPage.onThisPage")}
       className="sticky top-4 hidden w-48 shrink-0 flex-col gap-3 xl:flex"
     >
-      <p className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
+      <p className="text-sm font-semibold tracking-tight">
         {t("settingsPage.onThisPage")}
       </p>
       <ul className="flex flex-col border-l">

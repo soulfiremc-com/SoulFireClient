@@ -262,26 +262,27 @@ export function FleetStatus({
               count: counts.desired,
             });
   const details = [
-    t("fleet.summary.connected", {
-      connected: counts.connected,
-      total: counts.total,
-    }),
+    counts.total !== counts.connected &&
+      t("fleet.summary.connected", {
+        connected: counts.connected,
+        total: counts.total,
+      }),
     needsAttention > 0
       ? t("fleet.summary.attention", { count: needsAttention })
-      : t("fleet.summary.noAttention"),
+      : false,
     averagePing !== undefined && t("fleet.summary.ping", { ms: averagePing }),
   ].filter(Boolean);
 
   return (
     <section
       aria-labelledby="fleet-status-title"
-      className="flex min-w-0 flex-col gap-3"
+      className="flex min-w-0 flex-col gap-3 p-4 sm:px-5"
     >
-      <div className="flex flex-col gap-3 rounded-lg border bg-card p-4">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <span
             aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-full border bg-muted/40"
+            className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted"
           >
             <headlineMeta.icon
               className={cn(
@@ -291,11 +292,11 @@ export function FleetStatus({
               )}
             />
           </span>
-          <div className="flex min-w-56 flex-1 flex-col gap-0.5">
+          <div className="flex min-w-0 flex-1 basis-36 flex-col gap-0.5">
             <h2 id="fleet-status-title" className="text-base font-semibold">
               {headline}
             </h2>
-            <p className="font-mono text-xs text-muted-foreground tabular-nums">
+            <p className="text-sm text-muted-foreground tabular-nums">
               {details.join(" · ")}
             </p>
           </div>
