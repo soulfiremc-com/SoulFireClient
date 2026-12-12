@@ -63,6 +63,12 @@ import {
   type SellerQuote,
 } from "@/lib/proxy-providers.ts";
 import type { ProxyProviderId } from "@/lib/resource-providers.ts";
+import {
+  forgetApiKey,
+  getSavedApiKey,
+  hasSavedApiKey,
+  saveApiKey,
+} from "@/lib/saved-api-keys.ts";
 import type { ProfileProxy } from "@/lib/types.ts";
 
 import { Schema } from "effect";
@@ -106,8 +112,13 @@ export function ProxyFlow({
   });
   const [stage, setStage] = useState<Stage>("connect");
   const [mode, setMode] = useState(sellsHere ? "buy" : "import");
+  // Only providers listed in saved-api-keys keep their key on this device.
+  const keyStore = hasSavedApiKey(connection) ? connection : null;
+  const [savedKey, setSavedKey] = useState(
+    () => keyStore !== null && getSavedApiKey(keyStore) !== "",
+  );
   const [values, setValues] = useState<ProviderConnection>({
-    apiKey: "",
+    apiKey: keyStore === null ? "" : getSavedApiKey(keyStore),
     username: "",
     password: "",
     sign: "",
@@ -188,6 +199,9 @@ export function ProxyFlow({
     run(async (signal) => {
       const result = await loadProviderProxies(connection, values, signal);
       signal.throwIfAborted();
+      // Save the key only after the provider accepted it.
+      if (keyStore !== null && saveApiKey(keyStore, values.apiKey))
+        setSavedKey(true);
       setProxies(result);
       setStage("import");
     });
@@ -219,7 +233,7 @@ export function ProxyFlow({
           : t(`providers.${copy}.stageHelp.${headingStage}`)
       }
       aside={
-        <FlowAside provider={provider}>
+        <FlowAside provider={provider} savesKey={keyStore !== null}>
           {quote && (
             <StatTile
               icon={<WalletIcon />}
@@ -380,6 +394,22 @@ export function ProxyFlow({
             <FieldDescription>
               {t("providers.proxyscrapeCredentials")}
             </FieldDescription>
+          )}
+          {keyStore !== null && savedKey && (
+            <div>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={busy}
+                onClick={() => {
+                  forgetApiKey(keyStore);
+                  setSavedKey(false);
+                  update("apiKey", "");
+                }}
+              >
+                {t("providers.forgetKey")}
+              </Button>
+            </div>
           )}
         </FieldGroup>
       )}

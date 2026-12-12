@@ -48,20 +48,17 @@ import {
   altsmcLink,
   altsmcMaxQuantity,
   altsmcUnitPrice,
-  clearAltsmcApiKey,
   createAltsmcQuote,
   fetchAltsmcAccount,
   fetchAltsmcDelivery,
   fetchAltsmcOrder,
   findAltsmcOrder,
   formatAltsmcDelivery,
-  getAltsmcApiKey,
   isAltsmcAttemptRetryable,
   isAltsmcOrderUncertain,
   isAltsmcQuantityValid,
   newAltsmcPurchaseAttempt,
   placeAltsmcOrder,
-  setAltsmcApiKey,
   type AltsmcDeliveryItem,
   type AltsmcMe,
   type AltsmcOrder,
@@ -71,6 +68,11 @@ import {
 } from "@/lib/altsmc.ts";
 import { toIntlLocale } from "@/lib/intl-locale.ts";
 import { ProviderApiError } from "@/lib/provider-request.ts";
+import {
+  forgetApiKey,
+  getSavedApiKey,
+  saveApiKey,
+} from "@/lib/saved-api-keys.ts";
 
 type Stage = "connect" | "choose" | "review" | "secure";
 const STAGES = ["connect", "choose", "review", "secure"] as const;
@@ -156,8 +158,10 @@ export function AltsmcFlow({
   });
   const [stage, setStage] = useState<Stage>("connect");
   const [mode, setMode] = useState("buy");
-  const [key, setKey] = useState(() => getAltsmcApiKey());
-  const [savedKey, setSavedKey] = useState(() => getAltsmcApiKey() !== "");
+  const [key, setKey] = useState(() => getSavedApiKey("alts-fast"));
+  const [savedKey, setSavedKey] = useState(
+    () => getSavedApiKey("alts-fast") !== "",
+  );
   const [me, setMe] = useState<AltsmcMe | null>(null);
   const [products, setProducts] = useState<readonly AltsmcProduct[]>([]);
   const [orders, setOrders] = useState<readonly AltsmcOrder[]>([]);
@@ -220,8 +224,7 @@ export function AltsmcFlow({
     run(async (signal) => {
       const account = await fetchAltsmcAccount(key, signal);
       signal.throwIfAborted();
-      setAltsmcApiKey(key.trim());
-      setSavedKey(true);
+      setSavedKey(saveApiKey("alts-fast", key));
       setMe(account.me);
       setProducts(account.products);
       setOrders(account.orders);
@@ -535,12 +538,12 @@ export function AltsmcFlow({
                 size="sm"
                 disabled={busy}
                 onClick={() => {
-                  clearAltsmcApiKey();
+                  forgetApiKey("alts-fast");
                   setSavedKey(false);
                   setKey("");
                 }}
               >
-                {t("providers.altsmc.forgetKey")}
+                {t("providers.forgetKey")}
               </Button>
             )}
           </div>

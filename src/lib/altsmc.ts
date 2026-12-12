@@ -11,7 +11,6 @@ import type { ProviderResponse } from "@/lib/provider-request-policy.ts";
 
 // Contract: https://altsmc.com/v1/openapi.json
 const base = "https://altsmc.com/v1";
-const LOCAL_STORAGE_ALTSMC_API_KEY = "altsmc-api-key";
 
 // Purchases with this code count toward the SoulFire partner account.
 export const ALTSMC_REFERRAL_CODE = "SOULFIRE";
@@ -166,22 +165,6 @@ export class AltsmcApiError extends TaggedFailure<
   retryAfterSeconds: Schema.NullOr(Schema.Finite),
   message: Schema.String,
 }) {}
-
-export function getAltsmcApiKey(): string {
-  try {
-    return localStorage.getItem(LOCAL_STORAGE_ALTSMC_API_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-export function setAltsmcApiKey(key: string): void {
-  localStorage.setItem(LOCAL_STORAGE_ALTSMC_API_KEY, key);
-}
-
-export function clearAltsmcApiKey(): void {
-  localStorage.removeItem(LOCAL_STORAGE_ALTSMC_API_KEY);
-}
 
 /** Reads Retry-After as seconds or as an HTTP date. */
 export function parseRetryAfter(

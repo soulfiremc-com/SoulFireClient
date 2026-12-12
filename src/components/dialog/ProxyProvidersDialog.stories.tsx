@@ -15,7 +15,11 @@ function requestBody(body: BodyInit | null | undefined): string {
   return typeof body === "string" ? body : "";
 }
 
-const requests: { url: string; body?: string }[] = [];
+const requests: {
+  url: string;
+  body?: string;
+  authorization?: string | undefined;
+}[] = [];
 const meta = {
   title: "Providers/Proxy connections",
   component: ProxyProvidersDialog,
@@ -28,10 +32,18 @@ const meta = {
   beforeEach: ({ parameters }) => {
     const original = globalThis.fetch;
     requests.length = 0;
+    // Stories share browser storage, so each one sets its own saved key.
+    localStorage.removeItem("webshare-api-key");
+    if (typeof parameters["savedWebshareKey"] === "string")
+      localStorage.setItem("webshare-api-key", parameters["savedWebshareKey"]);
     globalThis.fetch = async (input, options) => {
       const url = requestUrl(input);
       if (url.startsWith("https://proxy.webshare.io/")) {
-        requests.push({ url });
+        requests.push({
+          url,
+          authorization:
+            new Headers(options?.headers).get("Authorization") ?? undefined,
+        });
         return Response.json({
           next: null,
           results: [
@@ -117,6 +129,7 @@ export const ImportExisting: Story = {
     await userEvent.type(dialog.getByLabelText("API key"), "test-key");
     await userEvent.click(next);
     await expect(requests).toHaveLength(0);
+    await expect(localStorage.getItem("webshare-api-key")).toBeNull();
     await userEvent.click(dialog.getByRole("button", { name: "Load proxies" }));
     await expect(
       await dialog.findByText(
@@ -125,6 +138,9 @@ export const ImportExisting: Story = {
     ).toBeVisible();
     await expect(dialog.getByText("192.0.2.1:1080")).toBeVisible();
     await expect(dialog.queryByText("test-password")).not.toBeInTheDocument();
+    await expect(requests[0]?.authorization).toBe("Token test-key");
+    // The key is saved only after Webshare accepted it.
+    await expect(localStorage.getItem("webshare-api-key")).toBe("test-key");
     await expect(args.onImport).not.toHaveBeenCalled();
     await userEvent.click(
       dialog.getByRole("button", { name: "Import 1 proxy" }),
@@ -236,6 +252,31 @@ export const CheckoutOnlyProvider: Story = {
     await waitFor(() =>
       expect(dialog.getByText(/Buy on the provider's site/u)).toBeVisible(),
     );
+  },
+};
+
+export const SavedWebshareKey: Story = {
+  parameters: { savedWebshareKey: "saved-key" },
+  play: async ({ canvasElement, userEvent }) => {
+    const dialog = await openProvider(
+      canvasElement,
+      userEvent,
+      "Webshare",
+      "Connect Webshare",
+    );
+    await expect(dialog.getByLabelText("API key")).toHaveValue("saved-key");
+    await expect(
+      dialog.getByText(/SoulFire saves this API key on this device/u),
+    ).toBeVisible();
+    await userEvent.click(
+      dialog.getByRole("button", { name: "Forget saved key" }),
+    );
+    await expect(dialog.getByLabelText("API key")).toHaveValue("");
+    await expect(localStorage.getItem("webshare-api-key")).toBeNull();
+    await expect(
+      dialog.getByRole("button", { name: "Continue" }),
+    ).toBeDisabled();
+    await expect(requests).toHaveLength(0);
   },
 };
 

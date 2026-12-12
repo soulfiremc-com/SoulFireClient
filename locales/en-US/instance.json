@@ -1546,6 +1546,7 @@
       "copyCredentials_other": "Copy {{count}} credentials"
     },
     "keyPrivacySaved": "SoulFire saves this API key on this device after it connects. Requests go directly to the provider.",
+    "forgetKey": "Forget saved key",
     "altsmc": {
       "description": "Buy full-access accounts with your AltsMC balance or reload an earlier order.",
       "steps": {
@@ -1568,7 +1569,6 @@
       },
       "keyHelp": "Create a key under API keys in your AltsMC profile. Give it the account, catalog, quotes, orders and delivery scopes.",
       "createKey": "Create an API key",
-      "forgetKey": "Forget saved key",
       "perAccount": "{{price}} each",
       "bulkTier": "{{price}} each from {{quantity}}",
       "estimate": "About {{total}}. The next step shows the exact price.",
