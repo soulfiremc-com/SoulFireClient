@@ -29,6 +29,8 @@ const meta = {
   },
   beforeEach: ({ parameters }) => {
     const original = globalThis.fetch;
+    // Stories share browser storage, so start each one without a saved key.
+    localStorage.removeItem("localts-api-key");
     purchases.length = 0;
     catalogRequests.length = 0;
     globalThis.fetch = async (input, options) => {
@@ -131,6 +133,7 @@ export const PurchaseAndImport: Story = {
     await expect(dialog.getByText("100 credits")).toBeVisible();
     // The catalog loads only with the key, and lists only account products.
     await expect(catalogRequests).toEqual(["test-key"]);
+    await expect(localStorage.getItem("localts-api-key")).toBe("test-key");
     await expect(
       dialog.getByRole("radio", { name: /Full access accounts.*Full access/u }),
     ).toBeVisible();

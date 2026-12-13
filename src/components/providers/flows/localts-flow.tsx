@@ -40,6 +40,7 @@ import { RadioGroup } from "@/components/ui/radio-group.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { useProviderTask } from "@/hooks/use-provider-task.ts";
+import { useSavedApiKey } from "@/hooks/use-saved-api-key.ts";
 import {
   fetchLocaltsBalance,
   fetchLocaltsOrder,
@@ -96,6 +97,10 @@ export function LocaltsFlow({
   const [stage, setStage] = useState<Stage>("connect");
   const [mode, setMode] = useState("buy");
   const [key, setKey] = useState("");
+  // A key typed before the saved one loads wins.
+  const savedKey = useSavedApiKey("localts", (saved) => {
+    setKey((current) => current || saved);
+  });
   // The catalog needs the API key, so it loads when the user connects.
   const [products, setProducts] = useState<LocaltsProduct[] | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
@@ -128,6 +133,7 @@ export function LocaltsFlow({
         fetchLocaltsProducts(key, signal),
       ]);
       signal.throwIfAborted();
+      await savedKey.save(key);
       setBalance(credits);
       setOrders(latest);
       setProducts(catalog);
@@ -166,7 +172,7 @@ export function LocaltsFlow({
       heading={t(`providers.localts.stage.${stage}`)}
       subheading={t(`providers.localts.stageHelp.${stage}`)}
       aside={
-        <FlowAside provider={provider}>
+        <FlowAside provider={provider} savesKey>
           {balance !== null && (
             <StatTile
               icon={<WalletIcon />}
@@ -327,19 +333,36 @@ export function LocaltsFlow({
     >
       {!canWrite && <Notice>{t("providers.demo")}</Notice>}
       {stage === "connect" && (
-        <SecretField
-          autoFocus
-          label={t("providers.fields.apiKey")}
-          value={key}
-          disabled={busy}
-          description={t("providers.localts.keyHelp")}
-          onChange={(value) => {
-            setKey(value);
-            setBalance(null);
-            setOrders([]);
-            setOrder(null);
-          }}
-        />
+        <>
+          <SecretField
+            autoFocus
+            label={t("providers.fields.apiKey")}
+            value={key}
+            disabled={busy}
+            description={t("providers.localts.keyHelp")}
+            onChange={(value) => {
+              setKey(value);
+              setBalance(null);
+              setOrders([]);
+              setOrder(null);
+            }}
+          />
+          {savedKey.saved && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={busy}
+                onClick={() => {
+                  savedKey.forget();
+                  setKey("");
+                }}
+              >
+                {t("providers.forgetKey")}
+              </Button>
+            </div>
+          )}
+        </>
       )}
       {stage === "choose" && (
         <>

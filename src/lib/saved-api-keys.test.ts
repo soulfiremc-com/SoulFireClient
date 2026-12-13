@@ -84,6 +84,10 @@ test("keys are saved per provider under stable names", async () => {
     await forgetApiKey("webshare");
     assert.equal(await getSavedApiKey("webshare"), "");
     assert.equal(await getSavedApiKey("alts-fast"), "amc_live_key");
+    await saveApiKey("localts", "local-key");
+    await saveApiKey("fernan", "fernan-key");
+    assert.equal(storage.getItem("localts-api-key"), "local-key");
+    assert.equal(storage.getItem("fernan-api-key"), "fernan-key");
   });
 });
 

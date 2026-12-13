@@ -45,6 +45,7 @@ import { RadioGroup } from "@/components/ui/radio-group.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import type { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import { useProviderTask } from "@/hooks/use-provider-task.ts";
+import { useSavedApiKey } from "@/hooks/use-saved-api-key.ts";
 import {
   fetchFernanAccount,
   fetchFernanPurchase,
@@ -89,6 +90,10 @@ export function FernanFlow({
   const [stage, setStage] = useState<Stage>("connect");
   const [mode, setMode] = useState("buy");
   const [key, setKey] = useState("");
+  // A key typed before the saved one loads wins.
+  const savedKey = useSavedApiKey("fernan", (saved) => {
+    setKey((current) => current || saved);
+  });
   const [account, setAccount] = useState<FernanAccount | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
   const [selected, setSelected] = useState("");
@@ -121,6 +126,7 @@ export function FernanFlow({
     run(async (signal) => {
       const result = await fetchFernanAccount(key, signal);
       signal.throwIfAborted();
+      await savedKey.save(key);
       setAccount(result);
       setBalance(result.balance);
       // Fresh stock, balance and order history make another explicit order
@@ -176,7 +182,7 @@ export function FernanFlow({
       heading={t(`providers.fernan.stage.${stage}`)}
       subheading={t(`providers.fernan.stageHelp.${stage}`)}
       aside={
-        <FlowAside provider={provider}>
+        <FlowAside provider={provider} savesKey>
           {balance !== null && (
             <StatTile
               icon={<WalletIcon />}
@@ -341,19 +347,36 @@ export function FernanFlow({
     >
       {!canWrite && <Notice>{t("providers.demo")}</Notice>}
       {stage === "connect" && (
-        <SecretField
-          autoFocus
-          label={t("providers.fields.apiKey")}
-          value={key}
-          disabled={busy}
-          description={t("providers.fernan.keyHelp")}
-          onChange={(value) => {
-            setKey(value);
-            setAccount(null);
-            setBalance(null);
-            setPurchase(null);
-          }}
-        />
+        <>
+          <SecretField
+            autoFocus
+            label={t("providers.fields.apiKey")}
+            value={key}
+            disabled={busy}
+            description={t("providers.fernan.keyHelp")}
+            onChange={(value) => {
+              setKey(value);
+              setAccount(null);
+              setBalance(null);
+              setPurchase(null);
+            }}
+          />
+          {savedKey.saved && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={busy}
+                onClick={() => {
+                  savedKey.forget();
+                  setKey("");
+                }}
+              >
+                {t("providers.forgetKey")}
+              </Button>
+            </div>
+          )}
+        </>
       )}
       {stage === "choose" && account && (
         <>

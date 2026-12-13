@@ -35,6 +35,8 @@ const meta = {
   },
   beforeEach: ({ parameters }) => {
     const original = globalThis.fetch;
+    // Stories share browser storage, so start each one without a saved key.
+    localStorage.removeItem("fernan-api-key");
     purchases.length = 0;
     globalThis.fetch = async (input, options) => {
       const url = requestUrl(input);
@@ -106,6 +108,7 @@ export const PurchaseWithReferral: Story = {
   play: async ({ args, canvasElement, userEvent }) => {
     const dialog = await connect(canvasElement, userEvent);
     await dialog.findByText("1,000");
+    await expect(localStorage.getItem("fernan-api-key")).toBe("test-key");
     const review = dialog.getByRole("button", { name: "Review order" });
     await expect(review).toBeDisabled();
     await userEvent.click(
