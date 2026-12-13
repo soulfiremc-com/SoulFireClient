@@ -65,7 +65,7 @@ import {
   type AltsmcOrder,
   type AltsmcProduct,
   type AltsmcPurchaseAttempt,
-  type AltsmcQuote,
+  type ReceivedAltsmcQuote,
 } from "@/lib/altsmc.ts";
 import { toIntlLocale } from "@/lib/intl-locale.ts";
 import { ProviderApiError } from "@/lib/provider-request.ts";
@@ -76,6 +76,10 @@ const STAGES = ["connect", "choose", "review", "secure"] as const;
 const MAX_POLLS = 60;
 
 const KNOWN_ERRORS = new Set([
+  "INVALID_INPUT",
+  "INVALID_REFERRAL",
+  "UNSUPPORTED_FORMAT",
+  "IDEMPOTENCY_CONFLICT",
   "QUOTE_EXPIRED",
   "PRICE_CHANGED",
   "OUT_OF_STOCK",
@@ -101,13 +105,6 @@ function useMoneyFormat() {
       style: "currency",
       currency,
     });
-}
-
-function secondsUntil(time: string, now: number) {
-  const target = Date.parse(time);
-  return Number.isNaN(target)
-    ? 0
-    : Math.max(0, Math.ceil((target - now) / 1000));
 }
 
 function hasDelivery(order: AltsmcOrder | null) {
@@ -164,13 +161,18 @@ export function AltsmcFlow({
   const [orders, setOrders] = useState<readonly AltsmcOrder[]>([]);
   const [selected, setSelected] = useState("");
   const [quantity, setQuantity] = useState(1);
-  const [quote, setQuote] = useState<AltsmcQuote | null>(null);
+  const [quote, setQuote] = useState<ReceivedAltsmcQuote | null>(null);
+  // Local time when the quote stops holding. It counts from when the quote
+  // arrived, so a wrong local clock does not matter.
+  const [quoteDeadline, setQuoteDeadline] = useState(0);
   const [attempt, setAttempt] = useState<AltsmcPurchaseAttempt | null>(null);
   const [uncertain, setUncertain] = useState(false);
   const [notPlaced, setNotPlaced] = useState(false);
   const [orderId, setOrderId] = useState("");
   const [order, setOrder] = useState<AltsmcOrder | null>(null);
   const [items, setItems] = useState<AltsmcDeliveryItem[] | null>(null);
+  // The order is complete, but AltsMC is still preparing the delivery.
+  const [deliveryPending, setDeliveryPending] = useState(false);
   const [polls, setPolls] = useState(0);
   const [justBought, setJustBought] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -187,7 +189,9 @@ export function AltsmcFlow({
     estimate !== null &&
     balance !== undefined &&
     balance.amount_minor < estimate;
-  const quoteSeconds = quote ? secondsUntil(quote.expires_at, now) : 0;
+  const quoteSeconds = quote
+    ? Math.max(0, Math.ceil((quoteDeadline - now) / 1000))
+    : 0;
   const quoteExpired = quote !== null && quoteSeconds === 0;
   const quoteShort = quote !== null && quote.balance_after_minor < 0;
   const productName = (productId: string) =>
@@ -232,24 +236,28 @@ export function AltsmcFlow({
     const result = await fetchAltsmcOrder(key, id, signal);
     signal.throwIfAborted();
     setOrder(result);
-    if (hasDelivery(result)) {
-      const delivered = await fetchAltsmcDelivery(key, id, signal);
-      signal.throwIfAborted();
-      setItems(delivered);
-    }
+    if (hasDelivery(result)) await loadDelivery(id, signal);
+  };
+  const loadDelivery = async (id: string, signal: AbortSignal) => {
+    const delivered = await fetchAltsmcDelivery(key, id, signal);
+    signal.throwIfAborted();
+    setDeliveryPending(delivered === null);
+    setItems(delivered);
   };
   const loadOrder = (id: string) =>
     run(async (signal) => {
       setOrderId(id);
       setOrder(null);
       setItems(null);
+      setDeliveryPending(false);
       setPolls(0);
       setStage("secure");
       await showOrder(id, signal);
     });
 
   // Poll while AltsMC delivers. Reading an order is always safe to repeat.
-  const processing = stage === "secure" && order?.status === "processing";
+  const processing =
+    stage === "secure" && (order?.status === "processing" || deliveryPending);
   const retryAfter = order?.retry_after_seconds ?? 2;
   const poll = useEffectEvent(() => {
     setPolls(Num.increment);
@@ -273,7 +281,9 @@ export function AltsmcFlow({
       setNotPlaced(false);
       const result = await createAltsmcQuote(key, product, quantity, signal);
       signal.throwIfAborted();
-      setNow(Date.now());
+      const received = Date.now();
+      setNow(received);
+      setQuoteDeadline(received + result.holdsForMs);
       setQuote(result);
       setStage("review");
     });
@@ -306,6 +316,7 @@ export function AltsmcFlow({
       setOrderId(placed.order_id);
       setOrder(null);
       setItems(null);
+      setDeliveryPending(false);
       setPolls(0);
       setStage("secure");
       await showOrder(placed.order_id, signal);
@@ -329,17 +340,10 @@ export function AltsmcFlow({
       setOrderId(found.order_id);
       setOrder(found);
       setItems(null);
+      setDeliveryPending(false);
       setPolls(0);
       setStage("secure");
-      if (hasDelivery(found)) {
-        const delivered = await fetchAltsmcDelivery(
-          key,
-          found.order_id,
-          signal,
-        );
-        signal.throwIfAborted();
-        setItems(delivered);
-      }
+      if (hasDelivery(found)) await loadDelivery(found.order_id, signal);
     });
 
   const steps = STAGES.map((id) => ({
@@ -354,13 +358,7 @@ export function AltsmcFlow({
           if (stage === "review" && attempt) return;
           go(stage === "choose" ? "connect" : "choose");
         };
-  const payBlocked =
-    busy ||
-    !canWrite ||
-    !quote ||
-    uncertain ||
-    quoteShort ||
-    (quoteExpired && !attempt);
+  const payBlocked = busy || !canWrite || !quote || uncertain || quoteShort;
 
   return (
     <ProviderFrame
@@ -453,16 +451,7 @@ export function AltsmcFlow({
               {t("providers.altsmc.newQuote")}
             </Button>
           )}
-          {stage === "review" && quote && quoteExpired && !attempt && (
-            <Button disabled={busy} onClick={() => void requestQuote()}>
-              <BusyIcon
-                busy={busy}
-                icon={<RefreshCwIcon data-icon="inline-start" />}
-              />
-              {t("providers.altsmc.newQuote")}
-            </Button>
-          )}
-          {stage === "review" && quote && !(quoteExpired && !attempt) && (
+          {stage === "review" && quote && (
             <Button disabled={payBlocked} onClick={() => void pay()}>
               <BusyIcon
                 busy={busy}
@@ -763,11 +752,15 @@ export function AltsmcFlow({
                     },
                   ]
                 : []),
-              {
-                id: "referral",
-                label: t("providers.referralCode"),
-                value: ALTSMC_REFERRAL_CODE,
-              },
+              ...(quote.attribution?.status === "accepted"
+                ? [
+                    {
+                      id: "referral",
+                      label: t("providers.referralCode"),
+                      value: ALTSMC_REFERRAL_CODE,
+                    },
+                  ]
+                : []),
               {
                 id: "balance",
                 label: t("providers.balanceAfter"),
@@ -785,12 +778,27 @@ export function AltsmcFlow({
               },
             ]}
           />
-          {!attempt && (
+          {!attempt && !quoteExpired && (
             <p className="text-xs text-foreground/70" aria-live="polite">
-              {quoteExpired
-                ? t("providers.altsmc.quoteExpired")
-                : t("providers.altsmc.quoteHolds", { count: quoteSeconds })}
+              {t("providers.altsmc.quoteHolds", { count: quoteSeconds })}
             </p>
+          )}
+          {!attempt && quoteExpired && (
+            <Notice
+              action={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void requestQuote()}
+                >
+                  <RefreshCwIcon data-icon="inline-start" />
+                  {t("providers.altsmc.newQuote")}
+                </Button>
+              }
+            >
+              {t("providers.altsmc.quoteExpired")}
+            </Notice>
           )}
           {quoteShort && <LowBalanceNotice />}
           {uncertain && (
@@ -803,7 +811,7 @@ export function AltsmcFlow({
       )}
       {stage === "secure" && (
         <>
-          {justBought && (
+          {justBought && hasDelivery(order) && (
             <Notice tone="success" title={t("providers.purchaseComplete")} />
           )}
           <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -824,8 +832,14 @@ export function AltsmcFlow({
             )}
           </div>
           {!order && busy && <Skeleton className="h-16 w-full" />}
-          {order?.status === "processing" && (
-            <Notice tone="info" title={t("providers.altsmc.processingTitle")}>
+          {(order?.status === "processing" || deliveryPending) && (
+            <Notice
+              title={t(
+                justBought
+                  ? "providers.altsmc.orderPlaced"
+                  : "providers.altsmc.processingTitle",
+              )}
+            >
               {t(
                 polls >= MAX_POLLS
                   ? "providers.altsmc.processingStopped"

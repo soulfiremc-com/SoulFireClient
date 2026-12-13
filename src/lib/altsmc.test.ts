@@ -5,6 +5,7 @@ import {
   ALTSMC_REFERRAL_CODE,
   AltsmcApiError,
   altsmcLink,
+  altsmcQuoteLifetime,
   altsmcUnitPrice,
   createAltsmcQuote,
   fetchAltsmcAccount,
@@ -381,7 +382,7 @@ test("delivery reads every page", async () => {
     fetcher,
   );
   assert.deepEqual(
-    items.map((entry) => entry.item_id),
+    items?.map((entry) => entry.item_id),
     ["first", "second"],
   );
   assert.equal(requests.length, 2);
@@ -394,7 +395,12 @@ test("delivery reads every page", async () => {
 test("delivered bundles copy as readable text", async () => {
   const { fetcher } = mock(() =>
     json({
-      data: { order_id: "EVsgxTdmxsVd", items: [item], next_cursor: null },
+      data: {
+        order_id: "EVsgxTdmxsVd",
+        status: "ready",
+        items: [item],
+        next_cursor: null,
+      },
     }),
   );
   const items = await fetchAltsmcDelivery(
@@ -404,7 +410,7 @@ test("delivered bundles copy as readable text", async () => {
     fetcher,
   );
   assert.equal(
-    formatAltsmcDelivery(items),
+    formatAltsmcDelivery(items ?? []),
     [
       "Username: Szymsterv",
       "Email: user@outlook.com",
@@ -412,6 +418,64 @@ test("delivered bundles copy as readable text", async () => {
       "Recovery email: user@msaccountsafety.com",
     ].join("\n"),
   );
+});
+
+test("a delivery that is not ready returns nothing to import", async () => {
+  const { fetcher } = mock(() =>
+    json({
+      data: {
+        order_id: "EVsgxTdmxsVd",
+        status: "preparing",
+        items: [item],
+        next_cursor: null,
+      },
+    }),
+  );
+  assert.equal(
+    await fetchAltsmcDelivery("key", "EVsgxTdmxsVd", undefined, fetcher),
+    null,
+  );
+});
+
+test("quote lifetimes follow the server clock", async () => {
+  // The server says the quote holds 45 more seconds, whatever the local
+  // clock says.
+  assert.equal(
+    altsmcQuoteLifetime(
+      "2026-12-02T22:25:30.000Z",
+      "Wed, 02 Dec 2026 22:24:45 GMT",
+    ),
+    45_000,
+  );
+  assert.equal(
+    altsmcQuoteLifetime(
+      "2026-12-02T22:25:30.000Z",
+      "Wed, 02 Dec 2026 22:26:00 GMT",
+    ),
+    0,
+  );
+  // Without a usable Date header, the documented 60 seconds apply.
+  assert.equal(
+    altsmcQuoteLifetime("2026-12-02T22:25:30.000Z", undefined),
+    60_000,
+  );
+  assert.equal(
+    altsmcQuoteLifetime("soon", "Wed, 02 Dec 2026 22:24:45 GMT"),
+    60_000,
+  );
+
+  const { fetcher } = mock(() => ({
+    ...json({ data: quote }, 201),
+    date: "Wed, 02 Dec 2026 22:25:00 GMT",
+  }));
+  const received = await createAltsmcQuote(
+    "key",
+    product,
+    10,
+    undefined,
+    fetcher,
+  );
+  assert.equal(received.holdsForMs, 30_862);
 });
 
 test("Retry-After accepts seconds and HTTP dates", () => {

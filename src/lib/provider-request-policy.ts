@@ -26,6 +26,8 @@ export interface ProviderResponse {
   body: string;
   // Raw Retry-After header, for providers that rate limit with it.
   retryAfter?: string | undefined;
+  // Raw Date header, so expiry times can be read against the server clock.
+  date?: string | undefined;
 }
 
 export function executeProviderRequestEffect(
@@ -64,10 +66,12 @@ export function executeProviderRequestEffect(
             message: "Provider response too large",
           });
         const retryAfter = response.headers.get("retry-after");
+        const date = response.headers.get("date");
         return {
           status: response.status,
           body: typeof body === "string" ? body : Base64.encode(body),
           ...(retryAfter !== null && { retryAfter }),
+          ...(date !== null && { date }),
         };
       },
       // Fetch errors can include the credential-bearing request URL.

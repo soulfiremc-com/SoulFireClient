@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, type userEvent } from "storybook/test";
+import { expect, fn, type userEvent, waitFor } from "storybook/test";
 
 import AccountProvidersDialog from "./account-providers-dialog.tsx";
 import { settledDialog } from "./provider-story-helpers.ts";
@@ -77,6 +77,14 @@ const meta = {
     let placed: string | null = null;
     const failure = text(parameters["orderFailure"]);
     const recoverStatus = text(parameters["recoverStatus"]);
+    const attribution = text(parameters["attribution"]) ?? "accepted";
+    // Server clock offset in milliseconds, to test quotes against it.
+    const serverAhead =
+      typeof parameters["serverAhead"] === "number"
+        ? parameters["serverAhead"]
+        : 0;
+    let deliveryReads = 0;
+    const deliveryPreparing = parameters["deliveryPreparing"] === true;
     globalThis.fetch = async (input, options) => {
       const url = new URL(requestUrl(input));
       if (url.origin !== "https://altsmc.com")
@@ -136,9 +144,20 @@ const meta = {
               discounts: [],
               total_minor: 650,
               balance_after_minor: 9350,
+              attribution: {
+                partner_id: "pistonmaster",
+                referral_code: "SOULFIRE",
+                status: attribution,
+                reason: attribution === "accepted" ? null : "self_referral",
+              },
             },
           },
-          { status: 201 },
+          {
+            status: 201,
+            headers: {
+              Date: new Date(Date.now() + serverAhead).toUTCString(),
+            },
+          },
         );
       }
       if (url.pathname === "/v1/orders" && options?.method === "POST") {
@@ -195,7 +214,18 @@ const meta = {
           },
         });
       }
-      if (url.pathname === "/v1/orders/order123/delivery")
+      if (url.pathname === "/v1/orders/order123/delivery") {
+        deliveryReads++;
+        if (deliveryPreparing && deliveryReads === 1)
+          return Response.json({
+            data: {
+              order_id: "order123",
+              schema_version: 1,
+              status: "preparing",
+              items: [],
+              next_cursor: null,
+            },
+          });
         return Response.json({
           data: {
             order_id: "order123",
@@ -227,6 +257,7 @@ const meta = {
             next_cursor: null,
           },
         });
+      }
       return error("NOT_FOUND", 404);
     };
     return () => {
@@ -266,12 +297,19 @@ async function review(
 export const PurchaseAndSecure: Story = {
   play: async ({ args, canvasElement, userEvent }) => {
     const dialog = await review(canvasElement, userEvent);
+    await expect(dialog.getByText("SOULFIRE")).toBeVisible();
     await userEvent.click(dialog.getByRole("button", { name: "Pay $6.50" }));
+    // The first read finds the order still processing.
+    await dialog.findByText("Order placed. AltsMC is delivering it");
+    await expect(
+      dialog.queryByText("Purchase complete"),
+    ).not.toBeInTheDocument();
     await expect(
       await dialog.findByText("Before you sign in", undefined, {
         timeout: 5000,
       }),
     ).toBeVisible();
+    await expect(dialog.getByText("Purchase complete")).toBeVisible();
     await expect(orderPosts).toHaveLength(1);
     await expect(orderPosts[0]?.idempotencyKey).toBeTruthy();
     await expect(
@@ -346,6 +384,58 @@ export const RateLimitedOrder: Story = {
       dialog.getByRole("button", { name: "Retry payment of $6.50" }),
     ).toBeEnabled();
     await expect(orderPosts).toHaveLength(1);
+  },
+};
+
+export const ReferralShownOnlyWhenAccepted: Story = {
+  parameters: { attribution: "ineligible" },
+  play: async ({ canvasElement, userEvent }) => {
+    const dialog = await review(canvasElement, userEvent);
+    await expect(dialog.queryByText("SOULFIRE")).not.toBeInTheDocument();
+  },
+};
+
+export const QuoteExpiryFollowsServerClock: Story = {
+  // The server clock is past the expiry, so the quote has already expired
+  // even though the local clock says it holds for a minute.
+  parameters: { serverAhead: 61_000 },
+  play: async ({ canvasElement, userEvent }) => {
+    const dialog = await review(canvasElement, userEvent);
+    await expect(
+      dialog.getByText(/This price has probably expired/u),
+    ).toBeVisible();
+    // AltsMC decides when the payment arrives, so paying stays possible.
+    await expect(
+      dialog.getByRole("button", { name: "Pay $6.50" }),
+    ).toBeEnabled();
+    await userEvent.click(
+      dialog.getByRole("button", { name: "Get a new price" }),
+    );
+    await waitFor(() => expect(quotes).toHaveLength(2));
+    await expect(orderPosts).toHaveLength(0);
+  },
+};
+
+export const DeliveryNotReadyIsPolled: Story = {
+  parameters: { recoverStatus: "completed", deliveryPreparing: true },
+  play: async ({ canvasElement, userEvent }) => {
+    const dialog = await settledDialog(canvasElement);
+    await userEvent.type(dialog.getByLabelText("API key"), "amc_live_test");
+    await userEvent.click(dialog.getByRole("button", { name: "Connect" }));
+    await userEvent.click(
+      await dialog.findByRole("button", { name: "Use an earlier order" }),
+    );
+    await userEvent.click(dialog.getByRole("radio", { name: /order123/u }));
+    await userEvent.click(dialog.getByRole("button", { name: "Load order" }));
+    await dialog.findByText("AltsMC is delivering your order");
+    await expect(
+      dialog.queryByText("This order has no delivered accounts."),
+    ).not.toBeInTheDocument();
+    await expect(
+      await dialog.findByText("Before you sign in", undefined, {
+        timeout: 5000,
+      }),
+    ).toBeVisible();
   },
 };
 

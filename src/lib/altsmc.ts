@@ -1,5 +1,5 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Number as Num, Option, Schema } from "effect";
 import {
   decodeProviderJson,
   ProviderApiError,
@@ -78,8 +78,39 @@ const quoteSchema = Schema.Struct({
   ),
   total_minor: count,
   balance_after_minor: minor,
+  // accepted means the SoulFire referral code applies to this quote.
+  attribution: Schema.Struct({ status: Schema.String }).pipe(
+    Schema.NullOr,
+    Schema.optional,
+  ),
 });
 export type AltsmcQuote = (typeof quoteSchema)["Type"];
+
+/** A quote and how long it holds after it arrived, by the server clock. */
+export type ReceivedAltsmcQuote = AltsmcQuote & { readonly holdsForMs: number };
+
+// AltsMC documents 60-second quotes.
+const QUOTE_LIFETIME_MS = 60_000;
+
+/**
+ * Reads the quote lifetime against the server clock, so a wrong local clock
+ * cannot shorten or stretch it. Without a usable Date header the documented
+ * lifetime applies.
+ */
+export function altsmcQuoteLifetime(
+  expiresAt: string,
+  serverDate: string | undefined,
+): number {
+  const expires = Date.parse(expiresAt);
+  const now = serverDate === undefined ? Number.NaN : Date.parse(serverDate);
+  if (Number.isNaN(expires) || Number.isNaN(now)) return QUOTE_LIFETIME_MS;
+  // Date has whole-second precision, so the quote may hold up to a second
+  // less than this.
+  return Num.clamp(expires - now, {
+    minimum: 0,
+    maximum: 5 * QUOTE_LIFETIME_MS,
+  });
+}
 
 const placedOrderSchema = Schema.Struct({
   order_id: id,
@@ -143,6 +174,8 @@ export type AltsmcDeliveryItem = (typeof deliveryItemSchema)["Type"];
 
 const deliverySchema = Schema.Struct({
   order_id: id,
+  // AltsMC documents "ready". Anything else means the bundles may be partial.
+  status: Schema.String,
   items: Schema.Array(deliveryItemSchema),
   next_cursor: optionalText,
 });
@@ -216,6 +249,18 @@ function request<T>(
   key: string,
   options: { body?: unknown; idempotencyKey?: string } = {},
 ) {
+  return Effect.map(
+    requestWithDate(schema, path, key, options),
+    ({ data }) => data,
+  );
+}
+
+function requestWithDate<T>(
+  schema: Schema.ConstraintDecoder<T>,
+  path: string,
+  key: string,
+  options: { body?: unknown; idempotencyKey?: string },
+) {
   return Effect.gen(function* () {
     const apiKey = key.trim();
     if (!apiKey) return yield* ProviderApiError.new("authentication");
@@ -240,7 +285,8 @@ function request<T>(
     if (response.status < 200 || response.status >= 300)
       return yield* failure(response);
     const json = yield* decodeProviderJson(response.body);
-    return (yield* parse(Schema.Struct({ data: schema }), json)).data;
+    const { data } = yield* parse(Schema.Struct({ data: schema }), json);
+    return { data, date: response.date };
   });
 }
 
@@ -314,25 +360,33 @@ export function createAltsmcQuote(
   quantity: number,
   signal?: AbortSignal,
   fetcher?: ProviderFetch,
-): Promise<AltsmcQuote> {
+): Promise<ReceivedAltsmcQuote> {
   return runProviderEffect(
     Effect.gen(function* () {
       if (!isAltsmcQuantityValid(product, quantity))
         return yield* ProviderApiError.new("limit");
-      const quote = yield* request(quoteSchema, "/quotes", key, {
-        body: {
-          product_id: product.product_id,
-          quantity,
-          referral_code: ALTSMC_REFERRAL_CODE,
-          coupon_code: null,
+      const { data: quote, date } = yield* requestWithDate(
+        quoteSchema,
+        "/quotes",
+        key,
+        {
+          body: {
+            product_id: product.product_id,
+            quantity,
+            referral_code: ALTSMC_REFERRAL_CODE,
+            coupon_code: null,
+          },
         },
-      });
+      );
       if (
         quote.product_id !== product.product_id ||
         quote.quantity !== quantity
       )
         return yield* ProviderApiError.new("response");
-      return quote;
+      return {
+        ...quote,
+        holdsForMs: altsmcQuoteLifetime(quote.expires_at, date),
+      };
     }),
     signal,
     fetcher,
@@ -458,7 +512,7 @@ export function fetchAltsmcDelivery(
   orderId: string,
   signal?: AbortSignal,
   fetcher?: ProviderFetch,
-): Promise<AltsmcDeliveryItem[]> {
+): Promise<AltsmcDeliveryItem[] | null> {
   return runProviderEffect(
     Effect.gen(function* () {
       const path = yield* Effect.try({
@@ -477,6 +531,8 @@ export function fetchAltsmcDelivery(
         );
         if (delivery.order_id !== orderId)
           return yield* ProviderApiError.new("response");
+        // Not ready yet. The caller checks again later.
+        if (delivery.status !== "ready") return null;
         items.push(...delivery.items);
         cursor = delivery.next_cursor ?? null;
         if (cursor === null) return items;
