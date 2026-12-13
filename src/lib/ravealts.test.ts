@@ -1,94 +1,92 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { fetchRavealtsStock } from "./ravealts.ts";
+import type { ProviderFetch } from "./provider-request.ts";
 import {
-  fetchKeyInfo,
-  purchaseAccounts,
-  RavealtsApiError,
-} from "./ravealts.ts";
-import { assertDefined } from "@/lib/assert-defined";
+  type ProviderRequest,
+  validateProviderRequest,
+} from "./provider-request-policy.ts";
 
-import { Schema } from "effect";
-
-test("Ravealts preserves purchases without adding unsupported affiliate fields", async () => {
-  const original = globalThis.fetch;
-  const requests: RequestInit[] = [];
-  globalThis.fetch = async (_input, options) => {
-    requests.push(assertDefined(options, "Expected options to exist"));
-    return Response.json({
-      status: "success",
-      accounts: [{ raw: "account-token" }],
-    });
+function mock(status: number, body: unknown) {
+  const requests: ProviderRequest[] = [];
+  const fetcher: ProviderFetch = async (request) => {
+    validateProviderRequest(request);
+    requests.push(request);
+    return { status, body: JSON.stringify(body) };
   };
-  try {
-    const result = await purchaseAccounts("api-key", "hypixel_unbanned", 2);
-    assert.equal(result.accounts.length, 1);
-    const [request] = requests;
-    assert.ok(request);
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
-    assert.deepEqual(JSON.parse(request.body as string), {
-      user_request: { account_type: "hypixel_unbanned", amount: 2 },
-    });
-    assert.equal(
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
-      (request.headers as Record<string, string>)["Authorization"],
-      "Bearer api-key",
-    );
-  } finally {
-    globalThis.fetch = original;
-  }
-});
+  return { requests, fetcher };
+}
 
-test("Ravealts retains rate-limit errors returned with HTTP 429", async () => {
-  const original = globalThis.fetch;
-  globalThis.fetch = async () =>
-    Response.json(
+test("Ravealts stock comes from the public store products endpoint", async () => {
+  const { requests, fetcher } = mock(200, {
+    success: true,
+    data: [
       {
-        status: "error",
-        error_type: "rate_limited",
-        message: "Try again later",
+        id: "de1a7417",
+        name: "Not BanChecked Cookies",
+        price: 7,
+        category: "Cookies",
+        stock_mode: "db",
+        restockSoon: false,
+        stockCount: 76,
       },
-      { status: 429 },
-    );
-  try {
-    await assert.rejects(
-      fetchKeyInfo("api-key"),
-      (cause: unknown) =>
-        Schema.is(RavealtsApiError)(cause) &&
-        cause.errorType === "rate_limited",
-    );
-  } finally {
-    globalThis.fetch = original;
-  }
-});
-
-test("Ravealts rejects invalid purchase quantities before calling its API", async () => {
-  for (const amount of [0, 1.5, 11, Number.NaN])
-    await assert.rejects(
-      purchaseAccounts("api-key", "hypixel_unbanned", amount),
-    );
-});
-
-test("Ravealts server failures leave the purchase outcome uncertain", async () => {
-  const original = globalThis.fetch;
-  let attempts = 0;
-  globalThis.fetch = async () => {
-    attempts++;
-    return Response.json(
       {
-        status: "error",
-        error_type: "server_error",
-        message: "private details",
+        id: "918027450129476",
+        name: "100m Donut money",
+        price: 153,
+        category: "DonutSMP",
+        stock_mode: "order_form",
+        restockSoon: false,
+        stockCount: 5,
+        buyerPrompt: "Minecraft username",
+        buyerInputKind: "minecraft",
       },
-      { status: 502 },
-    );
-  };
-  try {
-    await assert.rejects(purchaseAccounts("api-key", "hypixel_unbanned", 1), {
+    ],
+  });
+  const stock = await fetchRavealtsStock(undefined, fetcher);
+  assert.deepEqual(
+    stock.map((entry) => [entry.category, entry.price, entry.stockCount]),
+    [
+      ["Cookies", 7, 76],
+      ["DonutSMP", 153, 5],
+    ],
+  );
+  assert.equal(requests[0]?.url, "https://ravealts.com/api/store/products");
+  assert.equal(requests[0].method, "GET");
+});
+
+test("unexpected Ravealts stock responses are rejected", async () => {
+  for (const [status, body] of [
+    [200, { success: false, data: [] }],
+    [200, { success: true, data: [{ id: "x", name: "y" }] }],
+    [
+      200,
+      {
+        success: true,
+        data: [{ id: "x", name: "y", price: -1, category: "c", stockCount: 1 }],
+      },
+    ],
+    [503, { success: true, data: [] }],
+  ] as const) {
+    const { fetcher } = mock(status, body);
+    await assert.rejects(fetchRavealtsStock(undefined, fetcher), {
       reason: "response",
-      message: "Provider request failed: response",
     });
-    assert.equal(attempts, 1);
-  } finally {
-    globalThis.fetch = original;
   }
+});
+
+test("only the Ravealts store products endpoint is allowed", () => {
+  validateProviderRequest({
+    url: "https://ravealts.com/api/store/products",
+    method: "GET",
+  });
+  for (const [url, method] of [
+    ["https://api.ravealts.com/alts/stock", "GET"],
+    ["https://api.ravealts.com/alts/purchase", "POST"],
+    ["https://ravealts.com/api/store/me/credits", "GET"],
+    ["https://ravealts.com/api/store/products", "POST"],
+  ] as const)
+    assert.throws(() => {
+      validateProviderRequest({ url, method });
+    });
 });

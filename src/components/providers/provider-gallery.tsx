@@ -74,6 +74,7 @@ export function ProviderGallery({
   compareUrl,
   onSelect,
   onConnect,
+  liveStock,
 }: {
   title: string;
   description: string;
@@ -84,6 +85,8 @@ export function ProviderGallery({
   compareUrl: string;
   onSelect: (id: string) => void;
   onConnect: (provider: ResourceProvider) => void;
+  /** Live stock for providers that sell only on their own website. */
+  liveStock?: ((provider: ResourceProvider) => ReactNode) | undefined;
 }) {
   const { t } = useTranslation("instance");
   const [filter, setFilter] = useState<Filter>("all");
@@ -111,6 +114,7 @@ export function ProviderGallery({
           resource={resource}
           canWrite={canWrite}
           tracking={tracking}
+          liveStock={liveStock?.(selected)}
         />
       }
       footer={
@@ -228,11 +232,13 @@ function ProviderDetail({
   resource,
   canWrite,
   tracking,
+  liveStock,
 }: {
   provider: ResourceProvider;
   resource: "accounts" | "proxies";
   canWrite: boolean;
   tracking: OutboundLinkTracking;
+  liveStock?: ReactNode;
 }) {
   const { t } = useTranslation("instance");
   const checkoutOnly = provider.capabilities.includes("checkout");
@@ -255,6 +261,7 @@ function ProviderDetail({
         ))}
       </div>
       <OfferCard provider={provider} />
+      {liveStock}
       <DetailList title={t("providers.inSoulFire")}>
         {checkoutOnly ? (
           <li className="flex gap-2">

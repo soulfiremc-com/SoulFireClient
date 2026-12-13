@@ -5,7 +5,6 @@ export const SAVED_API_KEY_NAMES = [
   "altsmc-api-key",
   "webshare-api-key",
   "nicealts-api-key",
-  "ravealts-api-key",
 ] as const;
 
 export type SavedApiKeyName = (typeof SAVED_API_KEY_NAMES)[number];

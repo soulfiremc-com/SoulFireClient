@@ -70,7 +70,7 @@ test("unreadable values are dropped and rotated keys re-encrypted", async () => 
   const store = new SecretStore(rotating.cipher, backend);
   assert.equal(await store.get("webshare-api-key"), null);
   assert.equal(values.has("webshare-api-key"), false);
-  await store.set("ravealts-api-key", "key");
-  assert.equal(await store.get("ravealts-api-key"), "key");
+  await store.set("altsmc-api-key", "key");
+  assert.equal(await store.get("altsmc-api-key"), "key");
   assert.equal(rotating.encryptions(), 2);
 });

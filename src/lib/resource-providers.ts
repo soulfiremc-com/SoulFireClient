@@ -192,9 +192,10 @@ export const ACCOUNT_PROVIDERS: [ResourceProvider, ...ResourceProvider[]] = [
     url: "https://ravealts.com?via=soulfire",
     affiliate: true,
     coupon: "SOULFIRE",
-    capabilities: ["buy", "import"],
-    needs: ["apiKey", "balance"],
-    tags: ["instantDelivery"],
+    // Ravealts has no public purchase API. The gallery shows its live stock.
+    capabilities: ["checkout"],
+    needs: [],
+    tags: ["cookieAccounts", "fullAccess", "instantDelivery"],
     hasOffer: true,
   },
   {

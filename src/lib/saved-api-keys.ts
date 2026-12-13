@@ -9,7 +9,6 @@ const STORAGE_KEYS = {
   "alts-fast": "altsmc-api-key",
   webshare: "webshare-api-key",
   nicealts: "nicealts-api-key",
-  ravealts: "ravealts-api-key",
 } as const satisfies Record<string, SavedApiKeyName>;
 
 export type SavedKeyProvider = keyof typeof STORAGE_KEYS;

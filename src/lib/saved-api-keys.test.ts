@@ -100,13 +100,13 @@ test("the desktop app keeps keys in its keyring, not in localStorage", async () 
   const keyring = new Map<string, string>();
   await withStorage(storage, async () => {
     await withDesktop(keyring, async () => {
-      assert.equal(await saveApiKey("ravealts", " rave-key "), true);
-      assert.equal(keyring.get("ravealts-api-key"), "rave-key");
-      assert.equal(storage.getItem("ravealts-api-key"), null);
-      assert.equal(await getSavedApiKey("ravealts"), "rave-key");
-      await forgetApiKey("ravealts");
+      assert.equal(await saveApiKey("nicealts", " nice-key "), true);
+      assert.equal(keyring.get("nicealts-api-key"), "nice-key");
+      assert.equal(storage.getItem("nicealts-api-key"), null);
+      assert.equal(await getSavedApiKey("nicealts"), "nice-key");
+      await forgetApiKey("nicealts");
       assert.equal(keyring.size, 0);
-      assert.equal(await getSavedApiKey("ravealts"), "");
+      assert.equal(await getSavedApiKey("nicealts"), "");
     });
   });
 });
@@ -140,7 +140,7 @@ test("a desktop without a keyring keeps keys in localStorage", async () => {
 test("only listed providers save keys", () => {
   assert.equal(hasSavedApiKey("webshare"), true);
   assert.equal(hasSavedApiKey("alts-fast"), true);
-  assert.equal(hasSavedApiKey("ravealts"), true);
+  assert.equal(hasSavedApiKey("ravealts"), false);
   assert.equal(hasSavedApiKey("proxyscrape"), false);
   assert.equal(hasSavedApiKey("toString"), false);
 });

@@ -126,7 +126,6 @@ const icuAllowlist = [
   "pt-BR instance:proxy.removeToast.success",
   "pt-BR instance:proxy.checkToast.success",
   "pt-BR instance:account.removeToast.success",
-  "sk-SK instance:account.ravealts.purchaseSuccess",
 ];
 
 test("translations use the placeholders and syntax of en-US", () => {

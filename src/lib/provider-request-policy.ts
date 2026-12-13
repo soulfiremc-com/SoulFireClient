@@ -128,8 +128,7 @@ const routes: [string, RegExp, ProviderRequest["method"][]][] = [
   ],
   ["https://api.oxylabs.io", /^\/v1\/proxies\/lists(?:\/[\w-]+)?$/u, ["GET"]],
   ["https://api.thordata.com", /^\/api\/gateway\/queryListIsp$/u, ["POST"]],
-  ["https://api.ravealts.com", /^\/alts\/(?:stock|key-info)$/u, ["GET"]],
-  ["https://api.ravealts.com", /^\/alts\/purchase$/u, ["POST"]],
+  ["https://ravealts.com", /^\/api\/store\/products$/u, ["GET"]],
   [
     "https://localts.store",
     /^\/v1\/(?:me|products|orders|orders\/get-order)$/u,

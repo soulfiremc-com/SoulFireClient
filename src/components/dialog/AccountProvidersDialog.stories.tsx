@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, waitFor } from "storybook/test";
-import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
+import { expect, fn } from "storybook/test";
 import AccountProvidersDialog from "./account-providers-dialog.tsx";
 import { settledDialog } from "./provider-story-helpers.ts";
 
@@ -8,11 +7,6 @@ function requestUrl(input: RequestInfo | URL): string {
   return input instanceof Request ? input.url : input.toString();
 }
 
-function requestBody(body: BodyInit | null | undefined): string {
-  return typeof body === "string" ? body : "";
-}
-
-const purchases: string[] = [];
 const meta = {
   title: "Providers/Account providers",
   component: AccountProvidersDialog,
@@ -22,33 +16,32 @@ const meta = {
     onOpenChange: fn<() => void>(),
     onImport: fn<() => void>(),
   },
-  beforeEach: ({ parameters }) => {
+  beforeEach: () => {
     const original = globalThis.fetch;
-    purchases.length = 0;
-    globalThis.fetch = async (input, options) => {
+    globalThis.fetch = async (input) => {
       const url = requestUrl(input);
-      if (url.endsWith("/alts/stock"))
-        return Response.json({ status: "success", stock: { cookie_nfa: 3 } });
-      if (url.endsWith("/alts/key-info"))
-        return Response.json({ status: "success", available_credits: 500 });
-      if (url.endsWith("/alts/purchase")) {
-        purchases.push(requestBody(options?.body));
-        if (parameters["purchaseFailure"] === "server")
-          return Response.json(
-            {
-              status: "error",
-              error_type: "server_error",
-              message: "private details",
-            },
-            { status: 502 },
-          );
-        if (parameters["purchaseFailure"] === "malformed")
-          return Response.json({ status: "success" });
+      if (url === "https://ravealts.com/api/store/products")
         return Response.json({
-          status: "success",
-          accounts: [{ cookie: "cookie-data", filename: "a.txt" }],
+          success: true,
+          data: [
+            {
+              id: "cookies",
+              name: "Not BanChecked Cookies",
+              price: 7,
+              category: "Cookies",
+              restockSoon: false,
+              stockCount: 76,
+            },
+            {
+              id: "mfa",
+              name: "Full access",
+              price: 600,
+              category: "MFA",
+              restockSoon: true,
+              stockCount: 0,
+            },
+          ],
         });
-      }
       throw new Error(`Unexpected request: ${url}`);
     };
     return () => {
@@ -75,73 +68,21 @@ export const ComparesCapabilities: Story = {
   },
 };
 
-export const RavealtsPurchaseImportsImmediately: Story = {
-  play: async ({ args, canvasElement, userEvent }) => {
+export const RavealtsShowsLiveStock: Story = {
+  play: async ({ canvasElement }) => {
     const dialog = await settledDialog(canvasElement);
-    await userEvent.click(
-      dialog.getByRole("button", { name: "Buy with Ravealts" }),
-    );
-    await dialog.findByText("Cookie Nfa: 3");
-    await userEvent.type(dialog.getByLabelText("API key"), "test-key");
-    await waitFor(() =>
-      expect(dialog.getByRole("button", { name: "Connect" })).toBeEnabled(),
-    );
-    await userEvent.click(dialog.getByRole("button", { name: "Connect" }));
-    await userEvent.click(
-      await dialog.findByRole("radio", { name: /Cookie Nfa/u }),
-    );
-    await userEvent.click(dialog.getByRole("button", { name: "Review order" }));
-    await expect(purchases).toHaveLength(0);
-    await expect(dialog.getByText(/does not report the price/u)).toBeVisible();
-    await userEvent.click(
-      dialog.getByRole("button", { name: "Buy 1 account" }),
-    );
-    await expect(await dialog.findByText("Purchase complete")).toBeVisible();
-    await expect(JSON.parse(purchases[0] ?? "null")).toEqual({
-      user_request: { account_type: "cookie_nfa", amount: 1 },
-    });
-    await expect(args.onImport).toHaveBeenCalledWith(
-      ["cookie-data"],
-      AccountTypeCredentials.MICROSOFT_JAVA_COOKIES,
-      "ravealts",
-    );
-  },
-};
-
-export const UncertainRavealtsPurchase: Story = {
-  parameters: { purchaseFailure: "server" },
-  play: async ({ args, canvasElement, userEvent }) => {
-    const dialog = await settledDialog(canvasElement);
-    await userEvent.click(
-      dialog.getByRole("button", { name: "Buy with Ravealts" }),
-    );
-    await userEvent.type(dialog.getByLabelText("API key"), "test-key");
-    await waitFor(() =>
-      expect(dialog.getByRole("button", { name: "Connect" })).toBeEnabled(),
-    );
-    await userEvent.click(dialog.getByRole("button", { name: "Connect" }));
-    await userEvent.click(
-      await dialog.findByRole("radio", { name: /Cookie Nfa/u }),
-    );
-    await userEvent.click(dialog.getByRole("button", { name: "Review order" }));
-    const buy = dialog.getByRole("button", { name: "Buy 1 account" });
-    await userEvent.click(buy);
-    await waitFor(() => expect(buy).toBeDisabled());
+    // Ravealts sells only on its website, so the gallery links there.
     await expect(
-      await dialog.findByText(
-        "The purchase result could not be confirmed. Check your provider orders before placing another order.",
-      ),
+      dialog.getByRole("button", { name: "Open Ravealts checkout" }),
+    ).toHaveAttribute("href", "https://ravealts.com?via=soulfire");
+    await expect(
+      dialog.queryByRole("button", { name: "Buy with Ravealts" }),
+    ).not.toBeInTheDocument();
+    await expect(
+      await dialog.findByText("Not BanChecked Cookies"),
     ).toBeVisible();
-    await expect(purchases).toHaveLength(1);
-    await expect(args.onImport).not.toHaveBeenCalled();
-    await userEvent.click(dialog.getByRole("button", { name: "Back" }));
-    await expect(
-      dialog.getByRole("button", { name: "Review order" }),
-    ).toBeDisabled();
+    await expect(dialog.getByText("7 credits")).toBeVisible();
+    await expect(dialog.getByText("76 in stock")).toBeVisible();
+    await expect(dialog.getByText("Restocking soon")).toBeVisible();
   },
-};
-
-export const MalformedRavealtsDelivery: Story = {
-  ...UncertainRavealtsPurchase,
-  parameters: { purchaseFailure: "malformed" },
 };

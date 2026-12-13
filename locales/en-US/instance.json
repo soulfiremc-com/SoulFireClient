@@ -387,16 +387,6 @@
       "copyCode": "Copy code",
       "copyUrl": "Copy sign-in URL"
     },
-    "ravealts": {
-      "description": "Buy Minecraft accounts using your Ravealts API key.",
-      "apiKeyPlaceholder": "Enter your Ravealts API key",
-      "noStock": "No accounts in stock",
-      "accountType": "Account type",
-      "networkError": "Could not reach the Ravealts API.",
-      "outOfStock": "The selected type is out of stock.",
-      "insufficientBalance": "Not enough credits",
-      "rateLimited": "Too many requests. Try again later."
-    },
     "metadata": {
       "openButton": "Edit metadata",
       "title": "Metadata: {{name}}",
@@ -1303,7 +1293,7 @@
         "summary": "Residential, mobile, static ISP, datacenter and IPv6 proxies, with free samples."
       },
       "ravealts": {
-        "summary": "Spend your credits here, and purchased accounts import right away.",
+        "summary": "Cookie and full-access accounts, bought with credits on the Ravealts website.",
         "offer": "10% off with this code when you buy credits at Ravealts checkout."
       },
       "fernan": {
@@ -1523,31 +1513,6 @@
       "delivered_other": "{{count}} accounts delivered.",
       "paid": "Paid: {{total}} from your Fernan balance."
     },
-    "ravealts": {
-      "stage": {
-        "connect": "Connect Ravealts",
-        "choose": "Choose your accounts",
-        "review": "Review your order",
-        "import": "Accounts on the way"
-      },
-      "stageHelp": {
-        "connect": "Your API key loads your available credits.",
-        "choose": "Pick an account type and quantity.",
-        "review": "Nothing is charged until you confirm.",
-        "import": "SoulFire is logging in to the accounts now."
-      },
-      "keyHelp": "SoulFire saves this key on this device so you do not need to enter it again.",
-      "quantityHelp": "Ravealts allows up to 10 accounts per order.",
-      "priceNote": "Ravealts charges your credits when you buy and does not report the price beforehand. Check the current price at your Ravealts dashboard if you are unsure.",
-      "purchase_one": "Buy {{count}} account",
-      "purchase_other": "Buy {{count}} accounts",
-      "importing_one": "{{count}} account was delivered and sent to import. The progress notice shows the result.",
-      "importing_other": "{{count}} accounts were delivered and sent to import. The progress notice shows the result.",
-      "backupTitle": "Keep a copy of the credentials",
-      "backupDescription": "Ravealts cannot send these orders again. If an import fails, add the accounts again from this copy. It holds every order from this session. SoulFire forgets the credentials when you close this dialog.",
-      "copyCredentials_one": "Copy {{count}} credential",
-      "copyCredentials_other": "Copy {{count}} credentials"
-    },
     "keyPrivacySaved": "SoulFire saves this API key on this device after it connects. Requests go directly to the provider.",
     "forgetKey": "Forget saved key",
     "altsmc": {
@@ -1697,6 +1662,10 @@
         "rateLimited_one": "Nicealts is limiting requests. Wait {{count}} second, then try again.",
         "rateLimited_other": "Nicealts is limiting requests. Wait {{count}} seconds, then try again."
       }
+    },
+    "ravealts": {
+      "price": "{{price}} credits",
+      "restockSoon": "Restocking soon"
     }
   },
   "fleet": {

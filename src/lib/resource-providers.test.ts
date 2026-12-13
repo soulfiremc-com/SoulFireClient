@@ -39,7 +39,6 @@ test("only documented integrations advertise in-app purchases", () => {
     .map((entry) => entry.id);
   assert.deepEqual(buyers, [
     "proxy-seller",
-    "ravealts",
     "fernan",
     "localts",
     "alts-fast",
