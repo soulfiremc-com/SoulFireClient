@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Schema } from "effect";
 import type { SavedApiKeyName } from "../../src/lib/saved-api-key-names";
-import { type SecretCipher, SecretStore } from "./secret-store";
+import {
+  classifyDecryptError,
+  type SecretCipher,
+  SecretStore,
+  UndecryptableSecretError,
+} from "./secret-store";
 
 // Flips the bits of every byte, so stored values never contain the plain key.
 const flip = (bytes: Buffer) => Buffer.from(bytes.map((byte) => byte ^ 0xff));
@@ -15,7 +21,10 @@ function fakeCipher(options: { available?: boolean; rotate?: boolean } = {}) {
       return flip(Buffer.from(plainText));
     },
     decrypt: async (encrypted) => {
-      if (encrypted.toString() === "stale") throw new Error("Wrong key");
+      if (encrypted.toString() === "stale")
+        throw UndecryptableSecretError.make({ message: "Wrong key" });
+      if (encrypted.toString() === "locked")
+        throw new Error("Keyring is locked");
       return {
         result: flip(encrypted).toString(),
         shouldReEncrypt: options.rotate ?? false,
@@ -73,4 +82,33 @@ test("unreadable values are dropped and rotated keys re-encrypted", async () => 
   await store.set("altsmc-api-key", "key");
   assert.equal(await store.get("altsmc-api-key"), "key");
   assert.equal(rotating.encryptions(), 2);
+});
+
+test("values that fail to decrypt for another reason are kept", async () => {
+  const { values, backend } = memoryBackend();
+  values.set("webshare-api-key", Buffer.from("locked").toString("base64"));
+  const store = new SecretStore(fakeCipher().cipher, backend);
+  assert.equal(await store.get("webshare-api-key"), null);
+  assert.equal(values.has("webshare-api-key"), true);
+});
+
+test("only Electron's ciphertext error means a value is lost", () => {
+  assert.ok(
+    Schema.is(UndecryptableSecretError)(
+      classifyDecryptError(
+        new Error(
+          "Error while decrypting the ciphertext provided to safeStorage.decryptStringAsync.",
+        ),
+      ),
+    ),
+  );
+  for (const error of [
+    new Error(
+      "safeStorage.decryptStringAsync is temporarily unavailable. Please try again.",
+    ),
+    "unexpected",
+  ])
+    assert.ok(
+      !Schema.is(UndecryptableSecretError)(classifyDecryptError(error)),
+    );
 });

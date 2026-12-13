@@ -53,7 +53,7 @@ import { createFsIpc } from "./ipc/fs";
 import { createIpcRegistrar } from "./ipc/handle";
 import { registerIntegratedServerIpc } from "./ipc/integrated-server";
 import { registerSecretsIpc } from "./ipc/secrets";
-import { SecretStore } from "./native/secret-store";
+import { classifyDecryptError, SecretStore } from "./native/secret-store";
 import type { SavedApiKeyName } from "../src/lib/saved-api-key-names";
 import { createQuitFlow } from "./quit-flow";
 import {
@@ -135,7 +135,10 @@ const secretStore = new SecretStore(
         safeStorage.getSelectedStorageBackend() === "basic_text"
       ),
     encrypt: (plainText) => safeStorage.encryptStringAsync(plainText),
-    decrypt: (encrypted) => safeStorage.decryptStringAsync(encrypted),
+    decrypt: (encrypted) =>
+      safeStorage.decryptStringAsync(encrypted).catch((error: unknown) => {
+        throw classifyDecryptError(error);
+      }),
   },
   {
     get: (name) => providerKeysStore.get("keys")[name],
