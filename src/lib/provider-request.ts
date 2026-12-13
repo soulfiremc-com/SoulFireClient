@@ -61,7 +61,7 @@ const providerHttp: Context.Service.Shape<typeof ProviderHttp> = {
       });
       if (isDesktopApp())
         return yield* Effect.tryPromise({
-          try: () => desktop.providers.request(request),
+          try: (signal) => desktop.providers.request(request, signal),
           catch: () => ProviderApiError.new("network"),
         });
       return yield* executeProviderRequestEffect(request).pipe(

@@ -23,10 +23,6 @@ import {
 } from "electron";
 import Store from "electron-store";
 import { getAppConfigDir, getAppLocalDataDir } from "./native/app-paths";
-import {
-  executeProviderRequest,
-  validateProviderRequest,
-} from "../src/lib/provider-request-policy";
 import { CastSessionManager } from "./cast/session-manager";
 import { DEFAULT_SETTINGS, DisplaySettings } from "@soulfiremc/cast-protocol";
 import { Option, Schema } from "effect";
@@ -52,6 +48,7 @@ import { registerDialogIpc } from "./ipc/dialog";
 import { createFsIpc } from "./ipc/fs";
 import { createIpcRegistrar } from "./ipc/handle";
 import { registerIntegratedServerIpc } from "./ipc/integrated-server";
+import { registerProvidersIpc } from "./ipc/providers";
 import { registerSecretsIpc } from "./ipc/secrets";
 import { classifyDecryptError, SecretStore } from "./native/secret-store";
 import type { SavedApiKeyName } from "../src/lib/saved-api-key-names";
@@ -783,16 +780,7 @@ function windowTarget(
 function registerIpcHandlers(): void {
   const handleIpc = createIpcRegistrar(validateIpcSender);
 
-  handleIpc(
-    "providers:request",
-    Schema.Tuple([Schema.Unknown]),
-    async (_window, request) => {
-      validateProviderRequest(request);
-      return executeProviderRequest(request, (input, init) =>
-        net.fetch(input, init),
-      );
-    },
-  );
+  registerProvidersIpc(handleIpc, (input, init) => net.fetch(input, init));
 
   handleIpc("pov:set-captured", PovCaptureArgs, (owner, captured, target) => {
     if (captured) {

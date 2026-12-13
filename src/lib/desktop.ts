@@ -66,8 +66,8 @@ function windowApi(target?: "pov") {
 export const desktop = {
   providers: {
     request: (
-      request: Parameters<SoulFireDesktopApi["providers"]["request"]>[0],
-    ) => requireDesktopRuntime().providers.request(request),
+      ...args: Parameters<SoulFireDesktopApi["providers"]["request"]>
+    ) => requireDesktopRuntime().providers.request(...args),
   },
   secrets: secretsBridge,
   pov: {

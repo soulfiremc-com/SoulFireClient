@@ -136,7 +136,11 @@ export interface DesktopPovEscape {
 
 export interface SoulFireDesktopApi {
   providers: {
-    request: (request: ProviderRequest) => Promise<ProviderResponse>;
+    /** Aborting the signal cancels the request in the main process. */
+    request: (
+      request: ProviderRequest,
+      signal?: AbortSignal,
+    ) => Promise<ProviderResponse>;
   };
   /** Provider API keys, encrypted with the operating system keyring. */
   secrets: {

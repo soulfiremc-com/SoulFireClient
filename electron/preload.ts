@@ -22,9 +22,24 @@ function subscribe<T>(
   });
 }
 
+// Identifies provider requests within this window, so they can be cancelled.
+let nextProviderRequest = 0;
+
 const desktopApi: SoulFireDesktopApi = {
   providers: {
-    request: (request) => invoke("providers:request", request),
+    request: async (request, signal) => {
+      signal?.throwIfAborted();
+      const id = nextProviderRequest++;
+      const abort = () => {
+        void invoke("providers:abort", id);
+      };
+      signal?.addEventListener("abort", abort, { once: true });
+      try {
+        return await invoke("providers:request", request, id);
+      } finally {
+        signal?.removeEventListener("abort", abort);
+      }
+    },
   },
   secrets: {
     get: (name) => invoke("secrets:get", name),
