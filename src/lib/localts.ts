@@ -5,7 +5,6 @@ import {
   providerJsonEffect,
   runProviderEffect,
   type ProviderFetch,
-  withProviderHttp,
 } from "@/lib/provider-request.ts";
 
 // Contract: https://localts.store/api-docs (authenticated documentation).
@@ -30,7 +29,17 @@ const productSchema = Schema.Struct({
     ),
   ),
 });
-export type LocaltsProduct = (typeof productSchema)["Type"];
+// Localts also sells VPNs and SkyBlock coins. Only these categories hold
+// Minecraft accounts. Match them exactly: "Non-Full Access" contains
+// "Full Access".
+const ACCOUNT_CATEGORIES: ReadonlyMap<string, LocaltsAccess> = new Map([
+  ["Minecraft (Full Access)", "fullAccess"],
+  ["Minecraft (Non-Full Access)", "nonFullAccess"],
+]);
+export type LocaltsAccess = "fullAccess" | "nonFullAccess";
+export type LocaltsProduct = (typeof productSchema)["Type"] & {
+  access: LocaltsAccess;
+};
 const localtsOrderSchema = Schema.Struct({
   "order-id": Schema.String,
   status: Schema.Literals(["PENDING", "PACKAGING", "PACKAGED"]),
@@ -60,7 +69,7 @@ function request(path: string, key: string, method: "GET" | "POST") {
     const response = yield* providerJsonEffect({
       url: `${base}${path}`,
       method,
-      headers: key ? { "X-API-Key": key.trim() } : undefined,
+      headers: { "X-API-Key": key.trim() },
     });
     const result = yield* parse(
       Schema.Struct({ success: Schema.Boolean }),
@@ -71,15 +80,20 @@ function request(path: string, key: string, method: "GET" | "POST") {
   });
 }
 
-const productsEffect = () =>
+// The catalog needs the API key. Without it, Cloudflare answers with a 403
+// page.
+const productsEffect = (key: string) =>
   Effect.gen(function* () {
-    const response = yield* request("/products", "", "GET");
-    return (yield* parse(
-      Schema.Struct({
-        products: productSchema.pipe(Schema.Array, Schema.mutable),
-      }),
+    if (!key.trim()) return yield* ProviderApiError.new("authentication");
+    const response = yield* request("/products", key, "GET");
+    const { products } = yield* parse(
+      Schema.Struct({ products: Schema.Array(productSchema) }),
       response,
-    )).products;
+    );
+    return products.flatMap((product): LocaltsProduct[] => {
+      const access = ACCOUNT_CATEGORIES.get(product.category);
+      return access ? [{ ...product, access }] : [];
+    });
   });
 const balanceEffect = (key: string) =>
   Effect.gen(function* () {
@@ -96,13 +110,12 @@ const balanceEffect = (key: string) =>
   });
 
 export function fetchLocaltsProducts(
+  key: string,
   signal?: AbortSignal,
   fetcher?: ProviderFetch,
 ): Promise<LocaltsProduct[]> {
-  return runProviderEffect(productsEffect(), signal, fetcher);
+  return runProviderEffect(productsEffect(key), signal, fetcher);
 }
-
-export const loadLocaltsProducts = withProviderHttp(productsEffect());
 
 export function fetchLocaltsBalance(
   key: string,
@@ -138,7 +151,7 @@ export function purchaseLocaltsAccounts(
         catch: () => ProviderApiError.new("limit"),
       });
       const [products, balance] = yield* Effect.all(
-        [productsEffect(), balanceEffect(key)],
+        [productsEffect(key), balanceEffect(key)],
         { concurrency: "unbounded" },
       );
       const current = products.find((entry) => entry.id === product.id);

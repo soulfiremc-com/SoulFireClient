@@ -11,7 +11,12 @@ function requestUrl(input: RequestInfo | URL): string {
   return input instanceof Request ? input.url : input.toString();
 }
 
+function apiKey(options: RequestInit | undefined): string | null {
+  return new Headers(options?.headers).get("X-API-Key");
+}
+
 const purchases: string[] = [];
+const catalogRequests: (string | null)[] = [];
 const meta = {
   title: "Providers/Localts accounts",
   component: AccountProvidersDialog,
@@ -25,27 +30,49 @@ const meta = {
   beforeEach: ({ parameters }) => {
     const original = globalThis.fetch;
     purchases.length = 0;
-    globalThis.fetch = async (input) => {
+    catalogRequests.length = 0;
+    globalThis.fetch = async (input, options) => {
       const url = requestUrl(input);
       if (!url.startsWith("https://localts.store/v1/"))
         throw new Error(`Unexpected request: ${url}`);
-      if (url.endsWith("/products") && parameters["catalogFails"])
-        return new Response("", { status: 500 });
-      if (url.endsWith("/products"))
+      if (url.endsWith("/products")) {
+        catalogRequests.push(apiKey(options));
+        // Localts puts its catalog behind the API key.
+        if (apiKey(options) !== "test-key")
+          return new Response("<html>Forbidden</html>", { status: 403 });
+        if (parameters["catalogFails"])
+          return new Response("", { status: 500 });
         return Response.json({
           success: true,
           products: [
             {
               id: "cookies",
               name: "Cookie accounts",
-              category: "Minecraft",
+              category: "Minecraft (Non-Full Access)",
               priceInCredits: 10,
               stock: 20,
               type: "Text",
               quantityDiscounts: { 10: 20 },
             },
+            {
+              id: "mfa",
+              name: "Full access accounts",
+              category: "Minecraft (Full Access)",
+              priceInCredits: 50,
+              stock: 3,
+              type: "Text",
+            },
+            {
+              id: "vpn",
+              name: "VPN subscription",
+              category: "VPN",
+              priceInCredits: 5,
+              stock: 9,
+              type: "Text",
+            },
           ],
         });
+      }
       if (url.endsWith("/me"))
         return Response.json({ success: true, username: "test", balance: 100 });
       if (url.includes("/orders?page="))
@@ -89,7 +116,6 @@ async function connect(
   userEvent: { type: UserEvent["type"]; click: UserEvent["click"] },
 ) {
   const dialog = await settledDialog(canvasElement);
-  await dialog.findByText("Cookie accounts");
   await userEvent.type(dialog.getByLabelText("API key"), "test-key");
   await waitFor(() =>
     expect(dialog.getByRole("button", { name: "Connect" })).toBeEnabled(),
@@ -103,6 +129,17 @@ export const PurchaseAndImport: Story = {
   play: async ({ args, canvasElement, userEvent }) => {
     const dialog = await connect(canvasElement, userEvent);
     await expect(dialog.getByText("100 credits")).toBeVisible();
+    // The catalog loads only with the key, and lists only account products.
+    await expect(catalogRequests).toEqual(["test-key"]);
+    await expect(
+      dialog.getByRole("radio", { name: /Full access accounts.*Full access/u }),
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole("radio", { name: /Cookie accounts.*Non-full access/u }),
+    ).toBeVisible();
+    await expect(
+      dialog.queryByText("VPN subscription"),
+    ).not.toBeInTheDocument();
     await expect(dialog.getByText("20% off from 10")).toBeVisible();
     await userEvent.click(
       dialog.getByRole("radio", { name: /Cookie accounts/u }),
@@ -185,10 +222,12 @@ export const RefundedOrder: Story = {
 
 export const CatalogLoadFailure: Story = {
   parameters: { catalogFails: true },
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, userEvent }) => {
     const dialog = await settledDialog(canvasElement);
+    await userEvent.type(dialog.getByLabelText("API key"), "test-key");
+    await userEvent.click(dialog.getByRole("button", { name: "Connect" }));
     await expect(await dialog.findByRole("alert")).toHaveTextContent(
-      "Could not reach the provider",
+      "unsupported response",
     );
     await expect(dialog.getByLabelText("API key")).toBeEnabled();
   },

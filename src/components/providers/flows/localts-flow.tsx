@@ -9,9 +9,7 @@ import {
   ShoppingCartIcon,
   WalletIcon,
 } from "lucide-react";
-import { useAtom } from "@effect/atom-react";
-import { Option, Schema, Record as Rec } from "effect";
-import { AsyncResult } from "effect/reactivity";
+import { Schema, Record as Rec } from "effect";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AccountImport } from "@/components/providers/flows/fernan-flow.tsx";
@@ -53,13 +51,11 @@ import {
   type LocaltsOrder,
   type LocaltsProduct,
 } from "@/lib/localts.ts";
-import { localtsCatalogAtom } from "@/lib/provider-catalog-atoms.ts";
 import { ProviderApiError } from "@/lib/provider-request.ts";
 import { isOneOf } from "@/lib/is-one-of";
 import { LOCALTS_IMPORT_FORMATS } from "@/lib/localts";
 
 type Stage = "connect" | "choose" | "review" | "import";
-const skeletonSlots = ["first", "second", "third"];
 
 function bestDiscount(product: LocaltsProduct) {
   return Rec.toEntries(product.quantityDiscounts ?? {})
@@ -100,9 +96,8 @@ export function LocaltsFlow({
   const [stage, setStage] = useState<Stage>("connect");
   const [mode, setMode] = useState("buy");
   const [key, setKey] = useState("");
-  const [catalogResult, setProducts] = useAtom(localtsCatalogAtom);
-  const products = catalogResult.pipe(AsyncResult.value, Option.getOrNull);
-  const catalogFailed = AsyncResult.isFailure(catalogResult);
+  // The catalog needs the API key, so it loads when the user connects.
+  const [products, setProducts] = useState<LocaltsProduct[] | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
   const [selected, setSelected] = useState("");
   const [amount, setAmount] = useState(1);
@@ -130,7 +125,7 @@ export function LocaltsFlow({
       const [credits, latest, catalog] = await Promise.all([
         fetchLocaltsBalance(key, signal),
         fetchLocaltsOrders(key, signal),
-        fetchLocaltsProducts(signal),
+        fetchLocaltsProducts(key, signal),
       ]);
       signal.throwIfAborted();
       setBalance(credits);
@@ -330,53 +325,19 @@ export function LocaltsFlow({
     >
       {!canWrite && <Notice>{t("providers.demo")}</Notice>}
       {stage === "connect" && (
-        <>
-          <SecretField
-            autoFocus
-            label={t("providers.fields.apiKey")}
-            value={key}
-            disabled={busy}
-            description={t("providers.localts.keyHelp")}
-            onChange={(value) => {
-              setKey(value);
-              setBalance(null);
-              setOrders([]);
-              setOrder(null);
-            }}
-          />
-          <section
-            aria-label={t("providers.liveCatalog")}
-            className="flex flex-col gap-2"
-          >
-            <h4 className="text-xs font-medium text-foreground/70">
-              {t("providers.liveCatalog")}
-            </h4>
-            {catalogFailed && (
-              <Notice tone="error">{t("providers.errors.network")}</Notice>
-            )}
-            {!products && !catalogFailed && (
-              <div className="flex flex-col gap-2">
-                {skeletonSlots.map((slot) => (
-                  <Skeleton key={slot} className="h-10 w-full" />
-                ))}
-              </div>
-            )}
-            {products?.slice(0, 4).map((entry) => (
-              <div
-                key={entry.id}
-                className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-2.5 text-sm"
-              >
-                <span className="min-w-0 truncate">{entry.name}</span>
-                <span className="shrink-0 text-xs text-foreground/70 tabular-nums">
-                  {t("providers.localts.priceStock", {
-                    price: format(entry.priceInCredits),
-                    stock: format(entry.stock),
-                  })}
-                </span>
-              </div>
-            ))}
-          </section>
-        </>
+        <SecretField
+          autoFocus
+          label={t("providers.fields.apiKey")}
+          value={key}
+          disabled={busy}
+          description={t("providers.localts.keyHelp")}
+          onChange={(value) => {
+            setKey(value);
+            setBalance(null);
+            setOrders([]);
+            setOrder(null);
+          }}
+        />
       )}
       {stage === "choose" && (
         <>
@@ -447,6 +408,9 @@ export function LocaltsFlow({
                         <div className="flex min-w-0 flex-1 flex-col gap-1">
                           <span className="font-medium">{entry.name}</span>
                           <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge variant="outline">
+                              {t(`providers.localts.access.${entry.access}`)}
+                            </Badge>
                             <Badge
                               variant={entry.stock ? "secondary" : "outline"}
                             >

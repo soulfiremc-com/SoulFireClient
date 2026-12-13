@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import {
   fetchLocaltsBalance,
+  fetchLocaltsProducts,
   fetchLocaltsOrder,
   localtsOrderAccounts,
   localtsPrice,
@@ -20,11 +21,12 @@ import { assertDefined } from "@/lib/assert-defined";
 const product: LocaltsProduct = {
   id: "cookie-alts",
   name: "Cookie accounts",
-  category: "Minecraft",
+  category: "Minecraft (Non-Full Access)",
   priceInCredits: 10,
   stock: 100,
   type: "Text",
   quantityDiscounts: { "5": 10, "10": 20 },
+  access: "nonFullAccess",
 };
 const packaged: LocaltsOrder = {
   "order-id": "order-123",
@@ -264,4 +266,55 @@ test("Localts does not retry an uncertain paid request", async () => {
     );
     assert.equal(purchases, 1);
   }
+});
+
+test("Localts loads its catalog with the API key and keeps only account products", async () => {
+  const requests: ProviderRequest[] = [];
+  const fetcher: ProviderFetch = async (request) => {
+    validateProviderRequest(request);
+    requests.push(request);
+    const base = { priceInCredits: 1, stock: 1, type: "Text" };
+    return {
+      status: 200,
+      body: JSON.stringify({
+        success: true,
+        products: [
+          {
+            ...base,
+            id: "nfa",
+            name: "NFA",
+            category: "Minecraft (Non-Full Access)",
+          },
+          {
+            ...base,
+            id: "mfa",
+            name: "MFA",
+            category: "Minecraft (Full Access)",
+          },
+          { ...base, id: "vpn", name: "VPN", category: "VPN" },
+          { ...base, id: "coins", name: "Coins", category: "Skyblock Coins" },
+          { ...base, id: "proto", name: "Proto", category: "constructor" },
+          {
+            ...base,
+            id: "like",
+            name: "Like",
+            category: "Minecraft Full Access",
+          },
+        ],
+      }),
+    };
+  };
+  const products = await fetchLocaltsProducts(" key ", undefined, fetcher);
+  assert.deepEqual(
+    products.map((entry) => [entry.id, entry.access]),
+    [
+      ["nfa", "nonFullAccess"],
+      ["mfa", "fullAccess"],
+    ],
+  );
+  assert.equal(requests[0]?.headers?.["X-API-Key"], "key");
+  await assert.rejects(fetchLocaltsProducts(" ", undefined, fetcher), {
+    reason: "authentication",
+  });
+  assert.equal(requests.length, 1);
 });

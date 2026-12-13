@@ -1,6 +1,5 @@
 import type { Effect } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
-import { loadLocaltsProducts } from "@/lib/localts.ts";
 import { loadNicealtsOffers } from "@/lib/nicealts.ts";
 import { loadRavealtsStock } from "@/lib/ravealts.ts";
 
@@ -22,6 +21,5 @@ export function makeCatalogAtom<A, E>(load: Effect.Effect<A, E>) {
   ).pipe(Atom.setIdleTTL(0));
 }
 
-export const localtsCatalogAtom = makeCatalogAtom(loadLocaltsProducts);
 export const ravealtsStockAtom = makeCatalogAtom(loadRavealtsStock);
 export const nicealtsCatalogAtom = makeCatalogAtom(loadNicealtsOffers);

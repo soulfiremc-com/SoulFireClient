@@ -1464,7 +1464,7 @@
         "import": "Import your accounts"
       },
       "stageHelp": {
-        "connect": "Your API key loads your credits and recent orders.",
+        "connect": "Your API key loads your credits, products and recent orders.",
         "choose": "Pick a product, or reload an earlier order.",
         "review": "Nothing is charged until you confirm.",
         "import": "Choose the format the product delivers. Localts cookie values are converted to Microsoft login cookies."
@@ -1484,7 +1484,11 @@
       "refundedBody": "It has no accounts to import.",
       "orderStatus_one": "Order status: {{status}}. {{count}} delivered item.",
       "orderStatus_other": "Order status: {{status}}. {{count}} delivered items.",
-      "quantityHelp": "Use a whole number between 1 and 1,000 accounts."
+      "quantityHelp": "Use a whole number between 1 and 1,000 accounts.",
+      "access": {
+        "fullAccess": "Full access",
+        "nonFullAccess": "Non-full access"
+      }
     },
     "fernan": {
       "description": "Buy accounts using your Fernan balance or import an earlier purchase.",
