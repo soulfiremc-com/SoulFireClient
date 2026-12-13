@@ -915,6 +915,9 @@
       "serpproxies": {
         "summary": "Proxy rezydencjalne, mobilne, statyczne ISP, centrów danych i IPv6, z darmowymi próbkami."
       },
+      "ravealts": {
+        "summary": "Konta z ciasteczkami i z pełnym dostępem, kupowane za kredyty na stronie Ravealts."
+      },
       "alts-fast": {
         "summary": "Konta z pełnym dostępem, sprawdzane przed dostawą, z 7-dniową gwarancją wymiany."
       },
@@ -926,6 +929,16 @@
       },
       "nicealts": {
         "summary": "Konta z tokenem i ciasteczkami dla Hypixel i DonutSMP, kupowane pojedynczo za Twoje kredyty Nicealts."
+      }
+    },
+    "webshareBackboneHint": "Webshare odrzucił bezpośrednią listę proxy. Plany Residential działają tylko z opcją „Residential backbone”. Wybierz ją w polu „Product” i wczytaj proxy ponownie.",
+    "localts": {
+      "stageHelp": {
+        "connect": "Twój klucz API wczytuje kredyty, produkty i ostatnie zamówienia."
+      },
+      "access": {
+        "fullAccess": "Pełny dostęp",
+        "nonFullAccess": "Bez pełnego dostępu"
       }
     },
     "forgetKey": "Zapomnij zapisany klucz",
@@ -961,7 +974,7 @@
       "quoteHolds_few": "Ta cena obowiązuje jeszcze przez {{count}} sekundy.",
       "quoteHolds_many": "Ta cena obowiązuje jeszcze przez {{count}} sekund.",
       "quoteHolds_other": "Ta cena obowiązuje jeszcze przez {{count}} sekundy.",
-      "quoteExpired": "Ta cena wygasła. Pobierz nową cenę, aby kontynuować.",
+      "quoteExpired": "Ta cena prawdopodobnie wygasła. AltsMC sprawdzi ją przy płatności. Możesz też pobrać nową cenę.",
       "pay": "Zapłać {{total}}",
       "retryPay": "Ponów płatność {{total}}",
       "notPlaced": "AltsMC nie ma zamówienia dla tej płatności. Ponowienie wysyła to samo żądanie, więc AltsMC nie obciąży Cię dwukrotnie.",
@@ -979,6 +992,7 @@
       },
       "orderPage": "Otwórz zamówienie w AltsMC",
       "processingTitle": "AltsMC dostarcza Twoje zamówienie",
+      "orderPlaced": "Zamówienie złożone. AltsMC je dostarcza",
       "processingBody": "Zwykle trwa to kilka sekund. SoulFire sprawdza ponownie automatycznie.",
       "processingStopped": "Dostawa trwa dłużej niż zwykle. Za chwilę sprawdź dostawę ponownie.",
       "refundedTitle": "To zamówienie zostało zwrócone",
@@ -1010,10 +1024,14 @@
       "codeInbox": "Otwórz skrzynkę z kodami",
       "withRequestId": "{{message}} ID żądania: {{id}}",
       "errors": {
+        "INVALID_INPUT": "AltsMC odrzucił dane zamówienia. Odśwież i wybierz ponownie.",
+        "INVALID_REFERRAL": "AltsMC odrzucił kod polecający SoulFire. Zaktualizuj SoulFire lub skontaktuj się z pomocą AltsMC, jeśli to się powtarza.",
+        "UNSUPPORTED_FORMAT": "AltsMC nie może dostarczyć tego produktu w formacie obsługiwanym przez SoulFire.",
         "QUOTE_EXPIRED": "Cena wygasła przed płatnością. Pobierz nową cenę i potwierdź ponownie.",
         "PRICE_CHANGED": "Cena się zmieniła. Pobierz nową cenę i potwierdź ponownie.",
         "OUT_OF_STOCK": "Brak wystarczającego zapasu dla tego zamówienia. Odśwież i wybierz ponownie.",
         "INSUFFICIENT_BALANCE": "Twoje saldo AltsMC jest za niskie na to zamówienie. Doładuj je, a potem pobierz nową cenę.",
+        "IDEMPOTENCY_CONFLICT": "AltsMC ma już inne żądanie dla tej płatności. Sprawdź ostatnie zamówienia, zanim zapłacisz ponownie.",
         "QUANTITY_LIMIT": "Ta ilość wykracza poza limity tego produktu.",
         "INVALID_API_KEY": "AltsMC odrzuciło ten klucz API. Sprawdź, czy skopiowano go w całości i czy nie został unieważniony.",
         "INSUFFICIENT_SCOPE": "Temu kluczowi API brakuje zakresu. Utwórz klucz ze wszystkimi zakresami wymienionymi w kroku połączenia.",
@@ -1088,6 +1106,10 @@
         "rateLimited_many": "Nicealts ogranicza żądania. Odczekaj {{count}} sekund, a potem spróbuj ponownie.",
         "rateLimited_other": "Nicealts ogranicza żądania. Odczekaj {{count}} sekundy, a potem spróbuj ponownie."
       }
+    },
+    "ravealts": {
+      "price": "Kredyty: {{price}}",
+      "restockSoon": "Wkrótce znów dostępne"
     }
   }
 }

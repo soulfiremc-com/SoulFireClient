@@ -895,6 +895,9 @@
       "serpproxies": {
         "summary": "Residential-, Mobile-, statische ISP-, Rechenzentrums- und IPv6-Proxys, mit kostenlosen Testproxys."
       },
+      "ravealts": {
+        "summary": "Cookie-Konten und Konten mit Vollzugriff, mit Credits auf der Ravealts-Website gekauft."
+      },
       "alts-fast": {
         "summary": "Konten mit Vollzugriff, vor der Lieferung geprüft, mit 7 Tagen Ersatzgarantie."
       },
@@ -906,6 +909,16 @@
       },
       "nicealts": {
         "summary": "Token- und Cookie-Konten für Hypixel und DonutSMP, einzeln mit deinen Nicealts-Credits gekauft."
+      }
+    },
+    "webshareBackboneHint": "Webshare hat die direkte Proxyliste abgelehnt. Residential-Tarife funktionieren nur mit „Residential backbone“. Wähle es unter „Product“ aus und lade die Proxys erneut.",
+    "localts": {
+      "stageHelp": {
+        "connect": "Dein API-Schlüssel lädt deine Credits, die Produkte und deine letzten Bestellungen."
+      },
+      "access": {
+        "fullAccess": "Vollzugriff",
+        "nonFullAccess": "Kein Vollzugriff"
       }
     },
     "forgetKey": "Gespeicherten Schlüssel vergessen",
@@ -939,7 +952,7 @@
       "discounts": "Rabatte",
       "quoteHolds_one": "Dieser Preis gilt noch {{count}} Sekunde.",
       "quoteHolds_other": "Dieser Preis gilt noch {{count}} Sekunden.",
-      "quoteExpired": "Dieser Preis ist abgelaufen. Rufe einen neuen Preis ab, um fortzufahren.",
+      "quoteExpired": "Dieser Preis ist wahrscheinlich abgelaufen. AltsMC prüft ihn bei der Zahlung, oder du rufst einen neuen Preis ab.",
       "pay": "{{total}} bezahlen",
       "retryPay": "Zahlung von {{total}} wiederholen",
       "notPlaced": "AltsMC hat für diese Zahlung keine Bestellung. Eine Wiederholung sendet dieselbe Anfrage, daher kann AltsMC dir nicht doppelt etwas abbuchen.",
@@ -955,6 +968,7 @@
       },
       "orderPage": "Bestellung bei AltsMC öffnen",
       "processingTitle": "AltsMC liefert deine Bestellung",
+      "orderPlaced": "Bestellung aufgegeben. AltsMC liefert sie",
       "processingBody": "Das dauert meist nur wenige Sekunden. SoulFire prüft automatisch erneut.",
       "processingStopped": "Die Lieferung dauert länger als üblich. Prüfe die Lieferung gleich noch einmal.",
       "refundedTitle": "Diese Bestellung wurde erstattet",
@@ -984,10 +998,14 @@
       "codeInbox": "Code-Postfach öffnen",
       "withRequestId": "{{message}} Anfrage-ID: {{id}}",
       "errors": {
+        "INVALID_INPUT": "AltsMC hat die Bestelldaten abgelehnt. Aktualisiere und wähle erneut.",
+        "INVALID_REFERRAL": "AltsMC hat den SoulFire-Empfehlungscode abgelehnt. Aktualisiere SoulFire oder wende dich an den AltsMC-Support, wenn das weiter passiert.",
+        "UNSUPPORTED_FORMAT": "AltsMC kann dieses Produkt nicht in einem Format liefern, das SoulFire unterstützt.",
         "QUOTE_EXPIRED": "Der Preis ist vor der Zahlung abgelaufen. Rufe einen neuen Preis ab und bestätige erneut.",
         "PRICE_CHANGED": "Der Preis hat sich geändert. Rufe einen neuen Preis ab und bestätige erneut.",
         "OUT_OF_STOCK": "Für diese Bestellung ist nicht genug auf Lager. Aktualisiere und wähle erneut.",
         "INSUFFICIENT_BALANCE": "Dein AltsMC-Guthaben reicht für diese Bestellung nicht. Lade es auf und rufe dann einen neuen Preis ab.",
+        "IDEMPOTENCY_CONFLICT": "AltsMC hat für diese Zahlung bereits eine andere Anfrage. Prüfe deine letzten Bestellungen, bevor du erneut bezahlst.",
         "QUANTITY_LIMIT": "Diese Menge liegt außerhalb der Grenzen für dieses Produkt.",
         "INVALID_API_KEY": "AltsMC hat diesen API-Schlüssel abgelehnt. Prüfe, ob du ihn vollständig kopiert hast und ob er nicht widerrufen ist.",
         "INSUFFICIENT_SCOPE": "Diesem API-Schlüssel fehlt ein Scope. Erstelle einen Schlüssel mit allen Scopes aus dem Verbindungsschritt.",
@@ -1056,6 +1074,10 @@
         "rateLimited_one": "Nicealts begrenzt die Anfragen. Warte {{count}} Sekunde und versuche es dann erneut.",
         "rateLimited_other": "Nicealts begrenzt die Anfragen. Warte {{count}} Sekunden und versuche es dann erneut."
       }
+    },
+    "ravealts": {
+      "price": "{{price}} Credits",
+      "restockSoon": "Bald wieder verfügbar"
     }
   }
 }
