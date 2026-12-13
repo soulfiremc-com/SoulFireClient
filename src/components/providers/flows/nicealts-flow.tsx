@@ -174,6 +174,9 @@ export function NicealtsFlow({
       setBalance(account.balance);
       setHistory(account.history);
       setOffers(account.offers);
+      // The refreshed order history now shows whether an uncertain purchase
+      // went through, so the next order is safe to review.
+      setUncertain(false);
       setStage("choose");
     });
   const showDelivery = (next: Delivery) => {

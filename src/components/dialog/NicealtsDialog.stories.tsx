@@ -38,6 +38,8 @@ function cookieArchive(): Blob {
 
 const purchases: string[] = [];
 const downloads: string[] = [];
+// Stories turn this on to make the balance check fail before a purchase.
+const checks = { fail: false };
 const meta = {
   title: "Providers/Nicealts accounts",
   component: AccountProvidersDialog,
@@ -54,6 +56,7 @@ const meta = {
     localStorage.removeItem("nicealts-api-key");
     purchases.length = 0;
     downloads.length = 0;
+    checks.fail = false;
     const purchaseFailure = text(parameters["purchaseFailure"]);
     let downloadFailures = parameters["downloadFailures"] === 1 ? 1 : 0;
     globalThis.fetch = async (input, options) => {
@@ -79,6 +82,8 @@ const meta = {
       const body = text(options?.body) ?? "";
       if (!body.includes('"api_key":"nice-key"'))
         return Response.json({ error: "Invalid API key" }, { status: 401 });
+      if (url.pathname === "/api/balance" && checks.fail)
+        return new Response("", { status: 502 });
       if (url.pathname === "/api/balance")
         return Response.json({ balance: 500, username: "player" });
       if (url.pathname === "/api/history")
@@ -264,6 +269,37 @@ export const UncertainPurchaseIsNotRetried: Story = {
       dialog.getByRole("button", { name: "Pay 10 credits" }),
     ).toBeDisabled();
     await expect(purchases).toHaveLength(1);
+    // A fresh order history settles the question, so buying works again.
+    await userEvent.click(
+      dialog.getByRole("button", { name: "Check recent orders" }),
+    );
+    await dialog.findByRole("button", { name: "Load order" });
+    await userEvent.click(dialog.getByRole("button", { name: "Buy new" }));
+    await expect(
+      dialog.queryByText("Check your orders before buying again"),
+    ).not.toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "Review order" }));
+    await expect(
+      dialog.getByRole("button", { name: "Pay 10 credits" }),
+    ).toBeEnabled();
+    await expect(purchases).toHaveLength(1);
+  },
+};
+
+export const FailedCheckIsNotUncertain: Story = {
+  play: async ({ canvasElement, userEvent }) => {
+    const dialog = await review(canvasElement, userEvent);
+    checks.fail = true;
+    await userEvent.click(
+      dialog.getByRole("button", { name: "Pay 10 credits" }),
+    );
+    await dialog.findByRole("alert");
+    // The balance check failed before the purchase request, so nothing was
+    // bought and no order check is needed.
+    await expect(
+      dialog.queryByText("Check your orders before buying again"),
+    ).not.toBeInTheDocument();
+    await expect(purchases).toHaveLength(0);
   },
 };
 

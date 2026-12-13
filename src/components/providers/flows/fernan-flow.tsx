@@ -123,8 +123,10 @@ export function FernanFlow({
       signal.throwIfAborted();
       setAccount(result);
       setBalance(result.balance);
-      // Fresh stock and balance data make another explicit order safe to review.
+      // Fresh stock, balance and order history make another explicit order
+      // safe to review, including after an uncertain purchase.
       setPurchased(false);
+      setUncertain(false);
       setStage("choose");
     });
 

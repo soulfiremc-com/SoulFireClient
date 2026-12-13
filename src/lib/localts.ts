@@ -4,6 +4,7 @@ import {
   ProviderApiError,
   providerJsonEffect,
   runProviderEffect,
+  sentRequest,
   type ProviderFetch,
 } from "@/lib/provider-request.ts";
 
@@ -162,15 +163,21 @@ export function purchaseLocaltsAccounts(
         balance < expectedTotal
       )
         return yield* ProviderApiError.new("priceChanged");
-      const result = yield* request(
-        `/products/${current.id}/purchase?amount=${amount}`,
-        key,
-        "POST",
+      return yield* sentRequest(
+        Effect.gen(function* () {
+          const result = yield* request(
+            `/products/${current.id}/purchase?amount=${amount}`,
+            key,
+            "POST",
+          );
+          return (yield* parse(
+            Schema.Struct({
+              orderId: Schema.String.check(Schema.isMinLength(1)),
+            }),
+            result,
+          )).orderId;
+        }),
       );
-      return (yield* parse(
-        Schema.Struct({ orderId: Schema.String.check(Schema.isMinLength(1)) }),
-        result,
-      )).orderId;
     }),
     signal,
     fetcher,

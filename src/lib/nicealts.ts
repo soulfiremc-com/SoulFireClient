@@ -10,6 +10,7 @@ import {
   ProviderApiError,
   providerResponseEffect,
   runProviderEffect,
+  sentRequest,
   type ProviderFetch,
   withProviderHttp,
 } from "@/lib/provider-request.ts";
@@ -229,17 +230,23 @@ export function purchaseNicealtsAccount(
         return yield* ProviderApiError.new("empty");
       if (offer.price !== expectedPrice || account.balance < offer.price)
         return yield* ProviderApiError.new("priceChanged");
-      const result = yield* request(purchaseSchema, "/api/purchase", {
-        ...body,
-        product_id: productId,
-      });
-      // Cookie products deliver their accounts through the download endpoint.
-      if (
-        !product.cookie &&
-        (result.items.length === 0 || result.items.some((item) => !item.trim()))
-      )
-        return yield* ProviderApiError.new("response");
-      return { orderId: result.order_id, items: result.items };
+      return yield* sentRequest(
+        Effect.gen(function* () {
+          const result = yield* request(purchaseSchema, "/api/purchase", {
+            ...body,
+            product_id: productId,
+          });
+          // Cookie products deliver their accounts through the download
+          // endpoint.
+          if (
+            !product.cookie &&
+            (result.items.length === 0 ||
+              result.items.some((item) => !item.trim()))
+          )
+            return yield* ProviderApiError.new("response");
+          return { orderId: result.order_id, items: result.items };
+        }),
+      );
     }),
     signal,
     fetcher,

@@ -131,8 +131,10 @@ export function LocaltsFlow({
       setBalance(credits);
       setOrders(latest);
       setProducts(catalog);
-      // Fresh stock and balance data make another explicit order safe to review.
+      // Fresh stock, balance and order history make another explicit order
+      // safe to review, including after an uncertain purchase.
       setPurchased(false);
+      setUncertain(false);
       setStage("choose");
     });
   const loadOrder = (id: string) =>

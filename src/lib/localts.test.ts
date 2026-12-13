@@ -262,6 +262,7 @@ test("Localts does not retry an uncertain paid request", async () => {
       {
         reason: failure === "network" ? "network" : "response",
         message: `Provider request failed: ${failure === "network" ? "network" : "response"}`,
+        sent: true,
       },
     );
     assert.equal(purchases, 1);

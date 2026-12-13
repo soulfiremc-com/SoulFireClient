@@ -207,8 +207,46 @@ test("an empty delivery is reported, not imported", async () => {
   await assert.rejects(
     purchaseNicealtsAccount("key", "1", 10, undefined, fetcher),
     (error: unknown) =>
-      Schema.is(ProviderApiError)(error) && error.reason === "response",
+      Schema.is(ProviderApiError)(error) &&
+      error.reason === "response" &&
+      error.sent === true,
   );
+});
+
+test("only a failed purchase request may have bought something", async () => {
+  const { fetcher: base } = mock();
+  let purchases = 0;
+  const failing =
+    (path: string): ProviderFetch =>
+    async (request, signal) => {
+      if (new URL(request.url).pathname === "/api/purchase") purchases++;
+      if (new URL(request.url).pathname === path)
+        throw new Error("connection lost");
+      return base(request, signal);
+    };
+  // A failed check runs before the purchase request, so nothing was sent.
+  await assert.rejects(
+    purchaseNicealtsAccount("key", "1", 10, undefined, failing("/api/balance")),
+    (error: unknown) =>
+      Schema.is(ProviderApiError)(error) &&
+      error.reason === "network" &&
+      error.sent === undefined,
+  );
+  assert.equal(purchases, 0);
+  await assert.rejects(
+    purchaseNicealtsAccount(
+      "key",
+      "1",
+      10,
+      undefined,
+      failing("/api/purchase"),
+    ),
+    (error: unknown) =>
+      Schema.is(ProviderApiError)(error) &&
+      error.reason === "network" &&
+      error.sent === true,
+  );
+  assert.equal(purchases, 1);
 });
 
 test("JWT deliveries preselect access tokens", () => {

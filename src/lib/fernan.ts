@@ -4,6 +4,7 @@ import {
   ProviderApiError,
   providerJsonEffect,
   runProviderEffect,
+  sentRequest,
   type ProviderFetch,
 } from "@/lib/provider-request.ts";
 
@@ -192,12 +193,13 @@ export function purchaseFernanAccounts(
         current.balance < maximumCost
       )
         return yield* ProviderApiError.new("priceChanged");
-      const response = yield* request("/store/purchase", key, {
-        product_id: product.product_id,
-        amount,
-        ...(referral ? { referral_code: referral } : {}),
-      });
-      return yield* parse(purchaseSchema, response);
+      return yield* sentRequest(
+        request("/store/purchase", key, {
+          product_id: product.product_id,
+          amount,
+          ...(referral ? { referral_code: referral } : {}),
+        }).pipe(Effect.flatMap((response) => parse(purchaseSchema, response))),
+      );
     }),
     signal,
     fetcher,

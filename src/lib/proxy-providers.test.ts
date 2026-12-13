@@ -519,6 +519,7 @@ test("Proxy-Seller never retries an uncertain purchase", async () => {
       purchaseSellerOrder(values.apiKey, order, quote, undefined, fetcher),
       {
         reason: failure === "network" ? "network" : "response",
+        sent: true,
       },
     );
     assert.equal(purchases, 1);

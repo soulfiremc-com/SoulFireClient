@@ -10,6 +10,7 @@ import {
   providerResponseEffect,
   providerTextEffect,
   runProviderEffect,
+  sentRequest,
   type ProviderFetch,
 } from "@/lib/provider-request.ts";
 import type { ProxyProviderId } from "@/lib/resource-providers.ts";
@@ -577,23 +578,27 @@ export function purchaseSellerOrder(
       const body = yield* Effect.orDie(
         encodeSellerOrder(sellerOrderBody(order)),
       );
-      const result = yield* providerJsonEffect({
-        url: `${sellerBase(key)}/order/make`,
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body,
-      });
-      return parse(
-        Schema.Struct({
-          orderId: Schema.Union([Schema.String, Schema.Finite]).pipe(
-            Schema.decodeTo(Schema.String, {
-              decode: SchemaGetter.transform(String),
-              encode: SchemaGetter.passthrough(),
+      return yield* sentRequest(
+        Effect.gen(function* () {
+          const result = yield* providerJsonEffect({
+            url: `${sellerBase(key)}/order/make`,
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body,
+          });
+          return parse(
+            Schema.Struct({
+              orderId: Schema.Union([Schema.String, Schema.Finite]).pipe(
+                Schema.decodeTo(Schema.String, {
+                  decode: SchemaGetter.transform(String),
+                  encode: SchemaGetter.passthrough(),
+                }),
+              ),
             }),
-          ),
-        }),
-        sellerData(result),
-      ).orderId;
+            sellerData(result),
+          ).orderId;
+        }).pipe(providerParsing),
+      );
     }).pipe(providerParsing),
     signal,
     fetcher,

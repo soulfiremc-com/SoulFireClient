@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Schema } from "effect";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import {
   fetchFernanPurchase,
@@ -13,7 +14,7 @@ import {
   validateProviderRequest,
   type ProviderRequest,
 } from "./provider-request-policy.ts";
-import type { ProviderFetch } from "./provider-request.ts";
+import { ProviderApiError, type ProviderFetch } from "./provider-request.ts";
 
 const id = "550e8400-e29b-41d4-a716-446655440000";
 const product: FernanProduct = {
@@ -203,6 +204,27 @@ test("Fernan never retries a rejected paid request", async () => {
     requests.filter((request) => request.method === "POST").length,
     1,
   );
+});
+
+test("only a failed paid request leaves a Fernan purchase uncertain", async () => {
+  for (const [failing, sent] of [
+    ["/user/me", undefined],
+    ["/store/purchase", true],
+  ] as const) {
+    const { fetcher: base } = mock();
+    const fetcher: ProviderFetch = async (request, signal) => {
+      if (new URL(request.url).pathname.endsWith(failing))
+        throw new Error("connection lost");
+      return base(request, signal);
+    };
+    await assert.rejects(
+      purchaseFernanAccounts("key", product, 1, 100, "", undefined, fetcher),
+      (error: unknown) =>
+        Schema.is(ProviderApiError)(error) &&
+        error.reason === "network" &&
+        error.sent === sent,
+    );
+  }
 });
 
 test("Fernan imports delivered access tokens and decodes cookie files", () => {

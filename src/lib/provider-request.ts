@@ -29,6 +29,9 @@ export class ProviderApiError extends TaggedFailure<
 >()("ProviderApiError", {
   reason: providerFailureReason,
   message: Schema.String,
+  // The request may have reached the provider, such as a purchase whose
+  // answer was lost. Only these failures leave an order's outcome unknown.
+  sent: Schema.optionalKey(Schema.Boolean),
 }) {
   static new(reason: typeof providerFailureReason.Type) {
     return ProviderApiError.make({
@@ -103,6 +106,23 @@ export async function runProviderEffect<A, E>(
     throw error;
   }
 }
+
+/**
+ * Marks the failures of a request that changes state at the provider, such as
+ * a purchase. A lost connection or an unreadable answer there means the order
+ * may exist. Run checks that send nothing outside this wrapper.
+ */
+export const sentRequest = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.mapError(effect, (error) =>
+    Schema.is(ProviderApiError)(error) &&
+    (error.reason === "network" || error.reason === "response")
+      ? ProviderApiError.make({
+          reason: error.reason,
+          message: error.message,
+          sent: true,
+        })
+      : error,
+  );
 
 export const providerResponseEffect = (request: ProviderRequest) =>
   Effect.flatMap(ProviderHttp, (service) => service.request(request));

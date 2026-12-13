@@ -4,12 +4,13 @@ import { ProviderApiError } from "@/lib/provider-request.ts";
 
 import { Schema } from "effect";
 /** Network and malformed responses can follow an accepted purchase. */
+/**
+ * Whether a failed purchase may still have created an order. Checks before
+ * the purchase request send nothing, so their failures are never uncertain.
+ * Unknown errors stay uncertain, because they can come from anywhere.
+ */
 export function isUncertainPurchase(cause: unknown): boolean {
-  return (
-    !Schema.is(ProviderApiError)(cause) ||
-    cause.reason === "network" ||
-    cause.reason === "response"
-  );
+  return Schema.is(ProviderApiError)(cause) ? cause.sent === true : true;
 }
 
 export function useAmountFormat() {
