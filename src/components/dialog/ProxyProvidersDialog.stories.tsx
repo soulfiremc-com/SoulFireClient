@@ -1,5 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, mocked, type userEvent, waitFor } from "storybook/test";
+import {
+  expect,
+  fn,
+  mocked,
+  screen,
+  type userEvent,
+  waitFor,
+} from "storybook/test";
 
 import { ProxyProto_Type } from "@/generated/soulfire/common_pb";
 import ProxyProvidersDialog from "./proxy-providers-dialog.tsx";
@@ -44,6 +51,23 @@ const meta = {
           authorization:
             new Headers(options?.headers).get("Authorization") ?? undefined,
         });
+        // A residential plan: no direct list, and backbone entries have no address.
+        if (parameters["residentialWebshare"]) {
+          if (url.includes("mode=direct"))
+            return Response.json({ detail: "Invalid mode" }, { status: 400 });
+          return Response.json({
+            next: null,
+            results: [
+              {
+                proxy_address: null,
+                port: 9999,
+                username: "test-user-1",
+                password: "test-password",
+                valid: true,
+              },
+            ],
+          });
+        }
         return Response.json({
           next: null,
           results: [
@@ -115,6 +139,30 @@ async function openProvider(
   await userEvent.click(dialog.getByRole("button", { name: action }));
   return dialog;
 }
+
+export const ResidentialWebshareUsesBackbone: Story = {
+  parameters: { residentialWebshare: true },
+  play: async ({ canvasElement, userEvent }) => {
+    const dialog = await openProvider(
+      canvasElement,
+      userEvent,
+      "Webshare",
+      "Connect Webshare",
+    );
+    await userEvent.type(dialog.getByLabelText("API key"), "test-key");
+    await userEvent.click(dialog.getByRole("button", { name: "Continue" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Load proxies" }));
+    await expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "Choose it under Product",
+    );
+    await userEvent.click(dialog.getByRole("combobox", { name: "Product" }));
+    await userEvent.click(
+      await screen.findByRole("option", { name: "Residential backbone" }),
+    );
+    await userEvent.click(dialog.getByRole("button", { name: "Load proxies" }));
+    await expect(await dialog.findByText("p.webshare.io:1080")).toBeVisible();
+  },
+};
 
 export const ImportExisting: Story = {
   play: async ({ args, canvasElement, userEvent }) => {

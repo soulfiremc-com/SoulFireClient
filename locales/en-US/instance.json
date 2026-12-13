@@ -1370,6 +1370,7 @@
     "buyWithBalance": "Buy with provider balance",
     "direct": "Datacenter / ISP",
     "backbone": "Residential backbone",
+    "webshareBackboneHint": "Webshare rejected the direct proxy list. Residential plans only work with Residential backbone. Choose it under Product and load the proxies again.",
     "sharedDatacenter": "Shared datacenter",
     "dedicatedDatacenter": "Dedicated datacenter",
     "proxyscrapeCredentials": "Enable proxy credential authentication in ProxyScrape before loading proxies.",

@@ -1,10 +1,13 @@
+import { TaggedError as TaggedFailure } from "effect/Schema";
 import { Effect, Schema, SchemaGetter, SchemaIssue, Result } from "effect";
 import { ProxyProto_Type } from "@/generated/soulfire/common_pb";
 import { parseNormalProxy, parseURIProxy } from "@/lib/proxy-format.ts";
 import { getProxyKey } from "@/lib/proxy-selection.ts";
 import {
+  decodeProviderJson,
   ProviderApiError,
   providerJsonEffect,
+  providerResponseEffect,
   providerTextEffect,
   runProviderEffect,
   type ProviderFetch,
@@ -44,6 +47,20 @@ export const CONNECTION_FIELDS: Record<ProxyProviderId, ConnectionField[]> = {
 };
 
 export const MAX_PROVIDER_PROXIES = 10_000;
+
+// Backbone connections always go to this host with the proxy's username and
+// password. https://apidocs.webshare.io/proxy-connection
+const WEBSHARE_BACKBONE_HOST = "p.webshare.io";
+const WEBSHARE_BACKBONE_PORTS = {
+  [ProxyProto_Type.HTTP]: 80,
+  [ProxyProto_Type.SOCKS5]: 1080,
+};
+
+/** Webshare refused direct mode. Residential plans only work in backbone mode. */
+export class WebshareDirectModeError extends TaggedFailure<
+  WebshareDirectModeError,
+  { readonly brand: unique symbol }
+>()("WebshareDirectModeError", { message: Schema.String }) {}
 const port = Schema.Unknown.pipe(
   Schema.decodeTo(Schema.Finite, {
     decode: SchemaGetter.transformEffect((value) =>
@@ -185,9 +202,22 @@ export function loadProviderProxies(
             )
               throw ProviderApiError.new("response");
             visited.add(target.href);
-            const pageResponse = yield* json(target.href, {
-              Authorization: `Token ${required(values.apiKey)}`,
+            const response = yield* providerResponseEffect({
+              url: target.href,
+              method: "GET",
+              headers: { Authorization: `Token ${required(values.apiKey)}` },
             });
+            if (response.status === 400 && values.mode === "direct")
+              return yield* WebshareDirectModeError.make({
+                message: "Webshare rejected direct mode",
+              });
+            if (response.status === 401 || response.status === 403)
+              return yield* ProviderApiError.new("authentication");
+            if (response.status < 200 || response.status >= 300)
+              return yield* ProviderApiError.new(
+                response.status >= 500 ? "response" : "rejected",
+              );
+            const pageResponse = yield* decodeProviderJson(response.body);
             const page = parse(
               Schema.Struct({
                 next: Schema.NullOr(Schema.String),
@@ -204,8 +234,21 @@ export function loadProviderProxies(
             // A capped page count also bounds empty or invalid-result pagination.
             if (visited.size > 100) throw ProviderApiError.new("limit");
             results.push(
-              ...page.results.flatMap((entry) =>
-                entry.valid && entry.proxy_address !== null
+              ...page.results.flatMap((entry) => {
+                // In backbone mode, proxy_address is null on residential plans
+                // and the port is for IP authorization. The API's valid
+                // filter does not apply to backbone mode either.
+                if (values.mode === "backbone")
+                  return [
+                    proxy(
+                      WEBSHARE_BACKBONE_HOST,
+                      WEBSHARE_BACKBONE_PORTS[values.protocol],
+                      values.protocol,
+                      entry.username,
+                      entry.password,
+                    ),
+                  ];
+                return entry.valid && entry.proxy_address !== null
                   ? [
                       proxy(
                         entry.proxy_address,
@@ -215,8 +258,8 @@ export function loadProviderProxies(
                         entry.password,
                       ),
                     ]
-                  : [],
-              ),
+                  : [];
+              }),
             );
             next = page.next;
           }

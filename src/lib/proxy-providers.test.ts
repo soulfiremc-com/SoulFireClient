@@ -16,6 +16,7 @@ import {
   quoteSellerOrder,
   type ProviderConnection,
   type SellerOrder,
+  WebshareDirectModeError,
 } from "./proxy-providers.ts";
 import {
   validateProviderRequest,
@@ -94,6 +95,66 @@ test("Webshare imports authenticated pages and preserves complete credentials", 
     ["inet://192.0.2.1:1080", "inet://[2001:db8::1]:1080"],
   );
   assert.equal(result[0]?.password, "part:two@three");
+});
+
+test("Webshare backbone proxies connect to p.webshare.io with each login", async () => {
+  // Residential plans return no proxy_address, and the port is for IP auth.
+  const residential = { ...webProxy, proxy_address: null, port: 9999 };
+  for (const [protocol, expectedPort] of [
+    [ProxyProto_Type.SOCKS5, 1080],
+    [ProxyProto_Type.HTTP, 80],
+  ] as const) {
+    const { fetcher, requests } = mock([
+      {
+        results: [
+          { ...residential, username: "user-1" },
+          { ...webProxy, username: "user-2", valid: false },
+        ],
+        next: null,
+      },
+    ]);
+    const result = await loadProviderProxies(
+      "webshare",
+      { ...values, mode: "backbone", protocol },
+      undefined,
+      fetcher,
+    );
+    assert.match(requests[0]?.url ?? "", /mode=backbone/u);
+    assert.deepEqual(
+      result.map((entry) => [entry.address, entry.username, entry.type]),
+      [
+        [`inet://p.webshare.io:${expectedPort}`, "user-1", protocol],
+        [`inet://p.webshare.io:${expectedPort}`, "user-2", protocol],
+      ],
+    );
+    assert.equal(result[0]?.password, "part:two@three");
+  }
+});
+
+const rejectedList: ProviderFetch = async (request) => {
+  validateProviderRequest(request);
+  return { status: 400, body: '{"detail":"Invalid mode"}' };
+};
+
+test("a rejected Webshare direct list suggests backbone mode", async () => {
+  const fetcher = rejectedList;
+  const error = await loadProviderProxies(
+    "webshare",
+    values,
+    undefined,
+    fetcher,
+  ).catch((error_: unknown) => error_);
+  assert.ok(Schema.is(WebshareDirectModeError)(error));
+  // Backbone requests keep the generic rejection.
+  await assert.rejects(
+    loadProviderProxies(
+      "webshare",
+      { ...values, mode: "backbone" },
+      undefined,
+      fetcher,
+    ),
+    { reason: "rejected" },
+  );
 });
 
 test("Webshare stops at the selected limit and does not leak its key to pagination URLs", async () => {

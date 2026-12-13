@@ -62,6 +62,7 @@ import {
   type ProviderConnection,
   type SellerOrder,
   type SellerQuote,
+  WebshareDirectModeError,
 } from "@/lib/proxy-providers.ts";
 import type { ProxyProviderId } from "@/lib/resource-providers.ts";
 import { hasSavedApiKey } from "@/lib/saved-api-keys.ts";
@@ -101,10 +102,13 @@ export function ProxyFlow({
   const sellsHere = provider.capabilities.includes("buy");
   const { busy, error, setError, run } = useProviderTask({
     onBusyChange,
-    describeError: (cause) =>
-      Schema.is(ProviderApiError)(cause)
+    describeError: (cause) => {
+      if (Schema.is(WebshareDirectModeError)(cause))
+        return t("providers.webshareBackboneHint");
+      return Schema.is(ProviderApiError)(cause)
         ? t(`providers.errors.${cause.reason}`)
-        : t("providers.errors.save"),
+        : t("providers.errors.save");
+    },
   });
   const [stage, setStage] = useState<Stage>("connect");
   const [mode, setMode] = useState(sellsHere ? "buy" : "import");
