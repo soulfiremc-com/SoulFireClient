@@ -1,6 +1,6 @@
 import { createRpcClient } from "@/lib/rpc";
-import { appManagedRuntime } from "@/lib/runtime.ts";
-import { DateTime, Effect } from "effect";
+import { runQueryEffect } from "@/lib/effect-query.ts";
+import { DateTime } from "effect";
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 
@@ -18,7 +18,7 @@ import { queryKeys } from "@/lib/query-keys.ts";
 import { staticRouteChrome } from "@/lib/route-title.ts";
 import { serverMetricsQueryOptions } from "@/lib/server-metrics-query.ts";
 import { serverInfoQueryOptions } from "@/lib/server-info-query.ts";
-import { createTransport } from "@/lib/web-rpc.ts";
+import { createTransport, fromSignedInServer } from "@/lib/web-rpc.ts";
 
 const demoUsers = () => {
   const createdAt = DateTime.makeUnsafe("2025-01-01T00:00:00Z").pipe(
@@ -44,16 +44,14 @@ export const Route = createFileRoute("/_dashboard/user/admin")({
     const serverInfoOptions = serverInfoQueryOptions(createTransport());
     const usersQueryOptions = queryOptions({
       queryKey: queryKeys.users(),
-      queryFn: (context): Promise<UserListResponse> =>
-        // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
-        appManagedRuntime.runPromise(
-          Effect.suspend(() => {
-            const transport = createTransport();
-            return transport === null
-              ? Effect.succeed(demoUsers())
-              : createRpcClient(UserService, transport).listUsers({});
-          }),
-          { signal: context.signal },
+      queryFn: ({ signal }): Promise<UserListResponse> =>
+        runQueryEffect(
+          fromSignedInServer(
+            (transport) =>
+              createRpcClient(UserService, transport).listUsers({}),
+            demoUsers,
+          ),
+          signal,
         ),
       // Users change rarely, and this page's own edits refetch the list.
       refetchInterval: 30_000,
