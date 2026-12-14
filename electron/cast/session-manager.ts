@@ -204,15 +204,12 @@ export class CastSessionManager {
     return this.disposal;
   }
 
-  private shutdown(): Promise<void> {
+  private async shutdown(): Promise<void> {
     this.disposed = true;
-    return this.stopAll()
-      .then(() =>
-        this.discovery
-          ? this.runtime.runPromise(Fiber.interrupt(this.discovery))
-          : undefined,
-      )
-      .then(() => this.runtime.dispose());
+    await this.stopAll();
+    if (this.discovery)
+      await this.runtime.runPromise(Fiber.interrupt(this.discovery));
+    await this.runtime.dispose();
   }
 
   private workflow(

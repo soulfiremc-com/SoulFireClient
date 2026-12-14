@@ -82,7 +82,7 @@ export function installUpdateNow(): boolean {
 
 // Fallback when no app window can show the translated prompt. Restarting stops
 // running bots and the integrated server, so ask first.
-function promptToInstall(
+async function promptToInstall(
   version: string,
   restartToUpdate: () => void,
 ): Promise<void> {
@@ -96,10 +96,8 @@ function promptToInstall(
     title: "Update ready",
     type: "info",
   };
-  return dialog.showMessageBox(options).then(({ response }) => {
-    if (response === 0) restartToUpdate();
-    return undefined;
-  });
+  const { response } = await dialog.showMessageBox(options);
+  if (response === 0) restartToUpdate();
 }
 
 /**

@@ -1,29 +1,16 @@
 import { toast } from "sonner";
 import { desktop, isDesktopApp } from "@/lib/desktop";
-import { appManagedRuntime } from "@/lib/runtime.ts";
-import { Effect } from "effect";
 import { t } from "i18next";
 
-export function copyMinecraftText(
+export async function copyMinecraftText(
   text: string,
   win: Window = globalThis.window,
-): Promise<void> {
-  return appManagedRuntime.runPromise(
-    Effect.suspend(() => {
-      try {
-        const promise = win.navigator.clipboard.writeText(text);
-        return Effect.promise(() => promise);
-      } catch (error) {
-        return Effect.die(error);
-      }
-    }).pipe(
-      Effect.catchCause(() =>
-        Effect.sync(() => {
-          toast.error(t("common:minecraftActions.copyError"));
-        }),
-      ),
-    ),
-  );
+) {
+  try {
+    await win.navigator.clipboard.writeText(text);
+  } catch {
+    toast.error(t("common:minecraftActions.copyError"));
+  }
 }
 
 export function openMinecraftUrl(

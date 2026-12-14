@@ -1,5 +1,3 @@
-import { Effect, Exit } from "effect";
-import { appManagedRuntime } from "@/lib/runtime.ts";
 import { updateNumericRange, type NumericRange } from "./numeric-setting-value";
 
 /**
@@ -23,36 +21,25 @@ export class NumericRangeEditor {
     this.#baseline = this.#pending.at(-1) ?? value;
   }
 
-  save(
+  async save(
     bound: "min" | "max",
     value: number,
     commit: (value: NumericRange) => void | Promise<void>,
-  ): Promise<void> {
+  ) {
     const next = updateNumericRange(this.#baseline, bound, value);
     this.#pending.push(next);
-    const finish = (failed: boolean) => {
+    let failed = false;
+    try {
+      await commit(next);
+      this.#confirmed = next;
+    } catch (error) {
+      failed = true;
+      throw error;
+    } finally {
       this.#pending.splice(this.#pending.indexOf(next), 1);
       if (failed && this.#baseline === next) {
         this.#baseline = this.#pending.at(-1) ?? this.#confirmed;
       }
-    };
-    return appManagedRuntime.runPromise(
-      Effect.gen({ self: this }, function* () {
-        const outcome = yield* Effect.exit(
-          Effect.sync(() => commit(next)).pipe(
-            Effect.flatMap((result) =>
-              Effect.promise(() => Promise.resolve(result)),
-            ),
-          ),
-        );
-        if (Exit.isFailure(outcome)) {
-          finish(true);
-          return yield* Effect.failCause(outcome.cause);
-        }
-        this.#confirmed = next;
-        finish(false);
-        return undefined;
-      }),
-    );
+    }
   }
 }
