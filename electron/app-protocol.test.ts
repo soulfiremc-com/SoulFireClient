@@ -3,11 +3,11 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { Effect } from "effect";
 import { resolveAppProtocolPath as resolveAppProtocolPathEffect } from "./app-protocol";
+import { runMainProcessEffect } from "./native/integrated-server-process";
 
 function resolveAppProtocolPath(url: string, distRoot: string) {
-  return Effect.runPromise(resolveAppProtocolPathEffect(url, distRoot));
+  return runMainProcessEffect(resolveAppProtocolPathEffect(url, distRoot));
 }
 
 async function setup(context: { after: (fn: () => Promise<void>) => void }) {

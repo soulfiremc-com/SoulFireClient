@@ -1,20 +1,19 @@
-import { spawn } from "node:child_process";
 import { createHash, createHmac, randomUUID } from "node:crypto";
-import { createReadStream } from "node:fs";
-import {
-  copyFile,
-  mkdir,
-  readFile,
-  rename,
-  rm,
-  stat,
-  writeFile,
-} from "node:fs/promises";
 import { createRequire } from "node:module";
 import net from "node:net";
-import path from "node:path";
 import type { App } from "electron";
-import { Clock, DateTime, Effect, Schema, Semaphore } from "effect";
+import {
+  Clock,
+  DateTime,
+  Effect,
+  FileSystem,
+  Path,
+  type PlatformError,
+  Schema,
+  Semaphore,
+  Stream,
+} from "effect";
+import { ChildProcess } from "effect/process";
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import * as tar from "tar";
 import { getAppLocalDataDir } from "./app-paths";
@@ -102,8 +101,19 @@ function fetchMetadata<S extends Schema.Decoder<unknown>>(
   );
 }
 
-/** Runs a Promise step without cancelling it midway, such as a file write. */
-const preparationStep = <A>(operation: () => Promise<A>) =>
+/** Runs a file step without cancelling it midway, such as a file write. */
+const preparationStep = <A, R>(
+  step: Effect.Effect<A, PlatformError.PlatformError, R>,
+) =>
+  step.pipe(
+    Effect.mapError((cause) =>
+      IntegratedServerPreparationError.make({ cause }),
+    ),
+    Effect.uninterruptible,
+  );
+
+/** Runs a Promise step without cancelling it midway, such as an extraction. */
+const preparationPromise = <A>(operation: () => Promise<A>) =>
   Effect.uninterruptible(
     Effect.tryPromise({
       try: operation,
@@ -111,50 +121,72 @@ const preparationStep = <A>(operation: () => Promise<A>) =>
     }),
   );
 
+const makeDirectory = (directory: string) =>
+  FileSystem.FileSystem.use((fs) =>
+    preparationStep(fs.makeDirectory(directory, { recursive: true })),
+  );
+
+const removePath = (targetPath: string, recursive = false) =>
+  FileSystem.FileSystem.use((fs) =>
+    preparationStep(fs.remove(targetPath, { force: true, recursive })),
+  );
+
+const renamePath = (from: string, to: string) =>
+  FileSystem.FileSystem.use((fs) => preparationStep(fs.rename(from, to)));
+
 function temporaryPath(filePath: string, recursive = false) {
-  const remove = Effect.promise(() => rm(filePath, { force: true, recursive }));
+  const remove = Effect.orDie(removePath(filePath, recursive));
   return Effect.acquireRelease(remove, () => remove);
 }
 
 const exists = (targetPath: string) =>
-  Effect.promise(() =>
-    stat(targetPath).then(
-      () => true,
-      () => false,
+  FileSystem.FileSystem.use((fs) =>
+    fs.stat(targetPath).pipe(
+      Effect.as(true),
+      Effect.orElseSucceed(() => false),
     ),
   );
+
+// Effect's Path has no delimiter. Node uses these separators for search paths.
+const pathDelimiter = process.platform === "win32" ? ";" : ":";
 
 const ROOT_USER_UUID = "00000000-0000-0000-0000-000000000000";
 
 // An empty entry in a library search path means the current directory, which
 // for Java is the writable data directory. Only keep real entries.
-function libraryPath(javaHomeDir: string, parent: string | undefined) {
+function libraryPath(
+  path: Path.Path,
+  javaHomeDir: string,
+  parent: string | undefined,
+) {
   return [
     path.join(javaHomeDir, "lib"),
     path.join(javaHomeDir, "lib", "server"),
-    ...(parent ?? "").split(path.delimiter),
+    ...(parent ?? "").split(pathDelimiter),
   ]
     .filter((entry) => entry !== "")
-    .join(path.delimiter);
+    .join(pathDelimiter);
 }
 
-export function integratedServerEnvironment(
-  javaHomeDir: string,
-  parentEnvironment: NodeJS.ProcessEnv,
-) {
+export const integratedServerEnvironment = Effect.fn(
+  "integratedServerEnvironment",
+)(function* (javaHomeDir: string, parentEnvironment: NodeJS.ProcessEnv) {
+  const path = yield* Path.Path;
   return {
     ...parentEnvironment,
     JAVA_HOME: javaHomeDir,
     LD_LIBRARY_PATH: libraryPath(
+      path,
       javaHomeDir,
       parentEnvironment["LD_LIBRARY_PATH"],
     ),
     DYLD_LIBRARY_PATH: libraryPath(
+      path,
       javaHomeDir,
       parentEnvironment["DYLD_LIBRARY_PATH"],
     ),
   };
-}
+});
 
 export type IntegratedServerJarSource =
   | {
@@ -178,17 +210,16 @@ const soulFireServerVersion = Effect.fn("soulFireServerVersion")(function* (
   app: App,
   fallbackVersion: string,
 ) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   const versionPath = path.join(
     app.getAppPath(),
     "soulfire-server-version.txt",
   );
   // Fall back when the version file is missing, unreadable or empty.
-  const contents = yield* Effect.promise(() =>
-    readFile(versionPath, "utf8").then(
-      (value) => value,
-      () => "",
-    ),
-  );
+  const contents = yield* fs
+    .readFileString(versionPath)
+    .pipe(Effect.orElseSucceed(() => ""));
   const version = contents.trim();
   return version.length > 0 ? version : fallbackVersion;
 });
@@ -205,26 +236,14 @@ export function resetIntegratedData(
   app: App,
   state: IntegratedServerState,
 ): Promise<void> {
-  const appLocalDataDir = getAppLocalDataDir(app);
   return runMainProcessEffect(
-    killIntegratedServerEffect(state).pipe(
-      Effect.andThen(
-        preparationStep(() =>
-          rm(path.join(appLocalDataDir, "jvm-25"), {
-            force: true,
-            recursive: true,
-          }),
-        ),
-      ),
-      Effect.andThen(
-        preparationStep(() =>
-          rm(path.join(appLocalDataDir, "jars"), {
-            force: true,
-            recursive: true,
-          }),
-        ),
-      ),
-    ),
+    Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const appLocalDataDir = getAppLocalDataDir(path, app);
+      yield* killIntegratedServerEffect(state);
+      yield* removePath(path.join(appLocalDataDir, "jvm-25"), true);
+      yield* removePath(path.join(appLocalDataDir, "jars"), true);
+    }),
   );
 }
 
@@ -239,6 +258,8 @@ const prepareIntegratedServer = Effect.fn("prepareIntegratedServer")(function* (
   forceSoftwareRendering: boolean,
   signal: AbortSignal,
 ) {
+  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem;
   const report = (message: string) => {
     if (!signal.aborted) appendIntegratedLog(state, message);
   };
@@ -267,8 +288,8 @@ const prepareIntegratedServer = Effect.fn("prepareIntegratedServer")(function* (
         "Software rendering requires SoulFire server 2.11 or newer. Import an updated server jar or turn off software rendering.",
     });
   }
-  const appLocalDataDir = getAppLocalDataDir(app);
-  yield* preparationStep(() => mkdir(appLocalDataDir, { recursive: true }));
+  const appLocalDataDir = getAppLocalDataDir(path, app);
+  yield* makeDirectory(appLocalDataDir);
 
   const jvmDir = path.join(appLocalDataDir, "jvm-25");
   state.diagnostics.dataDirectory =
@@ -286,9 +307,9 @@ const prepareIntegratedServer = Effect.fn("prepareIntegratedServer")(function* (
       report,
       signal,
     );
-  yield* preparationStep(() => mkdir(soulFireRunDir, { recursive: true }));
+  yield* makeDirectory(soulFireRunDir);
 
-  const javaHomeDir = getJavaHomeDir(jvmDir);
+  const javaHomeDir = getJavaHomeDir(path, jvmDir);
   const javaExecPath = path.join(javaHomeDir, "bin", getJavaExecutableName());
   const availablePort = yield* findRandomAvailablePort;
 
@@ -308,30 +329,36 @@ const prepareIntegratedServer = Effect.fn("prepareIntegratedServer")(function* (
   }
 
   const startedAt = yield* Clock.currentTimeMillis;
+  const environment = yield* integratedServerEnvironment(
+    javaHomeDir,
+    process.env,
+  );
   yield* waitForIntegratedServerReady(
     state,
-    () =>
-      spawn(
-        javaExecPath,
-        [
-          // Match Minecraft's JVM defaults, including saved argument presets.
-          "-XX:StackShadowPages=32",
-          "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED",
-          "-XX:+UseStringDeduplication",
-          ...(process.platform === "darwin" ? ["-XstartOnFirstThread"] : []),
-          ...jvmArgs,
-          ...(forceSoftwareRendering ? ["-Dsf.vulkan.software=true"] : []),
-          `-Dsf.grpc.port=${availablePort}`,
-          "-jar",
-          soulFireJarPath,
-        ],
-        {
-          cwd: soulFireRunDir,
-          env: integratedServerEnvironment(javaHomeDir, process.env),
-          stdio: "pipe",
-          windowsHide: true,
-        },
-      ),
+    ChildProcess.make(
+      javaExecPath,
+      [
+        // Match Minecraft's JVM defaults, including saved argument presets.
+        "-XX:StackShadowPages=32",
+        "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED",
+        "-XX:+UseStringDeduplication",
+        ...(process.platform === "darwin" ? ["-XstartOnFirstThread"] : []),
+        ...jvmArgs,
+        ...(forceSoftwareRendering ? ["-Dsf.vulkan.software=true"] : []),
+        `-Dsf.grpc.port=${availablePort}`,
+        "-jar",
+        soulFireJarPath,
+      ],
+      {
+        cwd: soulFireRunDir,
+        env: environment,
+        // Keep Java in the app's process group, and stdin open for the
+        // console stop command on Windows.
+        detached: false,
+        stdin: { stream: "pipe", endOnDone: false },
+        windowsHide: true,
+      },
+    ),
     (child) =>
       recordIntegratedServerPid(
         child,
@@ -342,8 +369,8 @@ const prepareIntegratedServer = Effect.fn("prepareIntegratedServer")(function* (
       ),
   );
 
-  const secretKey = yield* preparationStep(() =>
-    readFile(path.join(soulFireRunDir, "secret-key.bin")),
+  const secretKey = yield* preparationStep(
+    fs.readFile(path.join(soulFireRunDir, "secret-key.bin")),
   );
   const token = yield* createRootApiToken(secretKey);
   return `http://127.0.0.1:${availablePort}\n${token}`;
@@ -404,20 +431,22 @@ const importCustomJar = Effect.fn("importCustomJar")(function* (
   app: App,
   sourcePath: string,
 ) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   if (path.extname(sourcePath).toLowerCase() !== ".jar") {
     return yield* IntegratedServerError.make({
       message: "Custom SoulFire server file must be a jar",
     });
   }
-  const fileStat = yield* preparationStep(() => stat(sourcePath));
-  if (!fileStat.isFile()) {
+  const fileStat = yield* preparationStep(fs.stat(sourcePath));
+  if (fileStat.type !== "File") {
     return yield* IntegratedServerError.make({
       message: "Custom SoulFire server jar path is not a file",
     });
   }
 
-  const customJarsDir = getCustomJarsDir(app);
-  yield* preparationStep(() => mkdir(customJarsDir, { recursive: true }));
+  const customJarsDir = getCustomJarsDir(path, app);
+  yield* makeDirectory(customJarsDir);
   // Check and hash the copy, so a source that changes during import cannot
   // be stored under a hash that does not match its content.
   const temporaryJarPath = path.join(
@@ -425,7 +454,7 @@ const importCustomJar = Effect.fn("importCustomJar")(function* (
     `import-${randomUUID()}.jar.tmp`,
   );
   yield* temporaryPath(temporaryJarPath);
-  yield* preparationStep(() => copyFile(sourcePath, temporaryJarPath));
+  yield* preparationStep(fs.copyFile(sourcePath, temporaryJarPath));
   const hasManifest = yield* hasJarManifest(temporaryJarPath).pipe(
     Effect.orElseSucceed(() => false),
   );
@@ -436,15 +465,14 @@ const importCustomJar = Effect.fn("importCustomJar")(function* (
     });
   }
   const sha256 = yield* sha256FileHex(temporaryJarPath);
-  const { size } = yield* preparationStep(() => stat(temporaryJarPath));
-  const jarPath = customJarPath(app, sha256);
+  const size = Number((yield* preparationStep(fs.stat(temporaryJarPath))).size);
+  const jarPath = customJarPath(path, app, sha256);
   // A running server can lock the existing jar on Windows, so keep a
   // matching copy instead of replacing it.
   const existingSha256 = (yield* exists(jarPath))
     ? yield* sha256FileHex(jarPath).pipe(Effect.orElseSucceed(() => null))
     : null;
-  if (existingSha256 !== sha256)
-    yield* preparationStep(() => rename(temporaryJarPath, jarPath));
+  if (existingSha256 !== sha256) yield* renamePath(temporaryJarPath, jarPath);
 
   const importedAt = yield* DateTime.now;
   const jar: CustomSoulFireServerJar = {
@@ -478,7 +506,7 @@ export function removeCustomSoulFireServerJar(
   return runMainProcessEffect(
     updateCustomJarIndex(app, (jars) =>
       (CUSTOM_JAR_ID.test(jarId)
-        ? preparationStep(() => rm(customJarPath(app, jarId), { force: true }))
+        ? Path.Path.use((path) => removePath(customJarPath(path, app, jarId)))
         : Effect.void
       ).pipe(
         Effect.as({
@@ -499,6 +527,7 @@ function resolveSoulFireJar(
   signal: AbortSignal,
 ) {
   return Effect.gen(function* () {
+    const path = yield* Path.Path;
     if (jarSource.type === "custom") {
       const jar = yield* updateCustomJarIndex(app, (jars) =>
         Effect.succeed({
@@ -521,7 +550,7 @@ function resolveSoulFireJar(
     }
 
     const jarsDir = path.join(appLocalDataDir, "jars");
-    yield* preparationStep(() => mkdir(jarsDir, { recursive: true }));
+    yield* makeDirectory(jarsDir);
 
     const soulFireJarName = `SoulFireDedicated-${serverVersion}.jar`;
     const soulFireJarPath = path.join(jarsDir, soulFireJarName);
@@ -540,12 +569,12 @@ function resolveSoulFireJar(
   });
 }
 
-function getCustomJarsDir(app: App): string {
-  return path.join(getAppLocalDataDir(app), "custom-jars");
+function getCustomJarsDir(path: Path.Path, app: App): string {
+  return path.join(getAppLocalDataDir(path, app), "custom-jars");
 }
 
-function customJarPath(app: App, sha256: string): string {
-  return path.join(getCustomJarsDir(app), `${sha256}.jar`);
+function customJarPath(path: Path.Path, app: App, sha256: string): string {
+  return path.join(getCustomJarsDir(path, app), `${sha256}.jar`);
 }
 
 const decodeCustomJarIndex = Schema.decodeUnknownEffect(
@@ -567,24 +596,32 @@ const customJarIndexLock = Semaphore.makeUnsafe(1);
  * Runs one read or update of the custom jar index at a time. The update
  * returns the new jar list, or null to leave the file unchanged.
  */
-function updateCustomJarIndex<A, E>(
+function updateCustomJarIndex<A, E, R>(
   app: App,
   update: (
     jars: CustomSoulFireServerJar[],
-  ) => Effect.Effect<{ jars: CustomSoulFireServerJar[] | null; result: A }, E>,
-): Effect.Effect<A, E | IntegratedServerPreparationError> {
+  ) => Effect.Effect<
+    { jars: CustomSoulFireServerJar[] | null; result: A },
+    E,
+    R
+  >,
+): Effect.Effect<
+  A,
+  E | IntegratedServerPreparationError,
+  FileSystem.FileSystem | Path.Path | R
+> {
   return Effect.gen(function* () {
-    const indexPath = path.join(getCustomJarsDir(app), "index.json");
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const indexPath = path.join(getCustomJarsDir(path, app), "index.json");
     const current = yield* readCustomJarIndex(app);
     const { jars, result } = yield* update(current);
     if (jars !== null) {
-      yield* preparationStep(() =>
-        mkdir(path.dirname(indexPath), { recursive: true }),
-      );
+      yield* makeDirectory(path.dirname(indexPath));
       const temporary = `${indexPath}.tmp`;
       const index = yield* encodeJarIndex({ jars }).pipe(Effect.orDie);
-      yield* preparationStep(() => writeFile(temporary, `${index}\n`, "utf8"));
-      yield* preparationStep(() => rename(temporary, indexPath));
+      yield* preparationStep(fs.writeFileString(temporary, `${index}\n`));
+      yield* renamePath(temporary, indexPath);
     }
     return result;
   }).pipe(customJarIndexLock.withPermits(1));
@@ -592,17 +629,22 @@ function updateCustomJarIndex<A, E>(
 
 function readCustomJarIndex(
   app: App,
-): Effect.Effect<CustomSoulFireServerJar[], IntegratedServerPreparationError> {
+): Effect.Effect<
+  CustomSoulFireServerJar[],
+  IntegratedServerPreparationError,
+  FileSystem.FileSystem | Path.Path
+> {
   return Effect.gen(function* () {
-    const indexPath = path.join(getCustomJarsDir(app), "index.json");
-    const contents = yield* Effect.tryPromise({
-      try: () => readFile(indexPath, "utf8"),
-      catch: (cause) => IntegratedServerPreparationError.make({ cause }),
-    }).pipe(
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const indexPath = path.join(getCustomJarsDir(path, app), "index.json");
+    const contents = yield* fs.readFileString(indexPath).pipe(
       Effect.catchIf(
-        ({ cause }) =>
-          cause instanceof Error && "code" in cause && cause.code === "ENOENT",
+        (error) => error.reason._tag === "NotFound",
         () => Effect.succeed(null),
+      ),
+      Effect.mapError((cause) =>
+        IntegratedServerPreparationError.make({ cause }),
       ),
     );
     if (contents === null) return [];
@@ -616,16 +658,14 @@ function readCustomJarIndex(
             id: jar.id,
             importedAt: jar.importedAt,
             originalName: jar.originalName,
-            path: customJarPath(app, jar.id),
+            path: customJarPath(path, app, jar.id),
             sha256: jar.sha256,
             size: jar.size,
           })),
       ),
       // Keep the damaged file for recovery and start with an empty list.
       Effect.catch(() =>
-        preparationStep(() => rename(indexPath, `${indexPath}.invalid`)).pipe(
-          Effect.as([]),
-        ),
+        renamePath(indexPath, `${indexPath}.invalid`).pipe(Effect.as([])),
       ),
     );
   });
@@ -638,9 +678,15 @@ function ensureJvm(
 ) {
   return Effect.scoped(
     Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
       if (
         yield* exists(
-          path.join(getJavaHomeDir(jvmDir), "bin", getJavaExecutableName()),
+          path.join(
+            getJavaHomeDir(path, jvmDir),
+            "bin",
+            getJavaExecutableName(),
+          ),
         )
       ) {
         report("JVM detected");
@@ -677,16 +723,18 @@ function ensureJvm(
       );
       yield* verifyFileChecksum(archiveTmpPath, checksum, "JVM");
       report("Extracting JVM...");
-      yield* preparationStep(() => mkdir(extractTmpRoot, { recursive: true }));
+      yield* makeDirectory(extractTmpRoot);
       if (downloadUrl.endsWith(".zip")) {
         // Read the archive without blocking the main process. adm-zip
         // inflates entries asynchronously.
-        const archive = yield* preparationStep(() => readFile(archiveTmpPath));
-        yield* preparationStep(() =>
-          new AdmZip(archive).extractAllToAsync(extractTmpRoot, true),
+        const archive = yield* preparationStep(fs.readFile(archiveTmpPath));
+        yield* preparationPromise(() =>
+          new AdmZip(
+            Buffer.from(archive.buffer, archive.byteOffset, archive.byteLength),
+          ).extractAllToAsync(extractTmpRoot, true),
         );
       } else if (downloadUrl.endsWith(".tar.gz")) {
-        yield* preparationStep(() =>
+        yield* preparationPromise(() =>
           tar.x({ cwd: extractTmpRoot, file: archiveTmpPath }),
         );
       } else {
@@ -696,7 +744,7 @@ function ensureJvm(
       }
       const extractedJvmDir = path.join(extractTmpRoot, `${releaseName}-jre`);
       const extractedJavaExec = path.join(
-        getJavaHomeDir(extractedJvmDir),
+        getJavaHomeDir(path, extractedJvmDir),
         "bin",
         getJavaExecutableName(),
       );
@@ -720,17 +768,16 @@ function ensureSoulFireJar(
 ) {
   return Effect.scoped(
     Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
       const checksumPath = `${jarPath}.sha256`;
       // A checksum saved after an earlier verified download lets SoulFire
       // start offline and without a GitHub API request.
       const existingChecksum = (yield* exists(jarPath))
         ? yield* sha256FileHex(jarPath)
         : null;
-      const savedChecksum = yield* Effect.promise(() =>
-        readFile(checksumPath, "utf8").then(
-          (value) => value.trim().toLowerCase(),
-          () => null,
-        ),
+      const savedChecksum = yield* fs.readFileString(checksumPath).pipe(
+        Effect.map((value) => value.trim().toLowerCase()),
+        Effect.orElseSucceed(() => null),
       );
       if (existingChecksum !== null && existingChecksum === savedChecksum) {
         report("SoulFire already downloaded and verified");
@@ -742,7 +789,9 @@ function ensureSoulFireJar(
         jarName,
       )).toLowerCase();
       if (existingChecksum === expectedChecksum) {
-        yield* preparationStep(() => writeFile(checksumPath, expectedChecksum));
+        yield* preparationStep(
+          fs.writeFileString(checksumPath, expectedChecksum),
+        );
         report("SoulFire already downloaded and verified");
         return;
       }
@@ -755,8 +804,10 @@ function ensureSoulFireJar(
       });
       yield* verifyFileChecksum(tempJarPath, expectedChecksum, "SoulFire jar");
       // The download sits next to the jar, so the rename replaces it atomically.
-      yield* preparationStep(() => rename(tempJarPath, jarPath));
-      yield* preparationStep(() => writeFile(checksumPath, expectedChecksum));
+      yield* renamePath(tempJarPath, jarPath);
+      yield* preparationStep(
+        fs.writeFileString(checksumPath, expectedChecksum),
+      );
       report("Downloaded SoulFire");
     }),
   );
@@ -796,26 +847,31 @@ const verifyFileChecksum = Effect.fn("verifyFileChecksum")(function* (
   });
 });
 
-/** Hashes a file. Interruption closes the read stream. */
+/**
+ * Hashes a file as it streams, so a large archive is not loaded into memory.
+ * Interruption closes the file.
+ */
 function sha256FileHex(
   filePath: string,
-): Effect.Effect<string, IntegratedServerPreparationError> {
-  return Effect.callback((resume) => {
+): Effect.Effect<
+  string,
+  IntegratedServerPreparationError,
+  FileSystem.FileSystem
+> {
+  return Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
     const hash = createHash("sha256");
-    const stream = createReadStream(filePath);
-    stream.on("data", (chunk) => {
-      hash.update(chunk);
-    });
-    stream.once("end", () => {
-      resume(Effect.succeed(hash.digest("hex")));
-    });
-    stream.once("error", (cause) => {
-      resume(Effect.fail(IntegratedServerPreparationError.make({ cause })));
-    });
-    return Effect.sync(() => {
-      stream.destroy();
-    });
-  });
+    yield* Stream.runForEach(fs.stream(filePath), (chunk) =>
+      Effect.sync(() => {
+        hash.update(chunk);
+      }),
+    );
+    return hash.digest("hex");
+  }).pipe(
+    Effect.mapError((cause) =>
+      IntegratedServerPreparationError.make({ cause }),
+    ),
+  );
 }
 
 // Each step changes files on disk, so the replacement is not cancelled midway.
@@ -823,19 +879,15 @@ function atomicReplaceDirectory(sourcePath: string, targetPath: string) {
   const replacementPath = `${targetPath}.tmp`;
   return Effect.uninterruptible(
     Effect.gen(function* () {
-      yield* preparationStep(() =>
-        rm(replacementPath, { force: true, recursive: true }),
-      );
-      yield* preparationStep(() => rename(sourcePath, replacementPath));
-      yield* preparationStep(() =>
-        rm(targetPath, { force: true, recursive: true }),
-      );
-      yield* preparationStep(() => rename(replacementPath, targetPath));
+      yield* removePath(replacementPath, true);
+      yield* renamePath(sourcePath, replacementPath);
+      yield* removePath(targetPath, true);
+      yield* renamePath(replacementPath, targetPath);
     }),
   );
 }
 
-function createRootApiToken(secretKey: Buffer): Effect.Effect<string> {
+function createRootApiToken(secretKey: Uint8Array): Effect.Effect<string> {
   // Plain JSON objects always encode, so a failure is a defect.
   return Effect.gen(function* () {
     const issuedAt = Math.floor((yield* Clock.currentTimeMillis) / 1000);
@@ -920,7 +972,7 @@ function getJavaExecutableName(): string {
   return process.platform === "win32" ? "java.exe" : "java";
 }
 
-function getJavaHomeDir(baseDir: string): string {
+function getJavaHomeDir(path: Path.Path, baseDir: string): string {
   if (process.platform === "darwin") {
     return path.join(baseDir, "Contents", "Home");
   }

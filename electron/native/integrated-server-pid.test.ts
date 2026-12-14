@@ -12,7 +12,12 @@ import {
   stopStaleIntegratedServer,
   writeIntegratedServerPid,
 } from "./integrated-server-pid";
-import { Effect } from "effect";
+import { Deferred, Effect, Sink, Stream } from "effect";
+import { ChildProcessSpawner } from "effect/process";
+import {
+  type IntegratedProcess,
+  runMainProcessEffect,
+} from "./integrated-server-process";
 
 async function setup(context: { after: (fn: () => unknown) => void }) {
   const directory = await mkdtemp(path.join(os.tmpdir(), "soulfire-pid-"));
@@ -44,7 +49,7 @@ test(
   { timeout: 15_000, skip: process.platform === "win32" },
   async (context) => {
     const { child, pid, jarPath, pidFilePath } = await setup(context);
-    await Effect.runPromise(
+    await runMainProcessEffect(
       writeIntegratedServerPid(pidFilePath, {
         pid,
         jarPath,
@@ -54,7 +59,7 @@ test(
     const exited = once(child, "exit");
     const reports: string[] = [];
 
-    await Effect.runPromise(
+    await runMainProcessEffect(
       stopStaleIntegratedServer(pidFilePath, (message) => {
         reports.push(message);
       }),
@@ -72,7 +77,7 @@ test(
   { timeout: 15_000, skip: process.platform === "win32" },
   async (context) => {
     const { child, pid, pidFilePath } = await setup(context);
-    await Effect.runPromise(
+    await runMainProcessEffect(
       writeIntegratedServerPid(pidFilePath, {
         pid,
         jarPath: "/elsewhere/other.jar",
@@ -80,7 +85,7 @@ test(
       }),
     );
 
-    await Effect.runPromise(
+    await runMainProcessEffect(
       stopStaleIntegratedServer(pidFilePath, () => {
         assert.fail("Nothing should be reported");
       }),
@@ -97,19 +102,19 @@ test("an unreadable record is discarded and only the owner clears a record", asy
   context.after(() => rm(directory, { recursive: true, force: true }));
   const pidFilePath = path.join(directory, "integrated-server.pid");
   await writeFile(pidFilePath, "not json");
-  await Effect.runPromise(stopStaleIntegratedServer(pidFilePath, () => {}));
+  await runMainProcessEffect(stopStaleIntegratedServer(pidFilePath, () => {}));
   assert.equal(await fileExists(pidFilePath), false);
 
-  await Effect.runPromise(
+  await runMainProcessEffect(
     writeIntegratedServerPid(pidFilePath, {
       pid: 123,
       jarPath: "a.jar",
       startedAt: 0,
     }),
   );
-  await Effect.runPromise(clearIntegratedServerPid(pidFilePath, 456));
+  await runMainProcessEffect(clearIntegratedServerPid(pidFilePath, 456));
   assert.equal(await fileExists(pidFilePath), true);
-  await Effect.runPromise(clearIntegratedServerPid(pidFilePath, 123));
+  await runMainProcessEffect(clearIntegratedServerPid(pidFilePath, 123));
   assert.equal(await fileExists(pidFilePath), false);
 });
 
@@ -117,9 +122,33 @@ test(
   "the process record exists while Java runs and is cleared after it closes",
   { timeout: 15_000 },
   async (context) => {
-    const { child, jarPath, pidFilePath } = await setup(context);
-    const recording = Effect.runPromise(
-      recordIntegratedServerPid(child, pidFilePath, jarPath, 0, () => {
+    const { child, pid, jarPath, pidFilePath } = await setup(context);
+    const closed = Deferred.makeUnsafe<undefined>();
+    child.once("close", () => {
+      Deferred.doneUnsafe(closed, Effect.undefined);
+    });
+    // The record uses only the process ID and the closed signal.
+    const integrated: IntegratedProcess = {
+      pid,
+      running: true,
+      closed,
+      handle: ChildProcessSpawner.makeHandle({
+        pid: ChildProcessSpawner.ProcessId(pid),
+        exitCode: Effect.never,
+        exitStatus: Effect.never,
+        isRunning: Effect.succeed(true),
+        kill: () => Effect.void,
+        stdin: Sink.drain,
+        stdout: Stream.empty,
+        stderr: Stream.empty,
+        all: Stream.empty,
+        getInputFd: () => Sink.drain,
+        getOutputFd: () => Stream.empty,
+        unref: Effect.succeed(Effect.void),
+      }),
+    };
+    const recording = runMainProcessEffect(
+      recordIntegratedServerPid(integrated, pidFilePath, jarPath, 0, () => {
         assert.fail("The record should be written");
       }),
     );

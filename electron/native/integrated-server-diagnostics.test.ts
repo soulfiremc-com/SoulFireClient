@@ -11,6 +11,7 @@ import { getIntegratedDiagnostics } from "./integrated-server-diagnostics";
 import {
   appendIntegratedLog,
   createIntegratedServerState,
+  mainProcessLayer,
 } from "./integrated-server-process";
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
@@ -29,7 +30,11 @@ function fetchDiagnostics(
   afterLogId: number | undefined,
 ) {
   return structuredClone(
-    Effect.runSync(getIntegratedDiagnostics(app, state, afterLogId)),
+    Effect.runSync(
+      getIntegratedDiagnostics(app, state, afterLogId).pipe(
+        Effect.provide(mainProcessLayer),
+      ),
+    ),
   );
 }
 

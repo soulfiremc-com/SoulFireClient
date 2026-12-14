@@ -4,8 +4,8 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { Effect } from "effect";
 import { hasJarManifest } from "./jar-manifest";
+import { runMainProcessEffect } from "./integrated-server-process";
 
 const require = createRequire(__filename);
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- adm-zip is loaded with require so its types are declared here
@@ -40,7 +40,7 @@ test("jar manifest check reads the zip central directory", async (context) => {
     const filePath = path.join(directory, name);
     await writeFile(filePath, contents);
     assert.equal(
-      await Effect.runPromise(hasJarManifest(filePath)),
+      await runMainProcessEffect(hasJarManifest(filePath)),
       expected,
       name,
     );

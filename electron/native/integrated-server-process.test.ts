@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { EventEmitter, once } from "node:events";
 import { test } from "node:test";
-import { Effect } from "effect";
+import { Deferred, Effect, Sink, Stream } from "effect";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import {
   appendIntegratedLog,
   createIntegratedServerState,
+  type IntegratedProcess,
   IntegratedServerPreparationError,
   killIntegratedServer,
   runMainProcessEffect,
@@ -13,6 +14,22 @@ import {
   terminateIntegratedProcess,
   waitForIntegratedServerReady,
 } from "./integrated-server-process";
+
+/** Runs a Node script with the stdio setup the integrated server uses. */
+function nodeProcess(script: string) {
+  return ChildProcess.make(process.execPath, ["-e", script], {
+    detached: false,
+    stdin: { stream: "pipe", endOnDone: false },
+  });
+}
+
+function writeInput(child: IntegratedProcess, text: string) {
+  return runMainProcessEffect(
+    Stream.make(new TextEncoder().encode(text)).pipe(
+      Stream.run(child.handle.stdin),
+    ),
+  );
+}
 
 test("cancellation waits for preparation cleanup and prevents an overlapping retry", async () => {
   const state = createIntegratedServerState();
@@ -58,19 +75,18 @@ test(
     const state = createIntegratedServerState();
     const spawned = new EventEmitter();
     const started = once(spawned, "child");
-    const children: ChildProcessWithoutNullStreams[] = [];
+    const children: IntegratedProcess[] = [];
     const operation = runMainProcessEffect(
       startIntegratedOperation(state, () =>
-        waitForIntegratedServerReady(state, () => {
-          const child = spawn(
-            process.execPath,
-            ["-e", "setInterval(() => {}, 1000)"],
-            { stdio: "pipe" },
-          );
-          children.push(child);
-          spawned.emit("child");
-          return child;
-        }).pipe(Effect.as("")),
+        waitForIntegratedServerReady(
+          state,
+          nodeProcess("setInterval(() => {}, 1000)"),
+          (child) =>
+            Effect.sync(() => {
+              children.push(child);
+              spawned.emit("child");
+            }),
+        ).pipe(Effect.as("")),
       ),
     );
     await started;
@@ -79,7 +95,8 @@ test(
     await killIntegratedServer(state);
     assert.equal(await operation, null);
     assert.equal(state.child, null);
-    assert.notEqual(child.exitCode ?? child.signalCode, null);
+    assert.equal(child.running, false);
+    assert.equal(state.diagnostics.exitSignal, "SIGTERM");
     assert.equal(state.diagnostics.error, null);
   },
 );
@@ -94,12 +111,9 @@ test(
     await assert.rejects(
       runMainProcessEffect(
         startIntegratedOperation(state, () =>
-          waitForIntegratedServerReady(state, () =>
-            spawn(
-              process.execPath,
-              ["-e", "console.error('failure'); process.exitCode = 7"],
-              { stdio: "pipe" },
-            ),
+          waitForIntegratedServerReady(
+            state,
+            nodeProcess("console.error('failure'); process.exitCode = 7"),
           ).pipe(Effect.as("")),
         ),
       ),
@@ -119,26 +133,23 @@ test(
   },
   async () => {
     const state = createIntegratedServerState();
-    const child = spawn(
-      process.execPath,
-      [
-        "-e",
-        "console.log('Finished loading!'); process.stdin.once('data', () => { console.error('crash'); process.exitCode = 9; process.stdin.destroy(); });",
-      ],
-      { stdio: "pipe" },
-    );
     const result = await runMainProcessEffect(
       startIntegratedOperation(state, () =>
-        waitForIntegratedServerReady(state, () => child).pipe(
-          Effect.as("credentials"),
-        ),
+        waitForIntegratedServerReady(
+          state,
+          nodeProcess(
+            "console.log('Finished loading!'); process.stdin.once('data', () => { console.error('crash'); process.exitCode = 9; process.stdin.destroy(); });",
+          ),
+        ).pipe(Effect.as("credentials")),
       ),
     );
     assert.notEqual(result, null);
     assert.equal(state.diagnostics.status, "running");
-    const closed = once(child, "close");
-    child.stdin.end("exit");
-    await closed;
+    const child = state.child;
+    assert.ok(child);
+    await writeInput(child, "exit");
+    await runMainProcessEffect(child.closed.pipe(Deferred.await));
+    assert.equal(state.child, null);
     assert.equal(state.diagnostics.exitCode, 9);
     assert.equal(state.diagnostics.status, "failed");
     assert.ok(state.diagnostics.logs.some((log) => log.source === "stderr"));
@@ -153,20 +164,17 @@ test(
   },
   async () => {
     const state = createIntegratedServerState();
-    const child = spawn(
-      process.execPath,
-      [
-        "-e",
-        "process.on('SIGTERM', () => {}); console.log('Finished loading!'); setInterval(() => {}, 1000);",
-      ],
-      { stdio: "pipe" },
-    );
     await runMainProcessEffect(
-      waitForIntegratedServerReady(state, () => child),
+      waitForIntegratedServerReady(
+        state,
+        nodeProcess(
+          "process.on('SIGTERM', () => {}); console.log('Finished loading!'); setInterval(() => {}, 1000);",
+        ),
+      ),
     );
     state.diagnostics.status = "stopping";
     await runMainProcessEffect(terminateIntegratedProcess(state, 50));
-    assert.equal(child.signalCode, "SIGKILL");
+    assert.equal(state.diagnostics.exitSignal, "SIGKILL");
     assert.equal(state.child, null);
   },
 );
@@ -176,23 +184,20 @@ test(
   { timeout: 10_000 },
   async () => {
     const state = createIntegratedServerState();
-    const child = spawn(
-      process.execPath,
-      [
-        "-e",
-        "process.on('SIGTERM', () => {}); console.log('Finished loading!'); process.stdin.on('data', (data) => { if (String(data).trim() === 'stop') process.exit(0); });",
-      ],
-      { stdio: "pipe" },
-    );
     await runMainProcessEffect(
-      waitForIntegratedServerReady(state, () => child),
+      waitForIntegratedServerReady(
+        state,
+        nodeProcess(
+          "process.on('SIGTERM', () => {}); console.log('Finished loading!'); process.stdin.on('data', (data) => { if (String(data).trim() === 'stop') process.exit(0); });",
+        ),
+      ),
     );
     state.diagnostics.status = "stopping";
     await runMainProcessEffect(
       terminateIntegratedProcess(state, 5000, "win32"),
     );
-    assert.equal(child.exitCode, 0);
-    assert.equal(child.signalCode, null);
+    assert.equal(state.diagnostics.exitCode, 0);
+    assert.equal(state.diagnostics.exitSignal, null);
     assert.equal(state.child, null);
   },
 );
@@ -313,15 +318,28 @@ test(
     const state = createIntegratedServerState();
     const signals: string[] = [];
     // A fake child that never exits, like a process stuck in the kernel.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members terminateIntegratedProcess uses
-    state.child = Object.assign(new EventEmitter(), {
-      exitCode: null,
-      signalCode: null,
-      kill: (signal: string) => {
-        signals.push(signal);
-        return true;
-      },
-    }) as unknown as NonNullable<typeof state.child>;
+    state.child = {
+      pid: 1,
+      running: true,
+      closed: Deferred.makeUnsafe<undefined>(),
+      handle: ChildProcessSpawner.makeHandle({
+        pid: ChildProcessSpawner.ProcessId(1),
+        exitCode: Effect.never,
+        exitStatus: Effect.never,
+        isRunning: Effect.succeed(true),
+        kill: (options) =>
+          Effect.sync(() => {
+            signals.push(options?.killSignal ?? "SIGTERM");
+          }),
+        stdin: Sink.drain,
+        stdout: Stream.empty,
+        stderr: Stream.empty,
+        all: Stream.empty,
+        getInputFd: () => Sink.drain,
+        getOutputFd: () => Stream.empty,
+        unref: Effect.succeed(Effect.void),
+      }),
+    };
     state.diagnostics.status = "running";
 
     const terminating = runMainProcessEffect(

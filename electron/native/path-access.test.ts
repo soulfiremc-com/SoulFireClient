@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import { test } from "node:test";
+import * as NodePath from "@effect/platform-node/NodePath";
+import { Effect, Path } from "effect";
 import { PathAccess, isPathWithin, withFilterExtension } from "./path-access";
 
+const nodePath = Effect.runSync(
+  Path.Path.useSync((service) => service).pipe(Effect.provide(NodePath.layer)),
+);
 const root = path.resolve("/app/config");
 
 test("paths inside the app directory are allowed and traversal is blocked", () => {
-  const access = new PathAccess(() => [root]);
+  const access = new PathAccess(nodePath, () => [root]);
   assert.equal(
     access.resolve(path.join(root, "profiles", "a.json")),
     path.join(root, "profiles", "a.json"),
@@ -22,7 +27,7 @@ test("paths inside the app directory are allowed and traversal is blocked", () =
 });
 
 test("dialog picks grant only the chosen file or directory", () => {
-  const access = new PathAccess(() => [root]);
+  const access = new PathAccess(nodePath, () => [root]);
   const picked = path.resolve("/home/user/Downloads/accounts.txt");
   const sibling = path.resolve("/home/user/Downloads/other.txt");
   assert.throws(() => access.resolve(picked));
@@ -41,8 +46,8 @@ test("dialog picks grant only the chosen file or directory", () => {
 });
 
 test("a name that starts with two dots stays inside the root", () => {
-  assert.equal(isPathWithin(root, path.join(root, "..hidden")), true);
-  assert.equal(isPathWithin(root, path.dirname(root)), false);
+  assert.equal(isPathWithin(nodePath, root, path.join(root, "..hidden")), true);
+  assert.equal(isPathWithin(nodePath, root, path.dirname(root)), false);
 });
 
 test("save dialog paths get the filter extension only when it is missing", () => {

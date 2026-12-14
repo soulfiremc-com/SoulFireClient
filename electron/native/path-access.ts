@@ -1,6 +1,10 @@
-import path from "node:path";
+import type { Path } from "effect";
 
-export function isPathWithin(root: string, target: string): boolean {
+export function isPathWithin(
+  path: Path.Path,
+  root: string,
+  target: string,
+): boolean {
   const relative = path.relative(path.resolve(root), path.resolve(target));
   return (
     relative === "" ||
@@ -17,24 +21,26 @@ export function isPathWithin(root: string, target: string): boolean {
 export class PathAccess {
   private readonly grantedFiles = new Set<string>();
   private readonly grantedDirectories = new Set<string>();
+  private readonly path: Path.Path;
   private readonly roots: () => readonly string[];
 
-  constructor(roots: () => readonly string[]) {
+  constructor(path: Path.Path, roots: () => readonly string[]) {
+    this.path = path;
     this.roots = roots;
   }
 
   grantFile(filePath: string): void {
-    this.grantedFiles.add(path.resolve(filePath));
+    this.grantedFiles.add(this.path.resolve(filePath));
   }
 
   grantDirectory(directoryPath: string): void {
-    this.grantedDirectories.add(path.resolve(directoryPath));
+    this.grantedDirectories.add(this.path.resolve(directoryPath));
   }
 
   isGrantedFile(filePath: unknown): filePath is string {
     return (
       typeof filePath === "string" &&
-      this.grantedFiles.has(path.resolve(filePath))
+      this.grantedFiles.has(this.path.resolve(filePath))
     );
   }
 
@@ -43,11 +49,11 @@ export class PathAccess {
     if (typeof target !== "string" || target === "") {
       throw new Error("Invalid path");
     }
-    const resolved = path.resolve(target);
+    const resolved = this.path.resolve(target);
     if (
       this.grantedFiles.has(resolved) ||
       [...this.roots(), ...this.grantedDirectories].some((root) =>
-        isPathWithin(root, resolved),
+        isPathWithin(this.path, root, resolved),
       )
     ) {
       return resolved;

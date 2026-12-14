@@ -1,7 +1,5 @@
-import { mkdir } from "node:fs/promises";
-import path from "node:path";
 import { type App, dialog, shell } from "electron";
-import { Effect } from "effect";
+import { Effect, FileSystem, Path } from "effect";
 import {
   getSoulFireServerVersion,
   importCustomSoulFireServerJar,
@@ -18,7 +16,6 @@ import {
 } from "../native/integrated-server-diagnostics";
 import {
   IntegratedServerError,
-  attemptMainProcessCall,
   type IntegratedServerState,
   killIntegratedServer,
   runMainProcessEffect,
@@ -61,10 +58,10 @@ export function registerIntegratedServerIpc(
   handleIpc("integrated-server:open-data-directory", NoArgs, () =>
     runMainProcessEffect(
       Effect.gen(function* () {
-        const directory = integratedDataDirectory(app, state);
-        yield* attemptMainProcessCall(() =>
-          mkdir(directory, { recursive: true }),
-        );
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const directory = integratedDataDirectory(path, app, state);
+        yield* fs.makeDirectory(directory, { recursive: true });
         const error = yield* Effect.promise(() => shell.openPath(directory));
         if (error) return yield* IntegratedServerError.make({ message: error });
         return undefined;
@@ -109,15 +106,21 @@ export function registerIntegratedServerIpc(
   handleIpc(
     "integrated-server:import-custom-jar",
     StringArg,
-    (_window, sourcePath) => {
-      if (
-        !pathAccess.isGrantedFile(sourcePath) ||
-        path.extname(sourcePath).toLowerCase() !== ".jar"
-      ) {
-        throw new Error("Choose the server jar in the file dialog first");
-      }
-      return importCustomSoulFireServerJar(app, sourcePath);
-    },
+    (_window, sourcePath) =>
+      runMainProcessEffect(
+        Effect.gen(function* () {
+          const path = yield* Path.Path;
+          if (
+            !pathAccess.isGrantedFile(sourcePath) ||
+            path.extname(sourcePath).toLowerCase() !== ".jar"
+          ) {
+            return yield* IntegratedServerError.make({
+              message: "Choose the server jar in the file dialog first",
+            });
+          }
+          return undefined;
+        }),
+      ).then(() => importCustomSoulFireServerJar(app, sourcePath)),
   );
 
   handleIpc(

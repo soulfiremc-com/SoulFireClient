@@ -1,6 +1,4 @@
-import { open } from "node:fs/promises";
-import { Effect } from "effect";
-import { attemptMainProcessCall as attempt } from "./integrated-server-process";
+import { Effect, FileSystem, Option } from "effect";
 
 const END_OF_CENTRAL_DIRECTORY = 0x06_05_4b_50;
 const ZIP64_END_OF_CENTRAL_DIRECTORY = 0x06_06_4b_50;
@@ -21,16 +19,20 @@ const MAX_CENTRAL_DIRECTORY_SIZE = 256 * 1024 * 1024;
 export const hasJarManifest = Effect.fn("hasJarManifest")(function* (
   filePath: string,
 ) {
-  // The handle is released when the check ends, fails or is interrupted.
-  const file = yield* Effect.acquireRelease(
-    attempt(() => open(filePath, "r")),
-    (handle) => attempt(() => handle.close()).pipe(Effect.ignore),
-  );
+  const fs = yield* FileSystem.FileSystem;
+  // The file is closed when the check ends, fails or is interrupted.
+  const file = yield* fs.open(filePath, { flag: "r" });
   const read = (position: number, length: number) =>
-    attempt(() => file.read(Buffer.alloc(length), 0, length, position)).pipe(
-      Effect.map(({ buffer, bytesRead }) => buffer.subarray(0, bytesRead)),
+    file.readAlloc(length, { position: BigInt(position) }).pipe(
+      Effect.map((bytes) =>
+        Option.match(bytes, {
+          onNone: () => Buffer.alloc(0),
+          onSome: (chunk) =>
+            Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength),
+        }),
+      ),
     );
-  const { size } = yield* attempt(() => file.stat());
+  const size = Number((yield* file.stat).size);
   if (size < END_RECORD_SIZE) return false;
 
   const tailStart = Math.max(0, size - END_RECORD_SIZE - MAX_COMMENT_SIZE);

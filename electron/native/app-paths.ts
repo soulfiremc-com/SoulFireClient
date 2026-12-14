@@ -1,10 +1,10 @@
-import path from "node:path";
 import type { App } from "electron";
+import type { Path } from "effect";
 
-export function getAppConfigDir(app: App): string {
+export function getAppConfigDir(path: Path.Path, app: App): string {
   return path.join(app.getPath("userData"), "config");
 }
 
-export function getAppLocalDataDir(app: App): string {
+export function getAppLocalDataDir(path: Path.Path, app: App): string {
   return path.join(app.getPath("userData"), "local-data");
 }

@@ -1,7 +1,14 @@
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { watch } from "chokidar";
-import { Cause, Effect, Exit, Fiber, Queue, Scope } from "effect";
+import {
+  Cause,
+  Effect,
+  Exit,
+  Fiber,
+  FileSystem,
+  Path,
+  Queue,
+  Scope,
+} from "effect";
 import {
   attemptMainProcessCall as attempt,
   MainProcessCallError,
@@ -141,37 +148,49 @@ export function createFsIpc(
     return watchId;
   });
 
+  // A blocked path fails with the access error before any file call.
+  const resolvePath = (targetPath: string) =>
+    Effect.try({
+      try: () => pathAccess.resolve(targetPath),
+      catch: (cause) => MainProcessCallError.make({ cause }),
+    });
+
   const register = (handleIpc: HandleIpc) => {
     handleIpc("fs:mkdir", MkdirArgs, (_window, targetPath, options) =>
       runMainProcessEffect(
-        attempt(() =>
-          mkdir(pathAccess.resolve(targetPath), {
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const resolvedPath = yield* resolvePath(targetPath);
+          yield* fs.makeDirectory(resolvedPath, {
             recursive: options?.recursive === true,
-          }),
-        ).pipe(Effect.asVoid),
+          });
+        }),
       ),
     );
 
     handleIpc("fs:read-dir", StringArg, (_window, targetPath) =>
       runMainProcessEffect(
-        attempt(() =>
-          readdir(pathAccess.resolve(targetPath), { withFileTypes: true }),
-        ).pipe(
-          Effect.map((entries) =>
-            entries.map((entry) => ({
-              isDirectory: entry.isDirectory(),
-              isFile: entry.isFile(),
-              isSymlink: entry.isSymbolicLink(),
-              name: entry.name,
-            })),
-          ),
-        ),
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const resolvedPath = yield* resolvePath(targetPath);
+          const entries = yield* fs.readDirectoryEntries(resolvedPath);
+          return entries.map((entry) => ({
+            isDirectory: entry.type === "Directory",
+            isFile: entry.type === "File",
+            isSymlink: entry.type === "SymbolicLink",
+            name: entry.name,
+          }));
+        }),
       ),
     );
 
     handleIpc("fs:read-text-file", StringArg, (_window, targetPath) =>
       runMainProcessEffect(
-        attempt(() => readFile(pathAccess.resolve(targetPath), "utf8")),
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const resolvedPath = yield* resolvePath(targetPath);
+          return yield* fs.readFileString(resolvedPath);
+        }),
       ),
     );
 
@@ -181,14 +200,13 @@ export function createFsIpc(
       (_window, targetPath, contents) =>
         runMainProcessEffect(
           Effect.gen(function* () {
-            const resolvedPath = yield* Effect.try({
-              try: () => pathAccess.resolve(targetPath),
-              catch: (cause) => MainProcessCallError.make({ cause }),
+            const fs = yield* FileSystem.FileSystem;
+            const path = yield* Path.Path;
+            const resolvedPath = yield* resolvePath(targetPath);
+            yield* fs.makeDirectory(path.dirname(resolvedPath), {
+              recursive: true,
             });
-            yield* attempt(() =>
-              mkdir(path.dirname(resolvedPath), { recursive: true }),
-            );
-            yield* attempt(() => writeFile(resolvedPath, contents, "utf8"));
+            yield* fs.writeFileString(resolvedPath, contents);
           }),
         ),
     );

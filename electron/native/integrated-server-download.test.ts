@@ -5,8 +5,12 @@ import { createServer } from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import { Effect, Fiber } from "effect";
-import { downloadToFileEffect } from "./integrated-server-download";
+import { downloadToFileEffect as downloadEffect } from "./integrated-server-download";
+
+const downloadToFileEffect = (...args: Parameters<typeof downloadEffect>) =>
+  downloadEffect(...args).pipe(Effect.provide(NodeFileSystem.layer));
 
 test(
   "cancelling an in-flight download closes the response and removes the partial file",

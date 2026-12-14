@@ -1,15 +1,5 @@
-import { TaggedError as TaggedFailure } from "effect/Schema";
-import { stat } from "node:fs/promises";
-import path from "node:path";
-import { Effect, Schema } from "effect";
+import { Effect, FileSystem, Path } from "effect";
 import { APP_PROTOCOL, APP_PROTOCOL_HOST } from "./url-policy";
-
-class AppFileUnavailable extends TaggedFailure<
-  AppFileUnavailable,
-  { readonly brand: unique symbol }
->()("AppFileUnavailable", {
-  cause: Schema.Unknown,
-}) {}
 
 /**
  * Maps an app protocol request to a file in the renderer build. Paths without
@@ -18,20 +8,20 @@ class AppFileUnavailable extends TaggedFailure<
  */
 export const resolveAppProtocolPath = Effect.fn("resolveAppProtocolPath")(
   function* (requestUrl: string, distRoot: string) {
-    const filePath = appProtocolFilePath(requestUrl, distRoot);
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const filePath = appProtocolFilePath(path, requestUrl, distRoot);
     if (filePath === null) return null;
-    return yield* Effect.tryPromise({
-      try: () => stat(filePath),
-      catch: (cause) => AppFileUnavailable.make({ cause }),
-    }).pipe(
-      Effect.map((fileInfo) => (fileInfo.isFile() ? filePath : null)),
+    return yield* fs.stat(filePath).pipe(
+      Effect.map((fileInfo) => (fileInfo.type === "File" ? filePath : null)),
       // A file that cannot be read is served as missing.
-      Effect.catchTag("AppFileUnavailable", () => Effect.succeed(null)),
+      Effect.orElseSucceed(() => null),
     );
   },
 );
 
 function appProtocolFilePath(
+  path: Path.Path,
   requestUrl: string,
   distRoot: string,
 ): string | null {

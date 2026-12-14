@@ -1,26 +1,25 @@
-import { type ChildProcess, execFile } from "node:child_process";
-import { randomUUID } from "node:crypto";
-import { constants } from "node:fs";
-import { access, mkdir, stat } from "node:fs/promises";
-import path from "node:path";
-import { promisify } from "node:util";
 import type { App } from "electron";
-import { Clock, Effect, Fiber, Schema } from "effect";
+import { Clock, Effect, Fiber, FileSystem, Path, Random, Schema } from "effect";
 import type { DesktopIntegratedServerDiagnosticsUpdate } from "../../src/lib/desktop-api";
 import { getAppLocalDataDir } from "./app-paths";
+import { execFile } from "./exec-file";
 import {
   appendIntegratedLog,
+  type IntegratedProcess,
   IntegratedServerError,
-  attemptMainProcessCall as step,
   type IntegratedServerState,
+  MainProcessCallError,
+  originalError,
 } from "./integrated-server-process";
 
-// oxlint-disable-next-line typescript/strict-void-return -- promisify reads the result from the execFile callback, not from the returned ChildProcess
-const executeFile = promisify(execFile);
+const step = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.mapError(effect, (cause) => MainProcessCallError.make({ cause }));
 
 export const validateJcmd = Effect.fn("validateJcmd")(function* (
   executable: string,
 ) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   if (
     path.basename(executable).toLowerCase() !==
     (process.platform === "win32" ? "jcmd.exe" : "jcmd")
@@ -29,14 +28,13 @@ export const validateJcmd = Effect.fn("validateJcmd")(function* (
       message: "Choose the jcmd executable from a JDK 25 bin directory.",
     });
   }
-  yield* step(() => access(executable, constants.X_OK));
-  const result = yield* step(() =>
-    executeFile(executable, ["-J-version"], {
-      timeout: 5000,
-      windowsHide: true,
-      maxBuffer: 64 * 1024,
-    }),
-  );
+  // A file that cannot be run fails when jcmd starts below.
+  yield* step(fs.access(executable));
+  const result = yield* execFile(executable, ["-J-version"], {
+    timeoutMs: 5000,
+    windowsHide: true,
+    maxBuffer: 64 * 1024,
+  });
   if (!/version "25(?:[.\-+"])/u.test(`${result.stdout}\n${result.stderr}`)) {
     return yield* IntegratedServerError.make({
       message:
@@ -48,21 +46,25 @@ export const validateJcmd = Effect.fn("validateJcmd")(function* (
 
 // Read the environment directly: Windows names PATH "Path", and only
 // process.env looks names up without regard to case there.
-function jcmdSearchDirectories(javaPath: string | null) {
+function jcmdSearchDirectories(path: Path.Path, javaPath: string | null) {
   return [
     javaPath ? path.dirname(javaPath) : null,
     process.env["JAVA_HOME"]
       ? path.join(process.env["JAVA_HOME"], "bin")
       : null,
-    ...(process.env["PATH"] ?? "").split(path.delimiter).filter(Boolean),
+    // Effect's Path has no delimiter. Node uses these PATH separators.
+    ...(process.env["PATH"] ?? "")
+      .split(process.platform === "win32" ? ";" : ":")
+      .filter(Boolean),
   ];
 }
 
 const findJcmd = Effect.fn("findJcmd")(function* (
   state: IntegratedServerState,
 ) {
+  const path = yield* Path.Path;
   const name = process.platform === "win32" ? "jcmd.exe" : "jcmd";
-  const directories = jcmdSearchDirectories(state.diagnostics.javaPath);
+  const directories = jcmdSearchDirectories(path, state.diagnostics.javaPath);
   for (const directory of new Set(directories)) {
     if (!directory) continue;
     const candidate = path.join(directory, name);
@@ -77,10 +79,11 @@ const findJcmd = Effect.fn("findJcmd")(function* (
 });
 
 export function integratedDataDirectory(
+  path: Path.Path,
   app: App,
   state: IntegratedServerState,
 ): string {
-  return state.diagnostics.dataDirectory || getAppLocalDataDir(app);
+  return state.diagnostics.dataDirectory || getAppLocalDataDir(path, app);
 }
 
 /**
@@ -89,6 +92,7 @@ export function integratedDataDirectory(
  */
 export const getIntegratedDiagnostics = Effect.fn("getIntegratedDiagnostics")(
   function* (app: App, state: IntegratedServerState, afterLogId?: unknown) {
+    const path = yield* Path.Path;
     if (state.jcmdPath === undefined && !state.jcmdSearch) {
       state.jcmdSearch = yield* Effect.forkDetach(
         findJcmd(state).pipe(
@@ -115,7 +119,7 @@ export const getIntegratedDiagnostics = Effect.fn("getIntegratedDiagnostics")(
         : -1;
     const update: DesktopIntegratedServerDiagnosticsUpdate = {
       ...state.diagnostics,
-      dataDirectory: integratedDataDirectory(app, state),
+      dataDirectory: integratedDataDirectory(path, app, state),
       jcmdPath: state.jcmdPath ?? null,
       logs: lastSeen === -1 ? logs : logs.slice(lastSeen + 1),
       logsAfter: lastSeen === -1 ? null : (logs[lastSeen]?.id ?? null),
@@ -125,9 +129,8 @@ export const getIntegratedDiagnostics = Effect.fn("getIntegratedDiagnostics")(
   },
 );
 
-function isProcessRunning(child: ChildProcess): boolean {
-  return child.exitCode === null && child.signalCode === null;
-}
+// Reads the flag again after other fibers had a chance to change it.
+const isRunning = (child: IntegratedProcess) => child.running;
 
 const encodeJsonString = Schema.encodeEffect(
   Schema.fromJsonString(Schema.String),
@@ -136,8 +139,10 @@ const encodeJsonString = Schema.encodeEffect(
 export const captureIntegratedThreadDump = Effect.fn(
   "captureIntegratedThreadDump",
 )(function* (app: App, state: IntegratedServerState) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   const child = state.child;
-  if (!child?.pid || !isProcessRunning(child)) {
+  if (!child?.running) {
     return yield* IntegratedServerError.make({
       message: "The integrated Java process is not running.",
     });
@@ -154,16 +159,20 @@ export const captureIntegratedThreadDump = Effect.fn(
     });
 
   const directory = path.join(
-    integratedDataDirectory(app, state),
+    integratedDataDirectory(path, app, state),
     "diagnostics",
   );
-  yield* step(() => mkdir(directory, { recursive: true }));
+  yield* step(fs.makeDirectory(directory, { recursive: true }));
+  // The time and a random suffix keep dump names unique.
+  const suffix = (yield* Random.nextIntBetween(0, 0xff_ff_ff_ff))
+    .toString(16)
+    .padStart(8, "0");
   const filePath = path.join(
     directory,
-    `threads-${yield* Clock.currentTimeMillis}-${randomUUID().slice(0, 8)}.txt`,
+    `threads-${yield* Clock.currentTimeMillis}-${suffix}.txt`,
   );
   // The process can exit while the search and the directory setup run.
-  if (state.child !== child || !isProcessRunning(child)) {
+  if (state.child !== child || !isRunning(child)) {
     return yield* IntegratedServerError.make({
       message: "The Java process exited before the thread dump could start.",
     });
@@ -173,21 +182,19 @@ export const captureIntegratedThreadDump = Effect.fn(
     const quotedPath = yield* encodeJsonString(
       process.platform === "win32" ? filePath.split("\\").join("/") : filePath,
     ).pipe(Effect.orDie);
-    const result = yield* step(() =>
-      executeFile(
-        jcmdPath,
-        [String(pid), "Thread.dump_to_file", "-format=plain", quotedPath],
-        {
-          timeout: 15_000,
-          killSignal: "SIGKILL",
-          windowsHide: true,
-          maxBuffer: 1024 * 1024,
-        },
-      ),
+    const result = yield* execFile(
+      jcmdPath,
+      [String(pid), "Thread.dump_to_file", "-format=plain", quotedPath],
+      {
+        timeoutMs: 15_000,
+        killSignal: "SIGKILL",
+        windowsHide: true,
+        maxBuffer: 1024 * 1024,
+      },
     );
-    const file = yield* step(() => stat(filePath)).pipe(
-      Effect.orElseSucceed(() => null),
-    );
+    const file = yield* fs
+      .stat(filePath)
+      .pipe(Effect.orElseSucceed(() => null));
     if (!file?.size)
       return yield* IntegratedServerError.make({
         message:
@@ -201,7 +208,7 @@ export const captureIntegratedThreadDump = Effect.fn(
     Effect.mapError((error) => {
       const cause = Schema.is(IntegratedServerError)(error)
         ? error
-        : error.cause;
+        : originalError(error);
       const message = cause instanceof Error ? cause.message : String(cause);
       return IntegratedServerError.make({
         message: `Could not capture the thread dump. Java may not be responding to diagnostic commands. ${message}`,

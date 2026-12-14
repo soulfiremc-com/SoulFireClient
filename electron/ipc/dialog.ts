@@ -1,11 +1,6 @@
-import { access } from "node:fs/promises";
-import path from "node:path";
 import { dialog, type SaveDialogOptions } from "electron";
-import { Effect } from "effect";
-import {
-  attemptMainProcessCall,
-  runMainProcessEffect,
-} from "../native/integrated-server-process";
+import { Effect, FileSystem, Path } from "effect";
+import { runMainProcessEffect } from "../native/integrated-server-process";
 import { type PathAccess, withFilterExtension } from "../native/path-access";
 import { OpenDialogArgs, SaveDialogArgs } from "./args";
 import type { HandleIpc } from "./handle";
@@ -30,9 +25,11 @@ function baseOptions(
 }
 
 const fileExists = (filePath: string) =>
-  attemptMainProcessCall(() => access(filePath)).pipe(
-    Effect.as(true),
-    Effect.orElseSucceed(() => false),
+  FileSystem.FileSystem.use((fs) =>
+    fs.access(filePath).pipe(
+      Effect.as(true),
+      Effect.orElseSucceed(() => false),
+    ),
   );
 
 /** Native open and save dialogs. Picked paths become usable by the renderer. */
@@ -69,6 +66,7 @@ export function registerDialogIpc(
   handleIpc("dialog:save", SaveDialogArgs, (window, options) =>
     runMainProcessEffect(
       Effect.gen(function* () {
+        const path = yield* Path.Path;
         const result = yield* Effect.promise(() =>
           dialog.showSaveDialog(window, baseOptions(options)),
         );

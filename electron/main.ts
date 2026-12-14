@@ -1,6 +1,5 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import os from "node:os";
-import path from "node:path";
 import { pathToFileURL } from "node:url";
 import {
   app,
@@ -26,7 +25,7 @@ import Store from "electron-store";
 import { getAppConfigDir, getAppLocalDataDir } from "./native/app-paths";
 import { CastSessionManager } from "./cast/session-manager";
 import { DEFAULT_SETTINGS, DisplaySettings } from "@soulfiremc/cast-protocol";
-import { Cause, Effect, Option, Schema } from "effect";
+import { Cause, Effect, Option, Path, Schema } from "effect";
 import { DiscordPresenceManager } from "./native/discord";
 import {
   createIntegratedServerState,
@@ -169,7 +168,9 @@ class MainWindowLoadError extends TaggedFailure<
 
 /** Logs any failure or defect of `effect` instead of failing. */
 function logFailure(message: string) {
-  return <A, E>(effect: Effect.Effect<A, E>): Effect.Effect<void> =>
+  return <A, E, R>(
+    effect: Effect.Effect<A, E, R>,
+  ): Effect.Effect<void, never, R> =>
     effect.pipe(
       Effect.asVoid,
       Effect.catchCause((cause) =>
@@ -202,11 +203,8 @@ const povInputOwners = new Map<
   number,
   { owner: BrowserWindow; target?: "pov" | undefined }
 >();
-// The renderer may use the profile directory and files the user picked in a
-// native dialog. Thread dumps are the only files it may open with the shell.
-const pathAccess = new PathAccess(() => [getAppConfigDir(app)]);
+// Thread dumps are the only files the renderer may open with the shell.
 const openableFiles = new Set<string>();
-const fsIpc = createFsIpc(pathAccess, sendToMainWindow);
 // Keeps a reference so the tray icon is not garbage collected.
 let tray: Tray | null = null;
 let appStarted = false;
@@ -239,7 +237,7 @@ if (hasSingleInstanceLock) {
   app.quit();
 }
 
-function preloadPath(): string {
+function preloadPath(path: Path.Path): string {
   return path.join(app.getAppPath(), "dist-electron", "preload.mjs");
 }
 
@@ -247,7 +245,7 @@ function rendererEntryUrl(): string {
   return devServerUrl?.toString() ?? `${APP_PROTOCOL}://${APP_PROTOCOL_HOST}/`;
 }
 
-function resolveAssetPath(relativePath: string): string {
+function resolveAssetPath(path: Path.Path, relativePath: string): string {
   const basePath = app.isPackaged ? app.getAppPath() : process.cwd();
   return path.join(basePath, relativePath);
 }
@@ -261,21 +259,24 @@ function loadNativeImage(assetPath: string) {
   return image;
 }
 
-function appIconPath(): string {
+function appIconPath(path: Path.Path): string {
   return resolveAssetPath(
+    path,
     process.platform === "win32"
       ? "build/icons/icon.ico"
       : "build/icons/icon.png",
   );
 }
 
-function trayIconPath(): string {
+function trayIconPath(path: Path.Path): string {
   return process.platform === "darwin"
-    ? resolveAssetPath("build/icons/trayTemplate.png")
-    : appIconPath();
+    ? resolveAssetPath(path, "build/icons/trayTemplate.png")
+    : appIconPath(path);
 }
 
-function windowIconOptions(): { icon?: string | NativeImage } {
+function windowIconOptions(path: Path.Path): {
+  icon?: string | NativeImage;
+} {
   if (process.platform === "darwin") {
     return {};
   }
@@ -283,14 +284,14 @@ function windowIconOptions(): { icon?: string | NativeImage } {
   return {
     icon:
       process.platform === "win32"
-        ? appIconPath()
-        : loadNativeImage(appIconPath()),
+        ? appIconPath(path)
+        : loadNativeImage(appIconPath(path)),
   };
 }
 
-function applyApplicationIcon(): void {
+function applyApplicationIcon(path: Path.Path): void {
   if (process.platform === "darwin" && app.dock) {
-    app.dock.setIcon(loadNativeImage(appIconPath()));
+    app.dock.setIcon(loadNativeImage(appIconPath(path)));
   }
 }
 
@@ -363,6 +364,7 @@ function validateIpcSender(event: IpcMainInvokeEvent): BrowserWindow {
 const serveAppProtocol = Effect.fn("serveAppProtocol")(function* (
   request: Request,
 ) {
+  const path = yield* Path.Path;
   const filePath = yield* resolveAppProtocolPath(
     request.url,
     path.join(app.getAppPath(), "dist"),
@@ -446,7 +448,10 @@ function registerPermissionHandlers(): void {
   );
 }
 
-function registerSecurityHandlers(): void {
+function registerSecurityHandlers(
+  path: Path.Path,
+  fsIpc: ReturnType<typeof createFsIpc>,
+): void {
   registerPermissionHandlers();
   app.on("browser-window-focus", updatePovEscapeShortcut);
   app.on("browser-window-blur", (_event, window) => {
@@ -516,7 +521,7 @@ function registerSecurityHandlers(): void {
             autoHideMenuBar: true,
             frame: false,
             backgroundColor: windowBackgroundColor(),
-            ...windowIconOptions(),
+            ...windowIconOptions(path),
             webPreferences: {
               nodeIntegration: false,
               contextIsolation: true,
@@ -626,7 +631,8 @@ function updateWindowBackgrounds(): void {
 
 /** Opens the main window and loads the renderer into it. */
 const createMainWindow = Effect.fn("createMainWindow")(function* () {
-  const window = openMainWindow();
+  const path = yield* Path.Path;
+  const window = openMainWindow(path);
   yield* loadRenderer(window);
   return window;
 });
@@ -637,7 +643,7 @@ const loadRenderer = (window: BrowserWindow) =>
     catch: (cause) => MainWindowLoadError.make({ cause }),
   });
 
-function openMainWindow(): BrowserWindow {
+function openMainWindow(path: Path.Path): BrowserWindow {
   const state = app.isPackaged
     ? loadStoredWindowState()
     : {
@@ -652,14 +658,14 @@ function openMainWindow(): BrowserWindow {
     center: position === null,
     frame: false,
     height: state.height,
-    ...windowIconOptions(),
+    ...windowIconOptions(path),
     minHeight: 500,
     minWidth: 940,
     show: false,
     title: "SoulFire",
     webPreferences: {
       contextIsolation: true,
-      preload: preloadPath(),
+      preload: preloadPath(path),
       sandbox: true,
     },
     width: state.width,
@@ -790,8 +796,8 @@ function persistWindowState(window: BrowserWindow): void {
   });
 }
 
-function createAppTray(): void {
-  const iconPath = trayIconPath();
+function createAppTray(path: Path.Path): void {
+  const iconPath = trayIconPath(path);
   const image =
     process.platform === "win32" ? iconPath : loadNativeImage(iconPath);
   if (process.platform === "darwin" && typeof image !== "string") {
@@ -832,7 +838,11 @@ function windowTarget(
   return popup;
 }
 
-function registerIpcHandlers(): void {
+function registerIpcHandlers(
+  path: Path.Path,
+  pathAccess: PathAccess,
+  fsIpc: ReturnType<typeof createFsIpc>,
+): void {
   const handleIpc = createIpcRegistrar(validateIpcSender);
 
   registerProvidersIpc(handleIpc, (input, init) => net.fetch(input, init));
@@ -906,8 +916,10 @@ function registerIpcHandlers(): void {
     },
   });
 
-  handleIpc("path:app-config-dir", NoArgs, () => getAppConfigDir(app));
-  handleIpc("path:app-local-data-dir", NoArgs, () => getAppLocalDataDir(app));
+  handleIpc("path:app-config-dir", NoArgs, () => getAppConfigDir(path, app));
+  handleIpc("path:app-local-data-dir", NoArgs, () =>
+    getAppLocalDataDir(path, app),
+  );
   handleIpc("path:download-dir", NoArgs, () => app.getPath("downloads"));
   handleIpc("path:resolve", PathResolveArgs, (_window, ...pathsToResolve) =>
     path.resolve(...pathsToResolve),
@@ -921,7 +933,10 @@ function registerIpcHandlers(): void {
   });
   handleIpc("shell:open-path", StringArg, (_window, target) => {
     const resolved = path.resolve(target);
-    const openableDirectories = [getAppConfigDir(app), getAppLocalDataDir(app)];
+    const openableDirectories = [
+      getAppConfigDir(path, app),
+      getAppLocalDataDir(path, app),
+    ];
     if (
       !openableFiles.has(resolved) &&
       !openableDirectories.some(
@@ -985,12 +1000,17 @@ function mapPlatformToType(platformName: string): string {
 }
 
 const bootstrap = Effect.fn("bootstrap")(function* () {
+  const path = yield* Path.Path;
+  // The renderer may use the profile directory and files the user picked in a
+  // native dialog.
+  const pathAccess = new PathAccess(path, () => [getAppConfigDir(path, app)]);
+  const fsIpc = createFsIpc(pathAccess, sendToMainWindow);
   app.setAppUserModelId(APP_ID);
-  applyApplicationIcon();
+  applyApplicationIcon(path);
   restoreThemeSource();
   nativeTheme.on("updated", updateWindowBackgrounds);
-  registerSecurityHandlers();
-  registerIpcHandlers();
+  registerSecurityHandlers(path, fsIpc);
+  registerIpcHandlers(path, pathAccess, fsIpc);
   castManager.setSettings(
     Schema.decodeOption(DisplaySettings)(castSettingsStore.get("display")).pipe(
       Option.getOrElse(() => DEFAULT_SETTINGS),
@@ -1004,10 +1024,10 @@ const bootstrap = Effect.fn("bootstrap")(function* () {
     if (quitFlow.beforeQuit()) event.preventDefault();
   });
 
-  const firstWindow = openMainWindow();
+  const firstWindow = openMainWindow(path);
   appStarted = true;
   yield* loadRenderer(firstWindow);
-  createAppTray();
+  createAppTray(path);
   startUpdater(
     () => mainWindow,
     (version) => {

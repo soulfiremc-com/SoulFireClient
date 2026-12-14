@@ -5,10 +5,15 @@ import path from "node:path";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import type { BrowserWindow } from "electron";
-import { Schema } from "effect";
+import * as NodePath from "@effect/platform-node/NodePath";
+import { Effect, Path, Schema } from "effect";
 import { PathAccess } from "../native/path-access";
 import { createFsIpc } from "./fs";
 import type { HandleIpc } from "./handle";
+
+const nodePath = Effect.runSync(
+  Path.Path.useSync((service) => service).pipe(Effect.provide(NodePath.layer)),
+);
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members the handlers use
 const sender = { webContents: { id: 1 } } as unknown as BrowserWindow;
@@ -21,7 +26,7 @@ function setup(root: string) {
   };
   const sent: { channel: string; paths: string[] }[] = [];
   const fsIpc = createFsIpc(
-    new PathAccess(() => [root]),
+    new PathAccess(nodePath, () => [root]),
     (channel, payload) => {
       const { paths } = Schema.decodeUnknownSync(
         Schema.Struct({ paths: Schema.Array(Schema.String) }),

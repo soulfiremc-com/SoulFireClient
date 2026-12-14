@@ -1,15 +1,11 @@
-import { type ChildProcess, execFile } from "node:child_process";
-import { readFile, rename, rm, writeFile } from "node:fs/promises";
-import { promisify } from "node:util";
-import { Clock, Deferred, Effect, Option, Schema } from "effect";
+import { Clock, Deferred, Effect, FileSystem, Option, Schema } from "effect";
+import { execFile } from "./exec-file";
 import {
-  attemptMainProcessCall as attempt,
+  type IntegratedProcess,
   IntegratedServerError,
   MainProcessCallError,
+  originalError,
 } from "./integrated-server-process";
-
-// oxlint-disable-next-line typescript/strict-void-return -- promisify reads the result from the execFile callback, not from the returned ChildProcess
-const executeFile = promisify(execFile);
 
 const PidRecordSchema = Schema.Struct({
   pid: Schema.Int,
@@ -25,11 +21,18 @@ const encodeRecord = Schema.encodeEffect(
   Schema.fromJsonString(PidRecordSchema),
 );
 
-const removeRecord = (pidFilePath: string) =>
-  attempt(() => rm(pidFilePath, { force: true }));
+const attempt = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.mapError(effect, (cause) => MainProcessCallError.make({ cause }));
 
-const readRecord = (pidFilePath: string): Effect.Effect<PidRecord | null> =>
-  attempt(() => readFile(pidFilePath, "utf8")).pipe(
+const removeRecord = (pidFilePath: string) =>
+  FileSystem.FileSystem.use((fs) =>
+    attempt(fs.remove(pidFilePath, { force: true })),
+  );
+
+const readRecord = (
+  pidFilePath: string,
+): Effect.Effect<PidRecord | null, never, FileSystem.FileSystem> =>
+  FileSystem.FileSystem.use((fs) => fs.readFileString(pidFilePath)).pipe(
     Effect.map((contents) => Option.getOrNull(decodeRecord(contents))),
     Effect.orElseSucceed(() => null),
   );
@@ -37,12 +40,11 @@ const readRecord = (pidFilePath: string): Effect.Effect<PidRecord | null> =>
 /** Records the Java process so a later launch can find it after a crash. */
 export const writeIntegratedServerPid = Effect.fn("writeIntegratedServerPid")(
   function* (pidFilePath: string, record: PidRecord) {
+    const fs = yield* FileSystem.FileSystem;
     const temporary = `${pidFilePath}.tmp`;
-    const contents = yield* encodeRecord(record).pipe(
-      Effect.mapError((cause) => MainProcessCallError.make({ cause })),
-    );
-    yield* attempt(() => writeFile(temporary, contents, "utf8"));
-    yield* attempt(() => rename(temporary, pidFilePath));
+    const contents = yield* attempt(encodeRecord(record));
+    yield* attempt(fs.writeFileString(temporary, contents));
+    yield* attempt(fs.rename(temporary, pidFilePath));
   },
 );
 
@@ -58,29 +60,15 @@ export const clearIntegratedServerPid = Effect.fn("clearIntegratedServerPid")(
  * Records the Java process while it runs and clears the record after it
  * closes. A failed write is reported and does not stop the server.
  */
-export const recordIntegratedServerPid = (
-  child: ChildProcess,
-  pidFilePath: string,
-  jarPath: string,
-  startedAt: number,
-  report: (message: string) => void,
-) => {
-  const { pid } = child;
-  if (pid === undefined) return Effect.void;
-  return Effect.gen(function* () {
-    // Listen before the write starts, so an early exit still clears the record.
-    const closed = yield* Effect.acquireRelease(
-      Effect.sync(() => {
-        const deferred = Deferred.makeUnsafe<undefined>();
-        const onClose = () => {
-          Deferred.doneUnsafe(deferred, Effect.undefined);
-        };
-        child.once("close", onClose);
-        return { deferred, onClose };
-      }),
-      ({ onClose }) =>
-        Effect.sync(() => child.removeListener("close", onClose)),
-    );
+export const recordIntegratedServerPid = Effect.fn("recordIntegratedServerPid")(
+  function* (
+    child: IntegratedProcess,
+    pidFilePath: string,
+    jarPath: string,
+    startedAt: number,
+    report: (message: string) => void,
+  ) {
+    const { pid } = child;
     yield* writeIntegratedServerPid(pidFilePath, {
       pid,
       jarPath,
@@ -89,15 +77,16 @@ export const recordIntegratedServerPid = (
       Effect.catch((error) =>
         Effect.sync(() => {
           report(
-            `Could not record the Java process ID: ${String(error.cause)}`,
+            `Could not record the Java process ID: ${String(originalError(error))}`,
           );
         }),
       ),
     );
-    yield* Deferred.await(closed.deferred);
+    // The closed signal stays set, so an early exit still clears the record.
+    yield* Deferred.await(child.closed);
     yield* Effect.ignore(clearIntegratedServerPid(pidFilePath, pid));
-  }).pipe(Effect.scoped);
-};
+  },
+);
 
 function isAlive(pid: number): boolean {
   try {
@@ -109,28 +98,28 @@ function isAlive(pid: number): boolean {
   }
 }
 
-const commandLine = (pid: number): Effect.Effect<string | null> =>
+const commandLine = (pid: number) =>
   Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
     if (process.platform === "linux")
-      return (yield* attempt(() =>
-        readFile(`/proc/${pid}/cmdline`, "utf8"),
-      )).replaceAll("\0", " ");
-    const { stdout } = yield* attempt(() =>
-      process.platform === "win32"
-        ? executeFile(
-            "powershell.exe",
-            [
-              "-NoProfile",
-              "-NonInteractive",
-              "-Command",
-              `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`,
-            ],
-            { timeout: 10_000, windowsHide: true },
-          )
-        : executeFile("ps", ["-ww", "-p", String(pid), "-o", "command="], {
-            timeout: 10_000,
-          }),
-    );
+      return (yield* fs.readFileString(`/proc/${pid}/cmdline`)).replaceAll(
+        "\0",
+        " ",
+      );
+    const { stdout } = yield* process.platform === "win32"
+      ? execFile(
+          "powershell.exe",
+          [
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`,
+          ],
+          { timeoutMs: 10_000, windowsHide: true },
+        )
+      : execFile("ps", ["-ww", "-p", String(pid), "-o", "command="], {
+          timeoutMs: 10_000,
+        });
     return stdout;
   }).pipe(Effect.orElseSucceed(() => null));
 

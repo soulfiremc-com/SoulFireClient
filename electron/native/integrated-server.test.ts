@@ -21,7 +21,10 @@ import {
   removeCustomSoulFireServerJar,
   runIntegratedServer,
 } from "./integrated-server";
-import { createIntegratedServerState } from "./integrated-server-process";
+import {
+  createIntegratedServerState,
+  runMainProcessEffect,
+} from "./integrated-server-process";
 
 function requestUrl(input: RequestInfo | URL): string {
   return input instanceof Request ? input.url : input.toString();
@@ -242,18 +245,22 @@ test("a custom jar ID that is not a hash cannot choose the data directory", asyn
   assert.equal(state.diagnostics.dataDirectory, "");
 });
 
-test("the Java library path never includes the working directory", () => {
+test("the Java library path never includes the working directory", async () => {
   const javaHome = path.join("/opt", "java");
   const lib = path.join(javaHome, "lib");
   const server = path.join(javaHome, "lib", "server");
-  const withoutParent = integratedServerEnvironment(javaHome, {});
+  const withoutParent = await runMainProcessEffect(
+    integratedServerEnvironment(javaHome, {}),
+  );
   assert.equal(
     withoutParent.LD_LIBRARY_PATH,
     [lib, server].join(path.delimiter),
   );
-  const withParent = integratedServerEnvironment(javaHome, {
-    DYLD_LIBRARY_PATH: `${path.delimiter}/usr/lib${path.delimiter}`,
-  });
+  const withParent = await runMainProcessEffect(
+    integratedServerEnvironment(javaHome, {
+      DYLD_LIBRARY_PATH: `${path.delimiter}/usr/lib${path.delimiter}`,
+    }),
+  );
   assert.equal(
     withParent.DYLD_LIBRARY_PATH,
     [lib, server, "/usr/lib"].join(path.delimiter),
