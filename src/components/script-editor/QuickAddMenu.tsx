@@ -25,6 +25,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useDelayedCall } from "@/hooks/use-delayed-call.ts";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { useNodeTypes } from "./node-types-context";
@@ -37,6 +38,7 @@ import {
 } from "./nodes/types";
 
 import { Number as Num, Record as Rec } from "effect";
+import { Atom } from "effect/reactivity";
 // Matches the canvas rule: execution ports only pair with execution ports.
 function portsFit(from: PortType, to: PortType) {
   return (
@@ -127,6 +129,7 @@ export function QuickAddMenu({
   }, [quickAddMenu, isMobile]);
 
   // Focus input when menu opens
+  const focusLater = useDelayedCall();
   const wasOpenRef = useRef(false);
   useEffect(() => {
     if (!quickAddMenu) {
@@ -142,11 +145,16 @@ export function QuickAddMenu({
     setSearch("");
     setSelectedIndex(0);
     setExpandedCategory(null);
-    const timeout = setTimeout(() => inputRef.current?.focus(), 0);
+    focusLater({
+      delay: 0,
+      run: () => {
+        inputRef.current?.focus();
+      },
+    });
     return () => {
-      clearTimeout(timeout);
+      focusLater(Atom.Interrupt);
     };
-  }, [quickAddMenu, onClosed]);
+  }, [quickAddMenu, onClosed, focusLater]);
 
   // Filter nodes based on search and compatibility with source socket
   const filteredNodes = useMemo(() => {

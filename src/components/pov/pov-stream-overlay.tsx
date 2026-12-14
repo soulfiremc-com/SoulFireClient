@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useRepeatingCall } from "@/hooks/use-repeating-call.ts";
 import { formatFixed as fixed, formatNumber } from "@/lib/format";
 import type { PovStreamMetrics } from "@/lib/pov-stream-metrics";
 
@@ -8,14 +9,9 @@ export function PovStreamOverlay({ metrics }: { metrics: PovStreamMetrics }) {
   const [stats, setStats] = useState<ReturnType<
     PovStreamMetrics["sample"]
   > | null>(null);
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setStats(metrics.sample());
-    }, 1000);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [metrics]);
+  useRepeatingCall("1 second", () => {
+    setStats(metrics.sample());
+  });
   const unknown = t("bots.pov.streamMetrics.unknown");
 
   return (

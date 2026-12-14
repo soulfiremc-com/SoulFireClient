@@ -119,15 +119,10 @@ function Content() {
         !demo &&
         !impersonating &&
         hasGlobalPermission(clientInfo, GlobalPermission.GENERATE_API_TOKEN)
-          ? async (signal) =>
-              (
-                await Effect.runPromise(
-                  createRpcClient(ClientService, transport).generateAPIToken(
-                    {},
-                    { signal },
-                  ),
-                )
-              ).token
+          ? () =>
+              createRpcClient(ClientService, transport)
+                .generateAPIToken({})
+                .pipe(Effect.map((response) => response.token))
           : undefined
       }
       onOpenAccounts={() =>

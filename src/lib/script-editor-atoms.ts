@@ -1,5 +1,5 @@
 import { Code, ConnectError } from "@connectrpc/connect";
-import { Cause, Effect, Stream } from "effect";
+import { Cause, Console, Effect, Stream } from "effect";
 import { Atom } from "effect/reactivity";
 
 /** Waits this long after the last graph edit before validating. */
@@ -26,12 +26,19 @@ export function makeScriptActivationAtom<A>() {
           activation.onEvent(event);
         }),
       ),
-      Effect.matchCause({
-        onSuccess: activation.onComplete,
+      Effect.matchCauseEffect({
+        onSuccess: () => Effect.sync(activation.onComplete),
         onFailure: (cause) => {
           const error = Cause.squash(cause);
-          if (ConnectError.from(error).code !== Code.Canceled)
-            activation.onError(error);
+          if (ConnectError.from(error).code === Code.Canceled)
+            return Effect.void;
+          return Console.error("Script monitoring stream error:", error).pipe(
+            Effect.andThen(
+              Effect.sync(() => {
+                activation.onError(error);
+              }),
+            ),
+          );
         },
       }),
     ),

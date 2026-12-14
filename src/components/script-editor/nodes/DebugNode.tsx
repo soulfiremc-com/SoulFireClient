@@ -1,3 +1,4 @@
+import { useAtomSet } from "@effect/atom-react";
 import { useSelector } from "@tanstack/react-store";
 import { formatDistanceToNow } from "date-fns";
 import { type NodeProps, Position } from "@xyflow/react";
@@ -14,7 +15,21 @@ import { PortHandle } from "./PortHandle";
 import { getPortColor, type PortType } from "./types";
 import { displayText } from "@/lib/display-text";
 import { useChangingData } from "@/hooks/use-changing-value";
+import { writeClipboard } from "@/lib/clipboard-atoms.ts";
+import { stringifyJson } from "@/lib/json.ts";
+import { Console, Effect } from "effect";
+import { Atom } from "effect/reactivity";
 import { useDateFnsLocale } from "@/hooks/use-date-fns-locale";
+
+/** Copies a debug value as indented JSON. A failure is logged. */
+const copyDebugValueAtom = Atom.fn((value: unknown) =>
+  Effect.sync(() => stringifyJson(value, { indent: true })).pipe(
+    Effect.flatMap(writeClipboard),
+    Effect.catchTag("ClipboardWriteError", (error) =>
+      Console.error("Could not copy the debug value", error.cause),
+    ),
+  ),
+);
 
 export interface DebugNodeData {
   /** Custom label for the debug node */
@@ -125,15 +140,10 @@ function DebugNodeComponent({ id, data, selected }: DebugNodeProps) {
     clearDebugValues(id);
   }, [clearDebugValues, id]);
 
+  const copyValue = useAtomSet(copyDebugValueAtom);
   const handleCopyValue = useCallback(() => {
-    if (currentValue) {
-      navigator.clipboard
-        .writeText(JSON.stringify(currentValue.value, null, 2))
-        .catch((error: unknown) => {
-          console.error("Could not copy the debug value", error);
-        });
-    }
-  }, [currentValue]);
+    if (currentValue) copyValue(currentValue.value);
+  }, [copyValue, currentValue]);
 
   return (
     <div

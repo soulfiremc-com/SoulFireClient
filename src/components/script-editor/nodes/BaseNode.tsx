@@ -42,7 +42,8 @@ import {
 } from "./types";
 import { nodeDataString } from "@/lib/script-node-data";
 
-import { Number as Num } from "effect";
+import { Number as Num, Option } from "effect";
+import { parseJson } from "@/lib/json.ts";
 
 const NO_HIDDEN_SOCKETS: readonly string[] = [];
 
@@ -89,11 +90,7 @@ function getFieldKey(portId: string): string {
 // Servers send defaults as JSON. Keep the raw text if it is not valid JSON.
 function parseDefaultValue(raw: string | undefined): unknown {
   if (raw === undefined) return undefined;
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return raw;
-  }
+  return Option.getOrElse(parseJson(raw), () => raw);
 }
 
 interface PortRowProps {

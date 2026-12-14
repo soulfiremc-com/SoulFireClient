@@ -14,6 +14,10 @@ import {
   CredenzaTrigger,
 } from "@/components/ui/credenza";
 import type { Edge, Node } from "@xyflow/react";
+import { Option } from "effect";
+import { encodeJson } from "@/lib/json.ts";
+
+const jsonText = (value: unknown) => Option.getOrUndefined(encodeJson(value));
 
 interface DiffResult {
   addedNodes: string[];
@@ -50,8 +54,8 @@ function computeDiff(
       // Unchanged nodes keep their object, which skips the deep comparison.
       if (
         saved !== node &&
-        (JSON.stringify(saved?.data) !== JSON.stringify(node.data) ||
-          JSON.stringify(saved?.position) !== JSON.stringify(node.position))
+        (jsonText(saved?.data) !== jsonText(node.data) ||
+          jsonText(saved?.position) !== jsonText(node.position))
       ) {
         result.modifiedNodes.push(node.id);
       }

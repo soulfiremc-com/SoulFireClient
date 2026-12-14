@@ -10,10 +10,14 @@ import { captureEvent } from "@/lib/posthog.ts";
 import { queryKeys } from "@/lib/query-keys.ts";
 import { activateScript } from "@/lib/resume-script.ts";
 import { createRpcClient } from "@/lib/rpc";
+import { saveScript } from "@/lib/save-script.ts";
+import type { createScriptEditorSession } from "@/stores/script-editor-store";
 import {
   type ScriptTemplate,
   scriptTemplateToProto,
 } from "@/lib/script-templates.ts";
+
+type ScriptEditorSession = ReturnType<typeof createScriptEditorSession>;
 
 export class ScriptActionError extends TaggedFailure<
   ScriptActionError,
@@ -255,6 +259,52 @@ export const pauseScriptAtom = Atom.family((instanceId: string) =>
     ),
     (queryClient) => refreshScripts(queryClient, instanceId),
   ),
+);
+
+/**
+ * Saves the editor's script. A failure is logged and shown. The script list
+ * refreshes afterwards without reloading the editor.
+ */
+export const saveEditorScriptAtom = Atom.family((instanceId: string) =>
+  appRuntime
+    .fn(
+      Effect.fn("saveEditorScript")(
+        function* ({
+          editor,
+          defaultName,
+        }: {
+          readonly queryClient: QueryClient;
+          readonly editor: ScriptEditorSession;
+          readonly defaultName: string;
+        }) {
+          const transport = yield* currentTransport;
+          return yield* saveScript(transport, instanceId, editor, defaultName);
+        },
+        reportFailure("Failed to save script:", () =>
+          i18n.t("instance:scripts.saveError"),
+        ),
+        (effect, { queryClient }) =>
+          Effect.ensuring(effect, startScriptsRefresh(queryClient, instanceId)),
+      ),
+    )
+    .pipe(Atom.keepAlive),
+);
+
+/** Stops a script from the editor. A failure is logged and shown. */
+export const stopEditorScriptAtom = Atom.family((instanceId: string) =>
+  appRuntime
+    .fn(
+      Effect.fn("stopEditorScript")(
+        function* (scriptId: string) {
+          const client = yield* scriptClient;
+          yield* client.deactivateScript({ instanceId, scriptId });
+        },
+        reportFailure("Failed to deactivate script:", () =>
+          i18n.t("instance:scripts.pauseError"),
+        ),
+      ),
+    )
+    .pipe(Atom.keepAlive),
 );
 
 const scriptActionAtoms = {

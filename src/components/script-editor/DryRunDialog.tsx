@@ -1,17 +1,21 @@
 import { createRpcClient } from "@/lib/rpc";
-import { Schema, Effect, Stream, Record as Rec } from "effect";
+import type { Transport } from "@connectrpc/connect";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import {
+  Cause,
+  DateTime,
+  Effect,
+  Exit,
+  Record as Rec,
+  Schema,
+  Stream,
+} from "effect";
+import { TaggedError as TaggedFailure } from "effect/Schema";
+import { Atom } from "effect/reactivity";
 
 import { useSelector } from "@tanstack/react-store";
 import { FlaskConical, LoaderCircle } from "lucide-react";
-import {
-  use,
-  useActionState,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { use, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TransportContext } from "@/components/providers/transport-context";
 import { getNodeDefinition } from "@/components/script-editor/nodes/types";
@@ -42,7 +46,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ScriptService } from "@/generated/soulfire/script_pb";
+import {
+  type ScriptEvent,
+  ScriptService,
+} from "@/generated/soulfire/script_pb";
 import {
   StreamHandlerError,
   streamHandlerFailure,
@@ -67,6 +74,57 @@ const encodeOutput = Schema.encodeSync(
   Schema.fromJsonString(Schema.MutableJson),
 );
 
+/** The dry run stream ended before the script finished. */
+class DryRunIncompleteError extends TaggedFailure<
+  DryRunIncompleteError,
+  { readonly brand: unique symbol }
+>()("DryRunIncompleteError", {}) {}
+
+/**
+ * Runs a saved script once with mock trigger outputs and reports each event.
+ * It succeeds with whether the script succeeded. Each dialog makes its own
+ * atom, so closing the dialog stops the run.
+ */
+const makeDryRunAtom = () =>
+  Atom.fn(
+    Effect.fn("dryRunScript")(function* ({
+      transport,
+      request,
+      onEvent,
+    }: {
+      readonly transport: Transport;
+      readonly request: {
+        readonly instanceId: string;
+        readonly scriptId: string;
+        readonly triggerNodeId: string;
+        readonly mockInputs: () => ReturnType<typeof parseMockInputs>;
+      };
+      readonly onEvent: (event: ScriptEvent) => void;
+    }) {
+      const mockInputs = yield* Effect.try({
+        try: request.mockInputs,
+        catch: (cause) => StreamHandlerError.make({ cause }),
+      });
+      let success: boolean | undefined;
+      yield* createRpcClient(ScriptService, transport)
+        .dryRunScript({ ...request, mockInputs })
+        .pipe(
+          Stream.runForEach((event) =>
+            Effect.try({
+              try: () => {
+                if (event.event.case === "scriptCompleted")
+                  success = event.event.value.success;
+                onEvent(event);
+              },
+              catch: (cause) => StreamHandlerError.make({ cause }),
+            }),
+          ),
+        );
+      if (success === undefined) return yield* DryRunIncompleteError.make({});
+      return success;
+    }),
+  );
+
 export function DryRunDialog({ instanceId }: { instanceId: string }) {
   const editor = useScriptEditor();
   const transport = use(TransportContext);
@@ -81,7 +139,7 @@ export function DryRunDialog({ instanceId }: { instanceId: string }) {
   const [selectedTrigger, setSelectedTrigger] = useState("");
   const [mockInputs, setMockInputs] = useState<Record<string, string>>({});
   const [logs, setLogs] = useState<LogEntry[]>([]);
-  const controllerRef = useRef<AbortController | null>(null);
+  const nextLogId = useRef(0);
   const triggerNodes = useMemo(
     () => nodes.filter((node) => getNodeDefinition(node.type ?? "")?.isTrigger),
     [nodes],
@@ -105,167 +163,152 @@ export function DryRunDialog({ instanceId }: { instanceId: string }) {
     ) ?? [];
   const needsSave = !scriptId || isDirty;
 
-  useEffect(() => () => controllerRef.current?.abort(), []);
+  // oxlint-disable-next-line react/hook-use-state -- Keep the lazily initialized atom for the lifetime of the component.
+  const [dryRunAtom] = useState(makeDryRunAtom);
+  const isPending = useAtomValue(dryRunAtom).waiting;
+  const dryRun = useAtomSet(dryRunAtom, { mode: "promiseExit" });
+  const cancel = () => {
+    void dryRun(Atom.Interrupt);
+  };
+  const [result, setResult] = useState<RunResult>({
+    status: "idle",
+    error: null,
+  });
+  const fail = (error_: unknown) => {
+    const error = streamHandlerFailure(error_);
+    const port = Schema.is(InvalidMockInput)(error)
+      ? triggerOutputs.find((candidate) => candidate.id === error.portId)
+      : undefined;
+    setResult({
+      status: "failed",
+      error: port
+        ? t("scripts.editor.dryRun.invalidInput", {
+            name: port.label,
+            type: port.type,
+          })
+        : Schema.is(DryRunIncompleteError)(error)
+          ? t("scripts.editor.dryRun.incomplete")
+          : error instanceof Error
+            ? error.message
+            : String(error),
+    });
+  };
 
-  const [result, run, isPending] = useActionState<RunResult, FormData>(
-    async (_, form) => {
-      const saved = editor.document.get();
-      if (!saved.scriptId || saved.isDirty)
-        return {
-          status: "failed",
-          error: t("scripts.editor.dryRun.saveFirst"),
-        };
-      if (!transport || !selectedNode)
-        return {
-          status: "failed",
-          error: t("scripts.editor.dryRun.unavailable"),
-        };
-      const controller = new AbortController();
-      controllerRef.current = controller;
-      const nodeName = (nodeId: string) =>
-        getNodeDisplayLabel(editor.document.get().nodes, nodeId) ?? nodeId;
-      let success: boolean | undefined;
-      const addLog = (
-        level: LogLevel,
-        message: string,
-        nodeId: string | null = null,
-      ) => {
-        const entry: LogEntry = {
-          id: crypto.randomUUID(),
-          timestamp: new Date(),
-          level,
-          message,
-          nodeId,
-        };
-        setLogs((previous) => [...previous, entry].slice(-500));
-      };
-      try {
-        const inputs = Rec.fromEntries(
-          triggerOutputs.map((port) => [port.id, formText(form.get(port.id))]),
+  const nodeName = (nodeId: string) =>
+    getNodeDisplayLabel(editor.document.get().nodes, nodeId) ?? nodeId;
+  const addLog = (
+    level: LogLevel,
+    message: string,
+    nodeId: string | null = null,
+  ) => {
+    const entry: LogEntry = {
+      id: `${id}-log-${nextLogId.current++}`,
+      timestamp: DateTime.toDateUtc(DateTime.nowUnsafe()),
+      level,
+      message,
+      nodeId,
+    };
+    setLogs((previous) => [...previous, entry].slice(-500));
+  };
+  const showEvent = (response: ScriptEvent) => {
+    const event = response.event;
+    switch (event.case) {
+      case "nodeStarted": {
+        addLog(
+          "debug",
+          t("scripts.nodeStarted", {
+            nodeId: nodeName(event.value.nodeId),
+          }),
+          event.value.nodeId,
         );
-        const parsedInputs = parseMockInputs(triggerOutputs, inputs);
-        const client = createRpcClient(ScriptService, transport);
-        await Effect.runPromise(
-          client
-            .dryRunScript(
-              {
-                instanceId,
-                scriptId: saved.scriptId,
-                triggerNodeId: selectedNode.id,
-                mockInputs: parsedInputs,
-              },
-              { signal: controller.signal },
-            )
-            .pipe(
-              Stream.takeWhile(() => !controller.signal.aborted),
-              Stream.runForEach((response) =>
-                Effect.try({
-                  try: () => {
-                    const event = response.event;
-                    switch (event.case) {
-                      case "nodeStarted": {
-                        addLog(
-                          "debug",
-                          t("scripts.nodeStarted", {
-                            nodeId: nodeName(event.value.nodeId),
-                          }),
-                          event.value.nodeId,
-                        );
-                        break;
-                      }
-                      case "nodeCompleted": {
-                        const outputs = Rec.fromEntries(
-                          Rec.toEntries(event.value.outputs).map(
-                            ([key, value]) => [key, valueToJson(value)],
-                          ),
-                        );
-                        const outputText =
-                          Rec.keys(outputs).length > 0
-                            ? encodeOutput(outputs)
-                            : "";
-                        addLog(
-                          "debug",
-                          `${t("scripts.nodeCompleted", { nodeId: nodeName(event.value.nodeId) })}${outputText ? ` ${outputText}` : ""}`,
-                          event.value.nodeId,
-                        );
-                        break;
-                      }
-                      case "nodeError": {
-                        addLog(
-                          "error",
-                          event.value.errorMessage,
-                          event.value.nodeId,
-                        );
-                        break;
-                      }
-                      case "scriptLog": {
-                        addLog(
-                          isOneOf(event.value.level, LOG_LEVELS)
-                            ? event.value.level
-                            : "info",
-                          event.value.message,
-                          event.value.nodeId ?? null,
-                        );
-                        break;
-                      }
-                      case "executionStats": {
-                        addLog(
-                          "info",
-                          t("scripts.editor.dryRun.stats", {
-                            count: Number(event.value.nodeCount),
-                          }),
-                        );
-                        break;
-                      }
-                      case "scriptCompleted": {
-                        success = event.value.success;
-                        break;
-                      }
-                      case "scriptStarted":
-                      case undefined: {
-                        break;
-                      }
-                    }
-                  },
-                  catch: (cause) => StreamHandlerError.make({ cause }),
-                }),
-              ),
-            ),
-        );
-        if (controller.signal.aborted)
-          return { status: "cancelled", error: null };
-        if (success === undefined)
-          throw new Error(t("scripts.editor.dryRun.incomplete"));
-        return { status: success ? "completed" : "failed", error: null };
-      } catch (error_) {
-        if (controller.signal.aborted)
-          return { status: "cancelled", error: null };
-        const error = streamHandlerFailure(error_);
-        // Read the port id before the closure so the catch binding is not captured.
-        const portId = Schema.is(InvalidMockInput)(error)
-          ? error.portId
-          : undefined;
-        const port =
-          portId === undefined
-            ? undefined
-            : triggerOutputs.find((candidate) => candidate.id === portId);
-        return {
-          status: "failed",
-          error: port
-            ? t("scripts.editor.dryRun.invalidInput", {
-                name: port.label,
-                type: port.type,
-              })
-            : error instanceof Error
-              ? error.message
-              : String(error),
-        };
-      } finally {
-        if (controllerRef.current === controller) controllerRef.current = null;
+        break;
       }
-    },
-    { status: "idle", error: null },
-  );
+      case "nodeCompleted": {
+        const outputs = Rec.fromEntries(
+          Rec.toEntries(event.value.outputs).map(([key, value]) => [
+            key,
+            valueToJson(value),
+          ]),
+        );
+        const outputText =
+          Rec.keys(outputs).length > 0 ? encodeOutput(outputs) : "";
+        addLog(
+          "debug",
+          `${t("scripts.nodeCompleted", { nodeId: nodeName(event.value.nodeId) })}${outputText ? ` ${outputText}` : ""}`,
+          event.value.nodeId,
+        );
+        break;
+      }
+      case "nodeError": {
+        addLog("error", event.value.errorMessage, event.value.nodeId);
+        break;
+      }
+      case "scriptLog": {
+        addLog(
+          isOneOf(event.value.level, LOG_LEVELS) ? event.value.level : "info",
+          event.value.message,
+          event.value.nodeId ?? null,
+        );
+        break;
+      }
+      case "executionStats": {
+        addLog(
+          "info",
+          t("scripts.editor.dryRun.stats", {
+            count: Number(event.value.nodeCount),
+          }),
+        );
+        break;
+      }
+      case "scriptCompleted":
+      case "scriptStarted":
+      case undefined: {
+        break;
+      }
+    }
+  };
+
+  const run = (form: FormData) => {
+    const saved = editor.document.get();
+    if (!saved.scriptId || saved.isDirty) {
+      setResult({
+        status: "failed",
+        error: t("scripts.editor.dryRun.saveFirst"),
+      });
+      return;
+    }
+    if (!transport || !selectedNode) {
+      setResult({
+        status: "failed",
+        error: t("scripts.editor.dryRun.unavailable"),
+      });
+      return;
+    }
+    const inputs = Rec.fromEntries(
+      triggerOutputs.map((port) => [port.id, formText(form.get(port.id))]),
+    );
+    void dryRun({
+      transport,
+      request: {
+        instanceId,
+        scriptId: saved.scriptId,
+        triggerNodeId: selectedNode.id,
+        mockInputs: () => parseMockInputs(triggerOutputs, inputs),
+      },
+      onEvent: showEvent,
+    }).then((exit) => {
+      if (Exit.isSuccess(exit)) {
+        setResult({
+          status: exit.value ? "completed" : "failed",
+          error: null,
+        });
+      } else if (Cause.hasInterruptsOnly(exit.cause)) {
+        setResult({ status: "cancelled", error: null });
+      } else {
+        fail(exit.cause.pipe(Cause.squash));
+      }
+    });
+  };
 
   if (triggerNodes.length === 0) return null;
 
@@ -274,7 +317,7 @@ export function DryRunDialog({ instanceId }: { instanceId: string }) {
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (!next) controllerRef.current?.abort();
+        if (!next) cancel();
       }}
     >
       <CredenzaTrigger
@@ -391,11 +434,7 @@ export function DryRunDialog({ instanceId }: { instanceId: string }) {
                 )}
               </Button>
               {isPending && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => controllerRef.current?.abort()}
-                >
+                <Button type="button" variant="outline" onClick={cancel}>
                   {t("scripts.editor.dryRun.cancel")}
                 </Button>
               )}

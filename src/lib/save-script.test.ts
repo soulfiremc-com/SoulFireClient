@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
+import { Effect } from "effect";
 import { ScriptService } from "@/generated/soulfire/script_pb";
 import { getScriptEditorRouteSession } from "@/stores/script-editor-route-session";
 import { saveScript } from "./save-script";
+
+const save = (...args: Parameters<typeof saveScript>) =>
+  Effect.runPromise(saveScript(...args));
 
 test("saving graph edits preserves an unseen server pause and accepts its canonical value", async () => {
   const editor = getScriptEditorRouteSession(
@@ -21,7 +25,7 @@ test("saving graph edits preserves an unseen server pause and accepts its canoni
       },
     });
   });
-  await saveScript(transport, "instance", editor, "Untitled");
+  await save(transport, "instance", editor, "Untitled");
   assert.equal(editor.document.get().paused, true);
   assert.equal(editor.document.get().lastSavedPaused, true);
   assert.equal(editor.document.get().isDirty, false);
@@ -46,7 +50,7 @@ test("saving an explicit pause edit retains a newer pause draft during acknowled
       },
     });
   });
-  await saveScript(transport, "instance", editor, "Untitled");
+  await save(transport, "instance", editor, "Untitled");
   assert.equal(editor.document.get().paused, false);
   assert.equal(editor.document.get().lastSavedPaused, true);
   assert.equal(editor.document.get().isDirty, true);
@@ -102,7 +106,7 @@ test("a second save updates the assigned ID before canonical navigation finishes
       },
     });
   });
-  const firstSave = saveScript(transport, "instance", editor, "Untitled");
+  const firstSave = save(transport, "instance", editor, "Untitled");
   await requestReceived;
   editor.actions.setScriptName("Newer edit");
   editor.actions.updateNodeData(nodeId, { value: 2 });
@@ -111,7 +115,7 @@ test("a second save updates the assigned ID before canonical navigation finishes
   assert.equal(session.scriptId, "new");
   assert.equal(editor.document.get().scriptId, "created-id");
   assert.equal(editor.document.get().isDirty, true);
-  const persisted = await saveScript(transport, "instance", editor, "Untitled");
+  const persisted = await save(transport, "instance", editor, "Untitled");
   assert.equal(creates, 1);
   assert.equal(updates, 1);
   assert.equal(persisted.name, "Newer edit");
@@ -143,10 +147,10 @@ test("failed creation leaves the draft available for a genuine create retry", as
       },
     });
   });
-  await assert.rejects(saveScript(transport, "instance", editor, "Untitled"));
+  await assert.rejects(save(transport, "instance", editor, "Untitled"));
   assert.equal(editor.document.get().scriptId, null);
   assert.equal(editor.document.get().isDirty, true);
-  await saveScript(transport, "instance", editor, "Untitled");
+  await save(transport, "instance", editor, "Untitled");
   assert.equal(attempts, 2);
   assert.equal(editor.document.get().scriptId, "retry-id");
   assert.equal(editor.document.get().isDirty, false);
@@ -174,9 +178,9 @@ test("the first save of an untitled script keeps the editor clean and named", as
       },
     });
   });
-  await saveScript(transport, "instance", editor, "Untitled");
+  await save(transport, "instance", editor, "Untitled");
   assert.equal(editor.document.get().scriptName, "Untitled");
   assert.equal(editor.document.get().isDirty, false);
-  await saveScript(transport, "instance", editor, "Untitled");
+  await save(transport, "instance", editor, "Untitled");
   assert.deepEqual(names, ["Untitled", "Untitled"]);
 });

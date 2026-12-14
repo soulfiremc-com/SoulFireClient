@@ -79,14 +79,14 @@ export function BotDialogForm({
     dialog.actions.map((button, index) => ({
       button,
       index,
-      id: crypto.randomUUID(),
+      id: `${id}-action-${index}`,
     })),
   );
   // oxlint-disable-next-line react/hook-use-state -- Keep the lazily initialized value for the lifetime of the component.
   const [body] = useState(() =>
-    dialog.body.map((element) => ({
+    dialog.body.map((element, index) => ({
       element: element.element,
-      id: crypto.randomUUID(),
+      id: `${id}-body-${index}`,
     })),
   );
   const currentDrafts = new Map(drafts);
@@ -120,7 +120,7 @@ export function BotDialogForm({
     );
   };
 
-  const submitDialog = async (event: SubmitEvent<HTMLFormElement>) => {
+  const submitDialog = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const submitter = event.nativeEvent.submitter;
     const index =
@@ -146,35 +146,36 @@ export function BotDialogForm({
         }
       }
     }
-    let updated: ServerDialog | undefined;
-    try {
-      updated = await onSubmit(index, Rec.fromEntries(inputValues));
-    } catch {
-      // The mutation reports the error. Keep all local drafts for a retry.
-      return;
-    }
-    if (updated?.screenId !== dialog.screenId) return;
-    setDrafts((current) => {
-      const next = new Map(current);
-      for (const { input } of updated.inputs) {
-        if (!input.case) continue;
-        const key = input.value.key;
-        const draft = current.get(key);
-        const submitted = inputValues.get(key);
-        if (draft && submitted !== undefined) {
-          next.set(
-            key,
-            acknowledgeServerInputDraft(draft, submitted, inputValue(input)),
-          );
+    const acknowledge = (updated: ServerDialog | undefined) => {
+      if (updated?.screenId !== dialog.screenId) return;
+      setDrafts((current) => {
+        const next = new Map(current);
+        for (const { input } of updated.inputs) {
+          if (!input.case) continue;
+          const key = input.value.key;
+          const draft = current.get(key);
+          const submitted = inputValues.get(key);
+          if (draft && submitted !== undefined) {
+            next.set(
+              key,
+              acknowledgeServerInputDraft(draft, submitted, inputValue(input)),
+            );
+          }
         }
-      }
-      return next;
-    });
+        return next;
+      });
+    };
+    // Like an async caller, treat a thrown error as a failed submit.
+    void Promise.resolve()
+      .then(() => onSubmit(index, Rec.fromEntries(inputValues)))
+      .then(acknowledge, () => {
+        // The mutation reports the error. Keep all local drafts for a retry.
+      });
   };
 
   return (
     <form
-      onSubmit={(event) => void submitDialog(event)}
+      onSubmit={submitDialog}
       className="flex min-w-0 flex-col gap-4 wrap-anywhere"
     >
       <p className="font-medium">{dialog.title}</p>

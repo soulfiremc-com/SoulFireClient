@@ -7,7 +7,8 @@ import {
   type TypeDescriptor as ProtoTypeDescriptor,
 } from "@/generated/soulfire/script_pb";
 
-import { Record as Rec } from "effect";
+import { Option, Record as Rec } from "effect";
+import { parseJson } from "@/lib/json.ts";
 
 export type PortType =
   | "execution"
@@ -500,12 +501,9 @@ export function protoNodeTypeToLocal(
   const defaultData: Record<string, unknown> = {};
   for (const input of proto.inputs) {
     if (input.defaultValue !== undefined) {
-      try {
-        defaultData[input.id] = JSON.parse(input.defaultValue);
-      } catch {
-        // If JSON parsing fails, use the raw string value
-        defaultData[input.id] = input.defaultValue;
-      }
+      // If JSON parsing fails, use the raw string value
+      const raw = input.defaultValue;
+      defaultData[input.id] = Option.getOrElse(parseJson(raw), () => raw);
     }
   }
 

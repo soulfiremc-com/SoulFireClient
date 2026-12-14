@@ -23,6 +23,8 @@ import { toast } from "sonner";
 import { ContextMenuPortal } from "@/components/context-menu-portal.tsx";
 import { useScriptEditor } from "@/components/script-editor/script-editor-context";
 import { useContextMenu } from "@/hooks/use-context-menu.ts";
+import { useDelayedCall } from "@/hooks/use-delayed-call.ts";
+import { Atom } from "effect/reactivity";
 import { handleNativeCopy, handleNativePaste } from "@/lib/script-clipboard";
 import { isSingleWireInput } from "@/lib/script-graph-ops";
 import { ScriptGroupViewports } from "@/lib/script-group-viewports";
@@ -553,15 +555,14 @@ export function ScriptEditor() {
     pointerId: number;
     x: number;
     y: number;
-    timer: ReturnType<typeof setTimeout>;
   } | null>(null);
+  // Unmounting cancels a waiting long press.
+  const scheduleLongPress = useDelayedCall();
 
   const cancelLongPress = useCallback(() => {
-    if (longPressRef.current) clearTimeout(longPressRef.current.timer);
+    if (longPressRef.current) scheduleLongPress(Atom.Interrupt);
     longPressRef.current = null;
-  }, []);
-
-  useEffect(() => cancelLongPress, [cancelLongPress]);
+  }, [scheduleLongPress]);
 
   const handlePointerDownCapture = useCallback(
     (event: React.PointerEvent) => {
@@ -576,20 +577,19 @@ export function ScriptEditor() {
       const nodeId = nodeElement?.dataset["id"];
       if (event.pointerType === "mouse" || !event.isPrimary || !nodeId) return;
       const { clientX, clientY, pointerId } = event;
-      longPressRef.current = {
-        pointerId,
-        x: clientX,
-        y: clientY,
-        timer: setTimeout(() => {
+      longPressRef.current = { pointerId, x: clientX, y: clientY };
+      scheduleLongPress({
+        delay: LONG_PRESS_MS,
+        run: () => {
           longPressRef.current = null;
           openNodeMenu(
             new MouseEvent("contextmenu", { clientX, clientY }),
             nodeId,
           );
-        }, LONG_PRESS_MS),
-      };
+        },
+      });
     },
-    [editor, cancelLongPress, openNodeMenu],
+    [editor, cancelLongPress, openNodeMenu, scheduleLongPress],
   );
 
   const handlePointerMoveCapture = useCallback(

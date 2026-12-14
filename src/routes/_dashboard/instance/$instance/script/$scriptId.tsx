@@ -1,10 +1,9 @@
 import { createRpcClient } from "@/lib/rpc";
-import { useAtomSet } from "@effect/atom-react";
-import { Effect, Number as Num, Record as Rec } from "effect";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { DateTime, Effect, Exit, Number as Num, Record as Rec } from "effect";
 import { Atom } from "effect/reactivity";
 
 import {
-  useMutation,
   useQuery,
   useQueryClient,
   useSuspenseQuery,
@@ -33,6 +32,11 @@ import { ScriptEditorProvider } from "@/components/script-editor/ScriptEditorPro
 import { useScriptEditor } from "@/components/script-editor/script-editor-context";
 import { ScriptExecutionLogs } from "@/components/script-editor/ScriptExecutionLogs.tsx";
 import { ScriptToolbar } from "@/components/script-editor/ScriptToolbar.tsx";
+import type { LogEntry } from "@/components/script-editor/types.ts";
+import {
+  saveEditorScriptAtom,
+  stopEditorScriptAtom,
+} from "@/components/script-action-atoms.ts";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -73,7 +77,6 @@ import { useIsMobile } from "@/hooks/use-mobile.ts";
 import i18n from "@/lib/i18n";
 import { valueToJson } from "@/lib/protobuf.ts";
 import { routeChrome } from "@/lib/route-title.ts";
-import { saveScript } from "@/lib/save-script";
 import {
   edgesToProto,
   nodesToProto,
@@ -107,6 +110,24 @@ function HorizontalResizableHandle() {
   );
 }
 
+let nextClientLogId = 0;
+
+/** A log entry that the editor writes itself. */
+function clientLogEntry(
+  level: LogEntry["level"],
+  message: string,
+  nodeId: string | null = null,
+): LogEntry {
+  nextClientLogId++;
+  return {
+    id: `client-log-${nextClientLogId}`,
+    timestamp: DateTime.toDateUtc(DateTime.nowUnsafe()),
+    level,
+    nodeId,
+    message,
+  };
+}
+
 export const Route = createFileRoute(
   "/_dashboard/instance/$instance/script/$scriptId",
 )({
@@ -128,21 +149,18 @@ export const Route = createFileRoute(
         name: "scroll-text",
       }),
     }),
-  loader: async (props) => {
-    if (props.params.scriptId === "new") {
-      return null;
-    }
-
-    const script = await props.context.queryClient.ensureQueryData(
-      scriptQueryOptions(
-        createTransport(),
-        props.params.instance,
-        props.params.scriptId,
-      ),
-    );
-
-    return script?.name ?? null;
-  },
+  loader: (props) =>
+    props.params.scriptId === "new"
+      ? null
+      : props.context.queryClient
+          .ensureQueryData(
+            scriptQueryOptions(
+              createTransport(),
+              props.params.instance,
+              props.params.scriptId,
+            ),
+          )
+          .then((script) => script?.name ?? null),
   component: ScriptEditorPage,
 });
 
@@ -427,20 +445,18 @@ function ScriptEditorContent() {
     editor,
   ]);
 
-  const { mutate: mutateSave, isPending: isSavePending } = useMutation({
-    mutationKey: ["script", "save", instanceId],
-    onMutate: () => getQuerySessionId(),
-    mutationFn: async () => {
-      if (!transport) throw new Error("No transport available");
-      return saveScript(
-        transport,
-        instanceId,
-        editor,
-        tInstance("scripts.untitledScript"),
-      );
-    },
-    onSuccess: (script, _, sessionId) => {
-      if (sessionId !== getQuerySessionId()) return;
+  const saveAtom = saveEditorScriptAtom(instanceId);
+  const save = useAtomSet(saveAtom, { mode: "promiseExit" });
+  const isSavePending = useAtomValue(saveAtom).waiting;
+  const mutateSave = useCallback(() => {
+    const sessionId = getQuerySessionId();
+    void save({
+      queryClient,
+      editor,
+      defaultName: tInstance("scripts.untitledScript"),
+    }).then((exit) => {
+      if (Exit.isFailure(exit) || sessionId !== getQuerySessionId()) return;
+      const script = exit.value;
       queryClient.setQueryData(
         scriptQueryOptions(transport, instanceId, script.id).queryKey,
         script,
@@ -476,16 +492,18 @@ function ScriptEditorContent() {
             match.params.scriptId === script.id,
         });
       }
-    },
-    onError: (error) => {
-      console.error("Failed to save script:", error);
-      toast.error(tInstance("scripts.saveError"));
-    },
-    onSettled: () => {
-      // Refresh the list without reloading the document over local edits.
-      void queryClient.invalidateQueries({ queryKey: ["scripts", instanceId] });
-    },
-  });
+    });
+  }, [
+    editor,
+    instanceId,
+    navigate,
+    queryClient,
+    router,
+    save,
+    scriptId,
+    tInstance,
+    transport,
+  ]);
 
   const handleSave = useCallback(() => {
     if (!transport) {
@@ -496,7 +514,7 @@ function ScriptEditorContent() {
   }, [mutateSave, transport]);
 
   // Handle script activation
-  const handleStart = useCallback(async () => {
+  const handleStart = useCallback(() => {
     if (!transport) {
       toast.info(i18n.t("common:commandPalette.feedback.demo"));
       return;
@@ -508,19 +526,13 @@ function ScriptEditorContent() {
 
     setIsControlling(true);
     setHasExecutionStream(true);
-    await queryClient.cancelQueries({
+    void queryClient.cancelQueries({
       queryKey: ["script-status", instanceId, scriptId],
     });
 
     setActive(true);
     setActiveNode(null);
-    addExecutionLog({
-      id: crypto.randomUUID(),
-      timestamp: new Date(),
-      level: "info",
-      nodeId: null,
-      message: tInstance("scripts.activating"),
-    });
+    addExecutionLog(clientLogEntry("info", tInstance("scripts.activating")));
 
     let started = false;
     // A new activation stops the stream of the previous one.
@@ -534,13 +546,9 @@ function ScriptEditorContent() {
           started = true;
           acknowledgePause(false);
           setIsControlling(false);
-          addExecutionLog({
-            id: crypto.randomUUID(),
-            timestamp: new Date(),
-            level: "info",
-            nodeId: null,
-            message: tInstance("scripts.activated"),
-          });
+          addExecutionLog(
+            clientLogEntry("info", tInstance("scripts.activated")),
+          );
           toast.success(tInstance("scripts.activateSuccess"));
         } else if (event.event.case === "nodeStarted") {
           // The canvas highlights running nodes. Logging every node start
@@ -573,38 +581,31 @@ function ScriptEditorContent() {
           });
         } else if (event.event.case === "executionStats") {
           const { nodeCount, maxCount } = event.event.value;
-          addExecutionLog({
-            id: crypto.randomUUID(),
-            timestamp: new Date(),
-            level: "info",
-            nodeId: null,
-            message: i18n.t("instance:scripts.executionStats", {
-              executed: Number(nodeCount),
-              max: Number(maxCount),
-            }),
-          });
+          addExecutionLog(
+            clientLogEntry(
+              "info",
+              i18n.t("instance:scripts.executionStats", {
+                executed: Number(nodeCount),
+                max: Number(maxCount),
+              }),
+            ),
+          );
         } else if (event.event.case === "nodeError") {
           const { nodeId, errorMessage } = event.event.value;
           completeNode(nodeId, event.event.value.executionId);
           if (!canViewLogs)
-            addExecutionLog({
-              id: crypto.randomUUID(),
-              timestamp: new Date(),
-              level: "error",
-              nodeId,
-              message: tInstance("scripts.nodeError", {
-                error: errorMessage,
-              }),
-            });
+            addExecutionLog(
+              clientLogEntry(
+                "error",
+                tInstance("scripts.nodeError", { error: errorMessage }),
+                nodeId,
+              ),
+            );
         } else if (event.event.case === "scriptLog" && !canViewLogs) {
           const { nodeId, level, message } = event.event.value;
-          addExecutionLog({
-            id: crypto.randomUUID(),
-            timestamp: new Date(),
-            level: scriptLogLevel(level),
-            nodeId: nodeId ?? null,
-            message,
-          });
+          addExecutionLog(
+            clientLogEntry(scriptLogLevel(level), message, nodeId ?? null),
+          );
         } else if (event.event.case === "scriptCompleted") {
           const success = event.event.value.success;
           setActive(false);
@@ -612,22 +613,20 @@ function ScriptEditorContent() {
           void queryClient.invalidateQueries({
             queryKey: ["script-status", instanceId, scriptId],
           });
-          addExecutionLog({
-            id: crypto.randomUUID(),
-            timestamp: new Date(),
-            level: success ? "info" : "warn",
-            nodeId: null,
-            message: success
-              ? tInstance("scripts.executionCompletedSuccess")
-              : tInstance("scripts.deactivated"),
-          });
+          addExecutionLog(
+            clientLogEntry(
+              success ? "info" : "warn",
+              success
+                ? tInstance("scripts.executionCompletedSuccess")
+                : tInstance("scripts.deactivated"),
+            ),
+          );
           if (success) {
             toast.success(tInstance("scripts.executionCompleted"));
           }
         }
       },
       onError: (error) => {
-        console.error("Script monitoring stream error:", error);
         setHasExecutionStream(false);
         setActive(false);
         setActiveNode(null);
@@ -636,18 +635,17 @@ function ScriptEditorContent() {
           queryKey: ["script-status", instanceId, scriptId],
         });
         const message = error instanceof Error ? error.message : String(error);
-        addExecutionLog({
-          id: crypto.randomUUID(),
-          timestamp: new Date(),
-          level: started ? "warn" : "error",
-          nodeId: null,
-          message: tInstance(
-            started ? "scripts.monitoringError" : "scripts.executionError",
-            {
-              error: message,
-            },
+        addExecutionLog(
+          clientLogEntry(
+            started ? "warn" : "error",
+            tInstance(
+              started ? "scripts.monitoringError" : "scripts.executionError",
+              {
+                error: message,
+              },
+            ),
           ),
-        });
+        );
         if (started) toast.warning(tInstance("scripts.monitoringDisconnected"));
         else toast.error(tInstance("scripts.activateError"));
       },
@@ -678,7 +676,10 @@ function ScriptEditorContent() {
   ]);
 
   // Handle script deactivation
-  const handleStop = useCallback(async () => {
+  const stopScript = useAtomSet(stopEditorScriptAtom(instanceId), {
+    mode: "promiseExit",
+  });
+  const handleStop = useCallback(() => {
     setHasExecutionStream(false);
     // Stop following the activation stream.
     activate(Atom.Interrupt);
@@ -693,37 +694,25 @@ function ScriptEditorContent() {
     if (!transport) return;
 
     setIsControlling(true);
-    await queryClient.cancelQueries({
+    void queryClient.cancelQueries({
       queryKey: ["script-status", instanceId, scriptId],
     });
-    try {
-      const client = createRpcClient(ScriptService, transport);
-      await Effect.runPromise(
-        client.deactivateScript({
-          instanceId,
-          scriptId: documentScriptId ?? scriptId,
-        }),
-      );
+    void stopScript(documentScriptId ?? scriptId).then((exit) => {
+      setIsControlling(false);
+      if (Exit.isFailure(exit)) {
+        void queryClient.invalidateQueries({
+          queryKey: ["script-status", instanceId, scriptId],
+        });
+        return;
+      }
       setActive(false);
       setActiveNode(null);
       acknowledgePause(true);
-      addExecutionLog({
-        id: crypto.randomUUID(),
-        timestamp: new Date(),
-        level: "info",
-        nodeId: null,
-        message: tInstance("scripts.deactivatedByUser"),
-      });
+      addExecutionLog(
+        clientLogEntry("info", tInstance("scripts.deactivatedByUser")),
+      );
       toast.success(tInstance("scripts.deactivateSuccess"));
-    } catch (error) {
-      console.error("Failed to deactivate script:", error);
-      toast.error(tInstance("scripts.pauseError"));
-      void queryClient.invalidateQueries({
-        queryKey: ["script-status", instanceId, scriptId],
-      });
-    } finally {
-      setIsControlling(false);
-    }
+    });
   }, [
     transport,
     instanceId,
@@ -736,6 +725,7 @@ function ScriptEditorContent() {
     addExecutionLog,
     acknowledgePause,
     activate,
+    stopScript,
   ]);
 
   // Handle clear logs
@@ -826,8 +816,8 @@ function ScriptEditorContent() {
           isControlling={isControlling}
           instanceId={instanceId}
           onSave={handleSave}
-          onStart={() => void handleStart()}
-          onStop={() => void handleStop()}
+          onStart={handleStart}
+          onStop={handleStop}
           isSaving={isSavePending}
         />
 
@@ -908,8 +898,8 @@ function ScriptEditorContent() {
         isControlling={isControlling}
         instanceId={instanceId}
         onSave={handleSave}
-        onStart={() => void handleStart()}
-        onStop={() => void handleStop()}
+        onStart={handleStart}
+        onStop={handleStop}
         isSaving={isSavePending}
       />
 

@@ -1,7 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, waitFor, within } from "storybook/test";
 import { useState, type ComponentProps } from "react";
+import { ConnectError } from "@connectrpc/connect";
+import { Effect } from "effect";
 import { SdkQuickstart } from "./sdk-quickstart.tsx";
+import type { GenerateApiToken } from "./sdk-token-atom.ts";
 
 const token = "test-api-token-not-a-secret";
 const copyText = async (_text: string) => {};
@@ -27,7 +30,7 @@ const meta = {
       },
     ],
     integrated: true,
-    generateToken: fn(async () => token),
+    generateToken: fn<GenerateApiToken>(() => Effect.succeed(token)),
     onOpenAccounts: fn<() => void>(),
     onOpenBots: fn<() => void>(),
   },
@@ -252,9 +255,9 @@ export const Demo: Story = {
 
 export const TokenFailure: Story = {
   args: {
-    generateToken: fn(async () => {
-      throw new Error("A private upstream response");
-    }),
+    generateToken: fn<GenerateApiToken>(() =>
+      Effect.fail(new ConnectError("A private upstream response")),
+    ),
   },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(

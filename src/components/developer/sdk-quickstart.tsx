@@ -12,9 +12,16 @@ import {
   SquareTerminalIcon,
   UnplugIcon,
 } from "lucide-react";
-import { type SyntheticEvent, useEffect, useId, useRef, useState } from "react";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { Option } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { type SyntheticEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CodeSample } from "@/components/developer/code-sample.tsx";
+import {
+  type GenerateApiToken,
+  makeApiTokenAtom,
+} from "@/components/developer/sdk-token-atom.ts";
 import { ExternalLink } from "@/components/external-link.tsx";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
@@ -87,7 +94,7 @@ interface Props {
   demo?: boolean;
   integrated?: boolean;
   impersonating?: boolean;
-  generateToken?: ((signal: AbortSignal) => Promise<string>) | undefined;
+  generateToken?: GenerateApiToken | undefined;
   onOpenAccounts: () => void;
   onOpenBots: () => void;
 }
@@ -137,11 +144,17 @@ export function SdkQuickstart({
   );
   const [recipe, setRecipe] = useState<SdkRecipe>("list-bots");
   const [botId, setBotId] = useState("");
-  const [token, setToken] = useState("");
-  const [generating, setGenerating] = useState(false);
-  const [tokenError, setTokenError] = useState(false);
-  const pending = useRef<AbortController | null>(null);
-  useEffect(() => () => pending.current?.abort(), []);
+  // oxlint-disable-next-line react/hook-use-state -- Keep the lazily initialized atom for the lifetime of the component.
+  const [tokenAtom] = useState(makeApiTokenAtom);
+  const tokenResult = useAtomValue(tokenAtom);
+  const requestToken = useAtomSet(tokenAtom);
+  // A failed attempt keeps the last token.
+  const token = tokenResult.pipe(
+    AsyncResult.value,
+    Option.getOrElse(() => ""),
+  );
+  const generating = tokenResult.waiting;
+  const tokenError = AsyncResult.isFailure(tokenResult);
   const bot =
     bots.find((entry) => entry.id === botId) ??
     bots.find((entry) => entry.online) ??
@@ -170,29 +183,10 @@ export function SdkQuickstart({
     ? instances
     : [{ id: instanceId, name: instanceName }, ...instances];
 
-  async function createToken() {
-    if (
-      !generateToken ||
-      pending.current ||
-      demo ||
-      impersonating ||
-      !serverUrl
-    )
+  function createToken() {
+    if (!generateToken || generating || demo || impersonating || !serverUrl)
       return;
-    const controller = new AbortController();
-    pending.current = controller;
-    setGenerating(true);
-    setTokenError(false);
-    try {
-      const value = await generateToken(controller.signal);
-      if (!value.trim()) throw new Error("Empty API token");
-      if (!controller.signal.aborted) setToken(value);
-    } catch {
-      if (!controller.signal.aborted) setTokenError(true);
-    } finally {
-      if (!controller.signal.aborted) setGenerating(false);
-      pending.current = null;
-    }
+    requestToken({ generate: generateToken });
   }
 
   return (
@@ -347,7 +341,7 @@ export function SdkQuickstart({
                     <Button
                       variant="outline"
                       disabled={generating}
-                      onClick={() => void createToken()}
+                      onClick={createToken}
                     >
                       {generating ? (
                         <LoaderCircleIcon

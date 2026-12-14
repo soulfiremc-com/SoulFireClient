@@ -1,5 +1,6 @@
 import { createRpcClient } from "@/lib/rpc";
 import { Effect } from "effect";
+import { TaggedError as TaggedFailure } from "effect/Schema";
 import type { Transport } from "@connectrpc/connect";
 import { ScriptService } from "@/generated/soulfire/script_pb";
 import { edgesToProto, nodesToProto } from "@/lib/script-service";
@@ -7,18 +8,21 @@ import type { createScriptEditorSession } from "@/stores/script-editor-store";
 
 type ScriptEditorSession = ReturnType<typeof createScriptEditorSession>;
 
-export function saveScript(
-  transport: Transport,
-  instanceId: string,
-  editor: ScriptEditorSession,
-  defaultName: string,
-) {
-  return Effect.runPromise(
-    persistScript(transport, instanceId, editor, defaultName),
-  );
+/** The server answered a save without the saved script. */
+export class MissingSavedScriptError extends TaggedFailure<
+  MissingSavedScriptError,
+  { readonly brand: unique symbol }
+>()("MissingSavedScriptError", {}) {
+  override get message() {
+    return "The server did not return the saved script.";
+  }
 }
 
-const persistScript = Effect.fn("persistScript")(function* (
+/**
+ * Saves the editor's script: it creates the script on the first save and
+ * updates it afterwards, then marks the saved snapshot as clean.
+ */
+export const saveScript = Effect.fn("saveScript")(function* (
   transport: Transport,
   instanceId: string,
   editor: ScriptEditorSession,
@@ -51,8 +55,7 @@ const persistScript = Effect.fn("persistScript")(function* (
         updateQuotas: true,
       })
     : client.createScript(content);
-  if (!result.script)
-    throw new Error("The server did not return the saved script.");
+  if (!result.script) return yield* MissingSavedScriptError.make({});
   // Show the saved name, unless the user renamed the script during the save.
   if (
     name !== snapshot.name &&

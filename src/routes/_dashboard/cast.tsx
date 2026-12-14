@@ -65,6 +65,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { nowMillis } from "@/lib/clock.ts";
 import { castErrorMessage, castStore } from "@/lib/cast-client";
 import { desktop, isDesktopApp } from "@/lib/desktop";
 import { toFormSchema } from "@/lib/form-validation";
@@ -255,7 +256,7 @@ function CastPage() {
               <span className="text-xs text-muted-foreground">
                 {t(`visibility.${row.original.visibility}`)}
                 {row.original.metricsAt &&
-                Date.now() - row.original.metricsAt > STALE_AFTER_MS
+                nowMillis() - row.original.metricsAt > STALE_AFTER_MS
                   ? ` · ${t("stale")}`
                   : ""}
               </span>
@@ -293,10 +294,11 @@ function CastPage() {
   });
   const first = state?.devices.find((device) => device.phase === "ready");
   const show = useMutation({
-    mutationFn: async () => {
-      if (!first?.instanceId) return;
-      const source = getCastSource(first.instanceId);
-      if (source) await desktop.cast.connect(first, source, true);
+    mutationFn: () => {
+      const source = first?.instanceId ? getCastSource(first.instanceId) : null;
+      return first && source
+        ? desktop.cast.connect(first, source, true)
+        : Promise.resolve();
     },
     retry: false,
   });
@@ -481,14 +483,14 @@ function ManualConnection({ instance }: { instance: string | undefined }) {
   const form = useForm({
     defaultValues: { address: "", port: 8009 },
     validators: { onSubmit: toFormSchema(manualDevice) },
-    onSubmit: async ({ value }) => {
+    onSubmit: ({ value }) => {
       const address = value.address.replaceAll(/^\[|\]$/gu, "");
       const known = castStore
         .get()
         .state?.devices.find(
           (device) => device.address === address && device.port === value.port,
         );
-      await connect
+      return connect
         .mutateAsync(
           known ?? {
             id: `manual:${address}:${value.port}`,
@@ -587,9 +589,7 @@ function DisplayForm({ settings }: { settings: DisplaySettings }) {
   const form = useForm({
     defaultValues: settings,
     validators: { onSubmit: Schema.toStandardSchemaV1(DisplaySettings) },
-    onSubmit: async ({ value }) => {
-      await save.mutateAsync(value).catch(() => undefined);
-    },
+    onSubmit: ({ value }) => save.mutateAsync(value).catch(() => undefined),
   });
   const submit = useDebouncedCallback(
     () => {
