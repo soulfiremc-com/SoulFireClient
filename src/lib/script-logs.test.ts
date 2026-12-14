@@ -1,11 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
-import { createRouterTransport } from "@connectrpc/connect";
+import { createRouterTransport, type Transport } from "@connectrpc/connect";
+import { AtomRegistry } from "effect/reactivity";
 import type { LogEntry } from "@/components/script-editor/types";
 import { LogsService } from "@/generated/soulfire/logs_pb";
-import { mergeExecutionLogs, watchScriptLogs } from "./script-logs";
+import { mergeExecutionLogs, scriptLogsAtom } from "./script-logs";
 import { assertDefined } from "@/lib/assert-defined";
+
+/** Mounts the log watch like a component would and returns its unmount. */
+function watchScriptLogs(
+  transport: Transport,
+  onLogs: (entries: LogEntry[]) => void,
+) {
+  return AtomRegistry.make().mount(
+    scriptLogsAtom(transport, "instance", "script", onLogs),
+  );
+}
 
 const entry = (id: number): LogEntry => ({
   id: String(id),
@@ -83,7 +94,7 @@ test("script log feed reconciles history and live messages and retains repeated 
     },
   );
   let logs: LogEntry[] = [];
-  const stop = watchScriptLogs(transport, "instance", "script", (incoming) => {
+  const stop = watchScriptLogs(transport, (incoming) => {
     logs = mergeExecutionLogs(logs, incoming);
   });
   try {
@@ -162,7 +173,7 @@ test("script feed retains independent provenance and strips untrusted interactio
   const received = new Promise<void>((resolve) => {
     ready = resolve;
   });
-  const stop = watchScriptLogs(transport, "instance", "script", (incoming) => {
+  const stop = watchScriptLogs(transport, (incoming) => {
     logs = mergeExecutionLogs(logs, incoming);
     if (logs.length === 4) ready();
   });

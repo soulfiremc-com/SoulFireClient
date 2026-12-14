@@ -1,9 +1,9 @@
 import { CastState } from "@soulfiremc/cast-protocol";
 import { createStore } from "@tanstack/react-store";
-import { Effect, Fiber, Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
+import { Atom } from "effect/reactivity";
 import { exists, t } from "i18next";
 import { desktop, isDesktopApp } from "@/lib/desktop";
-import { appManagedRuntime } from "@/lib/runtime.ts";
 
 const fromPromise = <A>(operation: () => Promise<A>) =>
   Effect.tryPromise({
@@ -45,9 +45,8 @@ export function castErrorMessage(message: string): string {
   return code !== undefined && exists(key) ? t(key) : message;
 }
 
-export function startCastClient(): () => void {
-  if (!isDesktopApp()) return () => {};
-  const fiber = Effect.gen(function* () {
+const followCast = () =>
+  Effect.gen(function* () {
     yield* Effect.acquireRelease(
       fromPromise(() => desktop.cast.onState(accept)),
       (unsubscribe) => Effect.sync(unsubscribe),
@@ -60,14 +59,15 @@ export function startCastClient(): () => void {
     Effect.scoped,
     Effect.catch((error) =>
       Effect.sync(() => {
-        castStore.setState((state) => ({ ...state, error }));
+        castStore.setState((current) => ({ ...current, error }));
       }),
     ),
-    // oxlint-disable-next-line eslint/no-restricted-properties -- startCastClient is started from a React effect, which has no Effect runtime.
-    appManagedRuntime.runFork,
   );
-  return () => {
-    // oxlint-disable-next-line eslint/no-restricted-properties -- The React effect cleanup stops the Cast fiber here.
-    void appManagedRuntime.runPromise(fiber.pipe(Fiber.interrupt));
-  };
-}
+
+/**
+ * Follows the Cast state of the desktop app while mounted, and starts device
+ * discovery. In the browser it does nothing.
+ */
+export const castClientAtom = Atom.make(
+  Effect.suspend(() => (isDesktopApp() ? followCast() : Effect.void)),
+);

@@ -2,9 +2,8 @@ import { createRpcClient } from "@/lib/rpc";
 import { create } from "@bufbuild/protobuf";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import type { Transport } from "@connectrpc/connect";
-import { Fiber } from "effect";
+import { Atom } from "effect/reactivity";
 import { nowDate } from "@/lib/clock";
-import { appManagedRuntime } from "@/lib/runtime.ts";
 import { terminalLogText } from "@/lib/terminal-interactions";
 import type { LogEntry } from "@/components/script-editor/types";
 import { LogScopeSchema, LogsService } from "@/generated/soulfire/logs_pb";
@@ -49,16 +48,21 @@ export function mergeExecutionLogs(previous: LogEntry[], incoming: LogEntry[]) {
     .slice(-500);
 }
 
-export function watchScriptLogs(
-  transport: Transport,
+const idleScriptLogsAtom = Atom.make(undefined);
+
+/**
+ * Sends new log entries of a script to `onLogs` while the atom is mounted.
+ * Unmounting stops the log stream. Without a transport the atom does nothing.
+ */
+export function scriptLogsAtom(
+  transport: Transport | null,
   instanceId: string,
   scriptId: string,
   onLogs: (entries: LogEntry[]) => void,
-) {
+): Atom.Atom<unknown> {
+  if (!transport) return idleScriptLogsAtom;
   let state = emptyTerminalLogState;
-  let stopped = false;
-  // oxlint-disable-next-line eslint/no-restricted-properties -- watchScriptLogs starts from a React effect, which has no Effect runtime.
-  const fiber = appManagedRuntime.runFork(
+  return Atom.make(
     followTerminalLogs(
       createRpcClient(LogsService, transport),
       create(LogScopeSchema, {
@@ -67,7 +71,7 @@ export function watchScriptLogs(
       (f) => {
         const previous = state.entries;
         state = f(state);
-        if (stopped || state.entries === previous) return;
+        if (state.entries === previous) return;
         const seen = new Set(previous.map((entry) => entry.id));
         const incoming = state.entries.filter((entry) => !seen.has(entry.id));
         if (incoming.length === 0) return;
@@ -92,9 +96,4 @@ export function watchScriptLogs(
       },
     ),
   );
-  return () => {
-    stopped = true;
-    // oxlint-disable-next-line eslint/no-restricted-properties -- The React effect cleanup stops the log stream here.
-    appManagedRuntime.runFork(fiber.pipe(Fiber.interrupt));
-  };
 }

@@ -1,5 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useAtomMount, useAtomSet, useAtomValue } from "@effect/atom-react";
 import { DateTime, Effect, Exit, Number as Num, Record as Rec } from "effect";
 import { Atom } from "effect/reactivity";
 
@@ -18,7 +18,15 @@ import { batch } from "@tanstack/store";
 import { useSelector } from "@tanstack/react-store";
 import { ReactFlowProvider, useReactFlow } from "@xyflow/react";
 import { PlusIcon, ScrollTextIcon } from "lucide-react";
-import { Suspense, use, useCallback, useEffect, useRef, useState } from "react";
+import {
+  Suspense,
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Separator } from "react-resizable-panels";
 import { toast } from "sonner";
@@ -89,7 +97,7 @@ import {
   makeScriptActivationAtom,
   makeScriptValidationAtom,
 } from "@/lib/script-editor-atoms";
-import { scriptLogLevel, watchScriptLogs } from "@/lib/script-logs";
+import { scriptLogLevel, scriptLogsAtom } from "@/lib/script-logs";
 import { createTransport } from "@/lib/web-rpc.ts";
 import { getQuerySessionId } from "@/lib/query-session.ts";
 import { getScriptEditorRouteSession } from "@/stores/script-editor-route-session";
@@ -389,11 +397,18 @@ function ScriptEditorContent() {
     }
   }, [scriptId, serverScriptData, syncScriptDocument, resetEditor, editor]);
 
-  useEffect(() => {
-    if (scriptId === "new" || !transport || !canViewLogs || isDemo())
-      return undefined;
-    return watchScriptLogs(transport, instanceId, scriptId, addExecutionLogs);
-  }, [transport, instanceId, scriptId, addExecutionLogs, canViewLogs]);
+  const watchesLogs = scriptId !== "new" && canViewLogs && !isDemo();
+  const scriptLogs = useMemo(
+    () =>
+      scriptLogsAtom(
+        watchesLogs ? transport : null,
+        instanceId,
+        scriptId,
+        addExecutionLogs,
+      ),
+    [watchesLogs, transport, instanceId, scriptId, addExecutionLogs],
+  );
+  useAtomMount(scriptLogs);
 
   const validationGraph = useSelector(editor.validationGraph);
   const setValidationDiagnostics = editor.actions.setValidationDiagnostics;

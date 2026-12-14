@@ -1,4 +1,5 @@
-import { useAtomSuspense } from "@effect/atom-react";
+import { useAtomMount, useAtomSuspense } from "@effect/atom-react";
+import { castClientAtom } from "@/lib/cast-client.ts";
 import {
   createRootRouteWithContext,
   Outlet,
@@ -181,6 +182,7 @@ function WindowThemeSyncer() {
 }
 
 function RootLayout() {
+  useAtomMount(castClientAtom);
   // Suspends with RootPending until the desktop details load.
   const systemInfo = useAtomSuspense(systemInfoAtom).value;
   const shouldShowWindowTitlebar = useShouldShowWindowTitlebar();

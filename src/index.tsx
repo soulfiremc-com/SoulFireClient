@@ -1,6 +1,5 @@
 import { nowMillis } from "@/lib/clock";
 import { getConnectionRetryDelay } from "@/lib/connection-errors";
-import { startCastClient } from "@/lib/cast-client";
 import {
   createBrowserHistory,
   createRouter,
@@ -57,8 +56,6 @@ const queryClient = new QueryClient({
   },
 });
 
-const stopCastClient = startCastClient();
-import.meta.hot?.dispose(stopCastClient);
 const stopQuerySessionSync = synchronizeQuerySession(queryClient);
 import.meta.hot?.dispose(stopQuerySessionSync);
 
