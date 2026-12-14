@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { PostHog, type CaptureResult } from "posthog-js";
 import { useState, useSyncExternalStore } from "react";
@@ -9,6 +10,8 @@ import {
 } from "@/lib/analytics-consent";
 import { stringifyJson } from "@/lib/json";
 import { CookieConsentBanner } from "./cookie-consent-banner";
+import { runStoryEffect } from "@/stories-support/run-story-effect";
+import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
 const token = "phc_soulfire_consent_test";
 const persistenceKey = `ph_${token}_posthog`;
@@ -89,123 +92,188 @@ const meta = {
     document.cookie = `${persistenceKey}=; path=/; max-age=0`;
     events = [];
     initializeClient();
-    return async () => {
-      await client.shutdown();
-      // oxlint-disable-next-line unicorn/no-document-cookie -- Preserve cookie access on browsers without the Cookie Store API.
-      document.cookie = `${persistenceKey}=; path=/; max-age=0`;
-    };
+    return () =>
+      runStoryEffect(
+        Effect.gen(function* () {
+          yield* perform(() => client.shutdown());
+          // oxlint-disable-next-line unicorn/no-document-cookie -- Preserve cookie access on browsers without the Cookie Store API.
+          document.cookie = `${persistenceKey}=; path=/; max-age=0`;
+        }),
+      );
   },
 } satisfies Meta<typeof ConsentExample>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const PendingThenDeclined: Story = {
-  play: async ({ canvas, userEvent }) => {
-    await expect(
-      canvas.getByRole("region", { name: "Analytics cookies" }),
-    ).toBeVisible();
-    await expect(canvas.queryByRole("button", { name: "Close" })).toBeNull();
+  play: storyPlay(function* ({ canvas, userEvent }) {
+    yield* perform(() =>
+      expect(
+        canvas.getByRole("region", { name: "Analytics cookies" }),
+      ).toBeVisible(),
+    );
+    yield* perform(() =>
+      expect(canvas.queryByRole("button", { name: "Close" })).toBeNull(),
+    );
     client.capture("before_choice");
     client.identify("private-user", { email: "private@example.com" });
-    await expect(events).toEqual([]);
-    await expect(localStorage.getItem(persistenceKey)).toBeNull();
-    await expect(document.cookie).not.toContain(persistenceKey);
+    yield* perform(() => expect(events).toEqual([]));
+    yield* perform(() =>
+      expect(localStorage.getItem(persistenceKey)).toBeNull(),
+    );
+    yield* perform(() => expect(document.cookie).not.toContain(persistenceKey));
 
-    await userEvent.click(canvas.getByRole("button", { name: "Decline" }));
-    await expect(
-      canvas.queryByRole("region", { name: "Analytics cookies" }),
-    ).toBeNull();
-    await expect(consent.getStatus()).toBe("denied");
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Decline" })),
+    );
+    yield* perform(() =>
+      expect(
+        canvas.queryByRole("region", { name: "Analytics cookies" }),
+      ).toBeNull(),
+    );
+    yield* perform(() => expect(consent.getStatus()).toBe("denied"));
     client.capture("after_decline");
     client.identify("private-user", { email: "private@example.com" });
-    await expect(events.map((event) => event.event)).toEqual(["after_decline"]);
-    await expect(events[0]?.properties["distinct_id"]).toBe(
-      "$posthog_cookieless",
+    yield* perform(() =>
+      expect(events.map((event) => event.event)).toEqual(["after_decline"]),
     );
-    await expect(events[0]?.properties["$process_person_profile"]).toBe(false);
-    await expect(stringifyJson(events)).not.toContain("private-user");
-    await expect(stringifyJson(events)).not.toContain("private@example.com");
-    await expect(localStorage.getItem(persistenceKey)).toBeNull();
-    await expect(document.cookie).not.toContain(persistenceKey);
+    yield* perform(() =>
+      expect(events[0]?.properties["distinct_id"]).toBe("$posthog_cookieless"),
+    );
+    yield* perform(() =>
+      expect(events[0]?.properties["$process_person_profile"]).toBe(false),
+    );
+    yield* perform(() =>
+      expect(stringifyJson(events)).not.toContain("private-user"),
+    );
+    yield* perform(() =>
+      expect(stringifyJson(events)).not.toContain("private@example.com"),
+    );
+    yield* perform(() =>
+      expect(localStorage.getItem(persistenceKey)).toBeNull(),
+    );
+    yield* perform(() => expect(document.cookie).not.toContain(persistenceKey));
 
-    await client.shutdown();
+    yield* perform(() => client.shutdown());
     initializeClient();
-    await expect(consent.getStatus()).toBe("denied");
+    yield* perform(() => expect(consent.getStatus()).toBe("denied"));
     client.identify("private-user");
     client.capture("after_reload");
-    await expect(events.at(-1)?.properties["distinct_id"]).toBe(
-      "$posthog_cookieless",
+    yield* perform(() =>
+      expect(events.at(-1)?.properties["distinct_id"]).toBe(
+        "$posthog_cookieless",
+      ),
     );
-    await expect(localStorage.getItem(persistenceKey)).toBeNull();
-  },
+    yield* perform(() =>
+      expect(localStorage.getItem(persistenceKey)).toBeNull(),
+    );
+  }),
 };
 
 export const AcceptAndRemember: Story = {
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Accept" }));
-    await expect(consent.getStatus()).toBe("granted");
-    await expect(
-      canvas.queryByRole("region", { name: "Analytics cookies" }),
-    ).toBeNull();
+  play: storyPlay(function* ({ canvas, userEvent }) {
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Accept" })),
+    );
+    yield* perform(() => expect(consent.getStatus()).toBe("granted"));
+    yield* perform(() =>
+      expect(
+        canvas.queryByRole("region", { name: "Analytics cookies" }),
+      ).toBeNull(),
+    );
     client.identify("consenting-user", { email: "allowed@example.com" });
     client.capture("after_accept");
-    await expect(events.at(-1)?.properties["distinct_id"]).toBe(
-      "consenting-user",
+    yield* perform(() =>
+      expect(events.at(-1)?.properties["distinct_id"]).toBe("consenting-user"),
     );
-    await expect(localStorage.getItem(persistenceKey)).not.toBeNull();
+    yield* perform(() =>
+      expect(localStorage.getItem(persistenceKey)).not.toBeNull(),
+    );
 
     consent.resetIdentity();
-    await expect(consent.getStatus()).toBe("granted");
-    await expect(client.get_distinct_id()).not.toBe("consenting-user");
-    await client.shutdown();
+    yield* perform(() => expect(consent.getStatus()).toBe("granted"));
+    yield* perform(() =>
+      expect(client.get_distinct_id()).not.toBe("consenting-user"),
+    );
+    yield* perform(() => client.shutdown());
     initializeClient();
-    await expect(consent.getStatus()).toBe("granted");
+    yield* perform(() => expect(consent.getStatus()).toBe("granted"));
     client.identify("consenting-user");
-    await expect(client.get_distinct_id()).toBe("consenting-user");
-  },
+    yield* perform(() =>
+      expect(client.get_distinct_id()).toBe("consenting-user"),
+    );
+  }),
 };
 
 export const WithdrawConsent: Story = {
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Accept" }));
+  play: storyPlay(function* ({ canvas, userEvent }) {
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Accept" })),
+    );
     client.identify("previous-user", { email: "previous@example.com" });
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Cookie preferences" }),
+    yield* perform(() =>
+      userEvent.click(
+        canvas.getByRole("button", { name: "Cookie preferences" }),
+      ),
     );
-    await userEvent.click(canvas.getByRole("button", { name: "Close" }));
-    await expect(consent.getStatus()).toBe("granted");
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Cookie preferences" }),
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Close" })),
     );
-    await userEvent.click(canvas.getByRole("button", { name: "Decline" }));
+    yield* perform(() => expect(consent.getStatus()).toBe("granted"));
+    yield* perform(() =>
+      userEvent.click(
+        canvas.getByRole("button", { name: "Cookie preferences" }),
+      ),
+    );
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Decline" })),
+    );
     events = [];
     client.identify("previous-user", { email: "previous@example.com" });
     client.capture("after_withdrawal");
-    await expect(consent.getStatus()).toBe("denied");
-    await expect(events.map((event) => event.event)).toEqual([
-      "after_withdrawal",
-    ]);
-    await expect(events[0]?.properties["distinct_id"]).toBe(
-      "$posthog_cookieless",
+    yield* perform(() => expect(consent.getStatus()).toBe("denied"));
+    yield* perform(() =>
+      expect(events.map((event) => event.event)).toEqual(["after_withdrawal"]),
     );
-    await expect(stringifyJson(events)).not.toContain("previous-user");
-    await expect(stringifyJson(events)).not.toContain("previous@example.com");
-    await expect(localStorage.getItem(persistenceKey)).toBeNull();
-    await expect(document.cookie).not.toContain(persistenceKey);
+    yield* perform(() =>
+      expect(events[0]?.properties["distinct_id"]).toBe("$posthog_cookieless"),
+    );
+    yield* perform(() =>
+      expect(stringifyJson(events)).not.toContain("previous-user"),
+    );
+    yield* perform(() =>
+      expect(stringifyJson(events)).not.toContain("previous@example.com"),
+    );
+    yield* perform(() =>
+      expect(localStorage.getItem(persistenceKey)).toBeNull(),
+    );
+    yield* perform(() => expect(document.cookie).not.toContain(persistenceKey));
     consent.resetIdentity();
-    await expect(consent.getStatus()).toBe("denied");
-    await expect(client.get_distinct_id()).toBe("$posthog_cookieless");
-
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Cookie preferences" }),
+    yield* perform(() => expect(consent.getStatus()).toBe("denied"));
+    yield* perform(() =>
+      expect(client.get_distinct_id()).toBe("$posthog_cookieless"),
     );
-    await userEvent.click(canvas.getByRole("button", { name: "Accept" }));
+
+    yield* perform(() =>
+      userEvent.click(
+        canvas.getByRole("button", { name: "Cookie preferences" }),
+      ),
+    );
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Accept" })),
+    );
     events = [];
     client.identify("next-user");
     client.capture("after_accepting_again");
-    await expect(consent.getStatus()).toBe("granted");
-    await expect(events.at(-1)?.properties["distinct_id"]).toBe("next-user");
-    await expect(stringifyJson(events)).not.toContain("previous-user");
-    await expect(localStorage.getItem(persistenceKey)).not.toBeNull();
-  },
+    yield* perform(() => expect(consent.getStatus()).toBe("granted"));
+    yield* perform(() =>
+      expect(events.at(-1)?.properties["distinct_id"]).toBe("next-user"),
+    );
+    yield* perform(() =>
+      expect(stringifyJson(events)).not.toContain("previous-user"),
+    );
+    yield* perform(() =>
+      expect(localStorage.getItem(persistenceKey)).not.toBeNull(),
+    );
+  }),
 };

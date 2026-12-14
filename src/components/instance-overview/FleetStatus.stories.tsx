@@ -17,6 +17,7 @@ import { InstancePermission } from "@/generated/soulfire/common_pb";
 import { botStatusQueryOptions } from "@/lib/bot-status-query.ts";
 import type { InstanceInfoQueryData } from "@/lib/types.ts";
 import { FleetStatus } from "./fleet-status.tsx";
+import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
 const entry = (
   id: string,
@@ -90,25 +91,34 @@ export const NeedsAttention: Story = {
       }),
       entry("Linden", BotRuntimeState.STOPPED, { stopped: true }),
     ]),
-  play: async ({ canvasElement }) => {
+  play: storyPlay(function* ({ canvasElement }) {
     const canvas = within(canvasElement);
     // Should run is not the same as connected.
-    await expect(
-      await canvas.findByRole("heading", {
+    const connectedHeading = yield* perform(() =>
+      canvas.findByRole("heading", {
         name: "1 of 4 running bots are connected",
       }),
-    ).toBeVisible();
-    await expect(
-      canvas.getByText("Cannot reach the Minecraft server"),
-    ).toBeVisible();
-    await expect(
-      canvas.getByText("The server rejected the account login"),
-    ).toBeVisible();
-    await expect(canvas.getByText("Open accounts")).toBeVisible();
-    await expect(
-      canvas.getAllByRole("button", { name: /Restart 1 bot/u }),
-    ).toHaveLength(3);
-  },
+    );
+    yield* perform(() => expect(connectedHeading).toBeVisible());
+    yield* perform(() =>
+      expect(
+        canvas.getByText("Cannot reach the Minecraft server"),
+      ).toBeVisible(),
+    );
+    yield* perform(() =>
+      expect(
+        canvas.getByText("The server rejected the account login"),
+      ).toBeVisible(),
+    );
+    yield* perform(() =>
+      expect(canvas.getByText("Open accounts")).toBeVisible(),
+    );
+    yield* perform(() =>
+      expect(
+        canvas.getAllByRole("button", { name: /Restart 1 bot/u }),
+      ).toHaveLength(3),
+    );
+  }),
 };
 
 export const ViewOnly: Story = {
@@ -117,13 +127,16 @@ export const ViewOnly: Story = {
       [entry("Iris", BotRuntimeState.FAILED, { error: "Invalid session" })],
       [],
     ),
-  play: async ({ canvasElement }) => {
+  play: storyPlay(function* ({ canvasElement }) {
     const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText("The server rejected the account login"),
-    ).toBeVisible();
-    await expect(canvas.queryByRole("button", { name: /Restart/u })).toBeNull();
-  },
+    const loginRejected = yield* perform(() =>
+      canvas.findByText("The server rejected the account login"),
+    );
+    yield* perform(() => expect(loginRejected).toBeVisible());
+    yield* perform(() =>
+      expect(canvas.queryByRole("button", { name: /Restart/u })).toBeNull(),
+    );
+  }),
 };
 
 export const AllStopped: Story = {
@@ -132,13 +145,14 @@ export const AllStopped: Story = {
       entry("Alder", BotRuntimeState.STOPPED, { stopped: true }),
       entry("Birch", BotRuntimeState.STOPPED, { stopped: true }),
     ]),
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByRole("heading", {
+  play: storyPlay(function* ({ canvasElement }) {
+    const readyHeading = yield* perform(() =>
+      within(canvasElement).findByRole("heading", {
         name: "2 bots are ready. None are running.",
       }),
-    ).toBeVisible();
-  },
+    );
+    yield* perform(() => expect(readyHeading).toBeVisible());
+  }),
 };
 
 export const Connecting: Story = {
@@ -148,18 +162,21 @@ export const Connecting: Story = {
       entry("Birch", BotRuntimeState.STARTING),
       entry("Cedar", BotRuntimeState.QUEUED),
     ]),
-  play: async ({ canvasElement }) => {
+  play: storyPlay(function* ({ canvasElement }) {
     const canvas = within(canvasElement);
     // Joining bots show progress, so a slow join does not look stuck.
-    await expect(
-      await canvas.findByRole("heading", {
+    const connectingHeading = yield* perform(() =>
+      canvas.findByRole("heading", {
         name: "Connecting: 1 of 3 bots have joined",
       }),
-    ).toBeVisible();
-    await expect(canvas.getByRole("status")).toHaveTextContent(
-      "2 bots are still joining. Bots join one after another, so keep them running.",
     );
-  },
+    yield* perform(() => expect(connectingHeading).toBeVisible());
+    yield* perform(() =>
+      expect(canvas.getByRole("status")).toHaveTextContent(
+        "2 bots are still joining. Bots join one after another, so keep them running.",
+      ),
+    );
+  }),
 };
 
 export const OnlineModeServer: Story = {
@@ -170,11 +187,14 @@ export const OnlineModeServer: Story = {
           "Failed to log in: Server requested Java online authentication for 'Iris', but this account uses OFFLINE authentication.",
       }),
     ]),
-  play: async ({ canvasElement }) => {
+  play: storyPlay(function* ({ canvasElement }) {
     const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText("The server requires Microsoft accounts"),
-    ).toBeVisible();
-    await expect(canvas.getByText("Open accounts")).toBeVisible();
-  },
+    const microsoftRequired = yield* perform(() =>
+      canvas.findByText("The server requires Microsoft accounts"),
+    );
+    yield* perform(() => expect(microsoftRequired).toBeVisible());
+    yield* perform(() =>
+      expect(canvas.getByText("Open accounts")).toBeVisible(),
+    );
+  }),
 };

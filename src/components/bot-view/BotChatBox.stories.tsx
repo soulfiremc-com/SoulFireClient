@@ -1,6 +1,7 @@
 import { createRouterTransport } from "@connectrpc/connect";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Deferred, Effect, Exit } from "effect";
 import { useState } from "react";
 import { expect, fn, waitFor } from "storybook/test";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
@@ -11,6 +12,8 @@ import {
 } from "@/generated/soulfire/chat_pb";
 import { BotActionStatus } from "@/generated/soulfire/bot_live_pb";
 import { BotChatBox } from "./bot-chat-box.tsx";
+import { runStoryEffect } from "@/stories-support/run-story-effect";
+import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
 const requests =
   fn<
@@ -30,11 +33,14 @@ let pending = false;
 type Outcome = "completed" | "failed" | "cancelled" | "noResult";
 let outcome: Outcome = "completed";
 let finish: (() => void) | undefined;
-async function deliver() {
-  if (pending)
-    await new Promise<void>((resolve) => {
-      finish = resolve;
-    });
+const response = Effect.fn("response")(function* () {
+  if (pending) {
+    const delivered = Deferred.makeUnsafe<undefined>();
+    finish = () => {
+      Deferred.doneUnsafe(delivered, Exit.succeed(undefined));
+    };
+    yield* Deferred.await(delivered);
+  }
   switch (outcome) {
     case "completed": {
       return { result: { status: BotActionStatus.COMPLETED } };
@@ -57,7 +63,8 @@ async function deliver() {
       return outcome satisfies never;
     }
   }
-}
+});
+const deliver = () => runStoryEffect(response());
 const transport = createRouterTransport((router) => {
   router.service(ChatService, {
     sendPublicChat: (request) => {
@@ -106,81 +113,95 @@ type Story = StoryObj<typeof meta>;
 
 export const KeepsNewDraftDuringSend: Story = {
   parameters: { pendingDelivery: true },
-  play: async ({ canvas, userEvent }) => {
+  play: storyPlay(function* ({ canvas, userEvent }) {
     const input = canvas.getByRole("textbox", { name: "Send as this bot" });
     const send = canvas.getByRole("button", { name: "Send" });
-    await userEvent.type(input, "First message");
-    await userEvent.click(send);
-    await waitFor(() => expect(requests).toHaveBeenCalledTimes(1));
-    await expect(send).toBeDisabled();
-    await userEvent.clear(input);
-    await userEvent.type(input, "Next draft");
+    yield* perform(() => userEvent.type(input, "First message"));
+    yield* perform(() => userEvent.click(send));
+    yield* perform(() =>
+      waitFor(() => expect(requests).toHaveBeenCalledTimes(1)),
+    );
+    yield* perform(() => expect(send).toBeDisabled());
+    yield* perform(() => userEvent.clear(input));
+    yield* perform(() => userEvent.type(input, "Next draft"));
     finish?.();
-    await waitFor(() => expect(send).toBeEnabled());
-    await expect(input).toHaveValue("Next draft");
-    await expect(
-      requests.mock.calls.find(([kind]) => kind === "chat")?.[1],
-    ).toMatchObject({
-      message: "First message",
-      scope: { instanceId: "instance-example", botId: "bot-example" },
-    });
-  },
+    yield* perform(() => waitFor(() => expect(send).toBeEnabled()));
+    yield* perform(() => expect(input).toHaveValue("Next draft"));
+    yield* perform(() =>
+      expect(
+        requests.mock.calls.find(([kind]) => kind === "chat")?.[1],
+      ).toMatchObject({
+        message: "First message",
+        scope: { instanceId: "instance-example", botId: "bot-example" },
+      }),
+    );
+  }),
 };
 
 export const RoutesCommandToThisBot: Story = {
-  play: async ({ canvas, userEvent }) => {
+  play: storyPlay(function* ({ canvas, userEvent }) {
     const input = canvas.getByRole("textbox", { name: "Send as this bot" });
-    await userEvent.type(input, "/list");
-    await userEvent.click(canvas.getByRole("button", { name: "Send" }));
-    await waitFor(() => expect(input).toHaveValue(""));
-    await expect(canvas.getByText("Sent.")).toBeVisible();
-    await expect(
-      requests.mock.calls.find(([kind]) => kind === "command")?.[1],
-    ).toMatchObject({
-      command: "list",
-      scope: { instanceId: "instance-example", botId: "bot-example" },
-    });
-  },
+    yield* perform(() => userEvent.type(input, "/list"));
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Send" })),
+    );
+    yield* perform(() => waitFor(() => expect(input).toHaveValue("")));
+    yield* perform(() => expect(canvas.getByText("Sent.")).toBeVisible());
+    yield* perform(() =>
+      expect(
+        requests.mock.calls.find(([kind]) => kind === "command")?.[1],
+      ).toMatchObject({
+        command: "list",
+        scope: { instanceId: "instance-example", botId: "bot-example" },
+      }),
+    );
+  }),
 };
 
 export const KeepsDraftWhenActionFails: Story = {
   parameters: { outcome: "failed" },
-  play: async ({ canvas, userEvent }) => {
+  play: storyPlay(function* ({ canvas, userEvent }) {
     const input = canvas.getByRole("textbox", { name: "Send as this bot" });
     const send = canvas.getByRole("button", { name: "Send" });
-    await userEvent.type(input, "Keep this message");
-    await userEvent.click(send);
-    await expect(
-      await canvas.findByText(
-        "Could not send the message: Chat is unavailable",
-      ),
-    ).toBeVisible();
-    await expect(input).toHaveValue("Keep this message");
-    await expect(send).toBeEnabled();
-    await expect(requests).toHaveBeenCalledTimes(1);
-  },
+    yield* perform(() => userEvent.type(input, "Keep this message"));
+    yield* perform(() => userEvent.click(send));
+    const sendError = yield* perform(() =>
+      canvas.findByText("Could not send the message: Chat is unavailable"),
+    );
+    yield* perform(() => expect(sendError).toBeVisible());
+    yield* perform(() => expect(input).toHaveValue("Keep this message"));
+    yield* perform(() => expect(send).toBeEnabled());
+    yield* perform(() => expect(requests).toHaveBeenCalledTimes(1));
+  }),
 };
 
 export const ExplainsReplacedMessage: Story = {
   parameters: { outcome: "cancelled" },
-  play: async ({ canvas, userEvent }) => {
+  play: storyPlay(function* ({ canvas, userEvent }) {
     const input = canvas.getByRole("textbox", { name: "Send as this bot" });
-    await userEvent.type(input, "Replaced message");
-    await userEvent.click(canvas.getByRole("button", { name: "Send" }));
-    await expect(
-      await canvas.findByText(/Another bot action took over chat/u),
-    ).toBeVisible();
-    await expect(input).toHaveValue("Replaced message");
-  },
+    yield* perform(() => userEvent.type(input, "Replaced message"));
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Send" })),
+    );
+    const takeoverNotice = yield* perform(() =>
+      canvas.findByText(/Another bot action took over chat/u),
+    );
+    yield* perform(() => expect(takeoverNotice).toBeVisible());
+    yield* perform(() => expect(input).toHaveValue("Replaced message"));
+  }),
 };
 
 export const AcceptsResponseWithoutResult: Story = {
   parameters: { outcome: "noResult" },
-  play: async ({ canvas, userEvent }) => {
+  play: storyPlay(function* ({ canvas, userEvent }) {
     const input = canvas.getByRole("textbox", { name: "Send as this bot" });
-    await userEvent.type(input, "Hello");
-    await userEvent.click(canvas.getByRole("button", { name: "Send" }));
-    await waitFor(() => expect(input).toHaveValue(""));
-    await expect(canvas.queryByText(/Could not send/u)).toBeNull();
-  },
+    yield* perform(() => userEvent.type(input, "Hello"));
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Send" })),
+    );
+    yield* perform(() => waitFor(() => expect(input).toHaveValue("")));
+    yield* perform(() =>
+      expect(canvas.queryByText(/Could not send/u)).toBeNull(),
+    );
+  }),
 };

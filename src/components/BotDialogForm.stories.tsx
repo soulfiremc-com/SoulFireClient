@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, within } from "storybook/test";
 import { BotDialogForm } from "./bot-dialog-form";
 import { ServerDialogSchema } from "@/generated/soulfire/bot_pb";
+import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
 const dialog = create(ServerDialogSchema, {
   id: "storybook:server-settings",
@@ -111,75 +112,88 @@ type Story = StoryObj<typeof meta>;
 export const AllInputs: Story = {};
 
 export const SubmitEditedInputs: Story = {
-  play: async ({ args, canvas, canvasElement, userEvent }) => {
+  play: storyPlay(function* ({ args, canvas, canvasElement, userEvent }) {
     const name = canvas.getByRole("textbox", { name: "Display name" });
-    await userEvent.clear(name);
-    await userEvent.type(name, "Trailblazer");
-    await userEvent.click(canvas.getByRole("checkbox"));
-    await userEvent.click(canvas.getByRole("combobox"));
+    yield* perform(() => userEvent.clear(name));
+    yield* perform(() => userEvent.type(name, "Trailblazer"));
+    yield* perform(() => userEvent.click(canvas.getByRole("checkbox")));
+    yield* perform(() => userEvent.click(canvas.getByRole("combobox")));
     // Select options render in a portal outside the story's canvas.
-    await userEvent.click(
-      await within(canvasElement.ownerDocument.body).findByRole("option", {
+    const creativeOption = yield* perform(() =>
+      within(canvasElement.ownerDocument.body).findByRole("option", {
         name: "Creative",
       }),
     );
+    yield* perform(() => userEvent.click(creativeOption));
     const distance = canvas.getByRole("spinbutton");
-    await userEvent.clear(distance);
-    await userEvent.type(distance, "4.5");
-    await userEvent.click(canvas.getByRole("button", { name: "Join server" }));
-    await expect(args.onSubmit).toHaveBeenCalledWith(0, {
-      name: "Trailblazer",
-      notes: "Follow the marked path.",
-      rules: "true",
-      mode: "creative",
-      distance: "4.5",
-    });
-  },
+    yield* perform(() => userEvent.clear(distance));
+    yield* perform(() => userEvent.type(distance, "4.5"));
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Join server" })),
+    );
+    yield* perform(() =>
+      expect(args.onSubmit).toHaveBeenCalledWith(0, {
+        name: "Trailblazer",
+        notes: "Follow the marked path.",
+        rules: "true",
+        mode: "creative",
+        distance: "4.5",
+      }),
+    );
+  }),
 };
 
 export const Pending: Story = {
   args: { pending: true },
-  play: async ({ args, canvas, userEvent }) => {
+  play: storyPlay(function* ({ args, canvas, userEvent }) {
     const submit = canvas.getByRole("button", { name: "Join server" });
-    await expect(submit).toBeDisabled();
-    await expect(
-      canvas.getByRole("button", { name: "Dismiss" }),
-    ).toBeDisabled();
-    await userEvent.click(
-      canvas.getByRole("textbox", { name: "Display name" }),
+    yield* perform(() => expect(submit).toBeDisabled());
+    yield* perform(() =>
+      expect(canvas.getByRole("button", { name: "Dismiss" })).toBeDisabled(),
     );
-    await userEvent.keyboard("{Enter}");
-    await expect(args.onSubmit).not.toHaveBeenCalled();
-  },
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("textbox", { name: "Display name" })),
+    );
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() => expect(args.onSubmit).not.toHaveBeenCalled());
+  }),
 };
 
 export const EnterDoesNotSubmit: Story = {
-  play: async ({ args, canvas, userEvent }) => {
+  play: storyPlay(function* ({ args, canvas, userEvent }) {
     const name = canvas.getByRole("textbox", { name: "Display name" });
-    await userEvent.clear(name);
-    await userEvent.type(name, "Trailblazer{Enter}");
-    await userEvent.type(canvas.getByRole("spinbutton"), "{Enter}");
-    await expect(args.onSubmit).not.toHaveBeenCalled();
-    await expect(name).toHaveValue("Trailblazer");
+    yield* perform(() => userEvent.clear(name));
+    yield* perform(() => userEvent.type(name, "Trailblazer{Enter}"));
+    yield* perform(() =>
+      userEvent.type(canvas.getByRole("spinbutton"), "{Enter}"),
+    );
+    yield* perform(() => expect(args.onSubmit).not.toHaveBeenCalled());
+    yield* perform(() => expect(name).toHaveValue("Trailblazer"));
     // A line break in the notes still works.
     const notes = canvas.getByRole("textbox", { name: "Notes" });
-    await userEvent.type(notes, "{Enter}Stay close.");
-    await expect(notes).toHaveValue("Follow the marked path.\nStay close.");
-    await expect(args.onSubmit).not.toHaveBeenCalled();
-  },
+    yield* perform(() => userEvent.type(notes, "{Enter}Stay close."));
+    yield* perform(() =>
+      expect(notes).toHaveValue("Follow the marked path.\nStay close."),
+    );
+    yield* perform(() => expect(args.onSubmit).not.toHaveBeenCalled());
+  }),
 };
 
 export const DismissInvalidNumber: Story = {
-  play: async ({ args, canvas, userEvent }) => {
-    await userEvent.clear(canvas.getByRole("spinbutton"));
-    await userEvent.click(canvas.getByRole("button", { name: "Dismiss" }));
-    await expect(args.onSubmit).toHaveBeenCalledWith(-1, {
-      name: "Explorer",
-      notes: "Follow the marked path.",
-      rules: "false",
-      mode: "survival",
-    });
-  },
+  play: storyPlay(function* ({ args, canvas, userEvent }) {
+    yield* perform(() => userEvent.clear(canvas.getByRole("spinbutton")));
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Dismiss" })),
+    );
+    yield* perform(() =>
+      expect(args.onSubmit).toHaveBeenCalledWith(-1, {
+        name: "Explorer",
+        notes: "Follow the marked path.",
+        rules: "false",
+        mode: "survival",
+      }),
+    );
+  }),
 };
 
 export const FailedSubmission: Story = {
@@ -188,18 +202,20 @@ export const FailedSubmission: Story = {
       Parameters<typeof BotDialogForm>[0]["onSubmit"]
     >().mockRejectedValue(new Error("The server is unavailable")),
   },
-  play: async ({ args, canvas, userEvent }) => {
+  play: storyPlay(function* ({ args, canvas, userEvent }) {
     const name = canvas.getByRole("textbox", { name: "Display name" });
-    await userEvent.clear(name);
-    await userEvent.type(name, "Keep this draft");
+    yield* perform(() => userEvent.clear(name));
+    yield* perform(() => userEvent.type(name, "Keep this draft"));
     const submit = canvas.getByRole("button", { name: "Join server" });
-    await userEvent.click(submit);
-    await expect(name).toHaveValue("Keep this draft");
-    await userEvent.click(submit);
-    await expect(args.onSubmit).toHaveBeenCalledTimes(2);
-    await expect(args.onSubmit).toHaveBeenLastCalledWith(
-      0,
-      expect.objectContaining({ name: "Keep this draft" }),
+    yield* perform(() => userEvent.click(submit));
+    yield* perform(() => expect(name).toHaveValue("Keep this draft"));
+    yield* perform(() => userEvent.click(submit));
+    yield* perform(() => expect(args.onSubmit).toHaveBeenCalledTimes(2));
+    yield* perform(() =>
+      expect(args.onSubmit).toHaveBeenLastCalledWith(
+        0,
+        expect.objectContaining({ name: "Keep this draft" }),
+      ),
     );
-  },
+  }),
 };

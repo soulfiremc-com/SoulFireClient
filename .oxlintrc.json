@@ -1453,33 +1453,6 @@
         // Tool config runs once at the edge and decodes its inputs synchronously.
         "effecttsgo/schema-sync": "off"
       }
-    },
-    // Transitional. check-effect.ts still counts these files. Remove each file
-    // once its baseline entries reach zero, and delete this override when the
-    // baseline is empty. check-effect.ts fails when this list and the files in
-    // .effect-baseline.json differ.
-    {
-      "files": [
-        "src/components/BotDialogForm.stories.tsx",
-        "src/components/CommandInput.stories.tsx",
-        "src/components/CommandPalette.stories.tsx",
-        "src/components/CookieConsentBanner.stories.tsx",
-        "src/components/bot-view/BotChatBox.stories.tsx",
-        "src/components/data-table/DataTable.stories.tsx",
-        "src/components/developer/SdkQuickstart.stories.tsx",
-        "src/components/instance-overview/FleetStatus.stories.tsx"
-      ],
-      "rules": {
-        "effecttsgo/async-function": "off",
-        "effecttsgo/global-console": "off",
-        "effecttsgo/global-json": "off",
-        "effecttsgo/global-timers": "off",
-        "effecttsgo/new-promise": "off",
-        "effecttsgo/node-builtin-import": "off",
-        "effecttsgo/process-env": "off",
-        "effecttsgo/schema-sync": "off",
-        "eslint/no-restricted-properties": "off"
-      }
     }
   ],
   "settings": {

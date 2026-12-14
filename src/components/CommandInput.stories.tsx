@@ -1,7 +1,8 @@
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useEffect, useState } from "react";
+import { Effect } from "effect";
+import { useState } from "react";
 import { expect, fn, waitFor, within } from "storybook/test";
 import { TransportContext } from "@/components/providers/transport-context";
 import {
@@ -13,6 +14,8 @@ import { toTerminalLine } from "@/stores/terminal-log-store";
 import CommandInput from "./command-input";
 import { TerminalView } from "./terminal";
 import { assertDefined } from "@/lib/assert-defined";
+import { useRepeatingCall } from "@/hooks/use-repeating-call.ts";
+import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
 const commands = fn();
 const completions = fn();
@@ -98,14 +101,9 @@ function ShellPromptExample({ theme = "mocha" }: { theme?: string }) {
       });
     });
   });
-  useEffect(() => {
-    const timer = setInterval(() => {
-      emitLog();
-    }, 5000);
-    return () => {
-      clearInterval(timer);
-    };
-  }, []);
+  useRepeatingCall(5000, () => {
+    emitLog();
+  });
   return (
     <div className="min-h-screen bg-background p-6">
       <TransportContext value={transport}>
@@ -132,15 +130,17 @@ type Story = StoryObj<typeof meta>;
 export const Interactive: Story = {};
 
 export const CompletionAndHistory: Story = {
-  play: async ({ canvasElement, userEvent }) => {
+  play: storyPlay(function* ({ canvasElement, userEvent }) {
     const canvas = within(canvasElement);
     const input = canvas.getByRole<HTMLInputElement>("combobox", {
       name: "Command",
     });
-    await userEvent.type(input, "h");
-    const firstOption = await canvas.findByRole("option", {
-      name: "help List available commands",
-    });
+    yield* perform(() => userEvent.type(input, "h"));
+    const firstOption = yield* perform(() =>
+      canvas.findByRole("option", {
+        name: "help List available commands",
+      }),
+    );
     const menu = canvas.getByRole("listbox");
     const lastOption = canvas.getByRole("option", {
       name: "history Show recent commands",
@@ -148,148 +148,175 @@ export const CompletionAndHistory: Story = {
     const menuBounds = menu.getBoundingClientRect();
     const firstBounds = firstOption.getBoundingClientRect();
     const lastBounds = lastOption.getBoundingClientRect();
-    await expect(firstBounds.left - menuBounds.left).toBeCloseTo(4, 0);
-    await expect(menuBounds.right - firstBounds.right).toBeCloseTo(4, 0);
-    await expect(firstBounds.top - menuBounds.top).toBeCloseTo(4, 0);
-    await expect(menuBounds.bottom - lastBounds.bottom).toBeCloseTo(4, 0);
-    await userEvent.keyboard("{Tab}");
-    await expect(input).toHaveValue("help");
-    await userEvent.keyboard("{Tab}");
-    await expect(input).toHaveValue("history");
-    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
-    await expect(input).toHaveValue("help");
-    await userEvent.keyboard("{Enter}");
-    await waitFor(() =>
-      expect(commands).toHaveBeenCalledWith(
-        expect.objectContaining({ command: "help", scope }),
+    yield* perform(() =>
+      expect(firstBounds.left - menuBounds.left).toBeCloseTo(4, 0),
+    );
+    yield* perform(() =>
+      expect(menuBounds.right - firstBounds.right).toBeCloseTo(4, 0),
+    );
+    yield* perform(() =>
+      expect(firstBounds.top - menuBounds.top).toBeCloseTo(4, 0),
+    );
+    yield* perform(() =>
+      expect(menuBounds.bottom - lastBounds.bottom).toBeCloseTo(4, 0),
+    );
+    yield* perform(() => userEvent.keyboard("{Tab}"));
+    yield* perform(() => expect(input).toHaveValue("help"));
+    yield* perform(() => userEvent.keyboard("{Tab}"));
+    yield* perform(() => expect(input).toHaveValue("history"));
+    yield* perform(() => userEvent.keyboard("{Shift>}{Tab}{/Shift}"));
+    yield* perform(() => expect(input).toHaveValue("help"));
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() =>
+      waitFor(() =>
+        expect(commands).toHaveBeenCalledWith(
+          expect.objectContaining({ command: "help", scope }),
+        ),
       ),
     );
-    await userEvent.type(input, "unfinished draft");
-    await userEvent.keyboard("{Escape}{ArrowUp}");
-    await expect(input).toHaveValue("help");
-    await userEvent.keyboard("{ArrowDown}");
-    await expect(input).toHaveValue("unfinished draft");
-    await userEvent.keyboard("{Control>}c{/Control}");
-    await expect(input).toHaveValue("");
-    await expect(commands).toHaveBeenCalledTimes(1);
-  },
+    yield* perform(() => userEvent.type(input, "unfinished draft"));
+    yield* perform(() => userEvent.keyboard("{Escape}{ArrowUp}"));
+    yield* perform(() => expect(input).toHaveValue("help"));
+    yield* perform(() => userEvent.keyboard("{ArrowDown}"));
+    yield* perform(() => expect(input).toHaveValue("unfinished draft"));
+    yield* perform(() => userEvent.keyboard("{Control>}c{/Control}"));
+    yield* perform(() => expect(input).toHaveValue(""));
+    yield* perform(() => expect(commands).toHaveBeenCalledTimes(1));
+  }),
 };
 
 export const DraftSurvivesLogs: Story = {
-  play: async ({ canvasElement, userEvent }) => {
+  play: storyPlay(function* ({ canvasElement, userEvent }) {
     const canvas = within(canvasElement);
     const input = canvas.getByRole<HTMLInputElement>("combobox", {
       name: "Command",
     });
-    await userEvent.type(input, "say H friend");
+    yield* perform(() => userEvent.type(input, "say H friend"));
     input.setSelectionRange(5, 5);
     input.dispatchEvent(new Event("click", { bubbles: true }));
-    await canvas.findByRole("option", { name: "Hello A greeting" });
+    yield* perform(() =>
+      canvas.findByRole("option", { name: "Hello A greeting" }),
+    );
     const popup = assertDefined(
       canvas.getByRole("listbox").parentElement,
       "Expected canvas.getByRole(listbox).parentElement to exist",
     );
-    await expect(popup.dataset["side"]).toBe("top");
+    yield* perform(() => expect(popup.dataset["side"]).toBe("top"));
     emitLog();
-    await waitFor(() =>
-      expect(
-        canvasElement.querySelector("[data-terminal-viewport]"),
-      ).toHaveTextContent("Connection healthy"),
-    );
-    await expect(input).toHaveFocus();
-    await expect(input).toHaveValue("say H friend");
-    await expect(input.selectionStart).toBe(5);
-    await userEvent.keyboard("{Tab}");
-    await expect(input).toHaveValue("say Hello friend");
-    await expect(input.selectionStart).toBe(9);
-    input.setSelectionRange(4, 9);
-    await userEvent.keyboard("{Control>}c{/Control}");
-    await expect(input).toHaveValue("say Hello friend");
-    input.setSelectionRange(input.value.length, input.value.length);
-    await userEvent.click(
-      assertDefined(
-        canvasElement.querySelector("[data-terminal-viewport]"),
-        "Expected canvasElement.querySelector([data-terminal-viewport]) to exist",
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          canvasElement.querySelector("[data-terminal-viewport]"),
+        ).toHaveTextContent("Connection healthy"),
       ),
     );
-    await expect(input).toHaveFocus();
-  },
+    yield* perform(() => expect(input).toHaveFocus());
+    yield* perform(() => expect(input).toHaveValue("say H friend"));
+    yield* perform(() => expect(input.selectionStart).toBe(5));
+    yield* perform(() => userEvent.keyboard("{Tab}"));
+    yield* perform(() => expect(input).toHaveValue("say Hello friend"));
+    yield* perform(() => expect(input.selectionStart).toBe(9));
+    input.setSelectionRange(4, 9);
+    yield* perform(() => userEvent.keyboard("{Control>}c{/Control}"));
+    yield* perform(() => expect(input).toHaveValue("say Hello friend"));
+    input.setSelectionRange(input.value.length, input.value.length);
+    yield* perform(() =>
+      userEvent.click(
+        assertDefined(
+          canvasElement.querySelector("[data-terminal-viewport]"),
+          "Expected canvasElement.querySelector([data-terminal-viewport]) to exist",
+        ),
+      ),
+    );
+    yield* perform(() => expect(input).toHaveFocus());
+  }),
 };
 
 export const CompositionAndFailure: Story = {
-  play: async ({ canvasElement, userEvent }) => {
+  play: storyPlay(function* ({ canvasElement, userEvent }) {
     const canvas = within(canvasElement);
     const input = canvas.getByRole<HTMLInputElement>("combobox", {
       name: "Command",
     });
-    await userEvent.type(input, "say hello");
+    yield* perform(() => userEvent.type(input, "say hello"));
     input.dispatchEvent(
       new CompositionEvent("compositionstart", { bubbles: true }),
     );
-    await userEvent.keyboard("{Enter}");
-    await expect(commands).not.toHaveBeenCalled();
-    await expect(input).toHaveValue("say hello");
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() => expect(commands).not.toHaveBeenCalled());
+    yield* perform(() => expect(input).toHaveValue("say hello"));
     input.dispatchEvent(
       new CompositionEvent("compositionend", { bubbles: true }),
     );
-    await userEvent.clear(input);
-    await userEvent.type(input, "fail");
-    await userEvent.keyboard("{Enter}");
-    await waitFor(() => expect(input).toHaveValue("fail"));
-    await within(document.body).findByText(/Command rejected/u);
-  },
+    yield* perform(() => userEvent.clear(input));
+    yield* perform(() => userEvent.type(input, "fail"));
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() => waitFor(() => expect(input).toHaveValue("fail")));
+    yield* perform(() => within(document.body).findByText(/Command rejected/u));
+  }),
 };
 
 export const UnavailableServerAndBot: Story = {
-  play: async ({ canvasElement, userEvent }) => {
+  play: storyPlay(function* ({ canvasElement, userEvent }) {
     const canvas = within(canvasElement);
     const input = canvas.getByRole("combobox", { name: "Command" });
-    await userEvent.type(input, "offline");
-    const status = await canvas.findByRole("status");
-    await expect(status).toHaveTextContent(
-      "Could not load suggestions. Check the server connection.",
+    yield* perform(() => userEvent.type(input, "offline"));
+    const status = yield* perform(() => canvas.findByRole("status"));
+    yield* perform(() =>
+      expect(status).toHaveTextContent(
+        "Could not load suggestions. Check the server connection.",
+      ),
     );
-    await expect(input).toHaveAttribute("aria-describedby", status.id);
-    await userEvent.clear(input);
-    await userEvent.type(input, "position{Enter}");
-    await within(document.body).findByText(
-      "The bot has not joined a world yet. Run the command again after it joins.",
+    yield* perform(() =>
+      expect(input).toHaveAttribute("aria-describedby", status.id),
     );
-    await expect(input).toHaveValue("position");
-  },
+    yield* perform(() => userEvent.clear(input));
+    yield* perform(() => userEvent.type(input, "position{Enter}"));
+    yield* perform(() =>
+      within(document.body).findByText(
+        "The bot has not joined a world yet. Run the command again after it joins.",
+      ),
+    );
+    yield* perform(() => expect(input).toHaveValue("position"));
+  }),
 };
 
 export const EmptyPromptKeepsOutputVisible: Story = {
-  play: async ({ canvasElement, userEvent }) => {
+  play: storyPlay(function* ({ canvasElement, userEvent }) {
     const canvas = within(canvasElement);
     const input = canvas.getByRole("combobox", { name: "Command" });
-    await userEvent.click(input);
-    await userEvent.click(
-      assertDefined(
-        canvasElement.querySelector("[data-terminal-viewport]"),
-        "Expected canvasElement.querySelector([data-terminal-viewport]) to exist",
+    yield* perform(() => userEvent.click(input));
+    yield* perform(() =>
+      userEvent.click(
+        assertDefined(
+          canvasElement.querySelector("[data-terminal-viewport]"),
+          "Expected canvasElement.querySelector([data-terminal-viewport]) to exist",
+        ),
       ),
     );
-    await expect(input).toHaveFocus();
-    await new Promise((resolve) => {
-      setTimeout(resolve, 200);
-    });
-    await expect(canvas.queryByRole("listbox")).not.toBeInTheDocument();
-    await expect(completions).not.toHaveBeenCalled();
-    await userEvent.type(input, "status{Enter}");
-    await waitFor(() =>
-      expect(commands).toHaveBeenCalledWith(
-        expect.objectContaining({ command: "status" }),
+    yield* perform(() => expect(input).toHaveFocus());
+    yield* Effect.sleep("200 millis");
+    yield* perform(() =>
+      expect(canvas.queryByRole("listbox")).not.toBeInTheDocument(),
+    );
+    yield* perform(() => expect(completions).not.toHaveBeenCalled());
+    yield* perform(() => userEvent.type(input, "status{Enter}"));
+    yield* perform(() =>
+      waitFor(() =>
+        expect(commands).toHaveBeenCalledWith(
+          expect.objectContaining({ command: "status" }),
+        ),
       ),
     );
-    await new Promise((resolve) => {
-      setTimeout(resolve, 200);
-    });
-    await expect(canvas.queryByRole("listbox")).not.toBeInTheDocument();
-    await userEvent.keyboard("{Tab}");
-    await expect(input).toHaveValue("help");
-    await expect(await canvas.findByRole("listbox")).toBeVisible();
-  },
+    yield* Effect.sleep("200 millis");
+    yield* perform(() =>
+      expect(canvas.queryByRole("listbox")).not.toBeInTheDocument(),
+    );
+    yield* perform(() => userEvent.keyboard("{Tab}"));
+    yield* perform(() => expect(input).toHaveValue("help"));
+    const listbox = yield* perform(() => canvas.findByRole("listbox"));
+    yield* perform(() => expect(listbox).toBeVisible());
+  }),
 };
 
 function DemoPromptExample() {
@@ -306,14 +333,16 @@ function DemoPromptExample() {
 
 export const DemoExplainsUnavailableCommands: Story = {
   render: () => <DemoPromptExample />,
-  play: async ({ canvasElement, userEvent }) => {
+  play: storyPlay(function* ({ canvasElement, userEvent }) {
     const input = within(canvasElement).getByRole("combobox", {
       name: "Command",
     });
-    await userEvent.type(input, "help{Enter}");
-    await within(document.body).findByText(/The demo cannot run commands/u);
-    await expect(input).toHaveValue("help");
-  },
+    yield* perform(() => userEvent.type(input, "help{Enter}"));
+    yield* perform(() =>
+      within(document.body).findByText(/The demo cannot run commands/u),
+    );
+    yield* perform(() => expect(input).toHaveValue("help"));
+  }),
 };
 
 export const LightTheme: Story = { args: { theme: "latte" } };

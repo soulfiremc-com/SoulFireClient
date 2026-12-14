@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/tooltip";
 import { useDataTable } from "@/hooks/use-data-table";
 import type { dataTableFeatures } from "@/lib/data-table-features";
+import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
 interface DemoAccount {
   id: string;
@@ -156,59 +157,79 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const SelectAndFilter: Story = {
-  play: async ({ canvasElement, userEvent }) => {
+  play: storyPlay(function* ({ canvasElement, userEvent }) {
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
-    const rowCheckboxes = await canvas.findAllByRole("checkbox", {
-      name: "Select row",
-    });
-    await expect(rowCheckboxes).toHaveLength(50);
+    const rowCheckboxes = yield* perform(() =>
+      canvas.findAllByRole("checkbox", {
+        name: "Select row",
+      }),
+    );
+    yield* perform(() => expect(rowCheckboxes).toHaveLength(50));
 
     const [, secondRow] = rowCheckboxes;
     if (!secondRow) throw new Error("The table did not render a second row");
-    await userEvent.click(secondRow);
-    await expect(secondRow).toBeChecked();
-    await expect(
-      canvas.getByText(`1 of ${ROW_COUNT} rows selected`),
-    ).toBeVisible();
-    await waitFor(() => expect(body.getByText("1 selected")).toBeVisible());
+    yield* perform(() => userEvent.click(secondRow));
+    yield* perform(() => expect(secondRow).toBeChecked());
+    yield* perform(() =>
+      expect(canvas.getByText(`1 of ${ROW_COUNT} rows selected`)).toBeVisible(),
+    );
+    yield* perform(() =>
+      waitFor(() => expect(body.getByText("1 selected")).toBeVisible()),
+    );
 
-    await userEvent.type(
-      canvas.getByRole("textbox", { name: "Name" }),
-      "Bot_1999",
+    yield* perform(() =>
+      userEvent.type(canvas.getByRole("textbox", { name: "Name" }), "Bot_1999"),
     );
-    await waitFor(() =>
-      expect(
-        canvas.getAllByRole("checkbox", { name: "Select row" }),
-      ).toHaveLength(1),
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          canvas.getAllByRole("checkbox", { name: "Select row" }),
+        ).toHaveLength(1),
+      ),
     );
-    await expect(canvas.getByText("Bot_1999")).toBeVisible();
+    yield* perform(() => expect(canvas.getByText("Bot_1999")).toBeVisible());
 
     // A filter that hides every row offers to clear it instead of paging.
-    await userEvent.type(canvas.getByRole("textbox", { name: "Name" }), "x");
-    await expect(await canvas.findByText("No matching rows")).toBeVisible();
-    await expect(canvas.queryByText(/rows? selected/u)).toBeNull();
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Clear filters" }),
+    yield* perform(() =>
+      userEvent.type(canvas.getByRole("textbox", { name: "Name" }), "x"),
     );
-    await waitFor(() =>
-      expect(canvas.getByRole("textbox", { name: "Name" })).toHaveValue(""),
+    const noMatchingRows = yield* perform(() =>
+      canvas.findByText("No matching rows"),
     );
-    await expect(
-      await canvas.findAllByRole("checkbox", { name: "Select row" }),
-    ).toHaveLength(50);
-  },
+    yield* perform(() => expect(noMatchingRows).toBeVisible());
+    yield* perform(() =>
+      expect(canvas.queryByText(/rows? selected/u)).toBeNull(),
+    );
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Clear filters" })),
+    );
+    yield* perform(() =>
+      waitFor(() =>
+        expect(canvas.getByRole("textbox", { name: "Name" })).toHaveValue(""),
+      ),
+    );
+    const selectRowCheckboxes = yield* perform(() =>
+      canvas.findAllByRole("checkbox", { name: "Select row" }),
+    );
+    yield* perform(() => expect(selectRowCheckboxes).toHaveLength(50));
+  }),
 };
 
 export const Empty: Story = {
   args: { data: [] },
-  play: async ({ canvasElement }) => {
+  play: storyPlay(function* ({ canvasElement }) {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByText("No accounts yet")).toBeVisible();
-    await expect(
-      canvas.getByText("Add accounts to get started."),
-    ).toBeVisible();
-    await expect(canvas.queryByText(/rows? selected/u)).toBeNull();
-    await expect(canvas.queryByText(/Page \d+ of/u)).toBeNull();
-  },
+    const noAccountsYet = yield* perform(() =>
+      canvas.findByText("No accounts yet"),
+    );
+    yield* perform(() => expect(noAccountsYet).toBeVisible());
+    yield* perform(() =>
+      expect(canvas.getByText("Add accounts to get started.")).toBeVisible(),
+    );
+    yield* perform(() =>
+      expect(canvas.queryByText(/rows? selected/u)).toBeNull(),
+    );
+    yield* perform(() => expect(canvas.queryByText(/Page \d+ of/u)).toBeNull());
+  }),
 };

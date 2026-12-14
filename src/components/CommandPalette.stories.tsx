@@ -75,6 +75,8 @@ import { parseSettingFocusSearch } from "@/lib/settings-focus";
 import type { InstanceInfoQueryData } from "@/lib/types";
 import { assertDefined } from "@/lib/assert-defined";
 import { appRuntime, ServerTransport } from "@/lib/atom-runtime";
+import { runStoryEffect } from "@/stories-support/run-story-effect";
+import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
 function InstanceSettingsStoryPage({ data }: { data: SettingsPage }) {
   const search = useSearch({
@@ -300,49 +302,59 @@ function createStoryTransport({
       },
     });
     router.service(InstanceService, {
-      getInstanceInfo: async (request, context) => {
-        loadProjectInfo(request.id);
-        if (projectFailure && projectAttempts++ === 0)
-          throw new ConnectError("Project unavailable", Code.Unavailable);
-        if (slowProjects) {
-          projectRequests.running++;
-          projectRequests.max = Math.max(
-            projectRequests.max,
-            projectRequests.running,
-          );
-          try {
-            await new Promise<void>((resolve, reject) => {
-              const timer = setTimeout(resolve, 150);
-              context.signal.addEventListener("abort", () => {
-                clearTimeout(timer);
-                abortedProjectInfo(request.id);
-                reject(new ConnectError("Cancelled", Code.Canceled));
-              });
-            });
-          } finally {
-            projectRequests.running--;
-          }
-        }
-        return {
-          result: {
-            case: "info",
-            value: {
-              friendlyName: "Mine site",
-              icon: "pickaxe",
-              instancePermissions: minePermissions,
-              instanceSettings: [focusPage, accountPage],
-              settingsDefinitions: projectDefinitions,
-              config: {
-                accounts: mineBots.map(([profileId, lastKnownName]) => ({
-                  profileId,
-                  lastKnownName,
-                  accountData: { case: "offlineJavaData", value: {} },
-                })),
+      getInstanceInfo: (request, context) =>
+        runStoryEffect(
+          Effect.gen(function* () {
+            loadProjectInfo(request.id);
+            if (projectFailure && projectAttempts++ === 0)
+              throw new ConnectError("Project unavailable", Code.Unavailable);
+            if (slowProjects) {
+              projectRequests.running++;
+              projectRequests.max = Math.max(
+                projectRequests.max,
+                projectRequests.running,
+              );
+              // Answer after 150 ms unless the client cancels the request first.
+              yield* Effect.callback<never, ConnectError>((resume) => {
+                context.signal.addEventListener("abort", () => {
+                  abortedProjectInfo(request.id);
+                  resume(
+                    Effect.fail(new ConnectError("Cancelled", Code.Canceled)),
+                  );
+                });
+              }).pipe(
+                Effect.timeoutOrElse({
+                  duration: "150 millis",
+                  orElse: () => Effect.void,
+                }),
+                Effect.ensuring(
+                  Effect.sync(() => {
+                    projectRequests.running--;
+                  }),
+                ),
+              );
+            }
+            return {
+              result: {
+                case: "info",
+                value: {
+                  friendlyName: "Mine site",
+                  icon: "pickaxe",
+                  instancePermissions: minePermissions,
+                  instanceSettings: [focusPage, accountPage],
+                  settingsDefinitions: projectDefinitions,
+                  config: {
+                    accounts: mineBots.map(([profileId, lastKnownName]) => ({
+                      profileId,
+                      lastKnownName,
+                      accountData: { case: "offlineJavaData", value: {} },
+                    })),
+                  },
+                },
               },
-            },
-          },
-        };
-      },
+            };
+          }),
+        ),
     });
     router.service(BotService, {
       getBotList: (request) => {
@@ -489,7 +501,7 @@ function Example({
     let attempts = 0;
     const instanceListQueryOptions = queryOptions({
       queryKey: ["instance-list", queryFailure, manyProjects],
-      queryFn: async () => {
+      queryFn: () => {
         loadProjects();
         if (queryFailure && attempts++ === 0)
           throw new Error("Projects unavailable");
@@ -511,7 +523,7 @@ function Example({
     });
     const clientDataQueryOptions = queryOptions({
       queryKey: ["client-data", serverAccess],
-      queryFn: async () =>
+      queryFn: () =>
         create(ClientDataResponseSchema, {
           id: "palette-story",
           serverPermissions: [
@@ -523,7 +535,7 @@ function Example({
     const instanceInfoQueryOptions = (id: string) =>
       queryOptions({
         queryKey: ["instance-info", id],
-        queryFn: async ({ signal }) =>
+        queryFn: ({ signal }) =>
           id === "farm"
             ? current
             : fetchInstanceInfo(transport, id, queryClient, signal),
@@ -631,216 +643,297 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const SearchAndNavigate: Story = {
-  play: async ({ canvasElement, userEvent }) => {
+  play: storyPlay(function* ({ canvasElement, userEvent }) {
     const canvas = within(canvasElement);
     const page = within(document.body);
-    await canvas.findByText("Project overview");
-    await expect(loadProjects).not.toHaveBeenCalled();
-    await userEvent.keyboard(OPEN_SHORTCUT);
-    const dialog = await page.findByRole("dialog", { name: "Command menu" });
+    yield* perform(() => canvas.findByText("Project overview"));
+    yield* perform(() => expect(loadProjects).not.toHaveBeenCalled());
+    yield* perform(() => userEvent.keyboard(OPEN_SHORTCUT));
+    const dialog = yield* perform(() =>
+      page.findByRole("dialog", { name: "Command menu" }),
+    );
     const input = within(dialog).getByRole("combobox", {
       name: "Command menu",
     });
-    await expect(input).toHaveFocus();
-    await within(dialog).findByRole("button", {
-      name: "Change search scope, current: All projects",
-    });
-    await within(dialog).findByRole("option", { name: /Overview.*Test farm/u });
-    await userEvent.type(input, "qqqqqq");
-    await within(dialog).findByText("No matching results");
-    await userEvent.clear(input);
-    await userEvent.type(input, "farm");
-    await within(dialog).findByRole("option", { name: /Terminal.*Test farm/u });
-    await userEvent.keyboard("{ArrowDown}");
-    await expect(
-      within(dialog).getByRole("option", { name: /Terminal.*Test farm/u }),
-    ).toHaveAttribute("aria-selected", "true");
-    await userEvent.clear(input);
-    await userEvent.type(input, "farm console");
-    await within(dialog).findByRole("option", { name: /Terminal.*Test farm/u });
-    await userEvent.keyboard("{Enter}");
-    await canvas.findByText("Project terminal page");
-    await userEvent.click(
-      canvas.getByRole("button", { name: /^Search (Ctrl\+|⌘)K$/u }),
+    yield* perform(() => expect(input).toHaveFocus());
+    yield* perform(() =>
+      within(dialog).findByRole("button", {
+        name: "Change search scope, current: All projects",
+      }),
     );
-    const reopened = await page.findByRole("dialog", { name: "Command menu" });
+    yield* perform(() =>
+      within(dialog).findByRole("option", { name: /Overview.*Test farm/u }),
+    );
+    yield* perform(() => userEvent.type(input, "qqqqqq"));
+    yield* perform(() => within(dialog).findByText("No matching results"));
+    yield* perform(() => userEvent.clear(input));
+    yield* perform(() => userEvent.type(input, "farm"));
+    yield* perform(() =>
+      within(dialog).findByRole("option", { name: /Terminal.*Test farm/u }),
+    );
+    yield* perform(() => userEvent.keyboard("{ArrowDown}"));
+    yield* perform(() =>
+      expect(
+        within(dialog).getByRole("option", { name: /Terminal.*Test farm/u }),
+      ).toHaveAttribute("aria-selected", "true"),
+    );
+    yield* perform(() => userEvent.clear(input));
+    yield* perform(() => userEvent.type(input, "farm console"));
+    yield* perform(() =>
+      within(dialog).findByRole("option", { name: /Terminal.*Test farm/u }),
+    );
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() => canvas.findByText("Project terminal page"));
+    yield* perform(() =>
+      userEvent.click(
+        canvas.getByRole("button", { name: /^Search (Ctrl\+|⌘)K$/u }),
+      ),
+    );
+    const reopened = yield* perform(() =>
+      page.findByRole("dialog", { name: "Command menu" }),
+    );
     const recentGroup = within(reopened).getByRole("group", {
       name: "Recent destinations",
     });
-    await waitFor(() =>
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          within(recentGroup).getByRole("option", {
+            name: /Terminal.*Test farm/u,
+          }),
+        ).toBeVisible(),
+      ),
+    );
+    yield* perform(() =>
+      userEvent.click(
+        within(reopened).getByRole("option", { name: "Projects" }),
+      ),
+    );
+    yield* perform(() => canvas.findByText("Projects page"));
+    yield* perform(() => userEvent.keyboard(OPEN_SHORTCUT));
+    const globalDialog = yield* perform(() =>
+      page.findByRole("dialog", {
+        name: "Command menu",
+      }),
+    );
+    yield* perform(() =>
       expect(
-        within(recentGroup).getByRole("option", {
-          name: /Terminal.*Test farm/u,
-        }),
-      ).toBeVisible(),
+        within(globalDialog).queryByRole("group", { name: "Current project" }),
+      ).not.toBeInTheDocument(),
     );
-    await userEvent.click(
-      within(reopened).getByRole("option", { name: "Projects" }),
+    yield* perform(() =>
+      within(globalDialog).findByRole("option", { name: "Use dark theme" }),
     );
-    await canvas.findByText("Projects page");
-    await userEvent.keyboard(OPEN_SHORTCUT);
-    const globalDialog = await page.findByRole("dialog", {
-      name: "Command menu",
-    });
-    await expect(
-      within(globalDialog).queryByRole("group", { name: "Current project" }),
-    ).not.toBeInTheDocument();
-    await within(globalDialog).findByRole("option", { name: "Use dark theme" });
-  },
+  }),
 };
 
 export const ShortcutsAndActions: Story = {
-  play: async ({ canvasElement, userEvent }) => {
+  play: storyPlay(function* ({ canvasElement, userEvent }) {
     const canvas = within(canvasElement);
     const page = within(document.body);
-    const trigger = await canvas.findByRole("button", {
-      name: /^Search (Ctrl\+|⌘)K$/u,
-    });
-    await userEvent.click(trigger);
-    let dialog = await page.findByRole("dialog", { name: "Command menu" });
-    await userEvent.type(within(dialog).getByRole("combobox"), "dark theme");
-    await userEvent.keyboard("{Enter}");
-    await waitFor(() => expect(document.documentElement).toHaveClass("dark"));
-    await closed();
-    await userEvent.click(
-      canvas.getByRole("heading", { name: "Command menu test" }),
+    const trigger = yield* perform(() =>
+      canvas.findByRole("button", {
+        name: /^Search (Ctrl\+|⌘)K$/u,
+      }),
     );
-    await userEvent.keyboard("{Shift}{Shift}");
-    dialog = await page.findByRole("dialog", { name: "Command menu" });
-    await userEvent.type(
-      within(dialog).getByRole("combobox"),
-      "create project",
+    yield* perform(() => userEvent.click(trigger));
+    let dialog = yield* perform(() =>
+      page.findByRole("dialog", { name: "Command menu" }),
     );
-    await within(dialog).findByRole("option", {
-      name: "Create project",
-      selected: true,
-    });
-    await userEvent.keyboard("{Enter}");
-    await waitFor(() => expect(createProject).toHaveBeenCalledOnce());
+    yield* perform(() =>
+      userEvent.type(within(dialog).getByRole("combobox"), "dark theme"),
+    );
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() =>
+      waitFor(() => expect(document.documentElement).toHaveClass("dark")),
+    );
+    yield* perform(() => closed());
+    yield* perform(() =>
+      userEvent.click(
+        canvas.getByRole("heading", { name: "Command menu test" }),
+      ),
+    );
+    yield* perform(() => userEvent.keyboard("{Shift}{Shift}"));
+    dialog = yield* perform(() =>
+      page.findByRole("dialog", { name: "Command menu" }),
+    );
+    yield* perform(() =>
+      userEvent.type(within(dialog).getByRole("combobox"), "create project"),
+    );
+    yield* perform(() =>
+      within(dialog).findByRole("option", {
+        name: "Create project",
+        selected: true,
+      }),
+    );
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() =>
+      waitFor(() => expect(createProject).toHaveBeenCalledOnce()),
+    );
     // Focus returns when the closing menu leaves, so wait before moving it.
-    await waitFor(() =>
-      expect(
-        page.queryByRole("dialog", { name: "Command menu" }),
-      ).not.toBeInTheDocument(),
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          page.queryByRole("dialog", { name: "Command menu" }),
+        ).not.toBeInTheDocument(),
+      ),
     );
     const editor = canvas.getByRole("textbox", { name: "Editor" });
-    await userEvent.click(editor);
-    await userEvent.keyboard("{Shift}{Shift}");
-    await waitFor(() =>
-      expect(
-        page.queryByRole("combobox", { name: "Command menu" }),
-      ).not.toBeInTheDocument(),
+    yield* perform(() => userEvent.click(editor));
+    yield* perform(() => userEvent.keyboard("{Shift}{Shift}"));
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          page.queryByRole("combobox", { name: "Command menu" }),
+        ).not.toBeInTheDocument(),
+      ),
     );
-    await userEvent.keyboard(OPEN_SHORTCUT);
-    await page.findByRole("dialog", { name: "Command menu" });
-    await userEvent.keyboard(OPEN_SHORTCUT);
-    await waitFor(() => expect(editor).toHaveFocus());
-    await userEvent.keyboard(OPEN_SHORTCUT);
-    await page.findByRole("dialog", { name: "Command menu" });
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(editor).toHaveFocus());
-    await userEvent.keyboard(OPEN_SHORTCUT);
-    dialog = await page.findByRole("dialog", { name: "Command menu" });
-    await userEvent.type(within(dialog).getByRole("combobox"), "about");
-    await userEvent.keyboard("{Enter}");
-    const about = await page.findByRole("dialog", { name: "About SoulFire" });
-    await waitFor(() =>
-      expect(about.contains(document.activeElement)).toBe(true),
+    yield* perform(() => userEvent.keyboard(OPEN_SHORTCUT));
+    yield* perform(() => page.findByRole("dialog", { name: "Command menu" }));
+    yield* perform(() => userEvent.keyboard(OPEN_SHORTCUT));
+    yield* perform(() => waitFor(() => expect(editor).toHaveFocus()));
+    yield* perform(() => userEvent.keyboard(OPEN_SHORTCUT));
+    yield* perform(() => page.findByRole("dialog", { name: "Command menu" }));
+    yield* perform(() => userEvent.keyboard("{Escape}"));
+    yield* perform(() => waitFor(() => expect(editor).toHaveFocus()));
+    yield* perform(() => userEvent.keyboard(OPEN_SHORTCUT));
+    dialog = yield* perform(() =>
+      page.findByRole("dialog", { name: "Command menu" }),
     );
-    await userEvent.keyboard(OPEN_SHORTCUT);
-    await waitFor(() =>
-      expect(
-        page.queryByRole("combobox", { name: "Command menu" }),
-      ).not.toBeInTheDocument(),
+    yield* perform(() =>
+      userEvent.type(within(dialog).getByRole("combobox"), "about"),
     );
-    await userEvent.keyboard("{Escape}");
-  },
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    const about = yield* perform(() =>
+      page.findByRole("dialog", { name: "About SoulFire" }),
+    );
+    yield* perform(() =>
+      waitFor(() => expect(about.contains(document.activeElement)).toBe(true)),
+    );
+    yield* perform(() => userEvent.keyboard(OPEN_SHORTCUT));
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          page.queryByRole("combobox", { name: "Command menu" }),
+        ).not.toBeInTheDocument(),
+      ),
+    );
+    yield* perform(() => userEvent.keyboard("{Escape}"));
+  }),
 };
 
 export const ReopenRightAfterClose: Story = {
-  play: async (context) => {
+  play: storyPlay(function* (context) {
     const { userEvent } = context;
-    const { input } = await openMenu(context);
+    const { input } = yield* openMenu(context);
     // Closing removes the focused search field. Opening again at once must
     // keep focus in the new field, so typing reaches it.
-    await userEvent.keyboard("{Escape}");
-    await userEvent.keyboard(OPEN_SHORTCUT);
+    yield* perform(() => userEvent.keyboard("{Escape}"));
+    yield* perform(() => userEvent.keyboard(OPEN_SHORTCUT));
     const reopened = within(document.body).getByRole("combobox", {
       name: "Command menu",
     });
-    await expect(reopened).not.toBe(input);
-    await userEvent.keyboard("dark theme");
-    await expect(reopened).toHaveFocus();
-    await expect(reopened).toHaveValue("dark theme");
-    await userEvent.keyboard("{Escape}");
-    await closed();
-  },
+    yield* perform(() => expect(reopened).not.toBe(input));
+    yield* perform(() => userEvent.keyboard("dark theme"));
+    yield* perform(() => expect(reopened).toHaveFocus());
+    yield* perform(() => expect(reopened).toHaveValue("dark theme"));
+    yield* perform(() => userEvent.keyboard("{Escape}"));
+    yield* perform(() => closed());
+  }),
 };
 
 export const QueryFailureAndRetry: Story = {
   args: { queryFailure: true },
-  play: async ({ canvasElement, userEvent }) => {
+  play: storyPlay(function* ({ canvasElement, userEvent }) {
     const canvas = within(canvasElement);
     const page = within(document.body);
-    await userEvent.click(
-      await canvas.findByRole("button", { name: /^Search (Ctrl\+|⌘)K$/u }),
+    const searchButton = yield* perform(() =>
+      canvas.findByRole("button", { name: /^Search (Ctrl\+|⌘)K$/u }),
     );
-    const dialog = await page.findByRole("dialog", { name: "Command menu" });
-    await within(dialog).findByText("Some results could not load.");
-    await waitFor(() =>
+    yield* perform(() => userEvent.click(searchButton));
+    const dialog = yield* perform(() =>
+      page.findByRole("dialog", { name: "Command menu" }),
+    );
+    yield* perform(() =>
+      within(dialog).findByText("Some results could not load."),
+    );
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          within(dialog).getByRole("option", { name: "Use dark theme" }),
+        ).toBeVisible(),
+      ),
+    );
+    yield* perform(() =>
+      userEvent.click(within(dialog).getByRole("button", { name: "Retry" })),
+    );
+    yield* perform(() =>
+      within(dialog).findByRole("option", { name: /Terminal.*Test farm/u }),
+    );
+    yield* perform(() =>
       expect(
-        within(dialog).getByRole("option", { name: "Use dark theme" }),
-      ).toBeVisible(),
+        within(dialog).queryByText("Some results could not load."),
+      ).not.toBeInTheDocument(),
     );
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Retry" }),
-    );
-    await within(dialog).findByRole("option", { name: /Terminal.*Test farm/u });
-    await expect(
-      within(dialog).queryByText("Some results could not load."),
-    ).not.toBeInTheDocument();
-    await userEvent.keyboard("{Escape}");
-  },
+    yield* perform(() => userEvent.keyboard("{Escape}"));
+  }),
 };
 
 type Play = NonNullable<Story["play"]>;
 type PlayContext = Parameters<Play>[0];
 
-async function openMenu({ canvasElement, userEvent }: PlayContext) {
-  await within(canvasElement).findByText("Project overview");
-  await userEvent.keyboard(OPEN_SHORTCUT);
-  const dialog = await within(document.body).findByRole("dialog", {
-    name: "Command menu",
-  });
+const openMenu = Effect.fn("openMenu")(function* ({
+  canvasElement,
+  userEvent,
+}: PlayContext) {
+  yield* perform(() => within(canvasElement).findByText("Project overview"));
+  yield* perform(() => userEvent.keyboard(OPEN_SHORTCUT));
+  const dialog = yield* perform(() =>
+    within(document.body).findByRole("dialog", {
+      name: "Command menu",
+    }),
+  );
   const menu = within(dialog);
   const input = menu.getByRole("combobox", { name: "Command menu" });
-  await waitFor(async () => {
-    await expect(dialog).toBeVisible();
-    await expect(input).toHaveFocus();
-  });
+  yield* perform(() =>
+    waitFor(() =>
+      runStoryEffect(
+        Effect.gen(function* () {
+          yield* perform(() => expect(dialog).toBeVisible());
+          yield* perform(() => expect(input).toHaveFocus());
+        }),
+      ),
+    ),
+  );
   return { dialog, menu, input };
-}
+});
 
-async function browseMine(
+const browseMine = Effect.fn("browseMine")(function* (
   context: PlayContext,
-  { menu, input }: Awaited<ReturnType<typeof openMenu>>,
+  { menu, input }: Effect.Success<ReturnType<typeof openMenu>>,
 ) {
-  await context.userEvent.click(
-    await menu.findByRole("button", {
+  const scopeButton = yield* perform(() =>
+    menu.findByRole("button", {
       name: "Change search scope, current: All projects",
     }),
   );
-  await waitFor(() => expect(input).toHaveFocus());
-  await expect(input).toHaveAttribute("placeholder", "Search projects...");
-  await context.userEvent.type(input, "mine");
-  await context.userEvent.click(
-    await menu.findByRole("option", { name: /Browse project.*Mine site/u }),
+  yield* perform(() => context.userEvent.click(scopeButton));
+  yield* perform(() => waitFor(() => expect(input).toHaveFocus()));
+  yield* perform(() =>
+    expect(input).toHaveAttribute("placeholder", "Search projects..."),
   );
-  await menu.findByRole("button", {
-    name: "Change search scope, current: Mine site",
-  });
-  await waitFor(() => expect(input).toHaveFocus());
-}
+  yield* perform(() => context.userEvent.type(input, "mine"));
+  const browseProjectOption = yield* perform(() =>
+    menu.findByRole("option", { name: /Browse project.*Mine site/u }),
+  );
+  yield* perform(() => context.userEvent.click(browseProjectOption));
+  yield* perform(() =>
+    menu.findByRole("button", {
+      name: "Change search scope, current: Mine site",
+    }),
+  );
+  yield* perform(() => waitFor(() => expect(input).toHaveFocus()));
+});
 
 const closed = () =>
   waitFor(() =>
@@ -850,335 +943,453 @@ const closed = () =>
   );
 
 export const SidebarShortcutWaitsForOpenMenu: Story = {
-  play: async ({ canvasElement, userEvent }) => {
+  play: storyPlay(function* ({ canvasElement, userEvent }) {
     const canvas = within(canvasElement);
-    await canvas.findByText("Project overview");
+    yield* perform(() => canvas.findByText("Project overview"));
     const sidebar = assertDefined(
       canvasElement.querySelector<HTMLElement>('[data-slot="sidebar"]'),
       "Expected the sidebar to render",
     );
-    await expect(sidebar).toHaveAttribute("data-state", "collapsed");
-    await userEvent.keyboard(OPEN_SHORTCUT);
-    await within(document.body).findByRole("dialog", { name: "Command menu" });
-    await userEvent.keyboard(SIDEBAR_SHORTCUT);
-    await expect(sidebar).toHaveAttribute("data-state", "collapsed");
-    await userEvent.keyboard("{Escape}");
-    await closed();
-    await userEvent.keyboard(SIDEBAR_SHORTCUT);
-    await expect(sidebar).toHaveAttribute("data-state", "expanded");
-  },
+    yield* perform(() =>
+      expect(sidebar).toHaveAttribute("data-state", "collapsed"),
+    );
+    yield* perform(() => userEvent.keyboard(OPEN_SHORTCUT));
+    yield* perform(() =>
+      within(document.body).findByRole("dialog", { name: "Command menu" }),
+    );
+    yield* perform(() => userEvent.keyboard(SIDEBAR_SHORTCUT));
+    yield* perform(() =>
+      expect(sidebar).toHaveAttribute("data-state", "collapsed"),
+    );
+    yield* perform(() => userEvent.keyboard("{Escape}"));
+    yield* perform(() => closed());
+    yield* perform(() => userEvent.keyboard(SIDEBAR_SHORTCUT));
+    yield* perform(() =>
+      expect(sidebar).toHaveAttribute("data-state", "expanded"),
+    );
+  }),
 };
 
 export const BrowseProjectInPlace: Story = {
-  play: async (context) => {
+  play: storyPlay(function* (context) {
     const canvas = within(context.canvasElement);
     const { userEvent } = context;
-    const opened = await openMenu(context);
+    const opened = yield* openMenu(context);
     const { dialog, menu, input } = opened;
     // Other projects load nothing until the user searches or chooses one.
-    await expect(loadProjectInfo).not.toHaveBeenCalled();
-    await expect(loadBots).not.toHaveBeenCalled();
-    await browseMine(context, opened);
-    await expect(input).toHaveAttribute(
-      "placeholder",
-      "Search in Mine site...",
+    yield* perform(() => expect(loadProjectInfo).not.toHaveBeenCalled());
+    yield* perform(() => expect(loadBots).not.toHaveBeenCalled());
+    yield* browseMine(context, opened);
+    yield* perform(() =>
+      expect(input).toHaveAttribute("placeholder", "Search in Mine site..."),
     );
-    await menu.findByRole("option", {
-      name: /^Overview.*Mine site/u,
-      selected: true,
-    });
-    await menu.findByRole("option", { name: /Alpha.*Connected/u });
-    await expect(
-      menu.getByRole("option", { name: /Gamma.*Failed/u }),
-    ).toBeVisible();
-    await expect(
-      menu.getByRole("option", { name: /Delta.*Stopped/u }),
-    ).toBeVisible();
-    await expect(
-      menu.getByRole("option", { name: /Auto mine.*On/u }),
-    ).toBeVisible();
-    await expect(
-      menu.queryByRole("option", { name: /Terminal/u }),
-    ).not.toBeInTheDocument();
-    await expect(loadProjectInfo).toHaveBeenCalledOnce();
-    await expect(loadProjectInfo).toHaveBeenCalledWith("mine");
-    await expect(loadBots).toHaveBeenCalledWith("mine");
-    await expect(canvas.getByText("Project overview")).toBeVisible();
+    yield* perform(() =>
+      menu.findByRole("option", {
+        name: /^Overview.*Mine site/u,
+        selected: true,
+      }),
+    );
+    yield* perform(() =>
+      menu.findByRole("option", { name: /Alpha.*Connected/u }),
+    );
+    yield* perform(() =>
+      expect(
+        menu.getByRole("option", { name: /Gamma.*Failed/u }),
+      ).toBeVisible(),
+    );
+    yield* perform(() =>
+      expect(
+        menu.getByRole("option", { name: /Delta.*Stopped/u }),
+      ).toBeVisible(),
+    );
+    yield* perform(() =>
+      expect(
+        menu.getByRole("option", { name: /Auto mine.*On/u }),
+      ).toBeVisible(),
+    );
+    yield* perform(() =>
+      expect(
+        menu.queryByRole("option", { name: /Terminal/u }),
+      ).not.toBeInTheDocument(),
+    );
+    yield* perform(() => expect(loadProjectInfo).toHaveBeenCalledOnce());
+    yield* perform(() => expect(loadProjectInfo).toHaveBeenCalledWith("mine"));
+    yield* perform(() => expect(loadBots).toHaveBeenCalledWith("mine"));
+    yield* perform(() =>
+      expect(canvas.getByText("Project overview")).toBeVisible(),
+    );
 
-    await userEvent.type(input, "overview");
-    await menu.findByRole("option", { name: /Overview.*Mine site/u });
-    await userEvent.clear(input);
+    yield* perform(() => userEvent.type(input, "overview"));
+    yield* perform(() =>
+      menu.findByRole("option", { name: /Overview.*Mine site/u }),
+    );
+    yield* perform(() => userEvent.clear(input));
     // Backspace in an empty search returns to all results.
-    await userEvent.keyboard("{Backspace}");
-    await menu.findByRole("button", {
-      name: "Change search scope, current: All projects",
-    });
-    await menu.findByRole("option", { name: /Terminal.*Test farm/u });
-
-    await browseMine(context, opened);
-    await userEvent.keyboard("{Escape}");
-    await menu.findByRole("button", {
-      name: "Change search scope, current: All projects",
-    });
-    await expect(dialog).toBeVisible();
-    await browseMine(context, opened);
-    await userEvent.click(
-      menu.getByRole("button", { name: "Search all projects" }),
+    yield* perform(() => userEvent.keyboard("{Backspace}"));
+    yield* perform(() =>
+      menu.findByRole("button", {
+        name: "Change search scope, current: All projects",
+      }),
     );
-    await menu.findByRole("button", {
-      name: "Change search scope, current: All projects",
-    });
-    await userEvent.keyboard("{Escape}");
-    await closed();
+    yield* perform(() =>
+      menu.findByRole("option", { name: /Terminal.*Test farm/u }),
+    );
+
+    yield* browseMine(context, opened);
+    yield* perform(() => userEvent.keyboard("{Escape}"));
+    yield* perform(() =>
+      menu.findByRole("button", {
+        name: "Change search scope, current: All projects",
+      }),
+    );
+    yield* perform(() => expect(dialog).toBeVisible());
+    yield* browseMine(context, opened);
+    yield* perform(() =>
+      userEvent.click(
+        menu.getByRole("button", { name: "Search all projects" }),
+      ),
+    );
+    yield* perform(() =>
+      menu.findByRole("button", {
+        name: "Change search scope, current: All projects",
+      }),
+    );
+    yield* perform(() => userEvent.keyboard("{Escape}"));
+    yield* perform(() => closed());
     // The project stayed cached, so browsing it again did not refetch.
-    await expect(loadProjectInfo).toHaveBeenCalledOnce();
-    await expect(canvas.getByText("Project overview")).toBeVisible();
-  },
+    yield* perform(() => expect(loadProjectInfo).toHaveBeenCalledOnce());
+    yield* perform(() =>
+      expect(canvas.getByText("Project overview")).toBeVisible(),
+    );
+  }),
 };
 
 export const FiltersAndMatchHighlights: Story = {
-  play: async (context) => {
+  play: storyPlay(function* (context) {
     const { userEvent } = context;
-    const { menu, input } = await openMenu(context);
-    await userEvent.type(input, "console");
-    const terminal = await menu.findByRole("option", {
-      name: /Terminal.*Test farm.*Matches console/u,
-    });
-    await expect(
-      within(terminal).getByText("console", { selector: "mark" }),
-    ).toBeVisible();
-    await userEvent.clear(input);
-    await userEvent.type(input, "dark");
-    const dark = await menu.findByRole("option", { name: "Use dark theme" });
-    await expect(
-      within(dark).getByText("dark", { selector: "mark" }),
-    ).toBeVisible();
-    await userEvent.clear(input);
+    const { menu, input } = yield* openMenu(context);
+    yield* perform(() => userEvent.type(input, "console"));
+    const terminal = yield* perform(() =>
+      menu.findByRole("option", {
+        name: /Terminal.*Test farm.*Matches console/u,
+      }),
+    );
+    yield* perform(() =>
+      expect(
+        within(terminal).getByText("console", { selector: "mark" }),
+      ).toBeVisible(),
+    );
+    yield* perform(() => userEvent.clear(input));
+    yield* perform(() => userEvent.type(input, "dark"));
+    const dark = yield* perform(() =>
+      menu.findByRole("option", { name: "Use dark theme" }),
+    );
+    yield* perform(() =>
+      expect(
+        within(dark).getByText("dark", { selector: "mark" }),
+      ).toBeVisible(),
+    );
+    yield* perform(() => userEvent.clear(input));
 
     const filters = menu.getByRole("group", { name: "Result type" });
-    await userEvent.click(
-      within(filters).getByRole("button", { name: "Actions" }),
+    yield* perform(() =>
+      userEvent.click(within(filters).getByRole("button", { name: "Actions" })),
     );
-    await waitFor(() => expect(input).toHaveFocus());
-    await menu.findByRole("option", { name: "Use dark theme" });
-    await expect(
-      menu.queryByRole("option", { name: /Terminal/u }),
-    ).not.toBeInTheDocument();
-    await userEvent.click(
-      within(filters).getByRole("button", { name: "Scripts" }),
+    yield* perform(() => waitFor(() => expect(input).toHaveFocus()));
+    yield* perform(() => menu.findByRole("option", { name: "Use dark theme" }));
+    yield* perform(() =>
+      expect(
+        menu.queryByRole("option", { name: /Terminal/u }),
+      ).not.toBeInTheDocument(),
     );
-    await menu.findByRole("option", { name: /Reconnect test/u });
-    await expect(
-      menu.queryByRole("option", { name: "Use dark theme" }),
-    ).not.toBeInTheDocument();
-    await userEvent.click(within(filters).getByRole("button", { name: "All" }));
-    await menu.findByRole("option", { name: /Terminal.*Test farm/u });
-    await userEvent.keyboard("{Escape}");
-    await closed();
-  },
+    yield* perform(() =>
+      userEvent.click(within(filters).getByRole("button", { name: "Scripts" })),
+    );
+    yield* perform(() =>
+      menu.findByRole("option", { name: /Reconnect test/u }),
+    );
+    yield* perform(() =>
+      expect(
+        menu.queryByRole("option", { name: "Use dark theme" }),
+      ).not.toBeInTheDocument(),
+    );
+    yield* perform(() =>
+      userEvent.click(within(filters).getByRole("button", { name: "All" })),
+    );
+    yield* perform(() =>
+      menu.findByRole("option", { name: /Terminal.*Test farm/u }),
+    );
+    yield* perform(() => userEvent.keyboard("{Escape}"));
+    yield* perform(() => closed());
+  }),
 };
 
 export const BulkOperationConfirmation: Story = {
-  play: async (context) => {
+  play: storyPlay(function* (context) {
     const { userEvent } = context;
     const page = within(document.body);
-    const opened = await openMenu(context);
+    const opened = yield* openMenu(context);
     const { menu, input } = opened;
-    await browseMine(context, opened);
-    await userEvent.type(input, "stop bots");
-    await userEvent.click(
-      await menu.findByRole("option", { name: /Stop 3 bots/u }),
+    yield* browseMine(context, opened);
+    yield* perform(() => userEvent.type(input, "stop bots"));
+    const stopBotsOption = yield* perform(() =>
+      menu.findByRole("option", { name: /Stop 3 bots/u }),
     );
-    let confirmation = await menu.findByRole("group", {
-      name: "Stop 3 bots in Mine site?",
-    });
+    yield* perform(() => userEvent.click(stopBotsOption));
+    let confirmation = yield* perform(() =>
+      menu.findByRole("group", {
+        name: "Stop 3 bots in Mine site?",
+      }),
+    );
     const cancel = within(confirmation).getByRole("button", {
       name: "Cancel",
     });
-    await waitFor(() => expect(cancel).toHaveFocus());
+    yield* perform(() => waitFor(() => expect(cancel).toHaveFocus()));
     // Enter on the focused Cancel button must not run the selected result.
-    await userEvent.keyboard("{Enter}");
-    await menu.findByRole("option", { name: /Stop 3 bots/u });
-    await expect(setDesiredState).not.toHaveBeenCalled();
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() => menu.findByRole("option", { name: /Stop 3 bots/u }));
+    yield* perform(() => expect(setDesiredState).not.toHaveBeenCalled());
 
-    await userEvent.click(menu.getByRole("option", { name: /Stop 3 bots/u }));
-    await menu.findByRole("group", { name: "Stop 3 bots in Mine site?" });
-    await userEvent.keyboard("{Escape}");
-    await menu.findByRole("option", { name: /Stop 3 bots/u });
-    await expect(setDesiredState).not.toHaveBeenCalled();
-
-    await userEvent.click(menu.getByRole("option", { name: /Stop 3 bots/u }));
-    confirmation = await menu.findByRole("group", {
-      name: "Stop 3 bots in Mine site?",
-    });
-    await userEvent.dblClick(
-      within(confirmation).getByRole("button", { name: "Stop bots" }),
+    yield* perform(() =>
+      userEvent.click(menu.getByRole("option", { name: /Stop 3 bots/u })),
     );
-    await closed();
-    await page.findByText("Stop requested for 3 bots.");
-    await expect(setDesiredState).toHaveBeenCalledOnce();
-    await expect(setDesiredState).toHaveBeenCalledWith({
-      instanceId: "mine",
-      botIds: ["a", "b", "c"],
-      desiredState: BotDesiredState.STOPPED,
-    });
-  },
+    yield* perform(() =>
+      menu.findByRole("group", { name: "Stop 3 bots in Mine site?" }),
+    );
+    yield* perform(() => userEvent.keyboard("{Escape}"));
+    yield* perform(() => menu.findByRole("option", { name: /Stop 3 bots/u }));
+    yield* perform(() => expect(setDesiredState).not.toHaveBeenCalled());
+
+    yield* perform(() =>
+      userEvent.click(menu.getByRole("option", { name: /Stop 3 bots/u })),
+    );
+    confirmation = yield* perform(() =>
+      menu.findByRole("group", {
+        name: "Stop 3 bots in Mine site?",
+      }),
+    );
+    yield* perform(() =>
+      userEvent.dblClick(
+        within(confirmation).getByRole("button", { name: "Stop bots" }),
+      ),
+    );
+    yield* perform(() => closed());
+    yield* perform(() => page.findByText("Stop requested for 3 bots."));
+    yield* perform(() => expect(setDesiredState).toHaveBeenCalledOnce());
+    yield* perform(() =>
+      expect(setDesiredState).toHaveBeenCalledWith({
+        instanceId: "mine",
+        botIds: ["a", "b", "c"],
+        desiredState: BotDesiredState.STOPPED,
+      }),
+    );
+  }),
 };
 
 export const PinnedCommandsAndSingleOperations: Story = {
-  play: async (context) => {
+  play: storyPlay(function* (context) {
     const { userEvent } = context;
     const page = within(document.body);
-    let opened = await openMenu(context);
-    await browseMine(context, opened);
-    await userEvent.type(opened.input, "restart bot alpha");
-    await opened.menu.findByRole("option", {
-      name: /^Restart bot Alpha/u,
-      selected: true,
-    });
-    await userEvent.keyboard("{Enter}");
-    await closed();
-    await page.findByText("Restart requested for 1 bot.");
-    await expect(restartBots).toHaveBeenCalledOnce();
-    await expect(restartBots).toHaveBeenCalledWith({
-      instanceId: "mine",
-      botIds: ["a"],
-    });
+    let opened = yield* openMenu(context);
+    yield* browseMine(context, opened);
+    yield* perform(() => userEvent.type(opened.input, "restart bot alpha"));
+    yield* perform(() =>
+      opened.menu.findByRole("option", {
+        name: /^Restart bot Alpha/u,
+        selected: true,
+      }),
+    );
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() => closed());
+    yield* perform(() => page.findByText("Restart requested for 1 bot."));
+    yield* perform(() => expect(restartBots).toHaveBeenCalledOnce());
+    yield* perform(() =>
+      expect(restartBots).toHaveBeenCalledWith({
+        instanceId: "mine",
+        botIds: ["a"],
+      }),
+    );
 
-    opened = await openMenu(context);
-    await browseMine(context, opened);
-    await userEvent.type(opened.input, "deactivate");
-    await opened.menu.findByRole("option", {
-      name: /^Turn off script Auto mine/u,
-      selected: true,
-    });
-    await userEvent.keyboard(PIN_SHORTCUT);
-    await opened.menu.findByRole("button", {
-      name: "Unpin Turn off script Auto mine",
-    });
-    await userEvent.click(
-      opened.menu.getByRole("button", { name: "Search all projects" }),
+    opened = yield* openMenu(context);
+    yield* browseMine(context, opened);
+    yield* perform(() => userEvent.type(opened.input, "deactivate"));
+    yield* perform(() =>
+      opened.menu.findByRole("option", {
+        name: /^Turn off script Auto mine/u,
+        selected: true,
+      }),
     );
-    await userEvent.type(opened.input, "dark theme");
-    await opened.menu.findByRole("option", {
-      name: "Use dark theme",
-      selected: true,
-    });
-    await userEvent.click(
-      opened.menu.getByRole("button", { name: "Pin Use dark theme" }),
+    yield* perform(() => userEvent.keyboard(PIN_SHORTCUT));
+    yield* perform(() =>
+      opened.menu.findByRole("button", {
+        name: "Unpin Turn off script Auto mine",
+      }),
     );
-    await opened.menu.findByRole("button", {
-      name: "Unpin Use dark theme",
-    });
-    await expect(opened.input).toHaveFocus();
-    await userEvent.keyboard("{Escape}");
-    await closed();
+    yield* perform(() =>
+      userEvent.click(
+        opened.menu.getByRole("button", { name: "Search all projects" }),
+      ),
+    );
+    yield* perform(() => userEvent.type(opened.input, "dark theme"));
+    yield* perform(() =>
+      opened.menu.findByRole("option", {
+        name: "Use dark theme",
+        selected: true,
+      }),
+    );
+    yield* perform(() =>
+      userEvent.click(
+        opened.menu.getByRole("button", { name: "Pin Use dark theme" }),
+      ),
+    );
+    yield* perform(() =>
+      opened.menu.findByRole("button", {
+        name: "Unpin Use dark theme",
+      }),
+    );
+    yield* perform(() => expect(opened.input).toHaveFocus());
+    yield* perform(() => userEvent.keyboard("{Escape}"));
+    yield* perform(() => closed());
 
     const stored =
       localStorage.getItem(
         palettePinKey(localStorage.getItem("server-address"), "palette-story"),
       ) ?? "";
-    await expect(parseJson(stored).pipe(Option.getOrThrow)).toEqual([
-      { id: "deactivate-script:mine:auto", projectId: "mine" },
-      { id: "theme-dark" },
-    ]);
+    yield* perform(() =>
+      expect(parseJson(stored).pipe(Option.getOrThrow)).toEqual([
+        { id: "deactivate-script:mine:auto", projectId: "mine" },
+        { id: "theme-dark" },
+      ]),
+    );
 
     // Project actions stay with their project and appear when it is in scope.
-    opened = await openMenu(context);
+    opened = yield* openMenu(context);
     let pinned = within(
-      await opened.menu.findByRole("group", { name: "Pinned" }),
+      yield* perform(() => opened.menu.findByRole("group", { name: "Pinned" })),
     );
-    await expect(
-      pinned.getByRole("option", { name: "Use dark theme" }),
-    ).toBeVisible();
-    await expect(
-      pinned.queryByRole("option", { name: /Turn off script/u }),
-    ).not.toBeInTheDocument();
-    await browseMine(context, opened);
-    await userEvent.clear(opened.input);
-    pinned = within(await opened.menu.findByRole("group", { name: "Pinned" }));
-    await userEvent.click(
-      await pinned.findByRole("option", {
+    yield* perform(() =>
+      expect(
+        pinned.getByRole("option", { name: "Use dark theme" }),
+      ).toBeVisible(),
+    );
+    yield* perform(() =>
+      expect(
+        pinned.queryByRole("option", { name: /Turn off script/u }),
+      ).not.toBeInTheDocument(),
+    );
+    yield* browseMine(context, opened);
+    yield* perform(() => userEvent.clear(opened.input));
+    pinned = within(
+      yield* perform(() => opened.menu.findByRole("group", { name: "Pinned" })),
+    );
+    const turnOffOption = yield* perform(() =>
+      pinned.findByRole("option", {
         name: /^Turn off script Auto mine/u,
       }),
     );
-    await closed();
-    await page.findByText("Script turned off");
-    await expect(deactivateScript).toHaveBeenCalledOnce();
-    await expect(deactivateScript).toHaveBeenCalledWith({
-      instanceId: "mine",
-      scriptId: "auto",
-    });
-  },
+    yield* perform(() => userEvent.click(turnOffOption));
+    yield* perform(() => closed());
+    yield* perform(() => page.findByText("Script turned off"));
+    yield* perform(() => expect(deactivateScript).toHaveBeenCalledOnce());
+    yield* perform(() =>
+      expect(deactivateScript).toHaveBeenCalledWith({
+        instanceId: "mine",
+        scriptId: "auto",
+      }),
+    );
+  }),
 };
 
 export const ProjectAndOperationErrors: Story = {
   args: { projectFailure: true, operationFailure: true },
-  play: async (context) => {
+  play: storyPlay(function* (context) {
     const { userEvent } = context;
     const page = within(document.body);
-    const opened = await openMenu(context);
+    const opened = yield* openMenu(context);
     const { menu, input } = opened;
-    await browseMine(context, opened);
-    await menu.findByText("Some results could not load.");
-    await expect(
-      menu.queryByRole("option", { name: /Alpha/u }),
-    ).not.toBeInTheDocument();
-    await userEvent.click(menu.getByRole("button", { name: "Retry" }));
-    await menu.findByRole("option", { name: /Alpha.*Connected/u });
-    await expect(
-      menu.queryByText("Some results could not load."),
-    ).not.toBeInTheDocument();
-    await userEvent.type(input, "stop bot alpha");
-    await menu.findByRole("option", {
-      name: /^Stop bot Alpha/u,
-      selected: true,
-    });
-    await userEvent.keyboard("{Enter}");
-    await closed();
-    await page.findByText("Could not request bot stop. Try again.");
-    await expect(setDesiredState).toHaveBeenCalledOnce();
-  },
+    yield* browseMine(context, opened);
+    yield* perform(() => menu.findByText("Some results could not load."));
+    yield* perform(() =>
+      expect(
+        menu.queryByRole("option", { name: /Alpha/u }),
+      ).not.toBeInTheDocument(),
+    );
+    yield* perform(() =>
+      userEvent.click(menu.getByRole("button", { name: "Retry" })),
+    );
+    yield* perform(() =>
+      menu.findByRole("option", { name: /Alpha.*Connected/u }),
+    );
+    yield* perform(() =>
+      expect(
+        menu.queryByText("Some results could not load."),
+      ).not.toBeInTheDocument(),
+    );
+    yield* perform(() => userEvent.type(input, "stop bot alpha"));
+    yield* perform(() =>
+      menu.findByRole("option", {
+        name: /^Stop bot Alpha/u,
+        selected: true,
+      }),
+    );
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() => closed());
+    yield* perform(() =>
+      page.findByText("Could not request bot stop. Try again."),
+    );
+    yield* perform(() => expect(setDesiredState).toHaveBeenCalledOnce());
+  }),
 };
 
 export const ExactSettingKeepsFocus: Story = {
-  play: async (context) => {
-    const opened = await openMenu(context);
-    await browseMine(context, opened);
-    await context.userEvent.type(opened.input, "read timeout");
-    const result = await opened.menu.findByRole("option", {
-      name: /Read Timeout.*Bot settings/u,
-    });
-    await context.userEvent.click(result);
-    await waitFor(() =>
-      expect(
-        within(document.body).queryByRole("dialog", { name: "Command menu" }),
-      ).not.toBeInTheDocument(),
+  play: storyPlay(function* (context) {
+    const opened = yield* openMenu(context);
+    yield* browseMine(context, opened);
+    yield* perform(() => context.userEvent.type(opened.input, "read timeout"));
+    const result = yield* perform(() =>
+      opened.menu.findByRole("option", {
+        name: /Read Timeout.*Bot settings/u,
+      }),
     );
-    const control = await within(context.canvasElement).findByRole("textbox", {
-      name: "Read Timeout",
-    });
-    await waitFor(() => expect(control).toHaveFocus());
-    await expect(
-      within(context.canvasElement).getByRole("group", {
+    yield* perform(() => context.userEvent.click(result));
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          within(document.body).queryByRole("dialog", { name: "Command menu" }),
+        ).not.toBeInTheDocument(),
+      ),
+    );
+    const control = yield* perform(() =>
+      within(context.canvasElement).findByRole("textbox", {
         name: "Read Timeout",
       }),
-    ).toHaveAttribute("data-setting-focused", "true");
-    await expect(setDesiredState).not.toHaveBeenCalled();
-  },
+    );
+    yield* perform(() => waitFor(() => expect(control).toHaveFocus()));
+    yield* perform(() =>
+      expect(
+        within(context.canvasElement).getByRole("group", {
+          name: "Read Timeout",
+        }),
+      ).toHaveAttribute("data-setting-focused", "true"),
+    );
+    yield* perform(() => expect(setDesiredState).not.toHaveBeenCalled());
+  }),
 };
 
 export const PermissionRevokedDuringConfirmation: Story = {
-  play: async (context) => {
-    const opened = await openMenu(context);
-    await browseMine(context, opened);
-    await context.userEvent.type(opened.input, "stop bots");
-    await context.userEvent.click(
-      await opened.menu.findByRole("option", { name: /Stop 3 bots/u }),
+  play: storyPlay(function* (context) {
+    const opened = yield* openMenu(context);
+    yield* browseMine(context, opened);
+    yield* perform(() => context.userEvent.type(opened.input, "stop bots"));
+    const stopBotsOption = yield* perform(() =>
+      opened.menu.findByRole("option", { name: /Stop 3 bots/u }),
     );
-    const confirmation = await opened.menu.findByRole("group", {
-      name: "Stop 3 bots in Mine site?",
-    });
+    yield* perform(() => context.userEvent.click(stopBotsOption));
+    const confirmation = yield* perform(() =>
+      opened.menu.findByRole("group", {
+        name: "Stop 3 bots in Mine site?",
+      }),
+    );
     assertDefined(
       activeQueryClient,
       "Expected activeQueryClient to exist",
@@ -1196,22 +1407,26 @@ export const PermissionRevokedDuringConfirmation: Story = {
             }
           : project,
     );
-    await within(confirmation).findByRole("alert");
-    await expect(
-      within(confirmation).getByRole("button", { name: "Stop bots" }),
-    ).toBeDisabled();
-    await context.userEvent.click(
-      within(confirmation).getByRole("button", { name: "Cancel" }),
+    yield* perform(() => within(confirmation).findByRole("alert"));
+    yield* perform(() =>
+      expect(
+        within(confirmation).getByRole("button", { name: "Stop bots" }),
+      ).toBeDisabled(),
     );
-    await expect(setDesiredState).not.toHaveBeenCalled();
-    await context.userEvent.keyboard("{Escape}{Escape}");
-    await closed();
-  },
+    yield* perform(() =>
+      context.userEvent.click(
+        within(confirmation).getByRole("button", { name: "Cancel" }),
+      ),
+    );
+    yield* perform(() => expect(setDesiredState).not.toHaveBeenCalled());
+    yield* perform(() => context.userEvent.keyboard("{Escape}{Escape}"));
+    yield* perform(() => closed());
+  }),
 };
 
 export const LargeCatalogIncludesPinsWithinLimit: Story = {
   args: { manyProjects: true },
-  play: async (context) => {
+  play: storyPlay(function* (context) {
     const server = localStorage.getItem("server-address");
     localStorage.setItem(
       palettePinKey(server, "palette-story"),
@@ -1224,201 +1439,262 @@ export const LargeCatalogIncludesPinsWithinLimit: Story = {
       `sf-palette-recents:${stringifyJson([server, "palette-story"])}`,
       stringifyJson(["projects", "user-settings"]),
     );
-    const opened = await openMenu(context);
-    await opened.menu.findByRole("group", { name: "Pinned" });
-    await waitFor(() =>
-      expect(opened.menu.getAllByRole("option")).toHaveLength(80),
+    const opened = yield* openMenu(context);
+    yield* perform(() => opened.menu.findByRole("group", { name: "Pinned" }));
+    yield* perform(() =>
+      waitFor(() =>
+        expect(opened.menu.getAllByRole("option")).toHaveLength(80),
+      ),
     );
-    await opened.menu.findByText(/\d+ more results\. Refine your search\./u);
-    await context.userEvent.keyboard("{Escape}");
-    await closed();
-  },
+    yield* perform(() =>
+      opened.menu.findByText(/\d+ more results\. Refine your search\./u),
+    );
+    yield* perform(() => context.userEvent.keyboard("{Escape}"));
+    yield* perform(() => closed());
+  }),
 };
 
-async function searchGlobally(context: PlayContext, query: string) {
-  const opened = await openMenu(context);
-  await opened.menu.findByRole("button", {
-    name: "Change search scope, current: All projects",
-  });
-  await context.userEvent.type(opened.input, query);
+const searchGlobally = Effect.fn("searchGlobally")(function* (
+  context: PlayContext,
+  query: string,
+) {
+  const opened = yield* openMenu(context);
+  yield* perform(() =>
+    opened.menu.findByRole("button", {
+      name: "Change search scope, current: All projects",
+    }),
+  );
+  yield* perform(() => context.userEvent.type(opened.input, query));
   return opened;
-}
+});
 
 export const GlobalSettingsWithoutBrowsing: Story = {
-  play: async (context) => {
-    const { menu, input } = await searchGlobally(context, "server response");
+  play: storyPlay(function* (context) {
+    const { menu, input } = yield* searchGlobally(context, "server response");
     // A description finds a field in another project without browsing it.
-    const result = await menu.findByRole("option", {
-      name: /Read Timeout.*Mine site.*Bot settings.*Matches Seconds to wait for a server response/u,
-    });
-    await expect(
-      within(result).getByText("Mine site", { exact: true }),
-    ).toBeVisible();
-    await expect(loadProjectInfo).toHaveBeenCalledOnce();
-    await expect(loadProjectInfo).toHaveBeenCalledWith("mine");
-    // Live status stays limited to the project in context.
-    await expect(loadBots).not.toHaveBeenCalledWith("mine");
-    await waitFor(() =>
+    const result = yield* perform(() =>
+      menu.findByRole("option", {
+        name: /Read Timeout.*Mine site.*Bot settings.*Matches Seconds to wait for a server response/u,
+      }),
+    );
+    yield* perform(() =>
       expect(
-        menu.queryByText(/Searching all projects/u),
-      ).not.toBeInTheDocument(),
+        within(result).getByText("Mine site", { exact: true }),
+      ).toBeVisible(),
+    );
+    yield* perform(() => expect(loadProjectInfo).toHaveBeenCalledOnce());
+    yield* perform(() => expect(loadProjectInfo).toHaveBeenCalledWith("mine"));
+    // Live status stays limited to the project in context.
+    yield* perform(() => expect(loadBots).not.toHaveBeenCalledWith("mine"));
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          menu.queryByText(/Searching all projects/u),
+        ).not.toBeInTheDocument(),
+      ),
     );
 
-    await context.userEvent.clear(input);
-    await context.userEvent.type(input, "java edition");
-    await menu.findByRole("option", {
-      name: /Game version.*Mine site.*Matches Java Edition 1.21.4/u,
-    });
+    yield* perform(() => context.userEvent.clear(input));
+    yield* perform(() => context.userEvent.type(input, "java edition"));
+    yield* perform(() =>
+      menu.findByRole("option", {
+        name: /Game version.*Mine site.*Matches Java Edition 1.21.4/u,
+      }),
+    );
 
     // Account fields open above the accounts table. Fields edited in dialogs stay out.
-    await context.userEvent.clear(input);
-    await context.userEvent.type(input, "import concurrency");
-    await menu.findByText("No matching results");
-    await context.userEvent.clear(input);
-    await context.userEvent.type(input, "shuffle accounts");
-    await context.userEvent.click(
-      await menu.findByRole("option", {
+    yield* perform(() => context.userEvent.clear(input));
+    yield* perform(() => context.userEvent.type(input, "import concurrency"));
+    yield* perform(() => menu.findByText("No matching results"));
+    yield* perform(() => context.userEvent.clear(input));
+    yield* perform(() => context.userEvent.type(input, "shuffle accounts"));
+    const shuffleAccountsOption = yield* perform(() =>
+      menu.findByRole("option", {
         name: /^Shuffle accounts.*Mine site.*Account settings/u,
       }),
     );
-    await closed();
-    const control = await within(context.canvasElement).findByRole("switch", {
-      name: "Shuffle accounts",
-    });
-    await waitFor(() => expect(control).toHaveFocus());
-    await expect(
-      within(context.canvasElement).queryByText("Import concurrency"),
-    ).not.toBeInTheDocument();
-    // A page filter with no match offers the same text to global search.
-    const canvas = within(context.canvasElement);
-    await context.userEvent.click(
-      canvas.getByRole("button", { name: "Filter this page" }),
-    );
-    await context.userEvent.type(
-      canvas.getByRole("searchbox", { name: "Filter this page" }),
-      "server response",
-    );
-    await context.userEvent.click(
-      canvas.getByRole("button", { name: "Search everywhere" }),
-    );
-    const reopened = within(
-      await within(document.body).findByRole("dialog", {
-        name: "Command menu",
+    yield* perform(() => context.userEvent.click(shuffleAccountsOption));
+    yield* perform(() => closed());
+    const control = yield* perform(() =>
+      within(context.canvasElement).findByRole("switch", {
+        name: "Shuffle accounts",
       }),
     );
-    await expect(
-      reopened.getByRole("combobox", { name: "Command menu" }),
-    ).toHaveValue("server response");
-    await reopened.findByRole("option", { name: /Read Timeout.*Mine site/u });
-    await context.userEvent.keyboard("{Escape}");
-    await closed();
+    yield* perform(() => waitFor(() => expect(control).toHaveFocus()));
+    yield* perform(() =>
+      expect(
+        within(context.canvasElement).queryByText("Import concurrency"),
+      ).not.toBeInTheDocument(),
+    );
+    // A page filter with no match offers the same text to global search.
+    const canvas = within(context.canvasElement);
+    yield* perform(() =>
+      context.userEvent.click(
+        canvas.getByRole("button", { name: "Filter this page" }),
+      ),
+    );
+    yield* perform(() =>
+      context.userEvent.type(
+        canvas.getByRole("searchbox", { name: "Filter this page" }),
+        "server response",
+      ),
+    );
+    yield* perform(() =>
+      context.userEvent.click(
+        canvas.getByRole("button", { name: "Search everywhere" }),
+      ),
+    );
+    const reopened = within(
+      yield* perform(() =>
+        within(document.body).findByRole("dialog", {
+          name: "Command menu",
+        }),
+      ),
+    );
+    yield* perform(() =>
+      expect(
+        reopened.getByRole("combobox", { name: "Command menu" }),
+      ).toHaveValue("server response"),
+    );
+    yield* perform(() =>
+      reopened.findByRole("option", { name: /Read Timeout.*Mine site/u }),
+    );
+    yield* perform(() => context.userEvent.keyboard("{Escape}"));
+    yield* perform(() => closed());
     // Without READ_SERVER_CONFIG, server metadata is never requested.
-    await expect(loadServerInfo).not.toHaveBeenCalled();
-    await expect(setDesiredState).not.toHaveBeenCalled();
-  },
+    yield* perform(() => expect(loadServerInfo).not.toHaveBeenCalled());
+    yield* perform(() => expect(setDesiredState).not.toHaveBeenCalled());
+  }),
 };
 
 export const SamePageSettingKeepsTableFilters: Story = {
   args: {
     initialPath: "/instance/mine/accounts?page=3&perPage=25&sort=lastKnownName",
   },
-  play: async (context) => {
+  play: storyPlay(function* (context) {
     const canvas = within(context.canvasElement);
-    await canvas.findByRole("switch", { name: "Shuffle accounts" });
-    await context.userEvent.click(
-      canvas.getByRole("button", { name: /^Search (Ctrl\+|⌘)K$/u }),
+    yield* perform(() =>
+      canvas.findByRole("switch", { name: "Shuffle accounts" }),
+    );
+    yield* perform(() =>
+      context.userEvent.click(
+        canvas.getByRole("button", { name: /^Search (Ctrl\+|⌘)K$/u }),
+      ),
     );
     const menu = within(
-      await within(document.body).findByRole("dialog", {
-        name: "Command menu",
-      }),
+      yield* perform(() =>
+        within(document.body).findByRole("dialog", {
+          name: "Command menu",
+        }),
+      ),
     );
     const input = menu.getByRole("combobox", { name: "Command menu" });
-    await waitFor(() => expect(input).toHaveFocus());
-    await context.userEvent.type(input, "shuffle accounts");
-    await context.userEvent.click(
-      await menu.findByRole("option", {
+    yield* perform(() => waitFor(() => expect(input).toHaveFocus()));
+    yield* perform(() => context.userEvent.type(input, "shuffle accounts"));
+    const shuffleAccountsOption = yield* perform(() =>
+      menu.findByRole("option", {
         name: /^Shuffle accounts.*Mine site/u,
       }),
     );
-    await closed();
-    await waitFor(() =>
-      expect(
-        canvas.getByRole("switch", { name: "Shuffle accounts" }),
-      ).toHaveFocus(),
+    yield* perform(() => context.userEvent.click(shuffleAccountsOption));
+    yield* perform(() => closed());
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          canvas.getByRole("switch", { name: "Shuffle accounts" }),
+        ).toHaveFocus(),
+      ),
     );
-    await expect(readRouteSearch?.()).toEqual({
-      page: 3,
-      perPage: 25,
-      sort: "lastKnownName",
-      focusNamespace: "account",
-      focusKey: "shuffle-accounts",
-    });
-  },
+    yield* perform(() =>
+      expect(readRouteSearch?.()).toEqual({
+        page: 3,
+        perPage: 25,
+        sort: "lastKnownName",
+        focusNamespace: "account",
+        focusKey: "shuffle-accounts",
+      }),
+    );
+  }),
 };
 
 export const FailedIndexRefreshDropsCachedResults: Story = {
-  play: async (context) => {
-    const { menu } = await searchGlobally(context, "read timeout");
-    await menu.findByRole("option", { name: /Read Timeout.*Mine site/u });
+  play: storyPlay(function* (context) {
+    const { menu } = yield* searchGlobally(context, "read timeout");
+    yield* perform(() =>
+      menu.findByRole("option", { name: /Read Timeout.*Mine site/u }),
+    );
     // A denied refresh retains old cache data, but must remove its results.
-    await assertDefined(
+    const queryClient = assertDefined(
       activeQueryClient,
       "Expected activeQueryClient to exist",
-    )
-      .fetchQuery({
+    );
+    yield* perform(() =>
+      queryClient.fetchQuery({
         queryKey: ["instance-info", "mine"],
-        queryFn: async () => {
+        queryFn: () => {
           throw new ConnectError("Access revoked", Code.PermissionDenied);
         },
         staleTime: 0,
         retry: false,
-      })
-      .catch(() => undefined);
-    await waitFor(() =>
-      expect(
-        menu.queryByRole("option", { name: /Read Timeout.*Mine site/u }),
-      ).not.toBeInTheDocument(),
+      }),
+    ).pipe(Effect.exit);
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          menu.queryByRole("option", { name: /Read Timeout.*Mine site/u }),
+        ).not.toBeInTheDocument(),
+      ),
     );
-    await context.userEvent.keyboard("{Escape}");
-    await closed();
-  },
+    yield* perform(() => context.userEvent.keyboard("{Escape}"));
+    yield* perform(() => closed());
+  }),
 };
 
 export const ServerSettingsWithPermission: Story = {
   args: { serverAccess: true, initialPath: "/user" },
-  play: async (context) => {
-    await within(context.canvasElement).findByText("Projects page");
-    await context.userEvent.keyboard("{Control>}k{/Control}");
-    const dialog = await within(document.body).findByRole("dialog", {
-      name: "Command menu",
-    });
+  play: storyPlay(function* (context) {
+    yield* perform(() =>
+      within(context.canvasElement).findByText("Projects page"),
+    );
+    yield* perform(() => context.userEvent.keyboard("{Control>}k{/Control}"));
+    const dialog = yield* perform(() =>
+      within(document.body).findByRole("dialog", {
+        name: "Command menu",
+      }),
+    );
     const menu = within(dialog);
-    await expect(loadServerInfo).not.toHaveBeenCalled();
+    yield* perform(() => expect(loadServerInfo).not.toHaveBeenCalled());
     const filters = menu.getByRole("group", { name: "Result type" });
-    await context.userEvent.click(
-      within(filters).getByRole("button", { name: "Settings" }),
+    yield* perform(() =>
+      context.userEvent.click(
+        within(filters).getByRole("button", { name: "Settings" }),
+      ),
     );
     const label = getSettingLabelText();
-    await context.userEvent.type(
-      menu.getByRole("combobox", { name: "Command menu" }),
-      label,
+    yield* perform(() =>
+      context.userEvent.type(
+        menu.getByRole("combobox", { name: "Command menu" }),
+        label,
+      ),
     );
-    await context.userEvent.click(
-      await menu.findByRole("option", {
+    const serverSettingOption = yield* perform(() =>
+      menu.findByRole("option", {
         name: new RegExp(`^${label}.*SoulFire server.*Server settings`, "u"),
       }),
     );
-    await closed();
-    const control = await within(context.canvasElement).findByRole("textbox", {
-      name: label,
-    });
-    await waitFor(() => expect(control).toHaveFocus());
-    await expect(loadServerInfo).toHaveBeenCalled();
+    yield* perform(() => context.userEvent.click(serverSettingOption));
+    yield* perform(() => closed());
+    const control = yield* perform(() =>
+      within(context.canvasElement).findByRole("textbox", {
+        name: label,
+      }),
+    );
+    yield* perform(() => waitFor(() => expect(control).toHaveFocus()));
+    yield* perform(() => expect(loadServerInfo).toHaveBeenCalled());
     // Both readable projects joined the same index.
-    await expect(loadProjectInfo).toHaveBeenCalledWith("farm");
-    await expect(loadProjectInfo).toHaveBeenCalledWith("mine");
-  },
+    yield* perform(() => expect(loadProjectInfo).toHaveBeenCalledWith("farm"));
+    yield* perform(() => expect(loadProjectInfo).toHaveBeenCalledWith("mine"));
+  }),
 };
 
 function getSettingLabelText() {
@@ -1427,109 +1703,142 @@ function getSettingLabelText() {
 }
 
 export const ExplicitProjectScope: Story = {
-  play: async (context) => {
-    const opened = await openMenu(context);
-    await browseMine(context, opened);
-    await context.userEvent.type(opened.input, "terminal");
+  play: storyPlay(function* (context) {
+    const opened = yield* openMenu(context);
+    yield* browseMine(context, opened);
+    yield* perform(() => context.userEvent.type(opened.input, "terminal"));
     // The farm terminal is outside the chosen project.
-    await opened.menu.findByText("No matching results");
-    await context.userEvent.click(
-      opened.menu.getByRole("button", { name: "Search all projects" }),
+    yield* perform(() => opened.menu.findByText("No matching results"));
+    yield* perform(() =>
+      context.userEvent.click(
+        opened.menu.getByRole("button", { name: "Search all projects" }),
+      ),
     );
-    await opened.menu.findByRole("button", {
-      name: "Change search scope, current: All projects",
-    });
-    // Replace the query, whether or not the scope change kept it. A doubled
-    // query fuzzy-matches the project name and splits it into highlights.
-    await context.userEvent.clear(opened.input);
-    await context.userEvent.type(opened.input, "terminal");
-    const terminal = await opened.menu.findByRole("option", {
-      name: /Terminal.*Test farm/u,
-    });
-    await expect(
-      within(terminal).getByText("Test farm", { exact: true }),
-    ).toBeVisible();
-    // The picker also offers the way back to every project.
-    await context.userEvent.click(
-      opened.menu.getByRole("button", {
+    yield* perform(() =>
+      opened.menu.findByRole("button", {
         name: "Change search scope, current: All projects",
       }),
     );
-    await opened.menu.findByRole("option", { name: "All projects" });
-    await context.userEvent.keyboard("{Escape}{Escape}");
-    await closed();
-  },
+    // Replace the query, whether or not the scope change kept it. A doubled
+    // query fuzzy-matches the project name and splits it into highlights.
+    yield* perform(() => context.userEvent.clear(opened.input));
+    yield* perform(() => context.userEvent.type(opened.input, "terminal"));
+    const terminal = yield* perform(() =>
+      opened.menu.findByRole("option", {
+        name: /Terminal.*Test farm/u,
+      }),
+    );
+    yield* perform(() =>
+      expect(
+        within(terminal).getByText("Test farm", { exact: true }),
+      ).toBeVisible(),
+    );
+    // The picker also offers the way back to every project.
+    yield* perform(() =>
+      context.userEvent.click(
+        opened.menu.getByRole("button", {
+          name: "Change search scope, current: All projects",
+        }),
+      ),
+    );
+    yield* perform(() =>
+      opened.menu.findByRole("option", { name: "All projects" }),
+    );
+    yield* perform(() => context.userEvent.keyboard("{Escape}{Escape}"));
+    yield* perform(() => closed());
+  }),
 };
 
 export const BoundedIndexStopsOnClose: Story = {
   args: { manyProjects: true, slowProjects: true },
-  play: async (context) => {
-    const { menu } = await searchGlobally(context, "zzzz");
-    const progress = await menu.findByText(
-      /^Searching all projects \(\d+ of 21\)\. Results may be incomplete\.$/u,
+  play: storyPlay(function* (context) {
+    const { menu } = yield* searchGlobally(context, "zzzz");
+    const progress = yield* perform(() =>
+      menu.findByText(
+        /^Searching all projects \(\d+ of 21\)\. Results may be incomplete\.$/u,
+      ),
     );
-    await expect(progress.closest("output")).not.toBeNull();
-    await waitFor(() =>
-      expect(loadProjectInfo.mock.calls.length).toBeGreaterThanOrEqual(3),
+    yield* perform(() => expect(progress.closest("output")).not.toBeNull());
+    yield* perform(() =>
+      waitFor(() =>
+        expect(loadProjectInfo.mock.calls.length).toBeGreaterThanOrEqual(3),
+      ),
     );
-    await expect(projectRequests.max).toBeLessThanOrEqual(3);
-    await expect(menu.getByText("No matching results yet")).toBeVisible();
-    await context.userEvent.keyboard("{Escape}");
-    await closed();
-    await waitFor(() => expect(abortedProjectInfo).toHaveBeenCalled());
+    yield* perform(() => expect(projectRequests.max).toBeLessThanOrEqual(3));
+    yield* perform(() =>
+      expect(menu.getByText("No matching results yet")).toBeVisible(),
+    );
+    yield* perform(() => context.userEvent.keyboard("{Escape}"));
+    yield* perform(() => closed());
+    yield* perform(() =>
+      waitFor(() => expect(abortedProjectInfo).toHaveBeenCalled()),
+    );
     const started = loadProjectInfo.mock.calls.length;
-    await new Promise((resolve) => {
-      setTimeout(resolve, 400);
-    });
+    yield* Effect.sleep("400 millis");
     // Closing the menu stopped the queue, so no new project requests started.
-    await expect(loadProjectInfo.mock.calls.length).toBe(started);
-    await expect(started).toBeLessThan(21);
-    await expect(projectRequests.max).toBeLessThanOrEqual(3);
-  },
+    yield* perform(() =>
+      expect(loadProjectInfo.mock.calls.length).toBe(started),
+    );
+    yield* perform(() => expect(started).toBeLessThan(21));
+    yield* perform(() => expect(projectRequests.max).toBeLessThanOrEqual(3));
+  }),
 };
 
 export const IndexFailureAndRetry: Story = {
   args: { projectFailure: true },
-  play: async (context) => {
-    const { menu } = await searchGlobally(context, "read timeout");
+  play: storyPlay(function* (context) {
+    const { menu } = yield* searchGlobally(context, "read timeout");
     const status = assertDefined(
-      (
-        await menu.findByText(
+      (yield* perform(() =>
+        menu.findByText(
           "1 project could not be searched. Results are incomplete.",
-        )
-      ).closest<HTMLElement>("output"),
+        ),
+      )).closest<HTMLElement>("output"),
       "Expected (await menu.findByText(1 project could not be searched. R... to exist",
     );
-    await expect(
-      menu.queryByRole("option", { name: /Read Timeout/u }),
-    ).not.toBeInTheDocument();
-    await context.userEvent.click(
-      within(status).getByRole("button", { name: "Retry" }),
-    );
-    await menu.findByRole("option", { name: /Read Timeout.*Mine site/u });
-    await waitFor(() =>
+    yield* perform(() =>
       expect(
-        menu.queryByText(/could not be searched/u),
+        menu.queryByRole("option", { name: /Read Timeout/u }),
       ).not.toBeInTheDocument(),
     );
-    await expect(loadProjectInfo).toHaveBeenCalledTimes(2);
-    await context.userEvent.keyboard("{Escape}");
-    await closed();
-  },
+    yield* perform(() =>
+      context.userEvent.click(
+        within(status).getByRole("button", { name: "Retry" }),
+      ),
+    );
+    yield* perform(() =>
+      menu.findByRole("option", { name: /Read Timeout.*Mine site/u }),
+    );
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          menu.queryByText(/could not be searched/u),
+        ).not.toBeInTheDocument(),
+      ),
+    );
+    yield* perform(() => expect(loadProjectInfo).toHaveBeenCalledTimes(2));
+    yield* perform(() => context.userEvent.keyboard("{Escape}"));
+    yield* perform(() => closed());
+  }),
 };
 
 export const HeaderSearchOnNarrowScreen: Story = {
-  beforeEach: async () => {
-    // Vitest's browser module throws when loaded in regular Storybook.
-    if (import.meta.env.MODE !== "test") return undefined;
-    const { page: browserPage } = await import("vitest/browser");
-    const original = { width: innerWidth, height: innerHeight };
-    await browserPage.viewport(320, 640);
-    return () => browserPage.viewport(original.width, original.height);
-  },
-  play: async ({ canvasElement, userEvent }) => {
+  beforeEach: () =>
+    runStoryEffect(
+      Effect.gen(function* () {
+        // Vitest's browser module throws when loaded in regular Storybook.
+        if (import.meta.env.MODE !== "test") return undefined;
+        const { page: browserPage } = yield* perform(
+          () => import("vitest/browser"),
+        );
+        const original = { width: innerWidth, height: innerHeight };
+        yield* perform(() => browserPage.viewport(320, 640));
+        return () => browserPage.viewport(original.width, original.height);
+      }),
+    ),
+  play: storyPlay(function* ({ canvasElement, userEvent }) {
     const canvas = within(canvasElement);
-    await canvas.findByText("Project overview");
+    yield* perform(() => canvas.findByText("Project overview"));
     const trigger = canvas.getByRole("button", {
       name: /^Search (Ctrl\+|⌘)K$/u,
     });
@@ -1537,25 +1846,33 @@ export const HeaderSearchOnNarrowScreen: Story = {
       trigger.closest("header"),
       "Expected trigger.closest(header) to exist",
     );
-    await expect(trigger).toBeVisible();
-    await expect(trigger.getBoundingClientRect().right).toBeLessThanOrEqual(
-      innerWidth,
+    yield* perform(() => expect(trigger).toBeVisible());
+    yield* perform(() =>
+      expect(trigger.getBoundingClientRect().right).toBeLessThanOrEqual(
+        innerWidth,
+      ),
     );
-    await expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth);
-    await userEvent.click(trigger);
-    const dialog = await within(document.body).findByRole("dialog", {
-      name: "Command menu",
-    });
+    yield* perform(() =>
+      expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth),
+    );
+    yield* perform(() => userEvent.click(trigger));
+    const dialog = yield* perform(() =>
+      within(document.body).findByRole("dialog", {
+        name: "Command menu",
+      }),
+    );
     // The menu fades in, so wait until its controls are visible.
-    await waitFor(() =>
-      expect(
-        within(dialog).getByRole("button", {
-          name: "Change search scope, current: All projects",
-        }),
-      ).toBeVisible(),
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          within(dialog).getByRole("button", {
+            name: "Change search scope, current: All projects",
+          }),
+        ).toBeVisible(),
+      ),
     );
-    await userEvent.keyboard("{Escape}");
-    await closed();
-    await waitFor(() => expect(trigger).toHaveFocus());
-  },
+    yield* perform(() => userEvent.keyboard("{Escape}"));
+    yield* perform(() => closed());
+    yield* perform(() => waitFor(() => expect(trigger).toHaveFocus()));
+  }),
 };
