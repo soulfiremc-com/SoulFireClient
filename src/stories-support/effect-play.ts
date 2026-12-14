@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { runStoryEffect } from "./run-story-effect.ts";
 
 function isPromiseLike<A>(value: PromiseLike<A> | A): value is PromiseLike<A> {
   return (
@@ -31,13 +32,11 @@ export const perform = <A>(
 /**
  * Builds a Storybook `play` function from a generator of Effect steps.
  *
- * Storybook awaits the Promise that `play` returns. This is the one place where
- * story interactions leave Effect.
+ * Storybook awaits the Promise that `play` returns, so the steps run through
+ * `runStoryEffect`.
  */
 export function storyPlay<Context>(
   body: (context: Context) => Generator<Effect.Effect<unknown>, void, never>,
 ): (context: Context) => Promise<void> {
-  return (context) =>
-    // oxlint-disable-next-line eslint/no-restricted-properties -- Storybook awaits the Promise that a play function returns
-    Effect.runPromise(Effect.gen(() => body(context)));
+  return (context) => runStoryEffect(Effect.gen(() => body(context)));
 }
