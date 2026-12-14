@@ -39,11 +39,29 @@ function requireDesktopRuntime(): SoulFireDesktopApi {
 }
 
 /**
+ * Calls the desktop bridge. A missing bridge rejects the returned Promise
+ * instead of throwing, like a failed bridge call.
+ */
+function callDesktop<A>(
+  call: (runtime: SoulFireDesktopApi) => Promise<A>,
+): Promise<A> {
+  try {
+    return call(requireDesktopRuntime());
+  } catch (error) {
+    return Promise.reject(
+      error instanceof Error ? error : new Error(String(error)),
+    );
+  }
+}
+
+/**
  * A desktop build can run this page with an older preload script that has no
  * update bridge. That build cannot announce updates, so report none.
  */
-function updatesBridge(): SoulFireDesktopApi["updates"] | undefined {
-  return requireDesktopRuntime().updates;
+function updatesBridge(
+  runtime: SoulFireDesktopApi,
+): SoulFireDesktopApi["updates"] | undefined {
+  return runtime.updates;
 }
 
 /** Older preload scripts have no secrets bridge. Their keys stay in localStorage. */
@@ -82,23 +100,24 @@ export const desktop = {
     return getDesktopRuntime() !== null;
   },
   updates: {
-    async getReady(): Promise<string | null> {
-      return (await updatesBridge()?.getReady()) ?? null;
-    },
-    async onReady(callback: (version: string) => void): Promise<() => void> {
-      return (await updatesBridge()?.onReady(callback)) ?? (() => {});
-    },
-    async installNow(): Promise<void> {
-      await requireDesktopRuntime().updates.installNow();
-    },
+    getReady: (): Promise<string | null> =>
+      callDesktop(
+        (runtime) =>
+          updatesBridge(runtime)?.getReady() ?? Promise.resolve(null),
+      ),
+    onReady: (callback: (version: string) => void): Promise<() => void> =>
+      callDesktop(
+        (runtime) =>
+          updatesBridge(runtime)?.onReady(callback) ??
+          Promise.resolve(() => {}),
+      ),
+    installNow: (): Promise<void> =>
+      callDesktop((runtime) => runtime.updates.installNow()),
   },
   app: {
-    async quit(): Promise<void> {
-      await requireDesktopRuntime().app.quit();
-    },
-    async setTheme(theme: DesktopTheme): Promise<void> {
-      await requireDesktopRuntime().app.setTheme(theme);
-    },
+    quit: (): Promise<void> => callDesktop((runtime) => runtime.app.quit()),
+    setTheme: (theme: DesktopTheme): Promise<void> =>
+      callDesktop((runtime) => runtime.app.setTheme(theme)),
   },
   cast: {
     connect: (device: CastDevice, source: CastSource, relaunch = false) =>
@@ -113,115 +132,86 @@ export const desktop = {
       requireDesktopRuntime().cast.onState(callback),
   },
   dialog: {
-    async open(options: DesktopOpenDialogOptions) {
-      return requireDesktopRuntime().dialog.open(options);
-    },
-    async save(options: DesktopSaveDialogOptions) {
-      return requireDesktopRuntime().dialog.save(options);
-    },
+    open: (options: DesktopOpenDialogOptions) =>
+      callDesktop((runtime) => runtime.dialog.open(options)),
+    save: (options: DesktopSaveDialogOptions) =>
+      callDesktop((runtime) => runtime.dialog.save(options)),
   },
   discord: {
-    async updateActivity(
-      state: string,
-      details?: string | null,
-    ): Promise<void> {
-      await requireDesktopRuntime().discord.updateActivity(state, details);
-    },
+    updateActivity: (state: string, details?: string | null): Promise<void> =>
+      callDesktop((runtime) => runtime.discord.updateActivity(state, details)),
   },
   fs: {
-    async mkdir(dirPath: string, options?: DesktopMkdirOptions): Promise<void> {
-      await requireDesktopRuntime().fs.mkdir(dirPath, options);
-    },
-    async readDir(dirPath: string): Promise<DesktopFsEntry[]> {
-      return requireDesktopRuntime().fs.readDir(dirPath);
-    },
-    async readTextFile(filePath: string): Promise<string> {
-      return requireDesktopRuntime().fs.readTextFile(filePath);
-    },
-    async watch(
+    mkdir: (dirPath: string, options?: DesktopMkdirOptions): Promise<void> =>
+      callDesktop((runtime) => runtime.fs.mkdir(dirPath, options)),
+    readDir: (dirPath: string): Promise<DesktopFsEntry[]> =>
+      callDesktop((runtime) => runtime.fs.readDir(dirPath)),
+    readTextFile: (filePath: string): Promise<string> =>
+      callDesktop((runtime) => runtime.fs.readTextFile(filePath)),
+    watch: (
       watchPath: string,
       callback: (event: DesktopFsWatchEvent) => void,
       options?: DesktopFsWatchOptions,
-    ): Promise<() => void> {
-      return requireDesktopRuntime().fs.watch(watchPath, callback, options);
-    },
-    async writeTextFile(filePath: string, contents: string): Promise<void> {
-      await requireDesktopRuntime().fs.writeTextFile(filePath, contents);
-    },
+    ): Promise<() => void> =>
+      callDesktop((runtime) => runtime.fs.watch(watchPath, callback, options)),
+    writeTextFile: (filePath: string, contents: string): Promise<void> =>
+      callDesktop((runtime) => runtime.fs.writeTextFile(filePath, contents)),
   },
   integratedServer: {
-    async getDiagnostics(
+    getDiagnostics: (
       afterLogId?: number,
-    ): Promise<DesktopIntegratedServerDiagnosticsUpdate> {
-      return requireDesktopRuntime().integratedServer.getDiagnostics(
-        afterLogId,
-      );
-    },
-    async openDataDirectory(): Promise<void> {
-      await requireDesktopRuntime().integratedServer.openDataDirectory();
-    },
-    async selectJcmd(): Promise<string | null> {
-      return requireDesktopRuntime().integratedServer.selectJcmd();
-    },
-    async captureThreadDump(): Promise<string> {
-      return requireDesktopRuntime().integratedServer.captureThreadDump();
-    },
-    async getVersion(): Promise<string> {
-      return requireDesktopRuntime().integratedServer.getVersion();
-    },
-    async importCustomJar(
+    ): Promise<DesktopIntegratedServerDiagnosticsUpdate> =>
+      callDesktop((runtime) =>
+        runtime.integratedServer.getDiagnostics(afterLogId),
+      ),
+    openDataDirectory: (): Promise<void> =>
+      callDesktop((runtime) => runtime.integratedServer.openDataDirectory()),
+    selectJcmd: (): Promise<string | null> =>
+      callDesktop((runtime) => runtime.integratedServer.selectJcmd()),
+    captureThreadDump: (): Promise<string> =>
+      callDesktop((runtime) => runtime.integratedServer.captureThreadDump()),
+    getVersion: (): Promise<string> =>
+      callDesktop((runtime) => runtime.integratedServer.getVersion()),
+    importCustomJar: (
       sourcePath: string,
-    ): Promise<DesktopCustomSoulFireServerJar> {
-      return requireDesktopRuntime().integratedServer.importCustomJar(
-        sourcePath,
-      );
-    },
-    async kill(): Promise<void> {
-      await requireDesktopRuntime().integratedServer.kill();
-    },
-    async listCustomJars(): Promise<DesktopCustomSoulFireServerJar[]> {
-      return requireDesktopRuntime().integratedServer.listCustomJars();
-    },
-    async removeCustomJar(jarId: string): Promise<void> {
-      await requireDesktopRuntime().integratedServer.removeCustomJar(jarId);
-    },
-    async resetData(): Promise<void> {
-      await requireDesktopRuntime().integratedServer.resetData();
-    },
-    async run(options: {
+    ): Promise<DesktopCustomSoulFireServerJar> =>
+      callDesktop((runtime) =>
+        runtime.integratedServer.importCustomJar(sourcePath),
+      ),
+    kill: (): Promise<void> =>
+      callDesktop((runtime) => runtime.integratedServer.kill()),
+    listCustomJars: (): Promise<DesktopCustomSoulFireServerJar[]> =>
+      callDesktop((runtime) => runtime.integratedServer.listCustomJars()),
+    removeCustomJar: (jarId: string): Promise<void> =>
+      callDesktop((runtime) => runtime.integratedServer.removeCustomJar(jarId)),
+    resetData: (): Promise<void> =>
+      callDesktop((runtime) => runtime.integratedServer.resetData()),
+    run: (options: {
       forceSoftwareRendering?: boolean;
       jarSource?: DesktopIntegratedServerJarSource;
       jvmArgs: string[];
-    }): Promise<DesktopIntegratedServerCredentials | null> {
-      return requireDesktopRuntime().integratedServer.run(options);
-    },
+    }): Promise<DesktopIntegratedServerCredentials | null> =>
+      callDesktop((runtime) => runtime.integratedServer.run(options)),
   },
   path: {
-    async appConfigDir(): Promise<string> {
-      return requireDesktopRuntime().path.appConfigDir();
-    },
-    async appLocalDataDir(): Promise<string> {
-      return requireDesktopRuntime().path.appLocalDataDir();
-    },
-    async downloadDir(): Promise<string> {
-      return requireDesktopRuntime().path.downloadDir();
-    },
-    async resolve(...paths: string[]): Promise<string> {
-      return requireDesktopRuntime().path.resolve(...paths);
-    },
+    appConfigDir: (): Promise<string> =>
+      callDesktop((runtime) => runtime.path.appConfigDir()),
+    appLocalDataDir: (): Promise<string> =>
+      callDesktop((runtime) => runtime.path.appLocalDataDir()),
+    downloadDir: (): Promise<string> =>
+      callDesktop((runtime) => runtime.path.downloadDir()),
+    resolve: (...paths: string[]): Promise<string> =>
+      callDesktop((runtime) => runtime.path.resolve(...paths)),
   },
   shell: {
-    async openExternal(target: string): Promise<void> {
-      await requireDesktopRuntime().shell.openExternal(target);
-    },
-    async openPath(target: string): Promise<string> {
-      return requireDesktopRuntime().shell.openPath(target);
-    },
+    openExternal: (target: string): Promise<void> =>
+      callDesktop((runtime) => runtime.shell.openExternal(target)),
+    openPath: (target: string): Promise<string> =>
+      callDesktop((runtime) => runtime.shell.openPath(target)),
   },
   system: {
-    async getInfo(): Promise<DesktopSystemInfo> {
-      return requireDesktopRuntime().system.getInfo();
-    },
+    getInfo: (): Promise<DesktopSystemInfo> =>
+      callDesktop((runtime) => runtime.system.getInfo()),
   },
   window: windowApi(),
   povWindow: windowApi("pov"),

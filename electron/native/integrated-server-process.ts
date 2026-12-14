@@ -43,15 +43,35 @@ function startupFailure(cause: Cause.Cause<unknown>): unknown {
     : error;
 }
 
+/**
+ * Runs an integrated server Effect for an Electron IPC handler or an app
+ * lifecycle callback. A failed preparation step rejects with its original
+ * error, so the renderer and the logs see the same message as before.
+ */
+export function runIntegratedServerEffect<A, E>(
+  effect: Effect.Effect<A, E>,
+): Promise<A> {
+  return Effect.runPromiseExit(effect).then((exit) => {
+    if (Exit.isFailure(exit)) throw startupFailure(exit.cause);
+    return exit.value;
+  });
+}
+
 const MAX_LOG_LINES = 2000;
 const MAX_LOG_CHARACTERS = 1_000_000;
+
+/** A running startup. Its fiber is set once the startup begins to run. */
+interface IntegratedServerStartup {
+  fiber: Fiber.Fiber<unknown, unknown> | null;
+  readonly done: Deferred.Deferred<undefined>;
+}
 
 export interface IntegratedServerState {
   child: ChildProcessWithoutNullStreams | null;
   processFiber: Fiber.Fiber<void> | null;
   controller: AbortController | null;
-  startup: Promise<string | null> | null;
-  termination: Promise<void> | null;
+  startup: IntegratedServerStartup | null;
+  termination: Deferred.Deferred<undefined, IntegratedServerError> | null;
   jcmdPath: string | null | undefined;
   jcmdSearch: Promise<void> | null;
   diagnostics: Omit<DesktopIntegratedServerDiagnostics, "jcmdPath">;
@@ -118,115 +138,154 @@ export function appendIntegratedLog(
   return message;
 }
 
-// Promise adapters must settle before startup is released. Some preparation
-// steps cannot abort midway through writing or extracting files.
-function awaitPreparation<A>(
-  promise: Promise<A>,
-): Effect.Effect<A, IntegratedServerPreparationError> {
-  return Effect.callback<A, IntegratedServerPreparationError>((resume) => {
-    promise.then(
-      (value) => {
-        resume(Effect.succeed(value));
-      },
-      (error: unknown) => {
-        resume(
-          Effect.fail(IntegratedServerPreparationError.make({ cause: error })),
-        );
-      },
-    );
-    return Effect.promise(() =>
-      promise.then(() => undefined).catch(() => undefined),
-    );
-  });
-}
-
-export function startIntegratedOperation<E>(
-  state: IntegratedServerState,
-  operation: (
-    signal: AbortSignal,
-  ) => Promise<string> | Effect.Effect<string, E, Scope.Scope>,
-): Promise<string | null> {
-  if (state.startup || state.child || state.termination) {
-    return Promise.reject(
-      new Error(
-        "The integrated server is already starting, running, or stopping",
-      ),
-    );
-  }
+/**
+ * Checks and claims the state in one synchronous step, so two startups cannot
+ * overlap. Returns null when the server is already starting, running, or
+ * stopping.
+ */
+function claimStartup(state: IntegratedServerState, startedAt: number) {
+  if (state.startup || state.child || state.termination) return null;
   const controller = new AbortController();
+  const startup: IntegratedServerStartup = {
+    fiber: null,
+    done: Deferred.makeUnsafe<undefined>(),
+  };
   state.controller = controller;
+  state.startup = startup;
   state.diagnostics = {
     ...createIntegratedServerState().diagnostics,
     status: "preparing",
-    startedAt: DateTime.toEpochMillis(DateTime.nowUnsafe()),
+    startedAt,
   };
   state.logCharacters = 0;
-  const startup = Effect.scoped(
-    Effect.gen(function* () {
-      const work = operation(controller.signal);
-      const credentials = yield* Effect.isEffect(work)
-        ? work
-        : awaitPreparation(work);
-      controller.signal.throwIfAborted();
-      if (state.child?.exitCode !== null || state.child.signalCode !== null)
-        return yield* IntegratedServerError.make({
-          message: "SoulFire exited before startup completed",
-        });
-      state.diagnostics.status = "running";
-      return credentials;
-    }),
-  ).pipe(
-    Effect.onError((cause) =>
-      Effect.gen(function* () {
-        if (!controller.signal.aborted) {
-          const error = startupFailure(cause);
-          state.diagnostics.error =
-            error instanceof Error ? error.message : String(error);
-          appendIntegratedLog(state, state.diagnostics.error);
-        }
-        // A failed forced stop already records its own error and status.
-        const stopped = yield* Effect.promise(() =>
-          terminateIntegratedProcess(state)
-            .then(() => true)
-            .catch(() => false),
-        );
-        if (!stopped) return;
-        state.diagnostics.status = controller.signal.aborted
-          ? "stopped"
-          : "failed";
-        state.diagnostics.exitedAt ??= yield* Clock.currentTimeMillis;
-      }),
-    ),
-  );
-  state.startup = Effect.runPromiseExit(startup, { signal: controller.signal })
-    .then((exit) => {
-      if (controller.signal.aborted) return null;
-      if (Exit.isFailure(exit)) throw startupFailure(exit.cause);
-      return exit.value;
-    })
-    .finally(() => {
-      state.controller = null;
-      state.startup = null;
-    });
-  return state.startup;
+  return { controller, startup };
 }
 
-export async function killIntegratedServer(
+/**
+ * Starts the server with `operation`. It succeeds with null when the startup
+ * is cancelled. The startup runs in its own fiber, so it continues when the
+ * caller is interrupted, and only `killIntegratedServerEffect` cancels it.
+ */
+export function startIntegratedOperation<E, R>(
+  state: IntegratedServerState,
+  operation: (signal: AbortSignal) => Effect.Effect<string, E, R>,
+): Effect.Effect<
+  string | null,
+  E | IntegratedServerError,
+  Exclude<R, Scope.Scope>
+> {
+  return Effect.uninterruptibleMask((restore) =>
+    Effect.gen(function* () {
+      const startedAt = yield* Clock.currentTimeMillis;
+      const claimed = claimStartup(state, startedAt);
+      if (claimed === null)
+        return yield* IntegratedServerError.make({
+          message:
+            "The integrated server is already starting, running, or stopping",
+        });
+      const { controller, startup } = claimed;
+      const result = Deferred.makeUnsafe<
+        string | null,
+        E | IntegratedServerError
+      >();
+
+      const prepare = Effect.scoped(
+        Effect.gen(function* () {
+          const credentials = yield* operation(controller.signal);
+          if (state.child?.exitCode !== null || state.child.signalCode !== null)
+            return yield* IntegratedServerError.make({
+              message: "SoulFire exited before startup completed",
+            });
+          state.diagnostics.status = "running";
+          return credentials;
+        }),
+      ).pipe(
+        Effect.onError((cause) =>
+          Effect.gen(function* () {
+            if (!controller.signal.aborted) {
+              const error = startupFailure(cause);
+              state.diagnostics.error =
+                error instanceof Error ? error.message : String(error);
+              appendIntegratedLog(state, state.diagnostics.error);
+            }
+            // A failed forced stop already records its own error and status.
+            const stopped = yield* Effect.exit(
+              terminateIntegratedProcess(state),
+            );
+            if (Exit.isFailure(stopped)) return;
+            state.diagnostics.status = controller.signal.aborted
+              ? "stopped"
+              : "failed";
+            state.diagnostics.exitedAt ??= yield* Clock.currentTimeMillis;
+          }),
+        ),
+      );
+      // The fiber records itself before it runs, so a cancellation always
+      // finds either the fiber or an aborted signal.
+      yield* Effect.forkDetach(
+        Effect.uninterruptibleMask((restoreStartup) =>
+          Effect.withFiber((fiber) => {
+            startup.fiber = fiber;
+            return restoreStartup(
+              controller.signal.aborted ? Effect.interrupt : prepare,
+            );
+          }).pipe(
+            Effect.exit,
+            Effect.flatMap((exit) => {
+              state.controller = null;
+              state.startup = null;
+              return Deferred.done(
+                result,
+                controller.signal.aborted ? Exit.succeed(null) : exit,
+              ).pipe(
+                Effect.andThen(
+                  Deferred.done(startup.done, Exit.succeed(undefined)),
+                ),
+              );
+            }),
+          ),
+        ),
+      );
+      return yield* restore(Deferred.await(result));
+    }),
+  );
+}
+
+/** Cancels a startup and stops the Java process. */
+export function killIntegratedServerEffect(
+  state: IntegratedServerState,
+): Effect.Effect<void, IntegratedServerError> {
+  return Effect.gen(function* () {
+    const { startup } = state;
+    if (!startup && !state.child && !state.termination) return;
+    state.diagnostics.status = "stopping";
+    const monitor = state.processFiber;
+    state.controller?.abort(new Error("Integrated server startup cancelled"));
+    // Keep startup occupied until preparation finalizers and process shutdown settle.
+    const [termination] = yield* Effect.all(
+      [
+        Effect.exit(terminateIntegratedProcess(state)),
+        startup === null
+          ? Effect.void
+          : (startup.fiber === null
+              ? Effect.void
+              : Fiber.interrupt(startup.fiber)
+            ).pipe(Effect.andThen(Deferred.await(startup.done))),
+      ],
+      { concurrency: "unbounded" },
+    );
+    // The process did not exit, so its monitor would never finish.
+    yield* termination;
+    if (monitor) yield* Fiber.join(monitor);
+    state.diagnostics.status = "stopped";
+  });
+}
+
+/** Runs `killIntegratedServerEffect` for an IPC handler or app shutdown. */
+export function killIntegratedServer(
   state: IntegratedServerState,
 ): Promise<void> {
-  if (!state.startup && !state.child && !state.termination) return;
-  state.diagnostics.status = "stopping";
-  const monitor = state.processFiber;
-  state.controller?.abort(new Error("Integrated server startup cancelled"));
-  // Keep startup occupied until preparation finalizers and process shutdown settle.
-  const [termination] = await Promise.allSettled([
-    terminateIntegratedProcess(state),
-    state.startup,
-  ]);
-  // The process did not exit, so its monitor would never finish.
-  if (termination.status === "rejected") throw termination.reason;
-  if (monitor) await monitor.pipe(Fiber.join, Effect.runPromise);
-  state.diagnostics.status = "stopped";
+  return runIntegratedServerEffect(killIntegratedServerEffect(state));
 }
 
 // Windows has no SIGTERM: Node terminates the process at once, so Java shutdown
@@ -246,152 +305,184 @@ function requestGracefulStop(
   }
 }
 
+/**
+ * Stops the Java process, first gracefully and then by force. Concurrent
+ * callers share one shutdown, which continues when a caller is interrupted.
+ */
 export function terminateIntegratedProcess(
   state: IntegratedServerState,
   gracePeriodMs = 5000,
   platform: NodeJS.Platform = process.platform,
-): Promise<void> {
-  if (state.termination) return state.termination;
-  const child = state.child;
-  if (!child) return Promise.resolve();
-
-  const closed = Effect.callback<undefined>((resume) => {
-    const finish = () => {
-      resume(Effect.undefined);
-    };
-    child.once("close", finish);
-    return Effect.sync(() => child.removeListener("close", finish));
-  });
-  const terminate = Effect.gen(function* () {
-    if (child.exitCode === null && child.signalCode === null)
-      requestGracefulStop(child, platform);
-    yield* Effect.sleep(gracePeriodMs);
-    if (child.exitCode === null && child.signalCode === null) {
-      appendIntegratedLog(
-        state,
-        "Java did not stop gracefully. Forcing it to stop.",
-      );
-      child.kill("SIGKILL");
-    }
-    yield* Effect.sleep(5000);
-    const message =
-      "Java did not exit after a forced stop. Check the process in your system monitor.";
-    appendIntegratedLog(state, message);
-    state.diagnostics.status = "failed";
-    state.diagnostics.error = message;
-    return yield* IntegratedServerError.make({ message });
-  });
-  state.termination = closed
-    .pipe(Effect.raceFirst(terminate), Effect.runPromise)
-    .finally(() => {
-      state.termination = null;
-    });
-  return state.termination;
-}
-
-export function waitForIntegratedServerReady(
-  state: IntegratedServerState,
-  child: ChildProcessWithoutNullStreams,
-  signal: AbortSignal,
-): Promise<void> {
-  state.child = child;
-  state.diagnostics.status = "starting";
-  state.diagnostics.pid = child.pid ?? null;
-  state.diagnostics.processStartedAt = DateTime.toEpochMillis(
-    DateTime.nowUnsafe(),
-  );
-  const readiness = Deferred.makeUnsafe<undefined, Error>();
-  let ready = false;
-
-  // The monitor outlives startup so crash diagnostics and trailing logs remain
-  // available after credentials have been returned to the renderer.
-  const closed = Deferred.makeUnsafe<undefined>();
-  const monitor = Effect.scoped(
+): Effect.Effect<void, IntegratedServerError> {
+  return Effect.uninterruptibleMask((restore) =>
     Effect.gen(function* () {
-      yield* Effect.acquireRelease(
-        Effect.sync(() => {
-          const readers = (["stdout", "stderr"] as const).map((source) => {
-            const reader = readline.createInterface({ input: child[source] });
-            reader.on("line", (rawLine) => {
-              if (state.child !== child) return;
-              const line = appendIntegratedLog(state, rawLine, source);
-              if (line.includes("Finished loading!")) {
-                ready = true;
-                Deferred.doneUnsafe(readiness, Effect.undefined);
-              }
-            });
-            return reader;
-          });
-          const onError = (error: Error) => {
-            if (state.child === child) state.diagnostics.error = error.message;
-            Deferred.doneUnsafe(readiness, Effect.fail(error));
-          };
-          const onExit = (
-            code: number | null,
-            exitSignal: NodeJS.Signals | null,
-          ) => {
-            if (state.child !== child) return;
-            state.diagnostics.exitedAt = DateTime.toEpochMillis(
-              DateTime.nowUnsafe(),
-            );
-            state.diagnostics.exitCode = code;
-            state.diagnostics.exitSignal = exitSignal;
-            if (state.diagnostics.status !== "stopping") {
-              state.diagnostics.status = "failed";
-              state.diagnostics.error ??= `Java exited with ${exitSignal ? `signal ${exitSignal}` : `code ${code}`}${ready ? "" : " before SoulFire finished loading"}.`;
-            }
-            appendIntegratedLog(
-              state,
-              `Java process exited (${exitSignal ?? code ?? "unknown"}).`,
-            );
-          };
-          const onClose = () => {
-            if (state.child === child) {
-              state.child = null;
-              state.processFiber = null;
-            }
-            if (!ready)
-              Deferred.doneUnsafe(
-                readiness,
-                Effect.fail(
-                  IntegratedServerError.make({
-                    message:
-                      state.diagnostics.error ??
-                      "SoulFire stopped before it finished loading",
-                  }),
-                ),
-              );
-            Deferred.doneUnsafe(closed, Effect.undefined);
-          };
-          child.once("error", onError);
-          child.once("exit", onExit);
-          child.once("close", onClose);
-          return { readers, onError, onExit, onClose };
-        }),
-        ({ readers, onError, onExit, onClose }) =>
-          Effect.gen(function* () {
-            // If the monitor is interrupted, reap the child before releasing readers.
-            if (
-              state.child === child &&
-              child.exitCode === null &&
-              child.signalCode === null
-            )
-              yield* Effect.promise(() =>
-                terminateIntegratedProcess(state).catch(() => undefined),
-              );
-            for (const reader of readers) reader.close();
-            child.removeListener("error", onError);
-            child.removeListener("exit", onExit);
-            child.removeListener("close", onClose);
-            if (state.child === child) {
-              state.child = null;
-              state.processFiber = null;
-            }
+      if (state.termination)
+        return yield* restore(Deferred.await(state.termination));
+      const child = state.child;
+      if (!child) return undefined;
+      const termination = Deferred.makeUnsafe<
+        undefined,
+        IntegratedServerError
+      >();
+      state.termination = termination;
+
+      const closed = Effect.callback<undefined>((resume) => {
+        const finish = () => {
+          resume(Effect.undefined);
+        };
+        child.once("close", finish);
+        return Effect.sync(() => child.removeListener("close", finish));
+      });
+      const terminate = Effect.gen(function* () {
+        if (child.exitCode === null && child.signalCode === null)
+          requestGracefulStop(child, platform);
+        yield* Effect.sleep(gracePeriodMs);
+        if (child.exitCode === null && child.signalCode === null) {
+          appendIntegratedLog(
+            state,
+            "Java did not stop gracefully. Forcing it to stop.",
+          );
+          child.kill("SIGKILL");
+        }
+        yield* Effect.sleep(5000);
+        const message =
+          "Java did not exit after a forced stop. Check the process in your system monitor.";
+        appendIntegratedLog(state, message);
+        state.diagnostics.status = "failed";
+        state.diagnostics.error = message;
+        return yield* IntegratedServerError.make({ message });
+      });
+      yield* Effect.forkDetach(
+        closed.pipe(
+          Effect.raceFirst(terminate),
+          Effect.exit,
+          Effect.flatMap((exit) => {
+            state.termination = null;
+            return Deferred.done(termination, exit);
           }),
+        ),
       );
-      yield* Deferred.await(closed);
+      return yield* restore(Deferred.await(termination));
     }),
   );
-  state.processFiber = Effect.runFork(monitor);
-  return Effect.runPromise(Deferred.await(readiness), { signal });
+}
+
+/**
+ * Starts the Java process with `spawnChild` and waits until SoulFire reports
+ * that it finished loading. The process is tracked before this Effect can be
+ * interrupted, so a cancelled startup always stops it.
+ */
+export function waitForIntegratedServerReady(
+  state: IntegratedServerState,
+  spawnChild: () => ChildProcessWithoutNullStreams,
+): Effect.Effect<undefined, Error> {
+  return Effect.uninterruptibleMask((restore) =>
+    Effect.gen(function* () {
+      const processStartedAt = yield* Clock.currentTimeMillis;
+      const child = spawnChild();
+      state.child = child;
+      state.diagnostics.status = "starting";
+      state.diagnostics.pid = child.pid ?? null;
+      state.diagnostics.processStartedAt = processStartedAt;
+      const readiness = Deferred.makeUnsafe<undefined, Error>();
+      let ready = false;
+
+      // The monitor outlives startup so crash diagnostics and trailing logs remain
+      // available after credentials have been returned to the renderer.
+      const closed = Deferred.makeUnsafe<undefined>();
+      const monitor = Effect.scoped(
+        Effect.gen(function* () {
+          yield* Effect.acquireRelease(
+            Effect.sync(() => {
+              const readers = (["stdout", "stderr"] as const).map((source) => {
+                const reader = readline.createInterface({
+                  input: child[source],
+                });
+                reader.on("line", (rawLine) => {
+                  if (state.child !== child) return;
+                  const line = appendIntegratedLog(state, rawLine, source);
+                  if (line.includes("Finished loading!")) {
+                    ready = true;
+                    Deferred.doneUnsafe(readiness, Effect.undefined);
+                  }
+                });
+                return reader;
+              });
+              const onError = (error: Error) => {
+                if (state.child === child)
+                  state.diagnostics.error = error.message;
+                Deferred.doneUnsafe(readiness, Effect.fail(error));
+              };
+              const onExit = (
+                code: number | null,
+                exitSignal: NodeJS.Signals | null,
+              ) => {
+                if (state.child !== child) return;
+                state.diagnostics.exitedAt = DateTime.toEpochMillis(
+                  DateTime.nowUnsafe(),
+                );
+                state.diagnostics.exitCode = code;
+                state.diagnostics.exitSignal = exitSignal;
+                if (state.diagnostics.status !== "stopping") {
+                  state.diagnostics.status = "failed";
+                  state.diagnostics.error ??= `Java exited with ${exitSignal ? `signal ${exitSignal}` : `code ${code}`}${ready ? "" : " before SoulFire finished loading"}.`;
+                }
+                appendIntegratedLog(
+                  state,
+                  `Java process exited (${exitSignal ?? code ?? "unknown"}).`,
+                );
+              };
+              const onClose = () => {
+                if (state.child === child) {
+                  state.child = null;
+                  state.processFiber = null;
+                }
+                if (!ready)
+                  Deferred.doneUnsafe(
+                    readiness,
+                    Effect.fail(
+                      IntegratedServerError.make({
+                        message:
+                          state.diagnostics.error ??
+                          "SoulFire stopped before it finished loading",
+                      }),
+                    ),
+                  );
+                Deferred.doneUnsafe(closed, Effect.undefined);
+              };
+              child.once("error", onError);
+              child.once("exit", onExit);
+              child.once("close", onClose);
+              return { readers, onError, onExit, onClose };
+            }),
+            ({ readers, onError, onExit, onClose }) =>
+              Effect.gen(function* () {
+                // If the monitor is interrupted, reap the child before releasing readers.
+                if (
+                  state.child === child &&
+                  child.exitCode === null &&
+                  child.signalCode === null
+                )
+                  yield* Effect.ignore(terminateIntegratedProcess(state));
+                for (const reader of readers) reader.close();
+                child.removeListener("error", onError);
+                child.removeListener("exit", onExit);
+                child.removeListener("close", onClose);
+                if (state.child === child) {
+                  state.child = null;
+                  state.processFiber = null;
+                }
+              }),
+          );
+          yield* Deferred.await(closed);
+        }),
+      );
+      // Start at once, so the listeners exist before the process can emit events.
+      const processFiber = yield* Effect.forkDetach(monitor, {
+        startImmediately: true,
+      });
+      if (state.child === child) state.processFiber = processFiber;
+      return yield* restore(Deferred.await(readiness));
+    }),
+  );
 }

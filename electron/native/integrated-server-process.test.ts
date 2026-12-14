@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { EventEmitter, once } from "node:events";
 import { test } from "node:test";
 import { Effect } from "effect";
 import {
   appendIntegratedLog,
   createIntegratedServerState,
+  IntegratedServerPreparationError,
   killIntegratedServer,
+  runIntegratedServerEffect,
   startIntegratedOperation,
   terminateIntegratedProcess,
   waitForIntegratedServerReady,
@@ -16,23 +18,29 @@ test("cancellation waits for preparation cleanup and prevents an overlapping ret
   const state = createIntegratedServerState();
   const cleanup = new EventEmitter();
   const cleanupDone = once(cleanup, "done");
-  const operation = startIntegratedOperation(state, async (signal) => {
-    await new Promise<void>((resolve) => {
-      signal.addEventListener(
-        "abort",
-        () => {
-          resolve();
-        },
-        { once: true },
-      );
-    });
-    await cleanupDone;
-    signal.throwIfAborted();
-    return "";
-  });
+  const stepStarted = once(cleanup, "started");
+  const operation = runIntegratedServerEffect(
+    startIntegratedOperation(state, (signal) =>
+      // Like a file write, this step finishes before cancellation applies.
+      Effect.uninterruptible(
+        Effect.promise(async () => {
+          const aborted = once(signal, "abort");
+          cleanup.emit("started");
+          await aborted;
+          await cleanupDone;
+          return "";
+        }),
+      ),
+    ),
+  );
+  await stepStarted;
   const cancelling = killIntegratedServer(state);
   assert.equal(state.controller?.signal.aborted, true);
-  await assert.rejects(startIntegratedOperation(state, async () => ""));
+  await assert.rejects(
+    runIntegratedServerEffect(
+      startIntegratedOperation(state, () => Effect.succeed("")),
+    ),
+  );
   assert.notEqual(state.startup, null);
   cleanup.emit("done");
   await cancelling;
@@ -48,17 +56,26 @@ test(
   },
   async () => {
     const state = createIntegratedServerState();
-    const child = spawn(
-      process.execPath,
-      ["-e", "setInterval(() => {}, 1000)"],
-      {
-        stdio: "pipe",
-      },
+    const spawned = new EventEmitter();
+    const started = once(spawned, "child");
+    const children: ChildProcessWithoutNullStreams[] = [];
+    const operation = runIntegratedServerEffect(
+      startIntegratedOperation(state, () =>
+        waitForIntegratedServerReady(state, () => {
+          const child = spawn(
+            process.execPath,
+            ["-e", "setInterval(() => {}, 1000)"],
+            { stdio: "pipe" },
+          );
+          children.push(child);
+          spawned.emit("child");
+          return child;
+        }).pipe(Effect.as("")),
+      ),
     );
-    const operation = startIntegratedOperation(state, async (signal) => {
-      await waitForIntegratedServerReady(state, child, signal);
-      return "";
-    });
+    await started;
+    const [child] = children;
+    assert.ok(child);
     await killIntegratedServer(state);
     assert.equal(await operation, null);
     assert.equal(state.child, null);
@@ -74,16 +91,19 @@ test(
   },
   async () => {
     const state = createIntegratedServerState();
-    const child = spawn(
-      process.execPath,
-      ["-e", "console.error('failure'); process.exitCode = 7"],
-      { stdio: "pipe" },
-    );
     await assert.rejects(
-      startIntegratedOperation(state, async (signal) => {
-        await waitForIntegratedServerReady(state, child, signal);
-        return "";
-      }),
+      runIntegratedServerEffect(
+        startIntegratedOperation(state, () =>
+          waitForIntegratedServerReady(state, () =>
+            spawn(
+              process.execPath,
+              ["-e", "console.error('failure'); process.exitCode = 7"],
+              { stdio: "pipe" },
+            ),
+          ).pipe(Effect.as("")),
+        ),
+      ),
+      { message: "Java exited with code 7 before SoulFire finished loading." },
     );
     assert.equal(state.diagnostics.exitCode, 7);
     assert.equal(state.diagnostics.status, "failed");
@@ -107,10 +127,13 @@ test(
       ],
       { stdio: "pipe" },
     );
-    const result = await startIntegratedOperation(state, async (signal) => {
-      await waitForIntegratedServerReady(state, child, signal);
-      return "credentials";
-    });
+    const result = await runIntegratedServerEffect(
+      startIntegratedOperation(state, () =>
+        waitForIntegratedServerReady(state, () => child).pipe(
+          Effect.as("credentials"),
+        ),
+      ),
+    );
     assert.notEqual(result, null);
     assert.equal(state.diagnostics.status, "running");
     const closed = once(child, "close");
@@ -138,13 +161,11 @@ test(
       ],
       { stdio: "pipe" },
     );
-    await waitForIntegratedServerReady(
-      state,
-      child,
-      new AbortController().signal,
+    await runIntegratedServerEffect(
+      waitForIntegratedServerReady(state, () => child),
     );
     state.diagnostics.status = "stopping";
-    await terminateIntegratedProcess(state, 50);
+    await runIntegratedServerEffect(terminateIntegratedProcess(state, 50));
     assert.equal(child.signalCode, "SIGKILL");
     assert.equal(state.child, null);
   },
@@ -163,13 +184,13 @@ test(
       ],
       { stdio: "pipe" },
     );
-    await waitForIntegratedServerReady(
-      state,
-      child,
-      new AbortController().signal,
+    await runIntegratedServerEffect(
+      waitForIntegratedServerReady(state, () => child),
     );
     state.diagnostics.status = "stopping";
-    await terminateIntegratedProcess(state, 5000, "win32");
+    await runIntegratedServerEffect(
+      terminateIntegratedProcess(state, 5000, "win32"),
+    );
     assert.equal(child.exitCode, 0);
     assert.equal(child.signalCode, null);
     assert.equal(state.child, null);
@@ -211,20 +232,26 @@ test("cancelling Effect preparation awaits scoped finalizers before allowing ano
   const cleanup = new EventEmitter();
   const cleanupDone = once(cleanup, "done");
   let releasing = false;
-  const operation = startIntegratedOperation(state, () =>
-    Effect.gen(function* () {
-      yield* Effect.addFinalizer(() =>
-        Effect.promise(async () => {
-          releasing = true;
-          await cleanupDone;
-        }),
-      );
-      return yield* Effect.never;
-    }),
+  const operation = runIntegratedServerEffect(
+    startIntegratedOperation(state, () =>
+      Effect.gen(function* () {
+        yield* Effect.addFinalizer(() =>
+          Effect.promise(async () => {
+            releasing = true;
+            await cleanupDone;
+          }),
+        );
+        return yield* Effect.never;
+      }),
+    ),
   );
+  // Let the startup fiber register its finalizer before cancelling it.
+  await Effect.runPromise(Effect.yieldNow);
   const stopping = killIntegratedServer(state);
   await assert.rejects(
-    startIntegratedOperation(state, async () => ""),
+    runIntegratedServerEffect(
+      startIntegratedOperation(state, () => Effect.succeed("")),
+    ),
     {
       message:
         "The integrated server is already starting, running, or stopping",
@@ -244,15 +271,17 @@ test("failed Effect preparation releases its scope and preserves the original er
   const error = new Error("JVM extraction failed");
   let released = false;
   await assert.rejects(
-    startIntegratedOperation(state, () =>
-      Effect.gen(function* () {
-        yield* Effect.addFinalizer(() =>
-          Effect.sync(() => {
-            released = true;
-          }),
-        );
-        return yield* Effect.fail(error);
-      }),
+    runIntegratedServerEffect(
+      startIntegratedOperation(state, () =>
+        Effect.gen(function* () {
+          yield* Effect.addFinalizer(() =>
+            Effect.sync(() => {
+              released = true;
+            }),
+          );
+          return yield* Effect.fail(error);
+        }),
+      ),
     ),
     (cause) => cause === error,
   );
@@ -262,13 +291,15 @@ test("failed Effect preparation releases its scope and preserves the original er
   assert.equal(state.startup, null);
 });
 
-test("failed Promise preparation reports and rethrows the original error", async () => {
+test("a failed preparation step reports and rethrows its original error", async () => {
   const state = createIntegratedServerState();
   const error = new Error("JVM download failed");
   await assert.rejects(
-    startIntegratedOperation(state, async () => {
-      throw error;
-    }),
+    runIntegratedServerEffect(
+      startIntegratedOperation(state, () =>
+        Effect.fail(IntegratedServerPreparationError.make({ cause: error })),
+      ),
+    ),
     (cause) => cause === error,
   );
   assert.equal(state.diagnostics.status, "failed");
@@ -293,7 +324,9 @@ test(
     }) as unknown as NonNullable<typeof state.child>;
     state.diagnostics.status = "running";
 
-    const terminating = terminateIntegratedProcess(state, 10);
+    const terminating = runIntegratedServerEffect(
+      terminateIntegratedProcess(state, 10),
+    );
     await assert.rejects(killIntegratedServer(state), /forced stop/u);
     await assert.rejects(terminating);
 

@@ -48,3 +48,18 @@ describe("desktop.updates", () => {
     }
   });
 });
+
+describe("desktop bridge calls", () => {
+  test("reject instead of throwing when the desktop runtime is missing", async () => {
+    let call: Promise<string> = Promise.resolve("");
+    expect(() => {
+      call = desktop.fs.readTextFile("settings.json");
+    }).not.toThrow();
+    const error = await call.catch((error_: unknown) => error_);
+    expect(error).toBeInstanceOf(Error);
+    expect(error).toHaveProperty(
+      "message",
+      "Electron desktop runtime is not available",
+    );
+  });
+});

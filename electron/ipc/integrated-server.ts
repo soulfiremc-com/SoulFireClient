@@ -108,10 +108,9 @@ export function registerIntegratedServerIpc(
     await killIntegratedServer(state);
   });
 
-  handleIpc("integrated-server:reset-data", NoArgs, async () => {
-    await killIntegratedServer(state);
-    await resetIntegratedData(app);
-  });
+  handleIpc("integrated-server:reset-data", NoArgs, () =>
+    resetIntegratedData(app, state),
+  );
 
   handleIpc(
     "integrated-server:run",

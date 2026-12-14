@@ -41,11 +41,10 @@ export function downloadToFileEffect(
             }),
           catch: (cause) => IntegratedServerPreparationError.make({ cause }),
         }),
-        (opened) =>
-          Effect.promise(async () => {
-            if (opened.body && !opened.bodyUsed && !opened.body.locked)
-              await opened.body.cancel();
-          }),
+        ({ body, bodyUsed }) =>
+          body && !bodyUsed && !body.locked
+            ? Effect.promise(() => body.cancel())
+            : Effect.void,
         { interruptible: true },
       );
       if (!response.ok || response.body === null)

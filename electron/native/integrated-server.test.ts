@@ -139,6 +139,88 @@ test(
   },
 );
 
+test("incomplete JVM metadata fails startup with a clear message", async (context) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "soulfire-jvm-meta-"));
+  context.after(() => rm(directory, { recursive: true, force: true }));
+  const originalFetch = globalThis.fetch;
+  context.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+  globalThis.fetch = async () => Response.json({ message: "not a list" });
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
+  const app = {
+    getAppPath: () => directory,
+    getPath: () => directory,
+  } as unknown as App;
+  const state = createIntegratedServerState();
+
+  await assert.rejects(
+    runIntegratedServer(app, state, [], { type: "official" }, "2.11.0"),
+    { message: "JVM metadata was incomplete" },
+  );
+  assert.equal(state.diagnostics.error, "JVM metadata was incomplete");
+  assert.equal(state.diagnostics.status, "failed");
+});
+
+test(
+  "a jar download with the wrong checksum is removed and keeps the old jar",
+  { skip: process.platform === "win32" },
+  async (context) => {
+    const directory = await mkdtemp(
+      path.join(os.tmpdir(), "soulfire-jar-checksum-"),
+    );
+    context.after(() => rm(directory, { recursive: true, force: true }));
+    const originalFetch = globalThis.fetch;
+    context.after(() => {
+      globalThis.fetch = originalFetch;
+    });
+    const expected = createHash("sha256").update("expected jar").digest("hex");
+    globalThis.fetch = async (input) =>
+      requestUrl(input).startsWith("https://api.github.com/")
+        ? Response.json({
+            assets: [
+              {
+                name: "SoulFireDedicated-2.11.0.jar",
+                digest: `sha256:${expected}`,
+              },
+            ],
+          })
+        : new Response("tampered jar");
+    const localData = path.join(directory, "local-data");
+    const javaHome =
+      process.platform === "darwin"
+        ? path.join(localData, "jvm-25", "Contents", "Home")
+        : path.join(localData, "jvm-25");
+    await mkdir(path.join(javaHome, "bin"), { recursive: true });
+    await writeFile(path.join(javaHome, "bin", "java"), "#!/bin/sh\nexit 1\n", {
+      mode: 0o755,
+    });
+    const jarPath = path.join(
+      localData,
+      "jars",
+      "SoulFireDedicated-2.11.0.jar",
+    );
+    await mkdir(path.dirname(jarPath), { recursive: true });
+    await writeFile(jarPath, "old jar");
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
+    const app = {
+      getAppPath: () => directory,
+      getPath: () => directory,
+    } as unknown as App;
+    const state = createIntegratedServerState();
+
+    await assert.rejects(
+      runIntegratedServer(app, state, [], { type: "official" }, "2.11.0"),
+      { message: "SoulFire jar checksum verification failed" },
+    );
+
+    assert.equal(await readFile(jarPath, "utf8"), "old jar");
+    assert.equal(await stat(`${jarPath}.download`).catch(() => null), null);
+    assert.equal(state.startup, null);
+    assert.equal(state.diagnostics.status, "failed");
+  },
+);
+
 test("a custom jar ID that is not a hash cannot choose the data directory", async () => {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
   const app = {
