@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "bun:test";
 import { create } from "@bufbuild/protobuf";
 import { QueryClient } from "@tanstack/react-query";
 import {
   BotGetDialogResponseSchema,
   ServerDialogSchema,
 } from "@/generated/soulfire/bot_pb";
-import { Effect } from "effect";
 import { applyServerDialogRefresh } from "./server-dialog-query";
 import { assertDefined } from "@/lib/assert-defined";
+import { runEffectTest } from "@/tests/effect-test";
 
 function deferred<T>() {
   let resolvePromise!: (value: T) => void;
@@ -18,10 +18,10 @@ function deferred<T>() {
   return { promise, resolve: resolvePromise };
 }
 
-// Each call is a test entry point that runs the refresh to completion.
+// Some tests change the cache while a refresh runs, so they need it as a promise.
 const refreshDialog = (
   ...args: Parameters<typeof applyServerDialogRefresh>
-): Promise<void> => Effect.runPromise(applyServerDialogRefresh(...args));
+): Promise<void> => runEffectTest(() => applyServerDialogRefresh(...args));
 
 const queryKey = ["bot-dialog", crypto.randomUUID(), crypto.randomUUID()];
 const dialog = () =>
