@@ -1,7 +1,6 @@
-import { createRpcClient } from "@/lib/rpc";
 import { toFormSchema } from "@/lib/form-validation";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { Cause, Effect, Exit, Schema } from "effect";
+import { Cause, Exit, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { useForm } from "@tanstack/react-form";
@@ -17,10 +16,8 @@ import {
   instanceIconAtom,
 } from "@/components/instance-action-atoms.ts";
 import { getAllIconTags } from "@/components/icon-tags.ts";
-import {
-  type MetadataAdapter,
-  MetadataEditor,
-} from "@/components/metadata-editor.tsx";
+import { instanceMetadataAdapter } from "@/components/metadata-atoms.ts";
+import { MetadataEditor } from "@/components/metadata-editor.tsx";
 import InstancePageLayout from "@/components/nav/instance/instance-page-layout.tsx";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -51,13 +48,11 @@ import {
 } from "@/components/ui/popover.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { InstancePermission } from "@/generated/soulfire/common_pb";
-import { InstanceService } from "@/generated/soulfire/instance_pb";
 import i18n from "@/lib/i18n";
 import { searchIcons } from "@/lib/icon-search.ts";
 import { createInstanceNameSchema } from "@/lib/instance-name.ts";
 import { toastError } from "@/lib/error-toast.ts";
 import { isDemoReadOnlyError } from "@/lib/instance-mutations.ts";
-import { jsonToValue } from "@/lib/protobuf.ts";
 import { staticRouteChrome } from "@/lib/route-title.ts";
 import { formatIconName, hasInstancePermission } from "@/lib/utils.tsx";
 
@@ -413,31 +408,10 @@ function Content() {
 function InstanceMetadataSection({ instanceId }: { instanceId: string }) {
   const { t } = useTranslation("instance");
   const transport = use(TransportContext);
-  const adapter = useMemo<MetadataAdapter | null>(() => {
-    if (transport === null) return null;
-    const service = createRpcClient(InstanceService, transport);
-    return {
-      mutationKey: ["instance", "metadata", instanceId],
-      load: async (signal) =>
-        (
-          await Effect.runPromise(
-            service.getInstanceMetadata({ instanceId }, { signal }),
-          )
-        ).metadata,
-      set: (entry) =>
-        Effect.runPromise(
-          service.setInstanceMetadataEntry({
-            instanceId,
-            ...entry,
-            value: jsonToValue(entry.value),
-          }),
-        ),
-      delete: (entry) =>
-        Effect.runPromise(
-          service.deleteInstanceMetadataEntry({ instanceId, ...entry }),
-        ),
-    };
-  }, [transport, instanceId]);
+  const adapter = useMemo(
+    () => (transport === null ? null : instanceMetadataAdapter(instanceId)),
+    [transport, instanceId],
+  );
 
   return (
     <SettingsSection

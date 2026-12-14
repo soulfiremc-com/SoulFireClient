@@ -1,4 +1,5 @@
 import type { JsonValue } from "@bufbuild/protobuf";
+import { Effect } from "effect";
 import type { SettingsNamespace } from "@/generated/soulfire/common_pb";
 import { valueToJson } from "@/lib/protobuf.ts";
 import { stringifyJson } from "@/lib/json.ts";
@@ -53,22 +54,29 @@ export function metadataEntriesFromProto(
   );
 }
 
-export async function updateMetadataEntry(
+/**
+ * Saves an edited entry. A rename writes the new entry before it removes the
+ * old one, so a failed write keeps the original value.
+ */
+export const updateMetadataEntry = Effect.fn("updateMetadataEntry")(function* <
+  E,
+  R,
+>(
   entry: MetadataValue & { oldNamespace: string; oldKey: string },
   actions: {
-    setEntry: (entry: MetadataValue) => Promise<unknown>;
-    deleteEntry: (entry: MetadataIdentifier) => Promise<unknown>;
+    setEntry: (entry: MetadataValue) => Effect.Effect<unknown, E, R>;
+    deleteEntry: (entry: MetadataIdentifier) => Effect.Effect<unknown, E, R>;
   },
 ) {
-  await actions.setEntry({
+  yield* actions.setEntry({
     namespace: entry.namespace,
     key: entry.key,
     value: entry.value,
   });
   if (entry.oldNamespace !== entry.namespace || entry.oldKey !== entry.key) {
-    await actions.deleteEntry({
+    yield* actions.deleteEntry({
       namespace: entry.oldNamespace,
       key: entry.oldKey,
     });
   }
-}
+});

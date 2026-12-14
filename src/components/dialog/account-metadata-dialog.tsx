@@ -1,11 +1,8 @@
 import { useParams } from "@tanstack/react-router";
-import { Effect } from "effect";
 import { use, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  type MetadataAdapter,
-  MetadataEditor,
-} from "@/components/metadata-editor.tsx";
+import { accountMetadataAdapter } from "@/components/metadata-atoms.ts";
+import { MetadataEditor } from "@/components/metadata-editor.tsx";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -17,9 +14,6 @@ import {
   CredenzaHeader,
   CredenzaTitle,
 } from "@/components/ui/credenza.tsx";
-import { InstanceService } from "@/generated/soulfire/instance_pb";
-import { jsonToValue } from "@/lib/protobuf.ts";
-import { createRpcClient } from "@/lib/rpc";
 import type { ProfileAccount } from "@/lib/types.ts";
 
 export function AccountMetadataDialog({
@@ -38,36 +32,11 @@ export function AccountMetadataDialog({
     select: (params) => params.instance,
   });
   const accountId = account.profileId;
-  const adapter = useMemo<MetadataAdapter | null>(() => {
-    if (transport === null) return null;
-    const service = createRpcClient(InstanceService, transport);
-    return {
-      mutationKey: ["account", "metadata", instanceId, accountId],
-      load: async (signal) =>
-        (
-          await Effect.runPromise(
-            service.getAccountMetadata({ instanceId, accountId }, { signal }),
-          )
-        ).metadata,
-      set: (entry) =>
-        Effect.runPromise(
-          service.setAccountMetadataEntry({
-            instanceId,
-            accountId,
-            ...entry,
-            value: jsonToValue(entry.value),
-          }),
-        ),
-      delete: (entry) =>
-        Effect.runPromise(
-          service.deleteAccountMetadataEntry({
-            instanceId,
-            accountId,
-            ...entry,
-          }),
-        ),
-    };
-  }, [transport, instanceId, accountId]);
+  const adapter = useMemo(
+    () =>
+      transport === null ? null : accountMetadataAdapter(instanceId, accountId),
+    [transport, instanceId, accountId],
+  );
 
   return (
     <Credenza open={open} onOpenChange={onOpenChange}>

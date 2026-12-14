@@ -1,11 +1,7 @@
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { useForm } from "@tanstack/react-form";
-import {
-  useIsMutating,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
-import { Schema } from "effect";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Effect, Exit, Schema } from "effect";
 import { PlusIcon, TrashIcon } from "lucide-react";
 import { type ReactNode, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,31 +19,26 @@ import {
 } from "@/components/ui/field.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
-import type { SettingsNamespace } from "@/generated/soulfire/common_pb";
-import { toastDemoReadOnly, toastError } from "@/lib/error-toast.ts";
+import {
+  type MetadataAdapter,
+  type MetadataChangeKind,
+  type MetadataError,
+  metadataChangeAtom,
+  metadataLoadAtom,
+  metadataScope,
+} from "@/components/metadata-atoms.ts";
+import type { ServerTransport } from "@/lib/atom-runtime.ts";
+import { toastDemoReadOnly } from "@/lib/error-toast.ts";
 import { toFormSchema } from "@/lib/form-validation";
 import {
   createMetadataEntryId,
   type MetadataEntry,
-  type MetadataIdentifier,
-  type MetadataValue,
-  metadataEntriesFromProto,
   metadataKeyPattern,
   metadataNamespacePattern,
   updateMetadataEntry,
 } from "@/lib/metadata.ts";
 import { parseJsonValue } from "@/lib/protobuf.ts";
 
-/** Server calls for one metadata store, such as a project or an account. */
-export interface MetadataAdapter {
-  /** Identifies the store. Writes to one store run in order. */
-  mutationKey: readonly string[];
-  load: (signal: AbortSignal) => Promise<SettingsNamespace[]>;
-  set: (entry: MetadataValue) => Promise<unknown>;
-  delete: (entry: MetadataIdentifier) => Promise<unknown>;
-}
-
-type ChangeKind = "add" | "update" | "delete";
 type EntryField = "namespace" | "key" | "value";
 
 const fieldGridClass =
@@ -91,20 +82,20 @@ export function MetadataEditor({
 }) {
   const { t } = useTranslation("instance");
   const queryClient = useQueryClient();
-  const mutationKey = useMemo(
-    () => [...(adapter?.mutationKey ?? ["metadata", "demo"])],
-    [adapter],
-  );
-  const entriesKey = useMemo(() => [...mutationKey, "entries"], [mutationKey]);
-  // oxlint-disable-next-line tanstack-query/exhaustive-deps -- The adapter's mutation key names the store it loads, so it identifies the adapter.
+  const storeKey = adapter?.storeKey ?? "metadata-demo";
+  const entriesKey = useMemo(() => ["metadata-entries", storeKey], [storeKey]);
+  const loadEntries = useAtomSet(metadataLoadAtom(storeKey), {
+    mode: "promise",
+  });
+  // oxlint-disable-next-line tanstack-query/exhaustive-deps -- The store key names the store the adapter loads, so it identifies the adapter.
   const entriesQuery = useQuery({
     queryKey: entriesKey,
-    queryFn: async ({ signal, queryKey }) =>
-      metadataEntriesFromProto(
-        adapter === null ? [] : await adapter.load(signal),
+    queryFn: ({ queryKey }) =>
+      loadEntries({
+        load: adapter?.load ?? Effect.succeed([]),
         // Reuse row ids, so a reload does not remount the rows.
-        queryClient.getQueryData<MetadataEntry[]>(queryKey),
-      ),
+        previous: queryClient.getQueryData<MetadataEntry[]>(queryKey),
+      }),
   });
   const entries = entriesQuery.data;
   const setEntries = (
@@ -118,30 +109,16 @@ export function MetadataEditor({
   };
   // Wait for earlier writes, such as from a dialog that was closed and
   // opened again, so nobody edits values from before them.
-  const idle = useIsMutating({ mutationKey }) === 0;
-  const isReady = idle && entries !== undefined && !entriesQuery.isError;
+  const changing = useAtomValue(metadataScope.pending(storeKey));
+  const isReady = !changing && entries !== undefined && !entriesQuery.isError;
 
-  const change = useMutation({
-    mutationKey: [...mutationKey, "change"],
-    scope: { id: mutationKey.join("-") },
-    mutationFn: async ({
-      run,
-    }: {
-      kind: ChangeKind;
-      run: () => Promise<unknown>;
-    }) => {
-      await run();
-    },
-    onSuccess: (_data, { kind }) => {
-      if (kind === "add") toast.success(t("metadataEditor.addSuccess"));
-      if (kind === "delete") toast.success(t("metadataEditor.deleteSuccess"));
-    },
-    onError: (error, { kind }) => {
-      toastError(t(`metadataEditor.${kind}Error`), error);
-    },
-    // Load the saved state, which also undoes changes the server rejected.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: entriesKey }),
-  });
+  const changeAtom = metadataChangeAtom(storeKey);
+  const changeStore = useAtomSet(changeAtom);
+  const changeStoreExit = useAtomSet(changeAtom, { mode: "promiseExit" });
+  const change = (
+    kind: MetadataChangeKind,
+    run: Effect.Effect<unknown, MetadataError, ServerTransport>,
+  ) => ({ kind, run, queryClient, entriesKey });
 
   const isDuplicate = (namespace: string, key: string, excludeId?: string) =>
     (entries ?? []).some(
@@ -165,42 +142,38 @@ export function MetadataEditor({
   const addEntryForm = useForm({
     defaultValues: { namespace: "", key: "", value: "" },
     validators: { onSubmit: toFormSchema(addEntrySchema) },
-    onSubmit: async ({ value: submitted, formApi }) => {
-      if (!isReady) return;
+    onSubmit: ({ value: submitted, formApi }) => {
+      if (!isReady) return undefined;
       const namespace = submitted.namespace.trim();
       const key = submitted.key.trim();
       const value = parseJsonValue(submitted.value);
-      if (value === undefined) return;
+      if (value === undefined) return undefined;
       if (adapter === null) {
         toastDemoReadOnly();
-        return;
+        return undefined;
       }
       if (isDuplicate(namespace, key)) {
         toast.error(t("metadataEditor.duplicateError"));
-        return;
+        return undefined;
       }
 
       setEntries((previous) => [
         ...previous,
         { id: createMetadataEntryId(), namespace, key, value: submitted.value },
       ]);
-      try {
-        await change.mutateAsync({
-          kind: "add",
-          run: () => adapter.set({ namespace, key, value }),
-        });
-      } catch {
-        // The mutation reports the error. Keep the draft for a retry.
-        return;
-      }
-      const current = formApi.state.values;
-      if (
-        current.namespace === submitted.namespace &&
-        current.key === submitted.key &&
-        current.value === submitted.value
-      ) {
-        formApi.reset();
-      }
+      return changeStoreExit(
+        change("add", adapter.set({ namespace, key, value })),
+      ).then((exit) => {
+        const current = formApi.state.values;
+        // The change reports the error. Keep the draft for a retry.
+        const clearDraft =
+          Exit.isSuccess(exit) &&
+          current.namespace === submitted.namespace &&
+          current.key === submitted.key &&
+          current.value === submitted.value;
+        if (clearDraft) formApi.reset();
+        return clearDraft;
+      });
     },
   });
 
@@ -233,9 +206,9 @@ export function MetadataEditor({
     setEntries((previous) =>
       previous.map((current) => (current.id === entry.id ? updated : current)),
     );
-    change.mutate({
-      kind: "update",
-      run: () =>
+    changeStore(
+      change(
+        "update",
         updateMetadataEntry(
           {
             oldNamespace: entry.namespace,
@@ -246,7 +219,8 @@ export function MetadataEditor({
           },
           { setEntry: adapter.set, deleteEntry: adapter.delete },
         ),
-    });
+      ),
+    );
     return true;
   };
 
@@ -259,10 +233,12 @@ export function MetadataEditor({
     setEntries((previous) =>
       previous.filter((current) => current.id !== entry.id),
     );
-    change.mutate({
-      kind: "delete",
-      run: () => adapter.delete({ namespace: entry.namespace, key: entry.key }),
-    });
+    changeStore(
+      change(
+        "delete",
+        adapter.delete({ namespace: entry.namespace, key: entry.key }),
+      ),
+    );
   };
 
   const addFormId = useId();
@@ -309,11 +285,7 @@ export function MetadataEditor({
                 </addEntryForm.Field>
               ))}
               <div className="md:self-end">
-                <Button
-                  type="submit"
-                  variant="outline"
-                  disabled={!isReady || change.isPending}
-                >
+                <Button type="submit" variant="outline" disabled={!isReady}>
                   <PlusIcon data-icon="inline-start" />
                   {t("metadataEditor.addEntryButton")}
                 </Button>
@@ -357,7 +329,7 @@ export function MetadataEditor({
           <MetadataEntryRow
             key={entry.id}
             entry={entry}
-            disabled={!isReady || change.isPending}
+            disabled={!isReady}
             onUpdate={(field, value) => updateEntry(entry, field, value)}
             onDelete={() => {
               deleteEntry(entry);
