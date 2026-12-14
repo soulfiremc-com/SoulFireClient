@@ -1,5 +1,6 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import { expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
 import { Cause, Context, Effect, Fiber, Layer, Schema } from "effect";
 import { TestClock } from "effect/testing";
 import { effectTest, runEffectTest } from "@/tests/effect-test";
@@ -78,3 +79,19 @@ effectTest.skip("skips a test", () =>
     throw new Error("A skipped test must not run");
   }),
 );
+
+// Bun throws when a module reads `test.only` while CI=true, which GitHub Actions sets.
+test("loads in CI", () => {
+  const child = spawnSync(
+    process.execPath,
+    [
+      "test",
+      import.meta.filename,
+      "--test-name-pattern",
+      "runs finalizers after the test body",
+    ],
+    { encoding: "utf8", env: { ...process.env, CI: "true" } },
+  );
+  expect(`${child.stdout}${child.stderr}`).toContain("1 pass");
+  expect(child.status).toBe(0);
+});
