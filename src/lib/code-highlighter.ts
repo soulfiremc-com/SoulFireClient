@@ -51,5 +51,6 @@ const highlight = Effect.fn("highlightCode")(function* (
 });
 
 export function highlightCode(code: string, language: CodeLanguage) {
+  // oxlint-disable-next-line eslint/no-restricted-properties -- code-sample imports the highlighter lazily in a React effect and awaits this Promise.
   return appManagedRuntime.runPromise(highlight(code, language));
 }

@@ -79,6 +79,7 @@ export class PovVideoDecoder {
       if (acceleration === undefined) {
         this.reset();
         this.configuration = configuration;
+        // oxlint-disable-next-line eslint/no-restricted-properties -- accept() runs in each WebSocket frame callback, outside any Effect runtime.
         void appManagedRuntime.runFork(this.configure(chunk, this.generation));
         return;
       }

@@ -118,8 +118,10 @@ export function startPovSession(
   function stop() {
     if (stopped) return;
     stopped = true;
+    // oxlint-disable-next-line eslint/no-restricted-properties -- stop() runs from React cleanup and DOM event handlers, which have no Effect runtime.
     if (flushFiber) appManagedRuntime.runFork(flushFiber.pipe(Fiber.interrupt));
     flushFiber = undefined;
+    // oxlint-disable-next-line eslint/no-restricted-properties -- stop() runs from React cleanup and DOM event handlers, which have no Effect runtime.
     appManagedRuntime.runFork(sessionFiber.pipe(Fiber.interrupt));
     inputs.reset();
   }
@@ -148,6 +150,7 @@ export function startPovSession(
           flush();
         }),
       ),
+      // oxlint-disable-next-line eslint/no-restricted-properties -- DOM input handlers schedule this flush outside any Effect runtime.
       appManagedRuntime.runFork,
     );
   }
@@ -220,10 +223,7 @@ export function startPovSession(
       Effect.forever,
       Effect.forkScoped,
     );
-    const codecs = yield* Effect.tryPromise({
-      try: () => povCodecs(),
-      catch: sessionFailure,
-    });
+    const codecs = yield* povCodecs;
     let failures = 0;
     let unreadyAttempts = 0;
     while (!isStopped()) {
@@ -419,6 +419,7 @@ export function startPovSession(
         fail(error);
       }),
     ),
+    // oxlint-disable-next-line eslint/no-restricted-properties -- A React effect creates the session, so the session fiber starts here.
     appManagedRuntime.runFork,
   );
 

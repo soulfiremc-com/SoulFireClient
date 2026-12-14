@@ -6,10 +6,12 @@ import { toast } from "sonner";
 import { configure, expect, waitFor } from "storybook/test";
 import { Toaster } from "../src/components/ui/sonner";
 import { TooltipProvider } from "../src/components/ui/tooltip";
+import { perform } from "../src/stories-support/effect-play";
+import { runStoryEffect } from "../src/stories-support/run-story-effect";
 import "../src/App.css";
 import "./preview.css";
 
-import { Record as Rec } from "effect";
+import { Effect, Record as Rec } from "effect";
 
 const translations = import.meta.glob<ResourceLanguage>(
   "../locales/en-US/*.json",
@@ -69,12 +71,21 @@ const preview: Preview = {
     };
   },
   // Remove toasts while the story is still mounted, so none reach the next one.
-  afterEach: async () => {
-    toast.dismiss();
-    await waitFor(() =>
-      expect(document.querySelectorAll("[data-sonner-toast]")).toHaveLength(0),
-    );
-  },
+  afterEach: () =>
+    runStoryEffect(
+      Effect.sync(() => toast.dismiss()).pipe(
+        Effect.andThen(
+          perform(() =>
+            waitFor(() =>
+              expect(
+                document.querySelectorAll("[data-sonner-toast]"),
+              ).toHaveLength(0),
+            ),
+          ),
+        ),
+        Effect.asVoid,
+      ),
+    ),
   decorators: [
     withThemeByClassName<ReactRenderer>({
       themes: { light: "", dark: "dark" },

@@ -29,6 +29,7 @@ function runBotQuery<A>(
   notReady: () => A,
   signal: AbortSignal,
 ): Promise<A> {
+  // oxlint-disable-next-line eslint/no-restricted-properties -- runBotQuery is the TanStack Query queryFn boundary, which must return a Promise.
   return appManagedRuntime.runPromise(
     Effect.suspend(() => {
       const transport = createTransport();

@@ -17,6 +17,7 @@ export function botStatusQueryOptions(instanceId: string) {
     queryKey: ["bot-status", instanceId],
     structuralSharing: shareBotListData,
     queryFn: ({ signal }): Promise<BotListResponse> =>
+      // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
       appManagedRuntime.runPromise(
         Effect.suspend(() => {
           const transport = createTransport();
@@ -43,6 +44,7 @@ export function botStatusRpcQueryOptions(
     queryKey: ["bot-status", instanceId],
     structuralSharing: shareBotListData,
     queryFn: ({ signal }): Promise<BotListResponse> =>
+      // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
       appManagedRuntime.runPromise(
         transport === null
           ? Effect.succeed(demoBotList)

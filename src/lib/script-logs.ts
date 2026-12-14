@@ -57,6 +57,7 @@ export function watchScriptLogs(
 ) {
   let state = emptyTerminalLogState;
   let stopped = false;
+  // oxlint-disable-next-line eslint/no-restricted-properties -- watchScriptLogs starts from a React effect, which has no Effect runtime.
   const fiber = appManagedRuntime.runFork(
     followTerminalLogs(
       createRpcClient(LogsService, transport),
@@ -93,6 +94,7 @@ export function watchScriptLogs(
   );
   return () => {
     stopped = true;
+    // oxlint-disable-next-line eslint/no-restricted-properties -- The React effect cleanup stops the log stream here.
     appManagedRuntime.runFork(fiber.pipe(Fiber.interrupt));
   };
 }

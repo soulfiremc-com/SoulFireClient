@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { Stream } from "effect";
+import { Effect, Stream } from "effect";
 import {
   jsonToValue,
   observeServerStream,
@@ -21,17 +21,19 @@ test("stream observers await each handler and complete after releasing the subsc
       closed = true;
     }
   });
-  await observeServerStream(stream, {
-    onMessage: async (value) => {
-      events.push(`start ${value}`);
-      await Promise.resolve();
-      events.push(`end ${value}`);
-    },
-    onComplete: () => {
-      assert.equal(closed, true);
-      events.push("complete");
-    },
-  });
+  await Effect.runPromise(
+    observeServerStream(stream, {
+      onMessage: async (value) => {
+        events.push(`start ${value}`);
+        await Promise.resolve();
+        events.push(`end ${value}`);
+      },
+      onComplete: () => {
+        assert.equal(closed, true);
+        events.push("complete");
+      },
+    }),
+  );
   assert.deepEqual(events, [
     "start 1",
     "end 1",
@@ -54,18 +56,20 @@ test("stream handler failures release the subscription before reporting the orig
       closed = true;
     }
   });
-  await observeServerStream(stream, {
-    onMessage: async () => {
-      throw failure;
-    },
-    onError: (error) => {
-      assert.equal(closed, true);
-      received = error;
-    },
-    onComplete: () => {
-      completed = true;
-    },
-  });
+  await Effect.runPromise(
+    observeServerStream(stream, {
+      onMessage: async () => {
+        throw failure;
+      },
+      onError: (error) => {
+        assert.equal(closed, true);
+        received = error;
+      },
+      onComplete: () => {
+        completed = true;
+      },
+    }),
+  );
   assert.equal(received, failure);
   assert.equal(completed, false);
 });
@@ -75,14 +79,16 @@ test("stream observers suppress cancellation and report other Connect failures",
     const failure = new ConnectError("Stopped", code);
     let received: unknown;
     let completed = false;
-    await observeServerStream(Stream.fail(failure), {
-      onError: (error) => {
-        received = error;
-      },
-      onComplete: () => {
-        completed = true;
-      },
-    });
+    await Effect.runPromise(
+      observeServerStream(Stream.fail(failure), {
+        onError: (error) => {
+          received = error;
+        },
+        onComplete: () => {
+          completed = true;
+        },
+      }),
+    );
     assert.equal(received, code === Code.Canceled ? undefined : failure);
     assert.equal(completed, false);
   }

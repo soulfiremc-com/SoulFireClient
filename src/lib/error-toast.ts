@@ -38,6 +38,7 @@ export function toastError(
   options?: { id?: string | number },
 ) {
   if (isDemoReadOnlyError(error)) return;
+  // oxlint-disable-next-line effecttsgo/global-console -- toastError runs synchronously in mutation and event callbacks outside any Effect runtime, and the console keeps the full error and stack.
   console.error(error);
   toast.error(title, { ...options, description: describeError(error) });
 }

@@ -31,6 +31,7 @@ export function serverInfoQueryOptions(transport: Transport | null) {
   return queryOptions({
     queryKey: queryKeys.serverInfo(),
     queryFn: ({ signal }): Promise<ServerInfoQueryData> =>
+      // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
       appManagedRuntime.runPromise(serverInfo(transport, signal)),
     refetchInterval: pollingInterval(3000),
   });

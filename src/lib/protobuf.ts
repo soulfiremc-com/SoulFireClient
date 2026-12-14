@@ -3,7 +3,6 @@ import { type Value, ValueSchema } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { Effect, Option, Schema, Stream } from "effect";
 import { TaggedError as TaggedFailure } from "effect/Schema";
-import { appManagedRuntime } from "@/lib/runtime.ts";
 
 /**
  * Wraps a failure from a callback that handles stream messages. Callers unwrap
@@ -51,24 +50,22 @@ export function observeServerStream<T>(
     onError?: (error: unknown) => void | Promise<void>;
     onComplete?: () => void | Promise<void>;
   },
-): Promise<void> {
-  return appManagedRuntime.runPromise(
-    stream.pipe(
-      Stream.runForEach((message) =>
-        callHandler(() => handlers.onMessage?.(message)),
-      ),
-      Effect.andThen(callHandler(() => handlers.onComplete?.())),
-      Effect.catch((error) => {
-        const failure = streamHandlerFailure(error);
-        if (ConnectError.from(failure).code === Code.Canceled) {
-          return Effect.void;
-        }
-        // A failing error handler rejects with its own error.
-        const reported = handlers.onError?.(failure);
-        return reported === undefined
-          ? Effect.void
-          : Effect.promise(() => reported);
-      }),
+): Effect.Effect<void> {
+  return stream.pipe(
+    Stream.runForEach((message) =>
+      callHandler(() => handlers.onMessage?.(message)),
     ),
+    Effect.andThen(callHandler(() => handlers.onComplete?.())),
+    Effect.catch((error) => {
+      const failure = streamHandlerFailure(error);
+      if (ConnectError.from(failure).code === Code.Canceled) {
+        return Effect.void;
+      }
+      // A failing error handler rejects with its own error.
+      const reported = handlers.onError?.(failure);
+      return reported === undefined
+        ? Effect.void
+        : Effect.promise(() => reported);
+    }),
   );
 }

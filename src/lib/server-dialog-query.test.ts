@@ -6,6 +6,7 @@ import {
   BotGetDialogResponseSchema,
   ServerDialogSchema,
 } from "@/generated/soulfire/bot_pb";
+import { Effect } from "effect";
 import { applyServerDialogRefresh } from "./server-dialog-query";
 import { assertDefined } from "@/lib/assert-defined";
 
@@ -16,6 +17,11 @@ function deferred<T>() {
   });
   return { promise, resolve: resolvePromise };
 }
+
+// Each call is a test entry point that runs the refresh to completion.
+const refreshDialog = (
+  ...args: Parameters<typeof applyServerDialogRefresh>
+): Promise<void> => Effect.runPromise(applyServerDialogRefresh(...args));
 
 const queryKey = ["bot-dialog", crypto.randomUUID(), crypto.randomUUID()];
 const dialog = () =>
@@ -29,7 +35,7 @@ test("an old action refresh preserves its replacement and its pending poll", asy
   client.setQueryData(queryKey, original);
   const oldResponse = deferred<ReturnType<typeof dialog>>();
   const refresh = oldResponse.promise.then((state) =>
-    applyServerDialogRefresh(
+    refreshDialog(
       client,
       queryKey,
       assertDefined(original.dialog, "Expected original.dialog to exist")
@@ -72,7 +78,7 @@ test("a delayed refresh cannot resurrect a closed or removed dialog", async () =
     const client = new QueryClient();
     try {
       if (current) client.setQueryData(queryKey, current);
-      await applyServerDialogRefresh(
+      await refreshDialog(
         client,
         queryKey,
         assertDefined(original.dialog, "Expected original.dialog to exist")
@@ -93,7 +99,7 @@ test("an accepted action can replace or close the screen it acted on", async () 
     const client = new QueryClient();
     try {
       client.setQueryData(queryKey, original);
-      await applyServerDialogRefresh(
+      await refreshDialog(
         client,
         queryKey,
         assertDefined(original.dialog, "Expected original.dialog to exist")
@@ -120,7 +126,7 @@ test("a screen replacement during query cancellation is also preserved", async (
     await release.promise;
   };
   client.setQueryData(queryKey, original);
-  const refresh = applyServerDialogRefresh(
+  const refresh = refreshDialog(
     client,
     queryKey,
     assertDefined(original.dialog, "Expected original.dialog to exist")
@@ -146,7 +152,7 @@ test("a failed read invalidates state without failing the accepted action", asyn
   const original = dialog();
   try {
     client.setQueryData(queryKey, original);
-    await applyServerDialogRefresh(
+    await refreshDialog(
       client,
       queryKey,
       assertDefined(original.dialog, "Expected original.dialog to exist")

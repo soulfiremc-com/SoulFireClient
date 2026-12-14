@@ -163,6 +163,7 @@ const McLogsResponseSchema = Schema.Union([
 type McLogsResponse = typeof McLogsResponseSchema.Type;
 
 export function uploadToMcLogs(content: string): Promise<McLogsResponse> {
+  // oxlint-disable-next-line eslint/no-restricted-properties -- The context menu passes the upload to sonner's toast.promise, which needs a Promise.
   return appManagedRuntime.runPromise(
     HttpClient.post("https://api.mclo.gs/1/log", {
       body: HttpBody.urlParams({ content }),

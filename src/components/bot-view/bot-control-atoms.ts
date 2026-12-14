@@ -208,22 +208,26 @@ const submitBotDialog = Effect.fn("submitBotDialog")(function* (
     expectedScreenId,
   });
   yield* requireSuccess(result);
-  yield* Effect.sync(() => {
-    if (result.clipboard !== undefined)
-      void copyMinecraftText(result.clipboard);
-    if (result.openUrl !== undefined) openMinecraftUrl(result.openUrl);
-  });
+  // The copy starts now, and the action does not wait for it.
+  if (result.clipboard !== undefined)
+    yield* Effect.forkDetach(copyMinecraftText(result.clipboard), {
+      startImmediately: true,
+    });
+  if (result.openUrl !== undefined) {
+    const openUrl = result.openUrl;
+    yield* Effect.sync(() => {
+      openMinecraftUrl(openUrl);
+    });
+  }
   // A failed refresh must not turn an accepted action into a retryable failure.
   const state = yield* client
     .getDialog(bot)
     .pipe(Effect.orElseSucceed(() => undefined));
-  yield* Effect.promise(() =>
-    applyServerDialogRefresh(
-      queryClient,
-      botDialogQueryOptions(bot.instanceId, bot.botId).queryKey,
-      expectedScreenId,
-      state,
-    ),
+  yield* applyServerDialogRefresh(
+    queryClient,
+    botDialogQueryOptions(bot.instanceId, bot.botId).queryKey,
+    expectedScreenId,
+    state,
   );
   return state;
 });

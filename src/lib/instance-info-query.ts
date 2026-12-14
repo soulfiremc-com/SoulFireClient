@@ -110,6 +110,7 @@ export function fetchInstanceInfo(
   client: QueryClient,
   signal?: AbortSignal,
 ): Promise<InstanceInfoQueryData> {
+  // oxlint-disable-next-line eslint/no-restricted-properties -- fetchInstanceInfo is the queryFn of the instance info query, and TanStack Query needs its Promise.
   return appManagedRuntime.runPromise(
     instanceInfo(transport, instance, client, signal),
   );

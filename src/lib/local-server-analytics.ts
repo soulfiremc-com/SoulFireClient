@@ -120,6 +120,7 @@ export function createLocalServerStartTracker({
      * Ends the attempt at once, so a quick retry counts as a new attempt, and
      * reports it when the newest server output has arrived.
      */
+    // oxlint-disable-next-line effecttsgo/async-function -- Startup onError callbacks call this outside any Effect runtime. It ends the attempt at once and reports after the diagnostics query's Promise settles.
     fail: async (
       diagnostics?: Diagnostics | Promise<Diagnostics | undefined>,
     ) => {

@@ -45,6 +45,7 @@ export const Route = createFileRoute("/_dashboard/user/admin")({
     const usersQueryOptions = queryOptions({
       queryKey: queryKeys.users(),
       queryFn: (context): Promise<UserListResponse> =>
+        // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
         appManagedRuntime.runPromise(
           Effect.suspend(() => {
             const transport = createTransport();

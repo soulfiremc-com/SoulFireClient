@@ -49,6 +49,7 @@ export function scriptListQueryOptions(
   return queryOptions({
     queryKey: ["scripts", instanceId],
     queryFn: ({ signal }) =>
+      // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
       appManagedRuntime.runPromise(
         transport
           ? createRpcClient(ScriptService, transport).listScripts(
@@ -73,6 +74,7 @@ export function scriptQueryOptions(
   return queryOptions({
     queryKey: ["script", instanceId, scriptId],
     queryFn: ({ signal }) =>
+      // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
       appManagedRuntime.runPromise(
         transport
           ? createRpcClient(ScriptService, transport)
@@ -96,6 +98,7 @@ export function scriptStatusQueryOptions(
   return queryOptions({
     queryKey: ["script-status", instanceId, scriptId],
     queryFn: ({ signal }) =>
+      // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
       appManagedRuntime.runPromise(
         transport
           ? createRpcClient(ScriptService, transport)
@@ -127,6 +130,7 @@ export function nodeTypesQueryOptions(
       options?.includeDeprecated ?? false,
     ],
     queryFn: ({ signal }) =>
+      // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
       appManagedRuntime.runPromise(
         transport
           ? createRpcClient(ScriptService, transport).getNodeTypes(

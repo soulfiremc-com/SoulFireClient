@@ -63,9 +63,11 @@ export function startCastClient(): () => void {
         castStore.setState((state) => ({ ...state, error }));
       }),
     ),
+    // oxlint-disable-next-line eslint/no-restricted-properties -- startCastClient is started from a React effect, which has no Effect runtime.
     appManagedRuntime.runFork,
   );
   return () => {
+    // oxlint-disable-next-line eslint/no-restricted-properties -- The React effect cleanup stops the Cast fiber here.
     void appManagedRuntime.runPromise(fiber.pipe(Fiber.interrupt));
   };
 }

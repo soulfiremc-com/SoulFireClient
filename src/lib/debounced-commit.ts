@@ -17,6 +17,7 @@ export class DebouncedCommit<T> {
   schedule(value: T, commit: (value: T) => void) {
     this.#held = { value, commit };
     clearTimeout(this.#timer);
+    // oxlint-disable-next-line effecttsgo/global-timers -- flush() must commit synchronously on blur, unmount and pagehide, so the delay is a cancellable browser timer.
     this.#timer = setTimeout(() => {
       this.flush();
     }, this.#delayMs);

@@ -15,6 +15,7 @@ export function subscribeToTicker(intervalMs: number, listener: () => void) {
     const listeners = new Set<() => void>();
     ticker = {
       listeners,
+      // oxlint-disable-next-line effecttsgo/global-timers -- useSyncExternalStore subscribes and unsubscribes synchronously, so the shared ticker is a browser interval.
       timer: setInterval(() => {
         for (const notify of listeners) notify();
       }, intervalMs),

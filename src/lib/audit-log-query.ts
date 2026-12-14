@@ -16,6 +16,7 @@ export function instanceAuditLogQueryOptions(instanceId: string) {
   return queryOptions({
     queryKey: queryKeys.instanceAuditLog(instanceId),
     queryFn: ({ signal }): Promise<InstanceAuditLogResponse> =>
+      // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
       appManagedRuntime.runPromise(
         Effect.suspend(() => {
           const transport = createTransport();

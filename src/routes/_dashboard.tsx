@@ -51,6 +51,7 @@ function fetchFromServer<A, E>(
   signal: AbortSignal,
 ): Promise<A> {
   const transport = createTransport();
+  // oxlint-disable-next-line eslint/no-restricted-properties -- fetchFromServer is the queryFn of the dashboard queries, and TanStack Query needs its Promise.
   return appManagedRuntime.runPromise(
     transport === null ? Effect.sync(demo) : request(transport),
     { signal },
@@ -102,6 +103,7 @@ export const Route = createFileRoute("/_dashboard")({
       };
     }
     // A failed server stop is logged; the start page still opens.
+    // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Router's beforeLoad awaits this Promise before it follows the redirect.
     return appManagedRuntime.runPromise(disconnectSession()).then(() => {
       // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router handles a thrown redirect
       throw redirect({

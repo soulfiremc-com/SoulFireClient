@@ -21,6 +21,7 @@ export class NumericRangeEditor {
     this.#baseline = this.#pending.at(-1) ?? value;
   }
 
+  // oxlint-disable-next-line effecttsgo/async-function -- The range field awaits save in its change callback, and commit returns the field's Promise.
   async save(
     bound: "min" | "max",
     value: number,

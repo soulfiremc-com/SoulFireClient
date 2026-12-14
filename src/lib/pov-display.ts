@@ -2,6 +2,7 @@ import { Number as Num, Effect } from "effect";
 import { appManagedRuntime } from "@/lib/runtime.ts";
 // Measure the display cadence rather than assuming a high-DPI screen is 60 Hz.
 export function povDisplayFps(win: Window): Promise<number> {
+  // oxlint-disable-next-line eslint/no-restricted-properties -- use-pov-stream samples the display rate from a window timer in a React effect, outside any Effect runtime.
   return appManagedRuntime.runPromise(
     Effect.callback<number>((resume) => {
       const intervals: number[] = [];
@@ -52,20 +53,16 @@ const supported = (codec: string) =>
     Effect.orElseSucceed(() => false),
   );
 
-export function povCodecs(): Promise<string[]> {
-  return appManagedRuntime.runPromise(
-    Effect.gen(function* () {
-      const codecs: string[] = [];
-      if (yield* supported("avc1.640034")) {
-        if (
-          localStorage.getItem("soulfire.pov.codec") === "av1" &&
-          (yield* supported("av01.0.13M.08"))
-        )
-          codecs.push("av1");
-        codecs.push("h264-high");
-      }
-      codecs.push("h264-baseline");
-      return codecs;
-    }),
-  );
-}
+export const povCodecs: Effect.Effect<string[]> = Effect.gen(function* () {
+  const codecs: string[] = [];
+  if (yield* supported("avc1.640034")) {
+    if (
+      localStorage.getItem("soulfire.pov.codec") === "av1" &&
+      (yield* supported("av01.0.13M.08"))
+    )
+      codecs.push("av1");
+    codecs.push("h264-high");
+  }
+  codecs.push("h264-baseline");
+  return codecs;
+});

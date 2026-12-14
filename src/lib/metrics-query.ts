@@ -26,6 +26,7 @@ export function instanceMetricsQueryOptions(
       queryKey,
       signal,
     }): Promise<GetInstanceMetricsResponse> =>
+      // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
       appManagedRuntime.runPromise(
         Effect.gen(function* () {
           if (!transport) {

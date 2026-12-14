@@ -91,6 +91,7 @@ export function lockPovPointer(
   canvas: PointerLockTarget,
   options: { cooldownMs?: number } = {},
 ): Promise<void> {
+  // oxlint-disable-next-line eslint/no-restricted-properties -- The click handler that captures the POV awaits this, and pointer lock must be requested in that click.
   return appManagedRuntime.runPromise(
     attempt(canvas).pipe(
       Effect.catchIf(

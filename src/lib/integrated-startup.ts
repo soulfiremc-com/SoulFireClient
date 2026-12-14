@@ -75,6 +75,7 @@ export function createIntegratedStartup(api: {
         done: Promise.resolve(),
       };
       current = attempt;
+      // oxlint-disable-next-line eslint/no-restricted-properties -- start() is called from React event handlers and startup callbacks, which have no Effect runtime.
       attempt.done = appManagedRuntime.runPromise(runAttempt(attempt));
     },
     /**
@@ -84,6 +85,7 @@ export function createIntegratedStartup(api: {
     cancel(): Promise<void> {
       const attempt = current;
       if (attempt) attempt.cancelled = true;
+      // oxlint-disable-next-line eslint/no-restricted-properties -- cancel() returns a Promise to the launcher's Cancel button and to the welcome atom's externalCall.
       return appManagedRuntime.runPromise(
         Effect.gen(function* () {
           const outcome = yield* Effect.exit(call(() => api.kill()));

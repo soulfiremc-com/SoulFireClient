@@ -1,11 +1,12 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
+import { useAtomSet } from "@effect/atom-react";
 import { type RefObject, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useAsRef } from "@/hooks/use-as-ref";
 import {
-  copyMinecraftText,
+  copyMinecraftTextAtom,
   openMinecraftUrl,
 } from "@/lib/minecraft-client-actions";
 import { povCursor } from "@/lib/pov-cursor";
@@ -56,6 +57,7 @@ export function usePovStream({
 }) {
   const queryClient = useQueryClient();
   const { t } = useTranslation("instance");
+  const copyText = useAtomSet(copyMinecraftTextAtom);
   // The stream effect reads the translator through a ref so that switching
   // the language does not restart the session.
   const tRef = useAsRef(t);
@@ -192,7 +194,9 @@ export function usePovStream({
           actions.disconnected();
         },
         () => (decoder ? feedback.sample(decoder.stats) : undefined),
-        (text) => void copyMinecraftText(text, presentationWindow()),
+        (text) => {
+          copyText({ text, win: presentationWindow() });
+        },
         (value) => {
           openMinecraftUrl(value, presentationWindow(), release);
         },
@@ -228,6 +232,7 @@ export function usePovStream({
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new retry value starts a fresh session
     retry,
     release,
+    copyText,
     metrics,
     touch,
     actions,
