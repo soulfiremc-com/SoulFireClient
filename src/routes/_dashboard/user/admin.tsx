@@ -40,7 +40,7 @@ const demoUsers = () => {
 };
 
 export const Route = createFileRoute("/_dashboard/user/admin")({
-  beforeLoad: (props) => {
+  beforeLoad: () => {
     const serverInfoOptions = serverInfoQueryOptions(createTransport());
     const usersQueryOptions = queryOptions({
       queryKey: queryKeys.users(),
@@ -57,15 +57,6 @@ export const Route = createFileRoute("/_dashboard/user/admin")({
       refetchInterval: 30_000,
     });
     const serverMetricsOptions = serverMetricsQueryOptions(createTransport());
-    props.abortController.signal.addEventListener("abort", () => {
-      for (const { queryKey } of [
-        serverInfoOptions,
-        usersQueryOptions,
-        serverMetricsOptions,
-      ]) {
-        void props.context.queryClient.cancelQueries({ queryKey });
-      }
-    });
     return {
       serverInfoQueryOptions: serverInfoOptions,
       usersQueryOptions,

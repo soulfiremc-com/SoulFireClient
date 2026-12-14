@@ -111,11 +111,6 @@ export const Route = createFileRoute(
       refetchInterval: 30_000,
       refetchOnWindowFocus: true,
     });
-    props.abortController.signal.addEventListener("abort", () => {
-      void props.context.queryClient.cancelQueries({
-        queryKey: pageAuditLogQueryOptions.queryKey,
-      });
-    });
     return {
       auditLogQueryOptions: pageAuditLogQueryOptions,
       ...staticRouteChrome(() => i18n.t("common:pageName.audit-log"), {
