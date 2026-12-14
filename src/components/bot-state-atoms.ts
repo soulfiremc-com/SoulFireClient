@@ -156,30 +156,21 @@ export const startBotsAtom = Atom.family((instanceId: string) =>
 );
 
 /**
- * Starts bots after the controls created their accounts. The account
- * mutation runs it, so it stays outside the bot state queue like before.
+ * Starts bots after the controls created their accounts. It runs in the
+ * account queue, outside the bot state queue, like before.
  */
-export const startGeneratedBotsAtom = Atom.family((instanceId: string) =>
-  appRuntime
-    .fn(
-      Effect.fn("startGeneratedBots")(function* ({
-        count,
-        shuffle,
-      }: {
-        readonly count: number | undefined;
-        readonly shuffle: boolean;
-      }) {
-        const client = yield* botClient;
-        if (client === undefined) return;
-        const bots = yield* startBots(client, instanceId, count, shuffle);
-        yield* Effect.sync(() => {
-          reportBotStart(instanceId, bots.length, "controls");
-        });
-      }),
-      { concurrent: true },
-    )
-    .pipe(Atom.keepAlive),
-);
+export const startGeneratedBots = Effect.fn("startGeneratedBots")(function* (
+  instanceId: string,
+  count: number | undefined,
+  shuffle: boolean,
+) {
+  const client = yield* botClient;
+  if (client === undefined) return;
+  const bots = yield* startBots(client, instanceId, count, shuffle);
+  yield* Effect.sync(() => {
+    reportBotStart(instanceId, bots.length, "controls");
+  });
+});
 
 interface BotGroupChange {
   readonly queryClient: QueryClient;

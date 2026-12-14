@@ -1,8 +1,5 @@
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useAtomSet } from "@effect/atom-react";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
   Link,
   useNavigate,
@@ -18,6 +15,11 @@ import {
 import { use, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type ExternalToast, toast } from "sonner";
+import {
+  generateAccountsAtom,
+  saveDeviceCodeAccountAtom,
+  settleCredentialImportAtom,
+} from "@/components/account-action-atoms.ts";
 import AccountProvidersDialog from "@/components/dialog/account-providers-dialog.tsx";
 import { DeviceCodeDialog } from "@/components/dialog/device-code-dialog.tsx";
 import GenerateAccountsDialog from "@/components/dialog/generate-accounts-dialog.tsx";
@@ -51,21 +53,9 @@ import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard.ts";
 import { useCredentialLoginStream } from "@/hooks/use-credential-login-stream.ts";
 import { useDeviceCodeLogin } from "@/hooks/use-device-code-login.ts";
 import { splitAccountCredentialPayloads } from "@/lib/account-credential-payloads.ts";
-import { keepExistingAccountState } from "@/lib/account-list.ts";
-import { getConnectionErrorKind } from "@/lib/connection-errors.ts";
-import { captureEvent } from "@/lib/posthog.ts";
 import { ACCOUNT_PROVIDERS } from "@/lib/resource-providers.ts";
-import {
-  type GenerateAccountsMode,
-  getEnumKeyByValue,
-  type InstanceInfoQueryData,
-  type ProfileAccount,
-} from "@/lib/types.ts";
-import {
-  addInstanceAccountsBatch,
-  applyGeneratedAccounts,
-  updateInstanceConfigEntry,
-} from "@/lib/utils.tsx";
+import { getEnumKeyByValue } from "@/lib/types.ts";
+import { updateInstanceConfigEntry } from "@/lib/utils.tsx";
 
 const CREDENTIAL_FORMAT_KEYS = {
   [AccountTypeCredentials.OFFLINE]: "offline",
@@ -213,18 +203,6 @@ function useInstanceInfo() {
   return { instanceInfo, queryKey: instanceInfoQueryOptions.queryKey };
 }
 
-/** Saved accounts at call time, so a slow sign-in does not use stale data. */
-function useCurrentAccounts() {
-  const queryClient = useQueryClient();
-  const { queryKey } = useInstanceInfo();
-  return useCallback(
-    () =>
-      queryClient.getQueryData<InstanceInfoQueryData>(queryKey)?.profile
-        .accounts ?? [],
-    [queryClient, queryKey],
-  );
-}
-
 /** One account import setting, saved to the project config. */
 function AccountSettingField({ settingKey }: { settingKey: string }) {
   const queryClient = useQueryClient();
@@ -260,35 +238,10 @@ function GenerateAccountsButton({
 }) {
   const { t } = useTranslation("instance");
   const queryClient = useQueryClient();
-  const transport = use(TransportContext);
-  const { instanceInfo, queryKey } = useInstanceInfo();
-  const currentAccounts = useCurrentAccounts();
+  const { instanceInfo } = useInstanceInfo();
   const [dialogOpen, setDialogOpen] = useState(false);
-
-  const { mutateAsync: generate } = useMutation({
-    mutationKey: ["instance", "accounts", "generate", instanceInfo.id],
-    scope: { id: `instance-accounts-${instanceInfo.id}` },
-    mutationFn: async ({
-      newAccounts,
-      mode,
-    }: {
-      newAccounts: ProfileAccount[];
-      mode: GenerateAccountsMode;
-    }) => {
-      await applyGeneratedAccounts(
-        mode === "REPLACE_ALL"
-          ? newAccounts
-          : keepExistingAccountState(currentAccounts(), newAccounts),
-        mode,
-        instanceInfo,
-        transport,
-        queryClient,
-        queryKey,
-      );
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey });
-    },
+  const generate = useAtomSet(generateAccountsAtom(instanceInfo.id), {
+    mode: "promise",
   });
 
   const existingUsernames = useMemo(
@@ -311,13 +264,9 @@ function GenerateAccountsButton({
       <GenerateAccountsDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
-        onGenerate={async (newAccounts, mode) => {
-          await generate({ newAccounts, mode });
-          captureEvent("accounts_generated", {
-            account_count: newAccounts.length,
-            generation_mode: mode,
-          });
-        }}
+        onGenerate={(newAccounts, mode) =>
+          generate({ queryClient, newAccounts, mode })
+        }
         existingUsernames={existingUsernames}
         successToast={successToast}
       />
@@ -334,31 +283,21 @@ export function AddAccountsMenu({
   const { t } = useTranslation("instance");
   const queryClient = useQueryClient();
   const transport = use(TransportContext);
-  const { instanceInfo, queryKey } = useInstanceInfo();
+  const { instanceInfo } = useInstanceInfo();
   const instanceId = useParams({
     from: "/_dashboard/instance/$instance",
     select: (params) => params.instance,
   });
-  const currentAccounts = useCurrentAccounts();
   const startBotsToastAction = useStartBotsToastAction(instanceId);
   const copyCredentials = useCopyToClipboard({ sensitive: true });
 
-  const { mutateAsync: saveAccounts } = useMutation({
-    mutationKey: ["instance", "accounts", "add-batch", instanceInfo.id],
-    scope: { id: `instance-accounts-${instanceInfo.id}` },
-    mutationFn: async (accounts: ProfileAccount[]) => {
-      await addInstanceAccountsBatch(
-        keepExistingAccountState(currentAccounts(), accounts),
-        instanceInfo,
-        transport,
-        queryClient,
-        queryKey,
-      );
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey });
-    },
-  });
+  const saveDeviceCodeAccount = useAtomSet(
+    saveDeviceCodeAccountAtom(instanceInfo.id),
+    { mode: "promise" },
+  );
+  const settleCredentialImport = useAtomSet(
+    settleCredentialImportAtom(instanceInfo.id),
+  );
 
   const [credentialType, setCredentialType] =
     useState<AccountTypeCredentials | null>(null);
@@ -379,21 +318,18 @@ export function AddAccountsMenu({
   const deviceCodeType = useRef<AccountTypeDeviceCode | null>(null);
   const deviceCodeLogin = useDeviceCodeLogin({
     instanceId: instanceInfo.id,
-    saveAccount: async (account) => {
-      await saveAccounts([account]);
-      if (deviceCodeType.current !== null) {
-        captureEvent("accounts_imported", {
-          source: "manual",
-          partner_id: null,
-          account_type: accountTypeName({
-            kind: "deviceCode",
-            type: deviceCodeType.current,
-          }),
-          account_count: 1,
-          failed_count: 0,
-        });
-      }
-    },
+    saveAccount: (account) =>
+      saveDeviceCodeAccount({
+        queryClient,
+        account,
+        accountType:
+          deviceCodeType.current === null
+            ? undefined
+            : accountTypeName({
+                kind: "deviceCode",
+                type: deviceCodeType.current,
+              }),
+      }),
     successToast: startBotsToastAction,
   });
 
@@ -430,88 +366,17 @@ export function AddAccountsMenu({
         payload,
         progressMessage: (progress) =>
           t("account.listImportToast.loading", { ...progress }),
-        onSettled: async ({ outcome, accounts, failed, error }, toastId) => {
-          const base = { id: toastId, cancel: undefined };
-          // Accounts that signed in are already authenticated. Save them for
-          // every outcome, since purchased credentials may not work again.
-          if (accounts.length > 0) {
-            try {
-              await saveAccounts(accounts);
-            } catch (saveError) {
-              console.error(saveError);
-              toast.error(t("account.listImportToast.error"), {
-                ...base,
-                ...keepCredentials,
-                description: t(
-                  `account.listImportToast.errorReason.${getConnectionErrorKind(saveError)}`,
-                ),
-              });
-              return;
-            }
-            // Only counts and the format leave the client, never credentials.
-            captureEvent("accounts_imported", {
-              source: providerId === null ? "manual" : "provider",
-              partner_id: providerId,
-              account_type: accountTypeName({ kind: "credentials", type }),
-              account_count: accounts.length,
-              failed_count: failed,
-            });
-          }
-
-          const finished =
-            outcome === "complete" && failed === 0
-              ? { ...base, ...startBotsToastAction }
-              : { ...base, ...keepCredentials };
-          if (outcome === "cancelled") {
-            if (accounts.length > 0) {
-              toast.success(
-                t("account.listImportToast.cancelledSaved", {
-                  count: accounts.length,
-                }),
-                finished,
-              );
-            } else {
-              toast.info(t("account.listImportToast.cancelled"), finished);
-            }
-          } else if (outcome === "error") {
-            console.error(error);
-            const description = t(
-              `account.listImportToast.errorReason.${getConnectionErrorKind(error)}`,
-            );
-            if (accounts.length > 0) {
-              toast.warning(
-                t("account.listImportToast.errorSaved", {
-                  count: accounts.length,
-                }),
-                { ...finished, description },
-              );
-            } else {
-              toast.error(t("account.listImportToast.error"), {
-                ...finished,
-                description,
-              });
-            }
-          } else if (accounts.length === 0) {
-            toast.error(t("account.listImportToast.allFailed"), {
-              ...finished,
-              description: formatHint,
-            });
-          } else if (failed > 0) {
-            toast.warning(
-              t("account.listImportToast.someFailed", {
-                count: accounts.length,
-                failed,
-              }),
-              { ...finished, description: formatHint },
-            );
-          } else {
-            toast.success(
-              t("account.listImportToast.noneFailed", {
-                count: accounts.length,
-              }),
-              finished,
-            );
-          }
+        onSettled: (result, toastId) => {
+          settleCredentialImport({
+            queryClient,
+            result,
+            toastId,
+            providerId,
+            accountType: accountTypeName({ kind: "credentials", type }),
+            formatHint,
+            keepCredentials,
+            startBotsToast: startBotsToastAction,
+          });
         },
       });
       if (handle === null) {
@@ -520,7 +385,8 @@ export function AddAccountsMenu({
     },
     [
       instanceInfo.id,
-      saveAccounts,
+      queryClient,
+      settleCredentialImport,
       t,
       startCredentialLogin,
       startBotsToastAction,

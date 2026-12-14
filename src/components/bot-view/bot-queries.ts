@@ -14,7 +14,6 @@ import {
 } from "@/generated/soulfire/bot_pb";
 import { isBotNotReadyError, withoutLiveState } from "@/lib/bot-availability";
 import { toastError as sharedToastError } from "@/lib/error-toast.ts";
-import i18n from "@/lib/i18n";
 import { createRpcClient } from "@/lib/rpc";
 import { createTransport } from "@/lib/web-rpc.ts";
 
@@ -93,13 +92,6 @@ export function botDialogQueryOptions(instanceId: string, botId: string) {
       }
     },
   });
-}
-
-/** Creates a bot RPC client, or fails with a translated message in the demo. */
-export function createBotClient() {
-  const transport = createTransport();
-  if (transport === null) throw new Error(i18n.t("instance:bots.notConnected"));
-  return createRpcClient(BotService, transport);
 }
 
 /**

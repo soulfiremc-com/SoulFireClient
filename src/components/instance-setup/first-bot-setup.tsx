@@ -1,5 +1,5 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouteContext } from "@tanstack/react-router";
 import {
   ArrowRightIcon,
@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { use, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { generateSetupAccountsAtom } from "@/components/account-action-atoms.ts";
 import { setupStartBotsAtom } from "@/components/bot-state-atoms.ts";
 import GenerateAccountsDialog from "@/components/dialog/generate-accounts-dialog.tsx";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
@@ -56,13 +57,8 @@ import {
   getFirstBotSetupState,
   type FirstBotSetupStep,
 } from "@/lib/first-bot-setup.ts";
-import type {
-  GenerateAccountsMode,
-  InstanceInfoQueryData,
-  ProfileAccount,
-} from "@/lib/types.ts";
+import type { InstanceInfoQueryData } from "@/lib/types.ts";
 import {
-  applyGeneratedAccounts,
   cn,
   getSettingValue,
   hasInstancePermission,
@@ -282,29 +278,9 @@ export function FirstBotSetup({
       queryKey: instanceInfoQueryOptions.queryKey,
     });
 
-  const generate = useMutation({
-    mutationKey: ["instance", "accounts", "generate", instanceInfo.id],
-    scope: { id: `instance-accounts-${instanceInfo.id}` },
-    mutationFn: ({
-      newAccounts,
-      mode,
-    }: {
-      newAccounts: ProfileAccount[];
-      mode: GenerateAccountsMode;
-    }) =>
-      applyGeneratedAccounts(
-        newAccounts,
-        mode,
-        instanceInfo,
-        transport,
-        queryClient,
-        instanceInfoQueryOptions.queryKey,
-      ),
-    onSuccess: () => {
-      setActiveStep("proxies");
-    },
-    onSettled: invalidate,
-  });
+  const generateAtom = generateSetupAccountsAtom(instanceInfo.id);
+  const generateAccounts = useAtomSet(generateAtom, { mode: "promise" });
+  const generatePending = useAtomValue(generateAtom).waiting;
 
   const startAtom = setupStartBotsAtom(instanceInfo.id);
   const startBots = useAtomSet(startAtom);
@@ -487,7 +463,7 @@ export function FirstBotSetup({
                               <Button
                                 size="sm"
                                 disabled={
-                                  demo || !canConfigure || generate.isPending
+                                  demo || !canConfigure || generatePending
                                 }
                                 onClick={() => {
                                   setGenerateOpen(true);
@@ -782,7 +758,14 @@ export function FirstBotSetup({
         open={generateOpen}
         onOpenChange={setGenerateOpen}
         onGenerate={(newAccounts, mode) =>
-          generate.mutateAsync({ newAccounts, mode })
+          generateAccounts({
+            queryClient,
+            newAccounts,
+            mode,
+            onSaved: () => {
+              setActiveStep("proxies");
+            },
+          })
         }
         existingUsernames={existingUsernames}
       />

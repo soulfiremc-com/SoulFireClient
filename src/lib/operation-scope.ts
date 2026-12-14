@@ -1,5 +1,6 @@
 import { Effect, Semaphore } from "effect";
 import { Atom, AtomRegistry } from "effect/reactivity";
+import { stringifyJson } from "@/lib/json.ts";
 
 export interface OperationScope {
   /** Whether an operation with this key is queued or running. */
@@ -57,3 +58,25 @@ export const scriptStateScope = makeOperationScope();
 
 export const scriptStateKey = (instanceId: string, scriptId: string) =>
   `${instanceId}/${scriptId}`;
+
+/** Account list changes of one instance, keyed by instance ID. */
+export const instanceAccountsScope = makeOperationScope();
+
+/** Proxy list changes of one instance, keyed by instance ID. */
+export const instanceProxiesScope = makeOperationScope();
+
+/**
+ * Inventory and container actions of one bot. Menu actions are keyed by
+ * `containerScopeKey`, so a new menu does not wait for the old one. Hotbar
+ * changes are bot-wide and use `hotbarScopeKey`.
+ */
+export const botContainerScope = makeOperationScope();
+
+export const containerScopeKey = (
+  instanceId: string,
+  botId: string,
+  menuId: string | undefined,
+) => stringifyJson(["bot-container", instanceId, botId, menuId]);
+
+export const hotbarScopeKey = (instanceId: string, botId: string) =>
+  stringifyJson(["bot-hotbar", instanceId, botId]);

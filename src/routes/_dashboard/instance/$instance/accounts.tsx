@@ -1,5 +1,5 @@
+import { useAtomSet } from "@effect/atom-react";
 import {
-  useMutation,
   useQuery,
   useQueryClient,
   useSuspenseQuery,
@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { createContext, use, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { removeAccountsAtom } from "@/components/account-action-atoms.ts";
 import { AddAccountsMenu } from "@/components/accounts/add-accounts-menu.tsx";
 import { ContextMenuPortal } from "@/components/context-menu-portal.tsx";
 import { DataTable } from "@/components/data-table/data-table.tsx";
@@ -36,7 +37,6 @@ import { AccountConfigDialog } from "@/components/dialog/account-config-dialog.t
 import { AccountMetadataDialog } from "@/components/dialog/account-metadata-dialog.tsx";
 import { ConfirmDialog } from "@/components/dialog/confirm-dialog.tsx";
 import InstancePageLayout from "@/components/nav/instance/instance-page-layout.tsx";
-import { TransportContext } from "@/components/providers/transport-context.tsx";
 import { InstanceSettingsPageComponent } from "@/components/settings-page.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -73,8 +73,6 @@ import {
 import { StatTile, StatTileGrid } from "@/components/stat-tile.tsx";
 import { botStatusQueryOptions } from "@/lib/bot-status-query.ts";
 import { formatNumber } from "@/lib/format.ts";
-import { toastMutation } from "@/lib/error-toast.ts";
-import { removeInstanceAccountsBatch } from "@/lib/utils.tsx";
 
 export const Route = createFileRoute("/_dashboard/instance/$instance/accounts")(
   {
@@ -269,30 +267,8 @@ function ExtraHeader(props: {
   const { t } = useTranslation("instance");
   const queryClient = useQueryClient();
   const { instanceInfoQueryOptions } = Route.useRouteContext();
-  const transport = use(TransportContext);
   const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
-  // Batch remove accounts mutation
-  const { mutateAsync: removeAccountsBatchMutation } = useMutation({
-    mutationKey: ["instance", "accounts", "remove-batch", instanceInfo.id],
-    scope: { id: `instance-accounts-${instanceInfo.id}` },
-    onMutate: () => {
-      props.table.resetRowSelection();
-    },
-    mutationFn: async (profileIds: string[]) => {
-      await removeInstanceAccountsBatch(
-        profileIds,
-        instanceInfo,
-        transport,
-        queryClient,
-        instanceInfoQueryOptions.queryKey,
-      );
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: instanceInfoQueryOptions.queryKey,
-      });
-    },
-  });
+  const removeAccounts = useAtomSet(removeAccountsAtom(instanceInfo.id));
 
   const [removeOpen, setRemoveOpen] = useState(false);
   const selectedCount = props.table.getFilteredSelectedRowModel().rows.length;
@@ -319,16 +295,11 @@ function ExtraHeader(props: {
             .getFilteredSelectedRowModel()
             .rows.map((r) => r.original);
 
-          void toastMutation(
-            removeAccountsBatchMutation(selectedRows.map((r) => r.profileId)),
-            {
-              loading: t("account.removeToast.loading"),
-              success: t("account.removeToast.success", {
-                count: selectedRows.length,
-              }),
-              error: t("account.removeToast.error"),
-            },
-          ).catch(() => undefined);
+          props.table.resetRowSelection();
+          removeAccounts({
+            queryClient,
+            profileIds: selectedRows.map((r) => r.profileId),
+          });
         }}
       />
       <DataTableActionBarSelection table={props.table} />

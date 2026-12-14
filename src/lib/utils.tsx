@@ -29,9 +29,6 @@ import { getLanguageFlag } from "@/lib/language-flags.ts";
 import type { BaseSettings } from "@/lib/types.ts";
 
 export {
-  addInstanceAccountsBatch,
-  applyGeneratedAccounts,
-  removeInstanceAccountsBatch,
   updateBotConfigEntry,
   updateInstanceConfigEntry,
   updateServerConfigEntry,

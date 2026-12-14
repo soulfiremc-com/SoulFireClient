@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
 import { QueryClient } from "@tanstack/react-query";
+import { Effect } from "effect";
 import { BotService } from "@/generated/soulfire/bot_pb";
 import { MinecraftAccountProto_AccountTypeProto } from "@/generated/soulfire/common_pb";
 import {
@@ -165,12 +166,14 @@ test("a rejected write rethrows the server error and marks the cache invalid", a
       });
     });
     await assert.rejects(
-      removeInstanceAccountsBatch(
-        [botId],
-        { id: instanceId },
-        transport,
-        client,
-        infoKey,
+      Effect.runPromise(
+        removeInstanceAccountsBatch(
+          [botId],
+          { id: instanceId },
+          transport,
+          client,
+          infoKey,
+        ),
       ),
       (error) =>
         error instanceof ConnectError && error.code === Code.PermissionDenied,
@@ -188,12 +191,14 @@ test("a demo write throws and leaves the cache unchanged", async () => {
     const before = cachedInfo();
     client.setQueryData(infoKey, before);
     await assert.rejects(
-      removeInstanceAccountsBatch(
-        [botId],
-        { id: instanceId },
-        null,
-        client,
-        infoKey,
+      Effect.runPromise(
+        removeInstanceAccountsBatch(
+          [botId],
+          { id: instanceId },
+          null,
+          client,
+          infoKey,
+        ),
       ),
       DemoReadOnlyError,
     );

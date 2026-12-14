@@ -1,7 +1,6 @@
-import { create } from "@bufbuild/protobuf";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { pollingInterval } from "@/lib/polling-interval";
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
-import { Effect } from "effect";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   BookOpenIcon,
   ChevronLeftIcon,
@@ -15,12 +14,14 @@ import {
 } from "lucide-react";
 import { use, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  containerActionAtom,
+  hotbarSlotAtom,
+} from "@/components/bot-view/bot-inventory-atoms.ts";
 import { BotPanel, BotPanelEmpty } from "@/components/bot-view/bot-panel.tsx";
 import {
   botInfoQueryOptions,
-  createBotClient,
   inventoryStateQueryOptions,
-  toastError,
 } from "@/components/bot-view/bot-queries.ts";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
@@ -35,9 +36,6 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import {
   type BookPage,
-  BotContainerButtonClickRequestSchema,
-  BotInventoryClickRequestSchema,
-  BotSetContainerTextRequestSchema,
   ClickType,
   type ContainerButton,
   type ContainerTextInput,
@@ -45,11 +43,6 @@ import {
   type SlotRegion,
   SlotRegionType,
 } from "@/generated/soulfire/bot_pb";
-import { useMutationScopePending } from "@/hooks/use-mutation-scope-pending";
-import {
-  containerMutationOptions,
-  containerMutationScopeId,
-} from "@/lib/container-mutation-options";
 import {
   type SlotClickKind,
   slotContextMenuClick,
@@ -57,6 +50,7 @@ import {
   slotPrimaryClick,
 } from "@/lib/inventory-slot-keys.ts";
 import { editBoxInsertion, editBoxValue } from "@/lib/minecraft-edit-box";
+import { botContainerScope, containerScopeKey } from "@/lib/operation-scope.ts";
 import {
   createServerInputDraft,
   editServerInputDraft,
@@ -108,127 +102,40 @@ export function BotInventoryPanel({
     refetchInterval: isOnline ? pollingInterval(1000) : false,
   });
   const menuId = inventoryState?.menuId;
-  const isPending = useMutationScopePending(
-    containerMutationScopeId(instanceId, botId, menuId),
+  const isPending = useAtomValue(
+    botContainerScope.pending(containerScopeKey(instanceId, botId, menuId)),
   );
-
-  const requireSuccess = <
-    T extends { success: boolean; error?: string | undefined },
-  >(
-    result: T,
-  ): T => {
-    if (!result.success)
-      throw new Error(result.error || t("bots.inventoryPanel.actionRejected"));
-    return result;
+  const runContainerAction = useAtomSet(
+    containerActionAtom({ instanceId, botId }),
+  );
+  const setHotbarSlot = useAtomSet(hotbarSlotAtom({ instanceId, botId }));
+  const mutateClick = ({
+    slot,
+    clickType,
+  }: {
+    slot: number;
+    clickType: ClickType;
+  }) => {
+    runContainerAction({ action: "click", menuId, refetch, slot, clickType });
   };
-  const containerMutation = (
-    action: "click" | "close" | "button" | "text",
-  ) => ({
-    ...containerMutationOptions(instanceId, botId, menuId, action),
-    onError: (error: Error) => {
-      toastError(t("bots.inventoryPanel.actionError"), error);
-    },
-    onSettled: async () => {
-      // Text drafts wait for the server value. Clicks queue in order, so
-      // they must not wait for a refresh before the next one runs.
-      if (action === "text") await refetch();
-      else void refetch();
-    },
-  });
-
-  const { mutate: mutateClick } = useMutation({
-    ...containerMutation("click"),
-    mutationFn: async ({
-      slot,
-      clickType,
-    }: {
-      slot: number;
-      clickType: ClickType;
-    }) =>
-      requireSuccess(
-        await Effect.runPromise(
-          createBotClient().clickInventorySlot(
-            create(BotInventoryClickRequestSchema, {
-              instanceId,
-              botId,
-              expectedMenuId: menuId,
-              slot,
-              clickType,
-              hotbarSlot: 0,
-            }),
-          ),
-        ),
-      ),
-  });
-
-  const { mutate: mutateClose } = useMutation({
-    ...containerMutation("close"),
-    mutationFn: async () =>
-      requireSuccess(
-        await Effect.runPromise(
-          createBotClient().closeContainer({
-            instanceId,
-            botId,
-            expectedMenuId: menuId,
-          }),
-        ),
-      ),
-  });
-
-  // Stonecutter recipes, trades, lectern pages, and similar buttons.
-  const { mutate: mutateButtonClick } = useMutation({
-    ...containerMutation("button"),
-    mutationFn: async (buttonId: number) =>
-      requireSuccess(
-        await Effect.runPromise(
-          createBotClient().clickContainerButton(
-            create(BotContainerButtonClickRequestSchema, {
-              instanceId,
-              botId,
-              expectedMenuId: menuId,
-              buttonId,
-            }),
-          ),
-        ),
-      ),
-  });
-
-  // Anvil rename, creative search, and similar text fields.
-  const { mutate: mutateSetText } = useMutation({
-    ...containerMutation("text"),
-    mutationFn: async ({ fieldId, text }: { fieldId: string; text: string }) =>
-      requireSuccess(
-        await Effect.runPromise(
-          createBotClient().setContainerText(
-            create(BotSetContainerTextRequestSchema, {
-              instanceId,
-              botId,
-              expectedMenuId: menuId,
-              fieldId,
-              text,
-            }),
-          ),
-        ),
-      ),
-  });
-
-  // Hotbar selection is bot-wide, so it keeps its own queue across menu changes.
-  const { mutate: mutateSetHotbarSlot } = useMutation({
-    mutationKey: ["bot", "hotbar", "slot", instanceId, botId],
-    scope: { id: `bot-container-${instanceId}-${botId}` },
-    mutationFn: async (slot: number) =>
-      requireSuccess(
-        await Effect.runPromise(
-          createBotClient().setHotbarSlot({ instanceId, botId, slot }),
-        ),
-      ),
-    onError: (error) => {
-      toastError(t("bots.inventoryPanel.actionError"), error);
-    },
-    onSettled: () => {
-      void refetch();
-    },
-  });
+  const mutateClose = () => {
+    runContainerAction({ action: "close", menuId, refetch });
+  };
+  const mutateButtonClick = (buttonId: number) => {
+    runContainerAction({ action: "button", menuId, refetch, buttonId });
+  };
+  const mutateSetText = ({
+    fieldId,
+    text,
+  }: {
+    fieldId: string;
+    text: string;
+  }) => {
+    runContainerAction({ action: "text", menuId, refetch, fieldId, text });
+  };
+  const mutateSetHotbarSlot = (slot: number) => {
+    setHotbarSlot({ slot, refetch });
+  };
 
   const layout = isOnline ? inventoryState?.layout : undefined;
   const carriedItem = inventoryState?.carriedItem;

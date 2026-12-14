@@ -1,9 +1,5 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useRouteContext } from "@tanstack/react-router";
 import {
   ChevronDownIcon,
@@ -13,17 +9,15 @@ import {
   RefreshCwIcon,
   SquareIcon,
 } from "lucide-react";
-import { use, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { generateControlAccountsAtom } from "@/components/account-action-atoms.ts";
 import {
-  botStateQueryKeys,
   restartBotsAtom,
   startBotsAtom,
-  startGeneratedBotsAtom,
   stopBotsAtom,
 } from "@/components/bot-state-atoms.ts";
 import GenerateAccountsDialog from "@/components/dialog/generate-accounts-dialog.tsx";
-import { TransportContext } from "@/components/providers/transport-context.tsx";
 import { Alert, AlertDescription } from "@/components/ui/alert.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -47,12 +41,7 @@ import { InstancePermission } from "@/generated/soulfire/common_pb";
 import { parseBotStartCount } from "@/lib/bot-fleet.ts";
 import { botStatusQueryOptions } from "@/lib/bot-status-query.ts";
 import { botStateScope } from "@/lib/operation-scope.ts";
-import type { GenerateAccountsMode, ProfileAccount } from "@/lib/types.ts";
-import {
-  applyGeneratedAccounts,
-  getSettingValue,
-  hasInstancePermission,
-} from "@/lib/utils.tsx";
+import { getSettingValue, hasInstancePermission } from "@/lib/utils.tsx";
 import { displayText } from "@/lib/display-text";
 
 export default function ControlsMenu() {
@@ -65,7 +54,6 @@ export default function ControlsMenu() {
     }),
   });
   const queryClient = useQueryClient();
-  const transport = use(TransportContext);
   const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
   const statusQueryOptions = botStatusQueryOptions(instanceInfo.id);
   const { data: botList } = useSuspenseQuery(statusQueryOptions);
@@ -104,10 +92,9 @@ export default function ControlsMenu() {
   const startBots = useAtomSet(startAtom);
   const stopBots = useAtomSet(stopAtom);
   const restartBots = useAtomSet(restartAtom);
-  const startGeneratedBots = useAtomSet(
-    startGeneratedBotsAtom(instanceInfo.id),
-    { mode: "promise" },
-  );
+  const generateAtom = generateControlAccountsAtom(instanceInfo.id);
+  const generateAccounts = useAtomSet(generateAtom, { mode: "promise" });
+  const generatePending = useAtomValue(generateAtom).waiting;
   const startPending = useAtomValue(startAtom).waiting;
   const stopPending = useAtomValue(stopAtom).waiting;
   const restartPending = useAtomValue(restartAtom).waiting;
@@ -124,49 +111,10 @@ export default function ControlsMenu() {
     });
   };
 
-  const applyGeneratedAccountsMutation = useMutation({
-    mutationKey: ["instance", "accounts", "generate", instanceInfo.id],
-    scope: { id: `instance-accounts-${instanceInfo.id}` },
-    mutationFn: async ({
-      newAccounts,
-      mode,
-    }: {
-      newAccounts: ProfileAccount[];
-      mode: GenerateAccountsMode;
-    }) => {
-      await applyGeneratedAccounts(
-        newAccounts,
-        mode,
-        instanceInfo,
-        transport,
-        queryClient,
-        instanceInfoQueryOptions.queryKey,
-      );
-      if (pendingStartCount !== null) {
-        await startGeneratedBots({
-          count:
-            pendingStartCount === Number.MAX_SAFE_INTEGER
-              ? undefined
-              : pendingStartCount,
-          shuffle,
-        });
-      }
-    },
-    onSettled: async () => {
-      setPendingStartCount(null);
-      await Promise.all(
-        botStateQueryKeys(instanceInfo.id).map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey }),
-        ),
-      );
-    },
-  });
-
   const isPending = useAtomValue(botStateScope.pending(instanceInfo.id));
   // Creating accounts can start bots too, so both block another start.
   const starting =
-    startPending ||
-    (applyGeneratedAccountsMutation.isPending && pendingStartCount !== null);
+    startPending || (generatePending && pendingStartCount !== null);
 
   if (!canControl) {
     const supportsBotControls = instanceInfo.instancePermissions.some(
@@ -421,7 +369,24 @@ export default function ControlsMenu() {
           if (!open) setPendingStartCount(null);
         }}
         onGenerate={(newAccounts, mode) =>
-          applyGeneratedAccountsMutation.mutateAsync({ newAccounts, mode })
+          generateAccounts({
+            queryClient,
+            newAccounts,
+            mode,
+            start:
+              pendingStartCount === null
+                ? undefined
+                : {
+                    count:
+                      pendingStartCount === Number.MAX_SAFE_INTEGER
+                        ? undefined
+                        : pendingStartCount,
+                    shuffle,
+                  },
+            onSettled: () => {
+              setPendingStartCount(null);
+            },
+          })
         }
         existingUsernames={existingUsernames}
       />

@@ -1,8 +1,5 @@
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ColumnDef, ReactTable } from "@tanstack/react-table";
 import { saveAs } from "file-saver";
@@ -44,6 +41,12 @@ import { DataTableToolbar } from "@/components/data-table/data-table-toolbar.tsx
 import ImportDialog from "@/components/dialog/import-dialog.tsx";
 import { ProxyImportReview } from "@/components/dialog/proxy-import-review";
 import ProxyProvidersDialog from "@/components/dialog/proxy-providers-dialog.tsx";
+import {
+  importProxiesAtom,
+  removeFailedProxiesAtom,
+  removeProxiesAtom,
+  removeProxyAtom,
+} from "@/components/proxy-action-atoms.ts";
 import InstancePageLayout from "@/components/nav/instance/instance-page-layout.tsx";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
 import { ProxyAddress } from "@/components/ProxyAddress.tsx";
@@ -90,7 +93,6 @@ import { guidedTableValidateSearch } from "@/lib/parsers.ts";
 import { PAGE_HIDDEN_SETTINGS } from "@/lib/settings-discovery.ts";
 import { useProxyCheck } from "@/hooks/use-proxy-check";
 import { stripAddressPrefix } from "@/lib/proxy-address.ts";
-import { newProviderProxies } from "@/lib/proxy-providers.ts";
 import { getProxyRows, type ProxyTableRow } from "@/lib/proxy-selection.ts";
 import { formatProxyAsFlat, formatProxyAsURI } from "@/lib/proxy-format.ts";
 import { routeChrome } from "@/lib/route-title.ts";
@@ -103,15 +105,8 @@ import {
 } from "@/lib/types.ts";
 import { StatTile, StatTileGrid } from "@/components/stat-tile.tsx";
 import { formatNumber } from "@/lib/format.ts";
-import {
-  addInstanceProxiesBatch,
-  removeInstanceProxyEntries,
-  updateInstanceConfigEntry,
-} from "@/lib/instance-mutations.ts";
+import { updateInstanceConfigEntry } from "@/lib/instance-mutations.ts";
 import { runAsync } from "@/lib/utils.tsx";
-import { proxyBatchType } from "@/lib/analytics-events.ts";
-import { captureEvent } from "@/lib/posthog.ts";
-import { toastError, toastMutation } from "@/lib/error-toast.ts";
 import { requireField } from "@/lib/require-field";
 
 const PROXY_CHECK_SETTING_KEYS = [
@@ -455,7 +450,7 @@ function GetProxiesButton({ onClick }: { onClick: () => void }) {
 }
 
 type CheckProxies = ReturnType<typeof useProxyCheck>;
-type RemoveProxies = (proxies: ProfileProxy[]) => Promise<void>;
+type RemoveProxies = (proxies: ProfileProxy[]) => void;
 
 function AddButton({ checkProxies }: { checkProxies: CheckProxies }) {
   const { t } = useTranslation("instance");
@@ -474,26 +469,9 @@ function AddButton({ checkProxies }: { checkProxies: CheckProxies }) {
   const [providerDialogOpen, setProviderDialogOpen] = useState(
     guide === "providers",
   );
-  // Batch add proxies mutation
-  const { mutateAsync: addProxiesBatchMutation, isPending: isImporting } =
-    useMutation({
-      mutationKey: ["instance", "proxies", "add-batch", instanceInfo.id],
-      scope: { id: `instance-proxies-${instanceInfo.id}` },
-      mutationFn: async (proxies: ProfileProxy[]) => {
-        await addInstanceProxiesBatch(
-          proxies,
-          instanceInfo,
-          transport,
-          queryClient,
-          instanceInfoQueryOptions.queryKey,
-        );
-      },
-      onSettled: async () => {
-        await queryClient.invalidateQueries({
-          queryKey: instanceInfoQueryOptions.queryKey,
-        });
-      },
-    });
+  const importAtom = importProxiesAtom(instanceInfo.id);
+  const importProxies = useAtomSet(importAtom, { mode: "promise" });
+  const isImporting = useAtomValue(importAtom).waiting;
   const performProxyCheck = useCallback(
     (removeFailed: boolean) => {
       if (importedProxies === null) return;
@@ -530,37 +508,15 @@ function AddButton({ checkProxies }: { checkProxies: CheckProxies }) {
         open={providerDialogOpen}
         onOpenChange={setProviderDialogOpen}
         canImport={transport !== null}
-        onImport={async (proxies, providerId) => {
-          if (transport === null) throw new Error(t("common:demoReadOnly"));
-          const current = queryClient.getQueryData<InstanceInfoQueryData>(
-            instanceInfoQueryOptions.queryKey,
-          );
-          const additions = newProviderProxies(
-            proxies,
-            current?.profile.proxies ?? [],
-          );
-          if (additions.length === 0) {
-            toast.info(t("providers.alreadyImported"));
-            return;
-          }
-          await addProxiesBatchMutation(additions);
-          captureEvent("proxies_imported", {
+        onImport={(proxies, providerId) =>
+          importProxies({
+            queryClient,
             source: "provider",
-            partner_id: providerId,
-            proxy_type: proxyBatchType(
-              additions.map((proxy) =>
-                getEnumKeyByValue(ProxyProto_Type, proxy.type),
-              ),
-            ),
-            proxy_count: additions.length,
-            skipped_count: 0,
-            duplicate_count: proxies.length - additions.length,
-          });
-          setImportedProxies(additions);
-          toast.success(
-            t("proxy.listImportToast.success", { count: additions.length }),
-          );
-        }}
+            proxies,
+            providerId,
+            onImported: setImportedProxies,
+          })
+        }
       />
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -641,35 +597,24 @@ function AddButton({ checkProxies }: { checkProxies: CheckProxies }) {
             setImportDraft(null);
           }}
           existingProxies={instanceInfo.profile.proxies}
-          onImport={async (additions, skippedLines, duplicates) => {
-            await addProxiesBatchMutation(additions);
-            captureEvent("proxies_imported", {
+          onImport={(additions, skippedLines, duplicates) =>
+            importProxies({
+              queryClient,
               source: "manual",
-              partner_id: null,
-              proxy_type: getEnumKeyByValue(
+              additions,
+              skippedLines,
+              duplicates,
+              proxyType: getEnumKeyByValue(
                 UIProxyType,
                 proxyTypeSelected,
               ).toLowerCase(),
-              proxy_count: additions.length,
-              skipped_count: skippedLines,
-              duplicate_count: duplicates,
-            });
-            setImportedProxies(additions);
-            setImportDraft(null);
-            setProxyTypeSelected(null);
-            const notes = [
-              skippedLines > 0
-                ? t("proxy.listImportToast.skipped", { count: skippedLines })
-                : null,
-              duplicates > 0
-                ? t("proxy.listImportToast.duplicates", { count: duplicates })
-                : null,
-            ].filter((note) => note !== null);
-            toast.success(
-              t("proxy.listImportToast.success", { count: additions.length }),
-              notes.length > 0 ? { description: notes.join(" ") } : undefined,
-            );
-          }}
+              onImported: (saved) => {
+                setImportedProxies(saved);
+                setImportDraft(null);
+                setProxyTypeSelected(null);
+              },
+            })
+          }
         />
       )}
 
@@ -857,13 +802,7 @@ function ExtraHeader(props: {
             .getFilteredSelectedRowModel()
             .rows.map((r) => r.original);
 
-          void toastMutation(removeProxies(selectedRows), {
-            loading: t("proxy.removeToast.loading"),
-            success: t("proxy.removeToast.success", {
-              count: selectedRows.length,
-            }),
-            error: t("proxy.removeToast.error"),
-          });
+          removeProxies(selectedRows);
         }}
       />
       <DataTableActionBarSelection table={props.table} />
@@ -977,59 +916,36 @@ function Content() {
   const [removalOpen, setRemovalOpen] = useState(false);
   // The bulk remove and the check runner live here, not in the selection
   // action bar, so a running check survives the bar closing.
-  const { mutateAsync: removeProxyEntriesMutation } = useMutation({
-    mutationKey: ["instance", "proxies", "remove-batch", instanceInfo.id],
-    scope: { id: `instance-proxies-${instanceInfo.id}` },
-    onMutate: () => {
-      table.resetRowSelection();
-    },
-    mutationFn: async (proxies: ProfileProxy[]) => {
-      await removeInstanceProxyEntries(
-        proxies,
-        instanceInfo,
-        transport,
-        queryClient,
-        instanceInfoQueryOptions.queryKey,
-      );
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: instanceInfoQueryOptions.queryKey,
-      });
-    },
+  const removeSelected = useAtomSet(removeProxiesAtom(instanceInfo.id));
+  const removeFailed = useAtomSet(removeFailedProxiesAtom(instanceInfo.id), {
+    mode: "promise",
   });
+  const removeSingle = useAtomSet(removeProxyAtom(instanceInfo.id), {
+    mode: "promise",
+  });
+  const removeProxies = useCallback(
+    (proxies: ProfileProxy[]) => {
+      table.resetRowSelection();
+      removeSelected({ queryClient, proxies });
+    },
+    [queryClient, removeSelected, table],
+  );
+  const removeProxy = (proxy: ProfileProxy) => {
+    table.resetRowSelection();
+    return removeSingle({ queryClient, proxy });
+  };
+  const removeFailedProxies = useCallback(
+    (proxies: ProfileProxy[]) => {
+      table.resetRowSelection();
+      return removeFailed({ queryClient, proxies });
+    },
+    [queryClient, removeFailed, table],
+  );
   const checkProxies = useProxyCheck(
     transport,
     instanceInfo.id,
-    removeProxyEntriesMutation,
+    removeFailedProxies,
   );
-  const { mutateAsync: removeProxyMutation } = useMutation({
-    mutationKey: ["instance", "proxies", "remove-single", instanceInfo.id],
-    scope: { id: `instance-proxies-${instanceInfo.id}` },
-    onMutate: () => {
-      table.resetRowSelection();
-    },
-    mutationFn: async (proxy: ProfileProxy) => {
-      await removeInstanceProxyEntries(
-        [proxy],
-        instanceInfo,
-        transport,
-        queryClient,
-        instanceInfoQueryOptions.queryKey,
-      );
-    },
-    onSuccess: () => {
-      toast.success(t("proxy.removeToast.success", { count: 1 }));
-    },
-    onError: (error) => {
-      toastError(t("proxy.removeToast.error"), error);
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: instanceInfoQueryOptions.queryKey,
-      });
-    },
-  });
 
   return (
     <div className="container flex size-full grow flex-col gap-8">
@@ -1048,7 +964,7 @@ function Content() {
               <ExtraHeader
                 table={table}
                 checkProxies={checkProxies}
-                removeProxies={removeProxyEntriesMutation}
+                removeProxies={removeProxies}
               />
             </DataTableActionBar>
           }
@@ -1145,9 +1061,7 @@ function Content() {
         description={t("proxy.removeSingleDialog.description")}
         confirmLabel={t("proxy.removeSingleDialog.confirm")}
         onConfirm={() =>
-          pendingRemoval === null
-            ? undefined
-            : removeProxyMutation(pendingRemoval)
+          pendingRemoval === null ? undefined : removeProxy(pendingRemoval)
         }
       />
     </div>
