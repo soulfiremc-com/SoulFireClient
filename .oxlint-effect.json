@@ -42,6 +42,10 @@
     "**/*.cjs"
   ],
   "rules": {
+    // Keep this off. The rule protects published libraries whose users would inherit unstable Effect
+    // modules. This repository is an application that pins its Effect version, so effect/http,
+    // platform services and atoms are fine to use.
+    "effecttsgo/unstable-api-usage": "off",
     // Start collection and string rules in services. Existing project rules remain in force elsewhere.
     "effecttsgo/prefer-effect-array": "off",
     "effecttsgo/prefer-effect-string": "off",

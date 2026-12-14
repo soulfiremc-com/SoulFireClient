@@ -934,7 +934,9 @@
     "typescript/parameter-properties": "error",
     "import/extensions": "error",
     "import/newline-after-import": "error",
-    // Unstable Effect modules such as effect/http are allowed. HTTP goes through HttpClient.
+    // Keep this off. The rule protects published libraries whose users would inherit unstable Effect
+    // modules. This repository is an application that pins its Effect version, so effect/http,
+    // platform services and atoms are fine to use.
     "effecttsgo/unstable-api-usage": "off"
   },
   "overrides": [
