@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { useAtomValue } from "@effect/atom-react";
 import {
   useIsMutating,
   useQuery,
@@ -9,6 +10,7 @@ import { SquareTerminalIcon } from "lucide-react";
 import { Suspense, use, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ControlsMenu from "@/components/controls-menu.tsx";
+import { botStateScope } from "@/lib/operation-scope.ts";
 import { ActivityTimeline } from "@/components/instance-overview/activity-timeline.tsx";
 import { BotListPreview } from "@/components/instance-overview/bot-list-preview.tsx";
 import { DetailedMetrics } from "@/components/instance-overview/detailed-metrics.tsx";
@@ -204,10 +206,13 @@ function OverviewActions() {
 
 function OverviewContentSection() {
   const transport = use(TransportContext);
-  const mutationsPending = useIsMutating() > 0;
   const { instanceInfoQueryOptions, metricsQueryOptions } =
     Route.useRouteContext();
   const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
+  const mutating = useIsMutating() > 0;
+  // Bot state changes run on the Effect Atom runtime, not as mutations.
+  const botStatePending = useAtomValue(botStateScope.pending(instanceInfo.id));
+  const mutationsPending = mutating || botStatePending;
   const canReadBots = hasInstancePermission(
     instanceInfo,
     InstancePermission.READ_BOT_INFO,

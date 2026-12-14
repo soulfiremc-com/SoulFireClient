@@ -1,10 +1,19 @@
+import { TaggedError as TaggedFailure } from "effect/Schema";
 import { createRpcClient } from "@/lib/rpc";
-import { Effect } from "effect";
-import type { Transport } from "@connectrpc/connect";
+import { Effect, Schema } from "effect";
+import { Atom } from "effect/reactivity";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { BotDesiredState, BotService } from "@/generated/soulfire/bot_pb";
 import { ScriptService } from "@/generated/soulfire/script_pb";
+import { appRuntime, ServerTransport } from "@/lib/atom-runtime.ts";
+import { withProgressToast } from "@/lib/atom-toast.ts";
 import type { PaletteCommand, PaletteOperation } from "@/lib/command-palette";
+import i18n from "@/lib/i18n";
+import {
+  botStateScope,
+  scriptStateKey,
+  scriptStateScope,
+} from "@/lib/operation-scope.ts";
 import { activateScript } from "@/lib/resume-script";
 import type { InstanceInfoQueryData } from "@/lib/types";
 
@@ -51,12 +60,13 @@ export function needsPaletteConfirmation(
   );
 }
 
-/** Share the bot controls scope so palette and page requests run in order. */
-export function paletteOperationScope(operation: PaletteOperation): string {
-  return operation.kind === "bot"
-    ? `bot-state-${operation.instanceId}`
-    : `script-state-${operation.instanceId}-${operation.scriptId}`;
-}
+/** An operation that cannot be sent as it is. */
+export class PaletteOperationError extends TaggedFailure<
+  PaletteOperationError,
+  { readonly brand: unique symbol }
+>()("PaletteOperationError", {
+  message: Schema.String,
+}) {}
 
 export function paletteOperationQueryKeys(
   operation: PaletteOperation,
@@ -77,90 +87,107 @@ export function paletteOperationQueryKeys(
 }
 
 /**
- * Send one palette operation with the explicit project and target IDs.
- * Resolves with the number of bots or scripts the server accepted.
+ * Sends one palette operation with the explicit project and target IDs.
+ * Succeeds with the number of bots or scripts the server accepted.
  */
-export function runPaletteOperation(
-  transport: Transport,
+export const runPaletteOperation = Effect.fn("runPaletteOperation")(function* (
   operation: PaletteOperation,
-  signal?: AbortSignal,
-): Promise<number> {
-  return Effect.runPromise(paletteOperation(transport, operation, signal));
-}
-
-const paletteOperation = Effect.fn("paletteOperation")(function* (
-  transport: Transport,
-  operation: PaletteOperation,
-  signal: AbortSignal | undefined,
 ) {
-  if (!operation.instanceId) throw new Error("The operation has no project.");
-  const options = signal ? { signal } : {};
+  if (!operation.instanceId)
+    return yield* PaletteOperationError.make({
+      message: "The operation has no project.",
+    });
+  const transport = yield* (yield* ServerTransport).current;
+  if (transport === null)
+    return yield* PaletteOperationError.make({
+      message: "The operation needs a server.",
+    });
   if (operation.kind === "script") {
-    if (!operation.scriptId) throw new Error("The operation has no script.");
+    if (!operation.scriptId)
+      return yield* PaletteOperationError.make({
+        message: "The operation has no script.",
+      });
     yield* operation.action === "activate"
       ? activateScript(transport, operation.instanceId, operation.scriptId)
-      : createRpcClient(ScriptService, transport).deactivateScript(
-          { instanceId: operation.instanceId, scriptId: operation.scriptId },
-          options,
-        );
+      : createRpcClient(ScriptService, transport).deactivateScript({
+          instanceId: operation.instanceId,
+          scriptId: operation.scriptId,
+        });
     return 1;
   }
   // An empty list can mean every bot to the server, so never send one.
   const botIds = [...new Set(operation.botIds.filter(Boolean))];
-  if (botIds.length === 0) throw new Error("The operation has no target bots.");
+  if (botIds.length === 0)
+    return yield* PaletteOperationError.make({
+      message: "The operation has no target bots.",
+    });
   const client = createRpcClient(BotService, transport);
   const response = yield* operation.action === "restart"
-    ? client.restartBots({ instanceId: operation.instanceId, botIds }, options)
-    : client.setBotsDesiredState(
-        {
-          instanceId: operation.instanceId,
-          botIds,
-          desiredState:
-            operation.action === "start"
-              ? BotDesiredState.RUNNING
-              : BotDesiredState.STOPPED,
-        },
-        options,
-      );
+    ? client.restartBots({ instanceId: operation.instanceId, botIds })
+    : client.setBotsDesiredState({
+        instanceId: operation.instanceId,
+        botIds,
+        desiredState:
+          operation.action === "start"
+            ? BotDesiredState.RUNNING
+            : BotDesiredState.STOPPED,
+      });
   return response.bots.length;
 });
 
-export function isPaletteOperationPending(
-  queryClient: QueryClient,
-  operation: PaletteOperation,
-): boolean {
-  const scope = paletteOperationScope(operation);
-  return (
-    queryClient.isMutating({
-      predicate: (mutation) => mutation.options.scope?.id === scope,
-    }) > 0
+/**
+ * Bot operations share the bot controls queue of their project, so palette
+ * and page requests run in order. Script operations queue per script.
+ */
+const paletteOperationScope = (operation: PaletteOperation) =>
+  operation.kind === "bot"
+    ? botStateScope.run(operation.instanceId)
+    : scriptStateScope.run(
+        scriptStateKey(operation.instanceId, operation.scriptId),
+      );
+
+/** Whether an operation in the same queue is waiting or running. */
+export const paletteOperationPendingAtom = (operation: PaletteOperation) =>
+  operation.kind === "bot"
+    ? botStateScope.pending(operation.instanceId)
+    : scriptStateScope.pending(
+        scriptStateKey(operation.instanceId, operation.scriptId),
+      );
+
+const invalidate = (queryClient: QueryClient, queryKeys: QueryKey[]) =>
+  Effect.forEach(
+    queryKeys,
+    (queryKey) =>
+      Effect.promise(() => queryClient.invalidateQueries({ queryKey })),
+    { concurrency: "unbounded", discard: true },
   );
-}
 
 /**
- * Run an operation as a scoped mutation. It keeps running and refreshes the
- * affected queries after the command menu closes.
+ * Runs a palette operation in its queue with a progress toast. It keeps
+ * running and refreshes the affected queries after the command menu closes.
  */
-export function startPaletteOperation(
-  queryClient: QueryClient,
-  transport: Transport,
-  operation: PaletteOperation,
-): Promise<number> {
-  const mutation = queryClient.getMutationCache().build(queryClient, {
-    mutationKey: [
-      "command-palette",
-      operation.kind,
-      operation.action,
-      operation.instanceId,
-    ],
-    scope: { id: paletteOperationScope(operation) },
-    mutationFn: () => runPaletteOperation(transport, operation),
-    onSettled: () =>
-      Promise.all(
-        paletteOperationQueryKeys(operation).map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey }),
+export const paletteOperationAtom = appRuntime
+  .fn(
+    ({
+      queryClient,
+      operation,
+    }: {
+      readonly queryClient: QueryClient;
+      readonly operation: PaletteOperation;
+    }) => {
+      const feedback = `common:commandPalette.feedback.${operation.action}`;
+      return runPaletteOperation(operation).pipe(
+        Effect.ensuring(
+          invalidate(queryClient, paletteOperationQueryKeys(operation)),
         ),
-      ),
-  });
-  return mutation.execute(undefined);
-}
+        paletteOperationScope(operation),
+        withProgressToast({
+          loading: () => i18n.t(`${feedback}.loading`),
+          success: (count) => i18n.t(`${feedback}.success`, { count }),
+          error: () => i18n.t(`${feedback}.error`),
+        }),
+      );
+    },
+    { concurrent: true },
+  )
+  .pipe(Atom.keepAlive);

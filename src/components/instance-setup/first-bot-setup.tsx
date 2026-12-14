@@ -1,6 +1,4 @@
-import { createRpcClient } from "@/lib/rpc";
-import { Effect } from "effect";
-
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouteContext } from "@tanstack/react-router";
 import {
@@ -22,7 +20,7 @@ import {
 } from "lucide-react";
 import { use, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
+import { setupStartBotsAtom } from "@/components/bot-state-atoms.ts";
 import GenerateAccountsDialog from "@/components/dialog/generate-accounts-dialog.tsx";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
 import { InstanceSettingFieldByKey } from "@/components/settings-page.tsx";
@@ -44,22 +42,15 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item.tsx";
-import { BotDesiredState, BotService } from "@/generated/soulfire/bot_pb";
 import { InstancePermission } from "@/generated/soulfire/common_pb";
 import { getFailureFix } from "@/components/instance-overview/fleet-status-meta.ts";
 import {
   getBotDisplayState,
   groupBotFailures,
   parseBotStartCount,
-  selectBotsToStart,
 } from "@/lib/bot-fleet.ts";
 import { botStatusQueryOptions } from "@/lib/bot-status-query.ts";
 import { botDisplayName } from "@/lib/bot-with-status.ts";
-import {
-  DemoReadOnlyError,
-  isDemoReadOnlyError,
-} from "@/lib/instance-mutations.ts";
-import { reportBotStart } from "@/lib/posthog.ts";
 import {
   dismissFirstBotSetup,
   getFirstBotSetupState,
@@ -315,54 +306,9 @@ export function FirstBotSetup({
     onSettled: invalidate,
   });
 
-  const start = useMutation({
-    mutationKey: ["bots", "start", instanceInfo.id],
-    scope: { id: `bot-state-${instanceInfo.id}` },
-    mutationFn: async (count: number) => {
-      if (transport === null) throw DemoReadOnlyError.make({});
-      const client = createRpcClient(BotService, transport);
-      const latest = await Effect.runPromise(
-        client.getBotList({ instanceId: instanceInfo.id }),
-      );
-      const response = await Effect.runPromise(
-        client.setBotsDesiredState({
-          instanceId: instanceInfo.id,
-          botIds: selectBotsToStart(
-            latest.bots,
-            count,
-            instanceInfo.profile.settings["account"]?.["shuffle-accounts"] ===
-              true,
-          ),
-          desiredState: BotDesiredState.RUNNING,
-        }),
-      );
-      return response.bots;
-    },
-    onSuccess: (bots) => {
-      // With no started bot, the connecting card would wait forever.
-      if (bots.length === 0) {
-        toast.info(t("setup.start.noneStarted"));
-        return;
-      }
-      setStarting(true);
-      // Count guide starts too, or the first-run funnel misses these users.
-      reportBotStart(instanceInfo.id, bots.length, "setup_guide");
-    },
-    onError: (error) => {
-      // The app explains demo writes once, for every page.
-      if (isDemoReadOnlyError(error)) return;
-      toast.error(t("setup.start.error"), { description: error.message });
-    },
-    onSettled: async () => {
-      await Promise.all([
-        invalidate(),
-        queryClient.invalidateQueries({
-          queryKey: ["bot-status", instanceInfo.id],
-        }),
-        queryClient.invalidateQueries({ queryKey: ["instance-list"] }),
-      ]);
-    },
-  });
+  const startAtom = setupStartBotsAtom(instanceInfo.id);
+  const startBots = useAtomSet(startAtom);
+  const startPending = useAtomValue(startAtom).waiting;
 
   const requestedCount = parseBotStartCount(startCount, accounts.length);
   const validCount = requestedCount !== null;
@@ -706,8 +652,18 @@ export function FirstBotSetup({
                             className="flex flex-wrap items-end gap-3"
                             onSubmit={(event) => {
                               event.preventDefault();
-                              if (requestedCount !== null && !start.isPending) {
-                                start.mutate(requestedCount);
+                              if (requestedCount !== null && !startPending) {
+                                startBots({
+                                  queryClient,
+                                  count: requestedCount,
+                                  shuffle:
+                                    instanceInfo.profile.settings["account"]?.[
+                                      "shuffle-accounts"
+                                    ] === true,
+                                  onStarted: () => {
+                                    setStarting(true);
+                                  },
+                                });
                               }
                             }}
                           >
@@ -732,9 +688,9 @@ export function FirstBotSetup({
                             </Field>
                             <Button
                               type="submit"
-                              disabled={demo || !validCount || start.isPending}
+                              disabled={demo || !validCount || startPending}
                             >
-                              {start.isPending ? (
+                              {startPending ? (
                                 <LoaderCircleIcon
                                   className="animate-spin"
                                   data-icon="inline-start"

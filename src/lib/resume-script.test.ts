@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
+import type { Transport } from "@connectrpc/connect";
+import { Effect } from "effect";
 import { ScriptService } from "@/generated/soulfire/script_pb";
-import { resumeScript } from "./resume-script";
+import { activateScript } from "./resume-script";
+
+const resumeScript = (
+  transport: Transport,
+  instanceId: string,
+  scriptId: string,
+) => Effect.runPromise(activateScript(transport, instanceId, scriptId));
 
 let acknowledge = () => {};
 let received = () => {};

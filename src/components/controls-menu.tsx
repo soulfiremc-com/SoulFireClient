@@ -1,6 +1,4 @@
-import { createRpcClient } from "@/lib/rpc";
-import { Effect } from "effect";
-
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import {
   useMutation,
   useQueryClient,
@@ -15,9 +13,15 @@ import {
   RefreshCwIcon,
   SquareIcon,
 } from "lucide-react";
-import { use, useCallback, useId, useMemo, useRef, useState } from "react";
+import { use, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
+import {
+  botStateQueryKeys,
+  restartBotsAtom,
+  startBotsAtom,
+  startGeneratedBotsAtom,
+  stopBotsAtom,
+} from "@/components/bot-state-atoms.ts";
 import GenerateAccountsDialog from "@/components/dialog/generate-accounts-dialog.tsx";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
 import { Alert, AlertDescription } from "@/components/ui/alert.tsx";
@@ -38,16 +42,11 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover.tsx";
-import {
-  BotDesiredState,
-  BotService,
-  type BotStatus,
-} from "@/generated/soulfire/bot_pb";
+import { BotDesiredState } from "@/generated/soulfire/bot_pb";
 import { InstancePermission } from "@/generated/soulfire/common_pb";
-import { useMutationScopePending } from "@/hooks/use-mutation-scope-pending";
-import { parseBotStartCount, selectBotsToStart } from "@/lib/bot-fleet.ts";
+import { parseBotStartCount } from "@/lib/bot-fleet.ts";
 import { botStatusQueryOptions } from "@/lib/bot-status-query.ts";
-import { captureEvent, reportBotStart } from "@/lib/posthog.ts";
+import { botStateScope } from "@/lib/operation-scope.ts";
 import type { GenerateAccountsMode, ProfileAccount } from "@/lib/types.ts";
 import {
   applyGeneratedAccounts,
@@ -59,11 +58,10 @@ import { displayText } from "@/lib/display-text";
 export default function ControlsMenu() {
   const { t } = useTranslation("common");
   const { t: tInstance } = useTranslation("instance");
-  const { instanceInfoQueryOptions, metricsQueryOptions } = useRouteContext({
+  const { instanceInfoQueryOptions } = useRouteContext({
     from: "/_dashboard/instance/$instance",
     select: (context) => ({
       instanceInfoQueryOptions: context.instanceInfoQueryOptions,
-      metricsQueryOptions: context.metricsQueryOptions,
     }),
   });
   const queryClient = useQueryClient();
@@ -98,131 +96,33 @@ export default function ControlsMenu() {
     .filter((bot) => bot.status?.desiredState === BotDesiredState.RUNNING)
     .map((bot) => bot.profileId);
 
-  const invalidateBotQueries = useCallback(async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: statusQueryOptions.queryKey }),
-      queryClient.invalidateQueries({
-        queryKey: instanceInfoQueryOptions.queryKey,
-      }),
-      queryClient.invalidateQueries({ queryKey: metricsQueryOptions.queryKey }),
-      queryClient.invalidateQueries({ queryKey: ["instance-list"] }),
-    ]);
-  }, [
-    instanceInfoQueryOptions.queryKey,
-    metricsQueryOptions.queryKey,
-    queryClient,
-    statusQueryOptions.queryKey,
-  ]);
-
-  const setDesiredState = useCallback(
-    async (
-      botIds: string[],
-      desiredState: BotDesiredState,
-    ): Promise<BotStatus[]> => {
-      if (transport === null || botIds.length === 0) {
-        return [];
-      }
-      const response = await Effect.runPromise(
-        createRpcClient(BotService, transport).setBotsDesiredState({
-          instanceId: instanceInfo.id,
-          botIds,
-          desiredState,
-        }),
-      );
-      return response.bots;
-    },
-    [instanceInfo.id, transport],
+  const shuffle =
+    instanceInfo.profile.settings["account"]?.["shuffle-accounts"] === true;
+  const startAtom = startBotsAtom(instanceInfo.id);
+  const stopAtom = stopBotsAtom(instanceInfo.id);
+  const restartAtom = restartBotsAtom(instanceInfo.id);
+  const startBots = useAtomSet(startAtom);
+  const stopBots = useAtomSet(stopAtom);
+  const restartBots = useAtomSet(restartAtom);
+  const startGeneratedBots = useAtomSet(
+    startGeneratedBotsAtom(instanceInfo.id),
+    { mode: "promise" },
   );
-
-  const accountSettings = instanceInfo.profile.settings["account"];
-  const startBots = useCallback(
-    async (count?: number) => {
-      if (transport === null) return [];
-      const latest = await Effect.runPromise(
-        createRpcClient(BotService, transport).getBotList({
-          instanceId: instanceInfo.id,
-        }),
-      );
-      return setDesiredState(
-        selectBotsToStart(
-          latest.bots,
-          count,
-          accountSettings?.["shuffle-accounts"] === true,
-        ),
-        BotDesiredState.RUNNING,
-      );
-    },
-    [instanceInfo.id, accountSettings, setDesiredState, transport],
-  );
-
-  const startMutation = useMutation({
-    mutationKey: ["bots", "start", instanceInfo.id],
-    scope: { id: `bot-state-${instanceInfo.id}` },
-    mutationFn: async (count?: number) => {
-      if (instanceInfo.profile.accounts.length === 0) {
-        setPendingStartCount(count ?? Number.MAX_SAFE_INTEGER);
+  const startPending = useAtomValue(startAtom).waiting;
+  const stopPending = useAtomValue(stopAtom).waiting;
+  const restartPending = useAtomValue(restartAtom).waiting;
+  const start = (count?: number) => {
+    startBots({
+      queryClient,
+      count,
+      hasAccounts: instanceInfo.profile.accounts.length > 0,
+      shuffle,
+      onNoAccounts: (requested) => {
+        setPendingStartCount(requested ?? Number.MAX_SAFE_INTEGER);
         setGenerateDialogOpen(true);
-        return [];
-      }
-      const promise = startBots(count);
-      toast.promise(promise, {
-        loading: t("controls.startToast.loading"),
-        success: t("controls.startToast.success"),
-        error: t("controls.startToast.error"),
-      });
-      return promise;
-    },
-    onSuccess: (bots) => {
-      reportBotStart(instanceInfo.id, bots.length, "controls");
-    },
-    onSettled: invalidateBotQueries,
-  });
-
-  const restartMutation = useMutation({
-    mutationKey: ["bots", "restart", instanceInfo.id],
-    scope: { id: `bot-state-${instanceInfo.id}` },
-    mutationFn: async () => {
-      if (transport === null || desiredBotIds.length === 0) return [];
-      const promise = Effect.runPromise(
-        createRpcClient(BotService, transport).restartBots({
-          instanceId: instanceInfo.id,
-          botIds: desiredBotIds,
-        }),
-      ).then((response) => response.bots);
-      toast.promise(promise, {
-        loading: t("controls.restartToast.loading"),
-        success: t("controls.restartToast.success"),
-        error: t("controls.restartToast.error"),
-      });
-      return promise;
-    },
-    onSuccess: (bots) => {
-      if (bots.length > 0) {
-        captureEvent("bot_restart_completed", { bot_count: bots.length });
-      }
-    },
-    onSettled: invalidateBotQueries,
-  });
-
-  const stopMutation = useMutation({
-    mutationKey: ["bots", "stop", instanceInfo.id],
-    scope: { id: `bot-state-${instanceInfo.id}` },
-    mutationFn: async () => {
-      const promise = setDesiredState(desiredBotIds, BotDesiredState.STOPPED);
-      toast.promise(promise, {
-        loading: t("controls.stopToast.loading"),
-        success: t("controls.stopToast.success"),
-        error: t("controls.stopToast.error"),
-      });
-      return promise;
-    },
-    onSuccess: (bots) => {
-      if (bots.length > 0) {
-        captureEvent("bot_stop_completed", { bot_count: bots.length });
-      }
-    },
-    onSettled: invalidateBotQueries,
-  });
+      },
+    });
+  };
 
   const applyGeneratedAccountsMutation = useMutation({
     mutationKey: ["instance", "accounts", "generate", instanceInfo.id],
@@ -243,24 +143,29 @@ export default function ControlsMenu() {
         instanceInfoQueryOptions.queryKey,
       );
       if (pendingStartCount !== null) {
-        const bots = await startBots(
-          pendingStartCount === Number.MAX_SAFE_INTEGER
-            ? undefined
-            : pendingStartCount,
-        );
-        reportBotStart(instanceInfo.id, bots.length, "controls");
+        await startGeneratedBots({
+          count:
+            pendingStartCount === Number.MAX_SAFE_INTEGER
+              ? undefined
+              : pendingStartCount,
+          shuffle,
+        });
       }
     },
     onSettled: async () => {
       setPendingStartCount(null);
-      await invalidateBotQueries();
+      await Promise.all(
+        botStateQueryKeys(instanceInfo.id).map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      );
     },
   });
 
-  const isPending = useMutationScopePending(`bot-state-${instanceInfo.id}`);
+  const isPending = useAtomValue(botStateScope.pending(instanceInfo.id));
   // Creating accounts can start bots too, so both block another start.
   const starting =
-    startMutation.isPending ||
+    startPending ||
     (applyGeneratedAccountsMutation.isPending && pendingStartCount !== null);
 
   if (!canControl) {
@@ -394,7 +299,7 @@ export default function ControlsMenu() {
                 ) {
                   return;
                 }
-                startMutation.mutate(requestedStartCount);
+                start(requestedStartCount);
                 setStartOpen(false);
               }}
             >
@@ -455,7 +360,7 @@ export default function ControlsMenu() {
                       size="sm"
                       disabled={isPending || startUnavailable}
                       onClick={() => {
-                        startMutation.mutate(undefined);
+                        start(undefined);
                         setStartOpen(false);
                       }}
                     >
@@ -471,11 +376,11 @@ export default function ControlsMenu() {
           variant="outline"
           size="sm"
           onClick={() => {
-            stopMutation.mutate();
+            stopBots({ queryClient, botIds: desiredBotIds });
           }}
           disabled={isPending || desiredBotIds.length === 0}
         >
-          {stopMutation.isPending ? (
+          {stopPending ? (
             <LoaderCircleIcon
               data-icon="inline-start"
               className="motion-safe:animate-spin"
@@ -492,11 +397,11 @@ export default function ControlsMenu() {
             variant="outline"
             size="sm"
             onClick={() => {
-              restartMutation.mutate();
+              restartBots({ queryClient, botIds: desiredBotIds });
             }}
             disabled={isPending}
           >
-            {restartMutation.isPending ? (
+            {restartPending ? (
               <LoaderCircleIcon
                 data-icon="inline-start"
                 className="motion-safe:animate-spin"

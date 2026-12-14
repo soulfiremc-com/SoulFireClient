@@ -1,3 +1,4 @@
+import { RegistryContext, useAtomSet } from "@effect/atom-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { pollingInterval } from "@/lib/polling-interval";
 import {
@@ -89,10 +90,10 @@ import {
 } from "@/lib/command-palette";
 import { isPaletteIndexComplete } from "@/lib/command-palette-index";
 import {
-  isPaletteOperationPending,
   isPaletteOperationAvailable,
   needsPaletteConfirmation,
-  startPaletteOperation,
+  paletteOperationAtom,
+  paletteOperationPendingAtom,
 } from "@/lib/command-palette-operations";
 import {
   findUnresolvedPalettePins,
@@ -361,6 +362,8 @@ function CommandPaletteContent({
   const navigate = useNavigate();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const registry = use(RegistryContext);
+  const startOperation = useAtomSet(paletteOperationAtom);
   const { setTheme } = useTheme();
   const { openAbout } = useAboutContext();
   const { openCreateInstance } = useCreateInstanceContext();
@@ -740,21 +743,12 @@ function CommandPaletteContent({
       toast.info(t("commandPalette.feedback.demo"));
       return;
     }
-    if (isPaletteOperationPending(queryClient, operation)) {
+    if (registry.get(paletteOperationPendingAtom(operation))) {
       toast.info(t("commandPalette.feedback.busy"));
       return;
     }
     onClose();
-    const feedback = `commandPalette.feedback.${operation.action}`;
-    const promise = startPaletteOperation(queryClient, transport, operation);
-    toast.promise(promise, {
-      loading: t(`${feedback}.loading`),
-      success: (count) => t(`${feedback}.success`, { count }),
-      error: t(`${feedback}.error`),
-    });
-    promise.catch((error: unknown) => {
-      console.error(error);
-    });
+    startOperation({ queryClient, operation });
   };
   const execute = async (command: PaletteCommand) => {
     if (command.action === "browse-project" && command.projectId) {

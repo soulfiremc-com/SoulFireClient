@@ -30,11 +30,3 @@ export const activateScript = Effect.fn("activateScript")(function* (
     });
   return undefined;
 });
-
-export function resumeScript(
-  transport: Transport,
-  instanceId: string,
-  scriptId: string,
-): Promise<void> {
-  return Effect.runPromise(activateScript(transport, instanceId, scriptId));
-}

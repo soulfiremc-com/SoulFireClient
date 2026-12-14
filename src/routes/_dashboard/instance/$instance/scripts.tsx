@@ -1,10 +1,9 @@
-import { createRpcClient } from "@/lib/rpc";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { toFormSchema } from "@/lib/form-validation";
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 
 import { useForm } from "@tanstack/react-form";
 import {
-  useMutation,
   useQueryClient,
   useQuery,
   useSuspenseQuery,
@@ -25,6 +24,14 @@ import { use, useDeferredValue, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { GroupPill } from "@/components/group-pill.tsx";
+import {
+  createScriptAtom,
+  createScriptFromTemplateAtom,
+  deleteScriptAtom,
+  pauseScriptAtom,
+  pendingScriptTargetAtom,
+  resumeScriptAtom,
+} from "@/components/script-action-atoms.ts";
 import { ContextMenuPortal } from "@/components/context-menu-portal.tsx";
 import {
   DropdownMenuItem,
@@ -80,13 +87,10 @@ import { Textarea } from "@/components/ui/textarea.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { SFTimeAgo } from "@/components/sf-timeago.tsx";
 import type { ScriptInfo } from "@/generated/soulfire/script_pb";
-import { ScriptService } from "@/generated/soulfire/script_pb";
 import { ScriptTemplatePicker } from "@/components/script-editor/ScriptTemplatePicker.tsx";
 import { useContextMenu } from "@/hooks/use-context-menu.ts";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard.ts";
 import i18n from "@/lib/i18n";
-import { captureEvent } from "@/lib/posthog.ts";
-import { resumeScript } from "@/lib/resume-script.ts";
 import { staticRouteChrome } from "@/lib/route-title.ts";
 import {
   filterScripts,
@@ -100,8 +104,6 @@ import {
 import {
   isTemplateSupported,
   SCRIPT_TEMPLATES,
-  type ScriptTemplate,
-  scriptTemplateToProto,
 } from "@/lib/script-templates.ts";
 import { timestampToDate } from "@/lib/utils.tsx";
 import { generateN } from "@/lib/generate-n.ts";
@@ -204,41 +206,17 @@ function Content() {
   }));
   const [deleteTarget, setDeleteTarget] = useState<ScriptInfo | null>(null);
 
+  const openScript = (scriptId: string | undefined) => {
+    if (scriptId === undefined) return;
+    void navigate({
+      to: "/instance/$instance/script/$scriptId",
+      params: { instance: instanceId, scriptId },
+    });
+  };
   // A template starts off so that nothing happens before the user reviews it.
-  const templateMutation = useMutation({
-    mutationKey: ["script", "create-template", instanceId],
-    mutationFn: async (template: ScriptTemplate) => {
-      if (!transport) throw new Error("No transport available");
-      return Effect.runPromise(
-        createRpcClient(ScriptService, transport).createScript({
-          instanceId,
-          name: tInstance(`scripts.templates.${template.id}.title`),
-          description: tInstance(
-            `scripts.templates.${template.id}.description`,
-          ),
-          ...scriptTemplateToProto(template),
-          paused: true,
-        }),
-      );
-    },
-    onSuccess: (response) => {
-      captureEvent("script_created", { source: "template" });
-      toast.success(tInstance("scripts.createSuccess"));
-      if (response.script) {
-        void navigate({
-          to: "/instance/$instance/script/$scriptId",
-          params: { instance: instanceId, scriptId: response.script.id },
-        });
-      }
-    },
-    onError: (error) => {
-      console.error("Failed to create script:", error);
-      toast.error(tInstance("scripts.createError"));
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ["scripts", instanceId] });
-    },
-  });
+  const templateAtom = createScriptFromTemplateAtom(instanceId);
+  const createFromTemplate = useAtomSet(templateAtom);
+  const templatePending = useAtomValue(templateAtom).waiting;
   const { data: nodeTypesData } = useQuery(nodeTypesQueryOptions(transport));
   const templates = useMemo(
     () =>
@@ -248,68 +226,20 @@ function Content() {
     [nodeTypesData?.nodeTypes],
   );
 
-  // Delete script mutation
-  const deleteMutation = useMutation({
-    mutationKey: ["script", "delete", instanceId],
-    mutationFn: async (scriptId: string) => {
-      if (!transport) throw new Error("No transport available");
-      const client = createRpcClient(ScriptService, transport);
-      await Effect.runPromise(client.deleteScript({ instanceId, scriptId }));
-    },
-    onSuccess: () => {
-      captureEvent("script_deleted");
-      toast.success(tInstance("scripts.deleteSuccess"));
-    },
-    onError: (error) => {
-      console.error("Failed to delete script:", error);
-      toast.error(tInstance("scripts.deleteError"));
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ["scripts", instanceId] });
-    },
-  });
-
-  // Resume script mutation (unpause)
-  const resumeMutation = useMutation({
-    mutationKey: ["script", "resume", instanceId],
-    mutationFn: async (scriptId: string) => {
-      if (!transport) throw new Error("No transport available");
-      await resumeScript(transport, instanceId, scriptId);
-    },
-    onSuccess: () => {
-      captureEvent("script_resumed");
-      toast.success(tInstance("scripts.resumeSuccess"));
-    },
-    onError: (error) => {
-      console.error("Failed to resume script:", error);
-      toast.error(tInstance("scripts.resumeError"));
-    },
-    // Keep the button busy until the list shows the new state.
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["scripts", instanceId] }),
-  });
-
-  // Pause script mutation
-  const pauseMutation = useMutation({
-    mutationKey: ["script", "pause", instanceId],
-    mutationFn: async (scriptId: string) => {
-      if (!transport) throw new Error("No transport available");
-      const client = createRpcClient(ScriptService, transport);
-      await Effect.runPromise(
-        client.deactivateScript({ instanceId, scriptId }),
-      );
-    },
-    onSuccess: () => {
-      captureEvent("script_paused");
-      toast.success(tInstance("scripts.pauseSuccess"));
-    },
-    onError: (error) => {
-      console.error("Failed to pause script:", error);
-      toast.error(tInstance("scripts.pauseError"));
-    },
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["scripts", instanceId] }),
-  });
+  const deleteAtom = deleteScriptAtom(instanceId);
+  const deleteScript = useAtomSet(deleteAtom);
+  const deletePending = useAtomValue(deleteAtom).waiting;
+  const deletingScriptId = useAtomValue(
+    pendingScriptTargetAtom({ instanceId, action: "delete" }),
+  );
+  const resumeScript = useAtomSet(resumeScriptAtom(instanceId));
+  const pauseScript = useAtomSet(pauseScriptAtom(instanceId));
+  const resumingScriptId = useAtomValue(
+    pendingScriptTargetAtom({ instanceId, action: "resume" }),
+  );
+  const pausingScriptId = useAtomValue(
+    pendingScriptTargetAtom({ instanceId, action: "pause" }),
+  );
 
   const { contextMenu, handleContextMenu, dismiss, menuRef } =
     useContextMenu<ScriptInfo>();
@@ -320,15 +250,11 @@ function Content() {
       return;
     }
 
-    deleteMutation.mutate(deleteTarget.id);
+    deleteScript({ queryClient, scriptId: deleteTarget.id });
     setDeleteTarget(null);
   };
 
-  const togglingScriptId = resumeMutation.isPending
-    ? resumeMutation.variables
-    : pauseMutation.isPending
-      ? pauseMutation.variables
-      : undefined;
+  const togglingScriptId = resumingScriptId ?? pausingScriptId;
 
   // The demo has no server. Open an unsaved editor so visitors can still try it.
   const openDemoEditor = () => {
@@ -342,9 +268,9 @@ function Content() {
   const handleTogglePaused = (scriptId: string, isPaused: boolean) => {
     if (togglingScriptId === scriptId) return;
     if (isPaused) {
-      resumeMutation.mutate(scriptId);
+      resumeScript({ queryClient, scriptId });
     } else {
-      pauseMutation.mutate(scriptId);
+      pauseScript({ queryClient, scriptId });
     }
   };
 
@@ -373,13 +299,17 @@ function Content() {
               </div>
               <ScriptTemplatePicker
                 templates={templates}
-                disabled={templateMutation.isPending}
+                disabled={templatePending}
                 onPick={(template) => {
                   if (!transport) {
                     openDemoEditor();
                     return;
                   }
-                  templateMutation.mutate(template);
+                  createFromTemplate({
+                    queryClient,
+                    template,
+                    onCreated: openScript,
+                  });
                 }}
               />
             </section>
@@ -511,10 +441,7 @@ function Content() {
                           onTogglePaused={(isPaused) => {
                             handleTogglePaused(script.id, isPaused);
                           }}
-                          isDeleting={
-                            deleteMutation.isPending &&
-                            deleteMutation.variables === script.id
-                          }
+                          isDeleting={deletingScriptId === script.id}
                           isToggling={togglingScriptId === script.id}
                           onContextMenu={(e) => {
                             handleContextMenu(e, script);
@@ -619,13 +546,13 @@ function Content() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteMutation.isPending}>
+            <AlertDialogCancel disabled={deletePending}>
               {t("cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={handleDeleteScript}
-              disabled={deleteMutation.isPending}
+              disabled={deletePending}
             >
               {tInstance("scripts.delete")}
             </AlertDialogAction>
@@ -646,43 +573,9 @@ function CreateScriptDialog() {
   const transport = use(TransportContext);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
 
-  // Create script mutation
-  const createMutation = useMutation({
-    mutationKey: ["script", "create", instanceId],
-    mutationFn: async (value: (typeof createScriptSchema)["Type"]) => {
-      if (!transport) throw new Error("No transport available");
-      const client = createRpcClient(ScriptService, transport);
-      const result = await Effect.runPromise(
-        client.createScript({
-          instanceId,
-          name: value.name.trim() || tInstance("scripts.untitledScript"),
-          description: value.description.trim(),
-          nodes: [],
-          edges: [],
-          paused: true,
-        }),
-      );
-      return result;
-    },
-    onSuccess: (response) => {
-      captureEvent("script_created");
-      toast.success(tInstance("scripts.createSuccess"));
-      setIsCreateDialogOpen(false);
-      if (response.script) {
-        void navigate({
-          to: "/instance/$instance/script/$scriptId",
-          params: { instance: instanceId, scriptId: response.script.id },
-        });
-      }
-    },
-    onError: (error) => {
-      console.error("Failed to create script:", error);
-      toast.error(tInstance("scripts.createError"));
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ["scripts", instanceId] });
-    },
-  });
+  const createAtom = createScriptAtom(instanceId);
+  const createScript = useAtomSet(createAtom);
+  const createPending = useAtomValue(createAtom).waiting;
 
   const form = useForm({
     defaultValues: {
@@ -697,7 +590,18 @@ function CreateScriptDialog() {
         openDemoEditor();
         return;
       }
-      createMutation.mutate(value);
+      createScript({
+        queryClient,
+        ...value,
+        onCreated: (scriptId) => {
+          setIsCreateDialogOpen(false);
+          if (scriptId === undefined) return;
+          void navigate({
+            to: "/instance/$instance/script/$scriptId",
+            params: { instance: instanceId, scriptId },
+          });
+        },
+      });
     },
   });
 
@@ -793,7 +697,7 @@ function CreateScriptDialog() {
             >
               {t("cancel")}
             </Button>
-            <Button type="submit" disabled={createMutation.isPending}>
+            <Button type="submit" disabled={createPending}>
               {tInstance("scripts.create")}
             </Button>
           </DialogFooter>

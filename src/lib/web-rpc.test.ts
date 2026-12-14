@@ -46,6 +46,8 @@ void mock.module("@/lib/i18n.ts", () => ({
 }));
 void mock.module("@/lib/posthog.ts", () => ({
   analyticsConsent: { resetIdentity: () => undefined },
+  captureEvent: () => undefined,
+  reportBotStart: () => undefined,
   isPostHogConfigured: false,
 }));
 

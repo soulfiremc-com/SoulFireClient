@@ -1,11 +1,5 @@
-import { createRpcClient } from "@/lib/rpc";
-import { Effect } from "effect";
-
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useAtomSet } from "@effect/atom-react";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   ClipboardCopyIcon,
@@ -23,7 +17,6 @@ import {
 import {
   memo,
   type ReactNode,
-  use,
   useCallback,
   useEffect,
   useMemo,
@@ -31,7 +24,6 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { ContextMenuPortal } from "@/components/context-menu-portal.tsx";
 import { GroupPill } from "@/components/group-pill.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -44,7 +36,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
 import { FoodBar, HeartsBar } from "@/components/minecraft/vitals.tsx";
-import { TransportContext } from "@/components/providers/transport-context.tsx";
+import { botMenuActionAtom } from "@/components/bot-state-atoms.ts";
 import { Badge } from "@/components/ui/badge.tsx";
 import {
   Card,
@@ -64,7 +56,6 @@ import {
   type BotConnectionPhase,
   BotDesiredState,
   type BotListEntry,
-  BotService,
 } from "@/generated/soulfire/bot_pb";
 import {
   InstancePermission,
@@ -320,57 +311,11 @@ export function BotContextMenu({
 }) {
   const { t: tCommon } = useTranslation("common");
   const navigate = useNavigate();
-  const transport = use(TransportContext);
   const queryClient = useQueryClient();
   const copyToClipboard = useCopyToClipboard();
   const { contextMenu, handleContextMenu, dismiss, menuRef } =
     useContextMenu<BotWithStatus>();
-  const botStateMutation = useMutation({
-    mutationKey: ["bots", "desired-state", instanceId],
-    scope: { id: `bot-state-${instanceId}` },
-    mutationFn: async ({
-      botId,
-      action,
-    }: {
-      botId: string;
-      action: "start" | "restart" | "stop";
-    }) => {
-      if (transport === null) return undefined;
-      const client = createRpcClient(BotService, transport);
-      if (action === "restart") {
-        return Effect.runPromise(
-          client.restartBots({ instanceId, botIds: [botId] }),
-        );
-      }
-      return Effect.runPromise(
-        client.setBotsDesiredState({
-          instanceId,
-          botIds: [botId],
-          desiredState:
-            action === "start"
-              ? BotDesiredState.RUNNING
-              : BotDesiredState.STOPPED,
-        }),
-      );
-    },
-    onError: (error, { action }) => {
-      console.error(error);
-      toast.error(tCommon(`controls.${action}Toast.error`), {
-        description: error.message,
-      });
-    },
-    onSettled: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["bot-status", instanceId] }),
-        queryClient.invalidateQueries({
-          queryKey: ["instance-info", instanceId],
-        }),
-        queryClient.invalidateQueries({ queryKey: ["instance-list"] }),
-      ]);
-    },
-  });
-
-  const { mutate: mutateBotState } = botStateMutation;
+  const changeBot = useAtomSet(botMenuActionAtom(instanceId));
   const renderActions = useCallback<BotActionsRenderer>(
     (bot, close) => (
       <>
@@ -396,7 +341,8 @@ export function BotContextMenu({
               <>
                 <DropdownMenuItem
                   onClick={() => {
-                    mutateBotState({
+                    changeBot({
+                      queryClient,
                       botId: bot.profileId,
                       action: "restart",
                     });
@@ -408,7 +354,8 @@ export function BotContextMenu({
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => {
-                    mutateBotState({
+                    changeBot({
+                      queryClient,
                       botId: bot.profileId,
                       action: "stop",
                     });
@@ -422,7 +369,8 @@ export function BotContextMenu({
             ) : (
               <DropdownMenuItem
                 onClick={() => {
-                  mutateBotState({
+                  changeBot({
+                    queryClient,
                     botId: bot.profileId,
                     action: "start",
                   });
@@ -477,9 +425,10 @@ export function BotContextMenu({
     [
       canControl,
       copyToClipboard,
+      changeBot,
       instanceId,
-      mutateBotState,
       navigate,
+      queryClient,
       tCommon,
     ],
   );

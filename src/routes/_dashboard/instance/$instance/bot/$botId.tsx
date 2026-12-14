@@ -1,8 +1,7 @@
-import { createRpcClient } from "@/lib/rpc";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { pollingInterval } from "@/lib/polling-interval";
-import { Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
-import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowLeftIcon,
@@ -24,6 +23,7 @@ import {
 import { Activity, Suspense, use, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { botPowerAtom } from "@/components/bot-state-atoms.ts";
 import { BotChatBox } from "@/components/bot-view/bot-chat-box.tsx";
 import { BotControlsTab } from "@/components/bot-view/bot-controls.tsx";
 import { BotInventoryPanel } from "@/components/bot-view/bot-inventory-panel.tsx";
@@ -31,7 +31,6 @@ import { BotPanel, BotPanelEmpty } from "@/components/bot-view/bot-panel.tsx";
 import {
   botDialogQueryOptions,
   botInfoQueryOptions,
-  toastError,
 } from "@/components/bot-view/bot-queries.ts";
 import { BotVisualPanel } from "@/components/bot-view/bot-visual-panel.tsx";
 import { BotStateBadge } from "@/components/instance-overview/bot-grid.tsx";
@@ -78,12 +77,7 @@ import {
 } from "@/components/ui/item.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
-import {
-  BotConnectionPhase,
-  BotDesiredState,
-  BotService,
-  GameMode,
-} from "@/generated/soulfire/bot_pb";
+import { BotConnectionPhase, GameMode } from "@/generated/soulfire/bot_pb";
 import {
   BotCommandScopeSchema,
   type CommandScope,
@@ -596,43 +590,9 @@ function BotPowerActions({
   const { instanceInfoQueryOptions, queryClient } = Route.useRouteContext();
   const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
   const transport = use(TransportContext);
-  const change = useMutation({
-    mutationKey: ["bots", "single-state", instanceId, botId],
-    scope: { id: `bot-state-${instanceId}` },
-    mutationFn: async (action: "start" | "restart" | "stop") => {
-      if (transport === null) throw new Error(t("demoReadOnly"));
-      const client = createRpcClient(BotService, transport);
-      if (action === "restart") {
-        await Effect.runPromise(
-          client.restartBots({ instanceId, botIds: [botId] }),
-        );
-        return;
-      }
-      await Effect.runPromise(
-        client.setBotsDesiredState({
-          instanceId,
-          botIds: [botId],
-          desiredState:
-            action === "start"
-              ? BotDesiredState.RUNNING
-              : BotDesiredState.STOPPED,
-        }),
-      );
-    },
-    onError: (error, action) => {
-      toastError(t(`controls.${action}Toast.error`), error);
-    },
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["bot-status", instanceId] }),
-        queryClient.invalidateQueries({
-          queryKey: botInfoQueryOptions(instanceId, botId).queryKey,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["instance-info", instanceId],
-        }),
-      ]),
-  });
+  const changeAtom = botPowerAtom({ instanceId, botId });
+  const change = useAtomSet(changeAtom);
+  const changePending = useAtomValue(changeAtom).waiting;
   if (!hasInstancePermission(instanceInfo, InstancePermission.CONTROL_BOTS)) {
     return null;
   }
@@ -641,13 +601,13 @@ function BotPowerActions({
       toast.info(t("demoReadOnly"));
       return;
     }
-    change.mutate(action);
+    change({ queryClient, action });
   };
   if (state === "stopped") {
     return (
       <Button
         size="sm"
-        disabled={change.isPending}
+        disabled={changePending}
         onClick={() => {
           run("start");
         }}
@@ -662,7 +622,7 @@ function BotPowerActions({
       <Button
         size="sm"
         variant={state === "failed" ? "default" : "outline"}
-        disabled={change.isPending || state === "stopping"}
+        disabled={changePending || state === "stopping"}
         onClick={() => {
           run("restart");
         }}
@@ -673,7 +633,7 @@ function BotPowerActions({
       <Button
         size="sm"
         variant="outline"
-        disabled={change.isPending || state === "stopping"}
+        disabled={changePending || state === "stopping"}
         onClick={() => {
           run("stop");
         }}

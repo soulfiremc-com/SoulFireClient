@@ -1,7 +1,7 @@
-import { createRpcClient } from "@/lib/rpc";
-import { Effect, Number as Num } from "effect";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { Number as Num } from "effect";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
   CircleAlertIcon,
@@ -10,11 +10,9 @@ import {
   RotateCwIcon,
   SquareIcon,
 } from "lucide-react";
-import { use } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
+import { restartFailureGroupAtom } from "@/components/bot-state-atoms.ts";
 import { LivePill } from "@/components/live-pill.tsx";
-import { TransportContext } from "@/components/providers/transport-context.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
   Item,
@@ -26,9 +24,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
-import { BotService } from "@/generated/soulfire/bot_pb";
 import { InstancePermission } from "@/generated/soulfire/common_pb";
-import { useMutationScopePending } from "@/hooks/use-mutation-scope-pending";
 import {
   type BotDisplayState,
   type BotFailureGroup,
@@ -37,6 +33,7 @@ import {
 } from "@/lib/bot-fleet.ts";
 import { botStatusQueryOptions } from "@/lib/bot-status-query.ts";
 import { botDisplayName } from "@/lib/bot-with-status.ts";
+import { botStateScope } from "@/lib/operation-scope.ts";
 import type { InstanceInfoQueryData } from "@/lib/types.ts";
 import { BOT_STATE_META, getFailureFix } from "./fleet-status-meta.ts";
 import { cn, hasInstancePermission } from "@/lib/utils.tsx";
@@ -60,37 +57,14 @@ function FailureGroupRow({
   canControl: boolean;
 }) {
   const { t } = useTranslation("instance");
-  const transport = use(TransportContext);
   const queryClient = useQueryClient();
-  const stateScope = `bot-state-${instanceInfo.id}`;
-  const botStatePending = useMutationScopePending(stateScope);
-  const restart = useMutation({
-    mutationKey: ["bots", "restart-group", instanceInfo.id, group.id],
-    scope: { id: stateScope },
-    mutationFn: async () => {
-      if (transport === null) return;
-      await Effect.runPromise(
-        createRpcClient(BotService, transport).restartBots({
-          instanceId: instanceInfo.id,
-          botIds: group.botIds,
-        }),
-      );
-    },
-    // The group often looks the same until the next status poll, so confirm
-    // the request right away instead of leaving the click without a result.
-    onSuccess: () => {
-      if (transport === null) return;
-      toast.success(
-        t("fleet.restartRequested", { count: group.botIds.length }),
-      );
-    },
-    onError: (error) =>
-      toast.error(t("fleet.restartError"), { description: error.message }),
-    onSettled: () =>
-      queryClient.invalidateQueries({
-        queryKey: ["bot-status", instanceInfo.id],
-      }),
+  const botStatePending = useAtomValue(botStateScope.pending(instanceInfo.id));
+  const restartAtom = restartFailureGroupAtom({
+    instanceId: instanceInfo.id,
+    groupId: group.id,
   });
+  const restart = useAtomSet(restartAtom);
+  const restartPending = useAtomValue(restartAtom).waiting;
   const fix = getFailureFix(group.kind, instanceInfo.id);
   const Icon = group.severity === "failed" ? CircleAlertIcon : RotateCwIcon;
   const names = group.botNames.slice(0, 3).join(", ");
@@ -149,10 +123,10 @@ function FailureGroupRow({
               variant={group.severity === "failed" ? "default" : "outline"}
               disabled={botStatePending}
               onClick={() => {
-                restart.mutate();
+                restart({ queryClient, botIds: group.botIds });
               }}
             >
-              {restart.isPending ? (
+              {restartPending ? (
                 <LoaderCircleIcon
                   data-icon="inline-start"
                   className="motion-safe:animate-spin"

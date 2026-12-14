@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "bun:test";
 import { create } from "@bufbuild/protobuf";
-import { createRouterTransport } from "@connectrpc/connect";
+import { createRouterTransport, type Transport } from "@connectrpc/connect";
 import { QueryClient } from "@tanstack/react-query";
+import { Effect, Layer } from "effect";
+import { AtomRegistry } from "effect/reactivity";
 import {
   BotDesiredState,
   BotService,
@@ -19,13 +21,38 @@ import {
   InstanceInfoSchema,
 } from "@/generated/soulfire/instance_pb";
 import { convertFromInstanceProto } from "./types";
-import {
-  isPaletteOperationPending,
+
+// i18n.ts and posthog.ts need Vite build-time globals. This matches the mocks
+// in web-rpc.test.ts, because bun keeps module mocks for the whole process.
+void mock.module("@/lib/i18n.ts", () => ({
+  default: { t: (key: string) => key },
+}));
+void mock.module("@/lib/posthog.ts", () => ({
+  analyticsConsent: { resetIdentity: () => undefined },
+  captureEvent: () => undefined,
+  reportBotStart: () => undefined,
+  isPostHogConfigured: false,
+}));
+
+const { appRuntime, ServerTransport } = await import("./atom-runtime.ts");
+const {
   isPaletteOperationAvailable,
   needsPaletteConfirmation,
-  runPaletteOperation,
-  startPaletteOperation,
-} from "./command-palette-operations";
+  paletteOperationAtom,
+  paletteOperationPendingAtom,
+  runPaletteOperation: runOperation,
+} = await import("./command-palette-operations.ts");
+
+const serverTransport = (transport: Transport) =>
+  Layer.succeed(ServerTransport, { current: Effect.succeed(transport) });
+
+const runPaletteOperation = (
+  transport: Transport,
+  operation: PaletteOperation,
+) =>
+  Effect.runPromise(
+    runOperation(operation).pipe(Effect.provide(serverTransport(transport))),
+  );
 
 test("selected operations must still be permitted and retain all of their original targets", () => {
   const command: PaletteCommand = {
@@ -306,7 +333,7 @@ test("only bulk bot commands need confirmation", () => {
 
 let release = () => {};
 
-test("scoped operations report pending work and refresh affected queries when done", async () => {
+test("palette operations report pending work and refresh affected queries when done", async () => {
   const released = new Promise<void>((resolve) => {
     release = resolve;
   });
@@ -317,6 +344,9 @@ test("scoped operations report pending work and refresh affected queries when do
         return { bots: request.botIds.map((profileId) => ({ profileId })) };
       },
     });
+  });
+  const registry = AtomRegistry.make({
+    initialValues: [[appRuntime.layer, serverTransport(transport)]],
   });
   const queryClient = new QueryClient();
   const operation: PaletteOperation = {
@@ -332,18 +362,23 @@ test("scoped operations report pending work and refresh affected queries when do
     ["bot-status", "other"],
   ])
     queryClient.setQueryData(key, {});
-  const result = startPaletteOperation(queryClient, transport, operation);
-  await new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
-  assert.equal(isPaletteOperationPending(queryClient, operation), true);
+  registry.mount(paletteOperationAtom);
+  registry.set(paletteOperationAtom, { queryClient, operation });
+  assert.equal(registry.get(paletteOperationPendingAtom(operation)), true);
   assert.equal(
-    isPaletteOperationPending(queryClient, { ...operation, instanceId: "x" }),
+    registry.get(
+      paletteOperationPendingAtom({ ...operation, instanceId: "x" }),
+    ),
     false,
   );
   release();
-  assert.equal(await result, 2);
-  assert.equal(isPaletteOperationPending(queryClient, operation), false);
+  const exit = await Effect.runPromiseExit(
+    AtomRegistry.getResult(registry, paletteOperationAtom, {
+      suspendOnWaiting: true,
+    }),
+  );
+  assert.equal(exit._tag === "Success" ? exit.value : undefined, 2);
+  assert.equal(registry.get(paletteOperationPendingAtom(operation)), false);
   const invalidated = (key: string[]) =>
     queryClient.getQueryState(key)?.isInvalidated;
   assert.equal(invalidated(["bot-status", "farm"]), true);
