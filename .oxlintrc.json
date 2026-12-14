@@ -1446,13 +1446,6 @@
         "effecttsgo/schema-sync": "off",
         "effecttsgo/new-promise": "off"
       }
-    },
-    {
-      "files": ["*.config.ts"],
-      "rules": {
-        // Tool config runs once at the edge and decodes its inputs synchronously.
-        "effecttsgo/schema-sync": "off"
-      }
     }
   ],
   "settings": {
