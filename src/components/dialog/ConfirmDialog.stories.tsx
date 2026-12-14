@@ -1,7 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Deferred } from "effect";
 import { TrashIcon } from "lucide-react";
 import { useState } from "react";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
+import { runStoryEffect } from "@/stories-support/run-story-effect";
+import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 
 function ConfirmDialogHarness(props: { onConfirm: () => unknown }) {
@@ -29,40 +32,49 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const ClosesAfterSyncConfirm: Story = {
-  play: async ({ args }) => {
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Remove" }),
+  play: storyPlay(function* ({ args }) {
+    const remove = yield* perform(() =>
+      screen.findByRole("button", { name: "Remove" }),
     );
-    await expect(args.onConfirm).toHaveBeenCalledOnce();
-    await waitFor(() =>
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    yield* perform(() => userEvent.click(remove));
+    yield* perform(() => expect(args.onConfirm).toHaveBeenCalledOnce());
+    yield* perform(() =>
+      waitFor(() =>
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+      ),
     );
-  },
+  }),
 };
 
-let resolvePending: () => void = () => undefined;
+let pendingConfirm = Deferred.makeUnsafe<undefined>();
 
 export const StaysOpenWhileConfirmIsPending: Story = {
   args: {
-    onConfirm: fn(
-      () =>
-        new Promise<void>((resolve) => {
-          resolvePending = resolve;
-        }),
-    ),
+    onConfirm: fn(() => {
+      pendingConfirm = Deferred.makeUnsafe<undefined>();
+      return pendingConfirm.pipe(Deferred.await, runStoryEffect);
+    }),
   },
-  play: async ({ args }) => {
-    const confirm = await screen.findByRole("button", { name: "Remove" });
-    await userEvent.click(confirm);
-
-    await expect(args.onConfirm).toHaveBeenCalledOnce();
-    await expect(screen.getByRole("alertdialog")).toBeInTheDocument();
-    await expect(confirm).toBeDisabled();
-    await expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
-
-    resolvePending();
-    await waitFor(() =>
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+  play: storyPlay(function* ({ args }) {
+    const confirm = yield* perform(() =>
+      screen.findByRole("button", { name: "Remove" }),
     );
-  },
+    yield* perform(() => userEvent.click(confirm));
+
+    yield* perform(() => expect(args.onConfirm).toHaveBeenCalledOnce());
+    yield* perform(() =>
+      expect(screen.getByRole("alertdialog")).toBeInTheDocument(),
+    );
+    yield* perform(() => expect(confirm).toBeDisabled());
+    yield* perform(() =>
+      expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled(),
+    );
+
+    yield* Deferred.succeed(pendingConfirm, undefined);
+    yield* perform(() =>
+      waitFor(() =>
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+      ),
+    );
+  }),
 };

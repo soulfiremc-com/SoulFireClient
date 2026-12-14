@@ -1467,15 +1467,6 @@
         "src/components/bot-view/BotChatBox.stories.tsx",
         "src/components/data-table/DataTable.stories.tsx",
         "src/components/developer/SdkQuickstart.stories.tsx",
-        "src/components/dialog/AccountProvidersDialog.stories.tsx",
-        "src/components/dialog/AltsmcDialog.stories.tsx",
-        "src/components/dialog/ConfirmDialog.stories.tsx",
-        "src/components/dialog/FernanDialog.stories.tsx",
-        "src/components/dialog/LocaltsDialog.stories.tsx",
-        "src/components/dialog/NicealtsDialog.stories.tsx",
-        "src/components/dialog/ProxyImportReview.stories.tsx",
-        "src/components/dialog/ProxyProvidersDialog.stories.tsx",
-        "src/components/dialog/provider-story-helpers.ts",
         "src/components/instance-overview/FleetStatus.stories.tsx"
       ],
       "rules": {

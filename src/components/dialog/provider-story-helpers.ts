@@ -1,12 +1,23 @@
 import { expect, waitFor, within } from "storybook/test";
+import { runStoryEffect } from "@/stories-support/run-story-effect";
+import { perform } from "@/stories-support/effect-play.ts";
+import { Effect } from "effect";
 
 /** Waits for the dialog entry animation before a story interacts with it. */
-export async function settledDialog(canvasElement: HTMLElement) {
+export const settledDialog = Effect.fn("settledDialog")(function* (
+  canvasElement: HTMLElement,
+) {
   const page = within(canvasElement.ownerDocument.body);
-  const element = await waitFor(async () => {
-    const current = page.getByRole("dialog");
-    await expect(current).toBeVisible();
-    return current;
-  });
+  const element = yield* perform(() =>
+    waitFor(() =>
+      runStoryEffect(
+        Effect.gen(function* () {
+          const current = page.getByRole("dialog");
+          yield* perform(() => expect(current).toBeVisible());
+          return current;
+        }),
+      ),
+    ),
+  );
   return within(element);
-}
+});
