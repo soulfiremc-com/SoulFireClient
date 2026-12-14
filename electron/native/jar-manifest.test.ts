@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { Effect } from "effect";
 import { hasJarManifest } from "./jar-manifest";
 
 const require = createRequire(__filename);
@@ -38,6 +39,10 @@ test("jar manifest check reads the zip central directory", async (context) => {
   for (const [name, contents, expected] of cases) {
     const filePath = path.join(directory, name);
     await writeFile(filePath, contents);
-    assert.equal(await hasJarManifest(filePath), expected, name);
+    assert.equal(
+      await Effect.runPromise(hasJarManifest(filePath)),
+      expected,
+      name,
+    );
   }
 });

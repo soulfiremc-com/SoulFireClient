@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { type App, dialog, shell } from "electron";
+import { Effect } from "effect";
 import {
   getSoulFireServerVersion,
   importCustomSoulFireServerJar,
@@ -16,8 +17,11 @@ import {
   validateJcmd,
 } from "../native/integrated-server-diagnostics";
 import {
+  IntegratedServerError,
+  attemptMainProcessCall,
   type IntegratedServerState,
   killIntegratedServer,
+  runMainProcessEffect,
 } from "../native/integrated-server-process";
 import type { PathAccess } from "../native/path-access";
 import {
@@ -43,49 +47,69 @@ export function registerIntegratedServerIpc(
     allowOpenFile: (filePath: string) => void;
   },
 ): void {
-  handleIpc("integrated-server:get-version", NoArgs, async () =>
+  handleIpc("integrated-server:get-version", NoArgs, () =>
     getSoulFireServerVersion(app, app.getVersion()),
   );
 
   handleIpc(
     "integrated-server:get-diagnostics",
     DiagnosticsArgs,
-    (_window, afterLogId) => getIntegratedDiagnostics(app, state, afterLogId),
+    (_window, afterLogId) =>
+      runMainProcessEffect(getIntegratedDiagnostics(app, state, afterLogId)),
   );
 
-  handleIpc("integrated-server:open-data-directory", NoArgs, async () => {
-    const directory = integratedDataDirectory(app, state);
-    await mkdir(directory, { recursive: true });
-    const error = await shell.openPath(directory);
-    if (error) throw new Error(error);
-  });
+  handleIpc("integrated-server:open-data-directory", NoArgs, () =>
+    runMainProcessEffect(
+      Effect.gen(function* () {
+        const directory = integratedDataDirectory(app, state);
+        yield* attemptMainProcessCall(() =>
+          mkdir(directory, { recursive: true }),
+        );
+        const error = yield* Effect.promise(() => shell.openPath(directory));
+        if (error) return yield* IntegratedServerError.make({ message: error });
+        return undefined;
+      }),
+    ),
+  );
 
-  handleIpc("integrated-server:select-jcmd", NoArgs, async (window) => {
-    const result = await dialog.showOpenDialog(window, {
-      title: "Choose jcmd from JDK 25",
-      properties: ["openFile"],
-    });
-    const executable = result.filePaths[0];
-    if (result.canceled || !executable) return null;
-    await validateJcmd(executable);
-    state.jcmdPath = executable;
-    return executable;
-  });
+  handleIpc("integrated-server:select-jcmd", NoArgs, (window) =>
+    runMainProcessEffect(
+      Effect.gen(function* () {
+        const result = yield* Effect.promise(() =>
+          dialog.showOpenDialog(window, {
+            title: "Choose jcmd from JDK 25",
+            properties: ["openFile"],
+          }),
+        );
+        const executable = result.filePaths[0];
+        if (result.canceled || !executable) return null;
+        yield* validateJcmd(executable);
+        state.jcmdPath = executable;
+        return executable;
+      }),
+    ),
+  );
 
-  handleIpc("integrated-server:capture-thread-dump", NoArgs, async () => {
-    const dumpPath = await captureIntegratedThreadDump(app, state);
-    allowOpenFile(dumpPath);
-    return dumpPath;
-  });
+  handleIpc("integrated-server:capture-thread-dump", NoArgs, () =>
+    runMainProcessEffect(
+      captureIntegratedThreadDump(app, state).pipe(
+        Effect.tap((dumpPath) =>
+          Effect.sync(() => {
+            allowOpenFile(dumpPath);
+          }),
+        ),
+      ),
+    ),
+  );
 
-  handleIpc("integrated-server:list-custom-jars", NoArgs, async () =>
+  handleIpc("integrated-server:list-custom-jars", NoArgs, () =>
     listCustomSoulFireServerJars(app),
   );
 
   handleIpc(
     "integrated-server:import-custom-jar",
     StringArg,
-    async (_window, sourcePath) => {
+    (_window, sourcePath) => {
       if (
         !pathAccess.isGrantedFile(sourcePath) ||
         path.extname(sourcePath).toLowerCase() !== ".jar"
@@ -99,14 +123,12 @@ export function registerIntegratedServerIpc(
   handleIpc(
     "integrated-server:remove-custom-jar",
     StringArg,
-    async (_window, jarId) => {
-      await removeCustomSoulFireServerJar(app, jarId);
-    },
+    (_window, jarId) => removeCustomSoulFireServerJar(app, jarId),
   );
 
-  handleIpc("integrated-server:kill", NoArgs, async () => {
-    await killIntegratedServer(state);
-  });
+  handleIpc("integrated-server:kill", NoArgs, () =>
+    killIntegratedServer(state),
+  );
 
   handleIpc("integrated-server:reset-data", NoArgs, () =>
     resetIntegratedData(app, state),
@@ -115,18 +137,18 @@ export function registerIntegratedServerIpc(
   handleIpc(
     "integrated-server:run",
     RunIntegratedServerArgs,
-    async (_window, options) => {
-      const credentials = await runIntegratedServer(
+    (_window, options) =>
+      runIntegratedServer(
         app,
         state,
         [...options.jvmArgs],
         options.jarSource ?? { type: "official" },
         app.getVersion(),
         options.forceSoftwareRendering === true,
-      );
-      if (credentials === null) return null;
-      const [address, token] = credentials.split("\n");
-      return { address, token };
-    },
+      ).then((credentials) => {
+        if (credentials === null) return null;
+        const [address, token] = credentials.split("\n");
+        return { address, token };
+      }),
   );
 }

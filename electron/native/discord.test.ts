@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Effect } from "effect";
 import { DiscordPresenceManager, type DiscordRpcClient } from "./discord";
 
 function createClient() {
@@ -37,8 +38,8 @@ function createClient() {
 test("presence logs in once and sends each activity", async () => {
   const discord = createClient();
   const presence = new DiscordPresenceManager(discord.client);
-  await presence.update("Dashboard", "Instance");
-  await presence.update("Bots");
+  await Effect.runPromise(presence.update("Dashboard", "Instance"));
+  await Effect.runPromise(presence.update("Bots"));
   assert.equal(discord.logins(), 1);
   assert.deepEqual(
     discord.activities.map((activity) => [
@@ -56,16 +57,16 @@ test("presence reconnects after Discord closes or was not running", async () => 
   const discord = createClient();
   discord.setFailLogin(true);
   const presence = new DiscordPresenceManager(discord.client);
-  await presence.update("Dashboard");
+  await Effect.runPromise(presence.update("Dashboard"));
   assert.equal(discord.activities.length, 0);
 
   discord.setFailLogin(false);
-  await presence.update("Dashboard");
+  await Effect.runPromise(presence.update("Dashboard"));
   assert.equal(discord.logins(), 2);
   assert.equal(discord.activities.length, 1);
 
   discord.disconnect();
-  await presence.update("Bots");
+  await Effect.runPromise(presence.update("Bots"));
   assert.equal(discord.logins(), 3);
   assert.equal(discord.activities.length, 2);
 });

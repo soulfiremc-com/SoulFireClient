@@ -6,6 +6,7 @@ import {
   mergeIntegratedDiagnostics,
 } from "../../src/lib/integrated-diagnostics";
 import type { DesktopIntegratedServerDiagnostics } from "../../src/lib/desktop-api";
+import { Effect } from "effect";
 import { getIntegratedDiagnostics } from "./integrated-server-diagnostics";
 import {
   appendIntegratedLog,
@@ -27,7 +28,9 @@ function fetchDiagnostics(
   state: ReturnType<typeof createIntegratedServerState>,
   afterLogId: number | undefined,
 ) {
-  return structuredClone(getIntegratedDiagnostics(app, state, afterLogId));
+  return structuredClone(
+    Effect.runSync(getIntegratedDiagnostics(app, state, afterLogId)),
+  );
 }
 
 function poll(

@@ -890,7 +890,8 @@ function registerIpcHandlers(): void {
   handleIpc(
     "discord:update-activity",
     DiscordActivityArgs,
-    (_window, state, details) => discordPresence.update(state, details),
+    (_window, state, details) =>
+      runMainProcessEffect(discordPresence.update(state, details)),
   );
 
   registerDialogIpc(handleIpc, pathAccess);

@@ -20,9 +20,8 @@ import * as tar from "tar";
 import { getAppLocalDataDir } from "./app-paths";
 import { downloadToFileEffect } from "./integrated-server-download";
 import {
-  clearIntegratedServerPid,
+  recordIntegratedServerPid,
   stopStaleIntegratedServer,
-  writeIntegratedServerPid,
 } from "./integrated-server-pid";
 import { hasJarManifest } from "./jar-manifest";
 import { findBlockedJvmArg } from "./jvm-args";
@@ -295,7 +294,7 @@ const prepareIntegratedServer = Effect.fn("prepareIntegratedServer")(function* (
 
   // A Java process from a crashed session would share the data directory.
   const pidFilePath = path.join(appLocalDataDir, "integrated-server.pid");
-  yield* preparationStep(() => stopStaleIntegratedServer(pidFilePath, report));
+  yield* Effect.uninterruptible(stopStaleIntegratedServer(pidFilePath, report));
 
   Object.assign(state.diagnostics, {
     javaPath: javaExecPath,
@@ -309,47 +308,39 @@ const prepareIntegratedServer = Effect.fn("prepareIntegratedServer")(function* (
   }
 
   const startedAt = yield* Clock.currentTimeMillis;
-  yield* waitForIntegratedServerReady(state, () => {
-    const child = spawn(
-      javaExecPath,
-      [
-        // Match Minecraft's JVM defaults, including saved argument presets.
-        "-XX:StackShadowPages=32",
-        "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED",
-        "-XX:+UseStringDeduplication",
-        ...(process.platform === "darwin" ? ["-XstartOnFirstThread"] : []),
-        ...jvmArgs,
-        ...(forceSoftwareRendering ? ["-Dsf.vulkan.software=true"] : []),
-        `-Dsf.grpc.port=${availablePort}`,
-        "-jar",
+  yield* waitForIntegratedServerReady(
+    state,
+    () =>
+      spawn(
+        javaExecPath,
+        [
+          // Match Minecraft's JVM defaults, including saved argument presets.
+          "-XX:StackShadowPages=32",
+          "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED",
+          "-XX:+UseStringDeduplication",
+          ...(process.platform === "darwin" ? ["-XstartOnFirstThread"] : []),
+          ...jvmArgs,
+          ...(forceSoftwareRendering ? ["-Dsf.vulkan.software=true"] : []),
+          `-Dsf.grpc.port=${availablePort}`,
+          "-jar",
+          soulFireJarPath,
+        ],
+        {
+          cwd: soulFireRunDir,
+          env: integratedServerEnvironment(javaHomeDir, process.env),
+          stdio: "pipe",
+          windowsHide: true,
+        },
+      ),
+    (child) =>
+      recordIntegratedServerPid(
+        child,
+        pidFilePath,
         soulFireJarPath,
-      ],
-      {
-        cwd: soulFireRunDir,
-        env: integratedServerEnvironment(javaHomeDir, process.env),
-        stdio: "pipe",
-        windowsHide: true,
-      },
-    );
-    const { pid } = child;
-    if (pid !== undefined) {
-      // The record runs beside startup. The process is tracked for cleanup
-      // as soon as this function returns.
-      const recorded = writeIntegratedServerPid(pidFilePath, {
-        pid,
-        jarPath: soulFireJarPath,
         startedAt,
-      }).catch((error: unknown) => {
-        report(`Could not record the Java process ID: ${String(error)}`);
-      });
-      child.once("close", () => {
-        void recorded
-          .then(() => clearIntegratedServerPid(pidFilePath, pid))
-          .catch(() => {});
-      });
-    }
-    return child;
-  });
+        report,
+      ),
+  );
 
   const secretKey = yield* preparationStep(() =>
     readFile(path.join(soulFireRunDir, "secret-key.bin")),
@@ -435,8 +426,8 @@ const importCustomJar = Effect.fn("importCustomJar")(function* (
   );
   yield* temporaryPath(temporaryJarPath);
   yield* preparationStep(() => copyFile(sourcePath, temporaryJarPath));
-  const hasManifest = yield* Effect.promise(() =>
-    hasJarManifest(temporaryJarPath).catch(() => false),
+  const hasManifest = yield* hasJarManifest(temporaryJarPath).pipe(
+    Effect.orElseSucceed(() => false),
   );
   if (!hasManifest) {
     return yield* IntegratedServerError.make({

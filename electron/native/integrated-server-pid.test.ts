@@ -5,11 +5,14 @@ import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import {
   clearIntegratedServerPid,
+  recordIntegratedServerPid,
   stopStaleIntegratedServer,
   writeIntegratedServerPid,
 } from "./integrated-server-pid";
+import { Effect } from "effect";
 
 async function setup(context: { after: (fn: () => unknown) => void }) {
   const directory = await mkdtemp(path.join(os.tmpdir(), "soulfire-pid-"));
@@ -41,17 +44,21 @@ test(
   { timeout: 15_000, skip: process.platform === "win32" },
   async (context) => {
     const { child, pid, jarPath, pidFilePath } = await setup(context);
-    await writeIntegratedServerPid(pidFilePath, {
-      pid,
-      jarPath,
-      startedAt: 0,
-    });
+    await Effect.runPromise(
+      writeIntegratedServerPid(pidFilePath, {
+        pid,
+        jarPath,
+        startedAt: 0,
+      }),
+    );
     const exited = once(child, "exit");
     const reports: string[] = [];
 
-    await stopStaleIntegratedServer(pidFilePath, (message) => {
-      reports.push(message);
-    });
+    await Effect.runPromise(
+      stopStaleIntegratedServer(pidFilePath, (message) => {
+        reports.push(message);
+      }),
+    );
 
     await exited;
     assert.equal(child.signalCode, "SIGTERM");
@@ -65,15 +72,19 @@ test(
   { timeout: 15_000, skip: process.platform === "win32" },
   async (context) => {
     const { child, pid, pidFilePath } = await setup(context);
-    await writeIntegratedServerPid(pidFilePath, {
-      pid,
-      jarPath: "/elsewhere/other.jar",
-      startedAt: 0,
-    });
+    await Effect.runPromise(
+      writeIntegratedServerPid(pidFilePath, {
+        pid,
+        jarPath: "/elsewhere/other.jar",
+        startedAt: 0,
+      }),
+    );
 
-    await stopStaleIntegratedServer(pidFilePath, () => {
-      assert.fail("Nothing should be reported");
-    });
+    await Effect.runPromise(
+      stopStaleIntegratedServer(pidFilePath, () => {
+        assert.fail("Nothing should be reported");
+      }),
+    );
 
     assert.equal(child.exitCode, null);
     assert.equal(child.signalCode, null);
@@ -86,16 +97,36 @@ test("an unreadable record is discarded and only the owner clears a record", asy
   context.after(() => rm(directory, { recursive: true, force: true }));
   const pidFilePath = path.join(directory, "integrated-server.pid");
   await writeFile(pidFilePath, "not json");
-  await stopStaleIntegratedServer(pidFilePath, () => {});
+  await Effect.runPromise(stopStaleIntegratedServer(pidFilePath, () => {}));
   assert.equal(await fileExists(pidFilePath), false);
 
-  await writeIntegratedServerPid(pidFilePath, {
-    pid: 123,
-    jarPath: "a.jar",
-    startedAt: 0,
-  });
-  await clearIntegratedServerPid(pidFilePath, 456);
+  await Effect.runPromise(
+    writeIntegratedServerPid(pidFilePath, {
+      pid: 123,
+      jarPath: "a.jar",
+      startedAt: 0,
+    }),
+  );
+  await Effect.runPromise(clearIntegratedServerPid(pidFilePath, 456));
   assert.equal(await fileExists(pidFilePath), true);
-  await clearIntegratedServerPid(pidFilePath, 123);
+  await Effect.runPromise(clearIntegratedServerPid(pidFilePath, 123));
   assert.equal(await fileExists(pidFilePath), false);
 });
+
+test(
+  "the process record exists while Java runs and is cleared after it closes",
+  { timeout: 15_000 },
+  async (context) => {
+    const { child, jarPath, pidFilePath } = await setup(context);
+    const recording = Effect.runPromise(
+      recordIntegratedServerPid(child, pidFilePath, jarPath, 0, () => {
+        assert.fail("The record should be written");
+      }),
+    );
+    while (!(await fileExists(pidFilePath))) await delay(10);
+
+    child.kill("SIGKILL");
+    await recording;
+    assert.equal(await fileExists(pidFilePath), false);
+  },
+);

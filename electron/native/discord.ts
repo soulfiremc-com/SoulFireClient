@@ -1,4 +1,6 @@
 import { createRequire } from "node:module";
+import { DateTime, Effect } from "effect";
+import { attemptMainProcessCall } from "./integrated-server-process";
 
 export interface DiscordRpcClient {
   login: () => Promise<void>;
@@ -21,7 +23,9 @@ const CLIENT_ID = "1248603974475583608";
 export class DiscordPresenceManager {
   private readonly client: DiscordRpcClient;
 
-  private readonly startedAt = Math.floor(Date.now() / 1000);
+  private readonly startedAt = Math.floor(
+    DateTime.toEpochMillis(DateTime.nowUnsafe()) / 1000,
+  );
 
   private loginPromise: Promise<void> | null = null;
 
@@ -36,36 +40,52 @@ export class DiscordPresenceManager {
     });
   }
 
-  async update(state: string, details?: string | null): Promise<void> {
-    try {
-      await this.ensureConnected();
-      await this.client.user?.setActivity({
-        state,
-        details: details ?? undefined,
-        startTimestamp: this.startedAt,
-        largeImageKey: "logo",
-        largeImageText: "SoulFire 🧙",
-        buttons: [
-          {
-            label: "Learn more",
-            url: "https://soulfiremc.com",
-          },
-        ],
-      });
-    } catch (error) {
-      console.error("Failed to update Discord activity", error);
-    }
+  /** Sends the activity. A failure is logged, so this Effect never fails. */
+  update(state: string, details?: string | null): Effect.Effect<void> {
+    const { client, startedAt } = this;
+    const connect = this.ensureConnected();
+    return Effect.gen(function* () {
+      yield* connect;
+      const { user } = client;
+      if (user === undefined) return;
+      yield* attemptMainProcessCall(() =>
+        user.setActivity({
+          state,
+          details: details ?? undefined,
+          startTimestamp: startedAt,
+          largeImageKey: "logo",
+          largeImageText: "SoulFire 🧙",
+          buttons: [
+            {
+              label: "Learn more",
+              url: "https://soulfiremc.com",
+            },
+          ],
+        }),
+      );
+    }).pipe(
+      Effect.catch((error) =>
+        Effect.logError("Failed to update Discord activity", error.cause),
+      ),
+    );
   }
 
-  private async ensureConnected(): Promise<void> {
-    this.loginPromise ??= this.client.login();
-    const login = this.loginPromise;
-    try {
-      await login;
-    } catch (error) {
-      // Discord may not be running yet. Try again on the next update.
-      if (this.loginPromise === login) this.loginPromise = null;
-      throw error;
-    }
+  private ensureConnected() {
+    return Effect.suspend(() => {
+      let login: Promise<void> | null = null;
+      return attemptMainProcessCall(() => {
+        this.loginPromise ??= this.client.login();
+        login = this.loginPromise;
+        return login;
+      }).pipe(
+        // Discord may not be running yet. Try again on the next update.
+        Effect.tapError(() =>
+          Effect.sync(() => {
+            if (login !== null && this.loginPromise === login)
+              this.loginPromise = null;
+          }),
+        ),
+      );
+    });
   }
 }

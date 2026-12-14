@@ -36,9 +36,30 @@ export class IntegratedServerPreparationError extends TaggedFailure<
   cause: Schema.Unknown,
 }) {}
 
+/**
+ * A Promise-based Node or Electron call failed. Like a failed preparation
+ * step, it rejects with the original error at the runtime boundary.
+ */
+export class MainProcessCallError extends TaggedFailure<
+  MainProcessCallError,
+  { readonly brand: unique symbol }
+>()("MainProcessCallError", {
+  cause: Schema.Unknown,
+}) {}
+
+/** Runs a Promise-based call and keeps the error it rejects with. */
+export const attemptMainProcessCall = <A>(
+  call: () => Promise<A>,
+): Effect.Effect<A, MainProcessCallError> =>
+  Effect.tryPromise({
+    try: call,
+    catch: (cause) => MainProcessCallError.make({ cause }),
+  });
+
 function startupFailure(cause: Cause.Cause<unknown>): unknown {
   const error = Cause.squash(cause);
-  return Schema.is(IntegratedServerPreparationError)(error)
+  return Schema.is(IntegratedServerPreparationError)(error) ||
+    Schema.is(MainProcessCallError)(error)
     ? error.cause
     : error;
 }
@@ -47,7 +68,8 @@ function startupFailure(cause: Cause.Cause<unknown>): unknown {
  * Runs a main process Effect for an Electron IPC handler, protocol handler, or
  * app lifecycle callback. A failure rejects with the squashed error, and a
  * failed integrated server preparation step rejects with its original error,
- * so the renderer and the logs see the same message as before.
+ * so the renderer and the logs see the same message as before. A failed
+ * `MainProcessCallError` rejects with its original error too.
  */
 export function runMainProcessEffect<A, E>(
   effect: Effect.Effect<A, E>,
@@ -74,7 +96,7 @@ export interface IntegratedServerState {
   startup: IntegratedServerStartup | null;
   termination: Deferred.Deferred<undefined, IntegratedServerError> | null;
   jcmdPath: string | null | undefined;
-  jcmdSearch: Promise<void> | null;
+  jcmdSearch: Fiber.Fiber<void> | null;
   diagnostics: Omit<DesktopIntegratedServerDiagnostics, "jcmdPath">;
   logSequence: number;
   logCharacters: number;
@@ -371,11 +393,15 @@ export function terminateIntegratedProcess(
 /**
  * Starts the Java process with `spawnChild` and waits until SoulFire reports
  * that it finished loading. The process is tracked before this Effect can be
- * interrupted, so a cancelled startup always stops it.
+ * interrupted, so a cancelled startup always stops it. `onSpawned` runs beside
+ * the process in its own fiber and starts before the process can emit events.
  */
 export function waitForIntegratedServerReady(
   state: IntegratedServerState,
   spawnChild: () => ChildProcessWithoutNullStreams,
+  onSpawned: (
+    child: ChildProcessWithoutNullStreams,
+  ) => Effect.Effect<void> = () => Effect.void,
 ): Effect.Effect<undefined, Error> {
   return Effect.uninterruptibleMask((restore) =>
     Effect.gen(function* () {
@@ -483,6 +509,7 @@ export function waitForIntegratedServerReady(
         startImmediately: true,
       });
       if (state.child === child) state.processFiber = processFiber;
+      yield* Effect.forkDetach(onSpawned(child), { startImmediately: true });
       return yield* restore(Deferred.await(readiness));
     }),
   );

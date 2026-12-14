@@ -1,6 +1,10 @@
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import type { SavedApiKeyName } from "../../src/lib/saved-api-key-names";
+import {
+  attemptMainProcessCall as attempt,
+  type MainProcessCallError,
+} from "./integrated-server-process";
 
 /** Operating system encryption, such as Electron's safeStorage. */
 export interface SecretCipher {
@@ -48,28 +52,52 @@ export class SecretStore {
     this.backend = backend;
   }
 
-  async get(name: SavedApiKeyName): Promise<string | null> {
-    const stored = this.backend.get(name);
-    if (stored === undefined || !(await this.cipher.available())) return null;
-    try {
-      const { result, shouldReEncrypt } = await this.cipher.decrypt(
-        Buffer.from(stored, "base64"),
+  /**
+   * Reads and decrypts a value. Values the cipher cannot read give null. A
+   * failure of the availability check fails with the cipher's error as the
+   * cause.
+   */
+  get(
+    name: SavedApiKeyName,
+  ): Effect.Effect<string | null, MainProcessCallError> {
+    const { cipher, backend } = this;
+    const set = (value: string) => this.set(name, value);
+    return Effect.gen(function* () {
+      const stored = backend.get(name);
+      if (stored === undefined || !(yield* attempt(() => cipher.available())))
+        return null;
+      return yield* Effect.gen(function* () {
+        const { result, shouldReEncrypt } = yield* attempt(() =>
+          cipher.decrypt(Buffer.from(stored, "base64")),
+        );
+        if (shouldReEncrypt) yield* set(result);
+        return result;
+      }).pipe(
+        // A changed OS keyring cannot decrypt old values. Drop the stale copy,
+        // but keep values that a temporary failure could not read.
+        Effect.catch((error) =>
+          Effect.sync(() => {
+            if (Schema.is(UndecryptableSecretError)(error.cause))
+              backend.delete(name);
+            return null;
+          }),
+        ),
       );
-      if (shouldReEncrypt) await this.set(name, result);
-      return result;
-    } catch (error) {
-      // A changed OS keyring cannot decrypt old values. Drop the stale copy,
-      // but keep values that a temporary failure could not read.
-      if (Schema.is(UndecryptableSecretError)(error)) this.backend.delete(name);
-      return null;
-    }
+    });
   }
 
-  async set(name: SavedApiKeyName, value: string): Promise<boolean> {
-    if (!(await this.cipher.available())) return false;
-    const encrypted = await this.cipher.encrypt(value);
-    this.backend.set(name, encrypted.toString("base64"));
-    return true;
+  /** Encrypts and stores a value. Gives false without OS encryption. */
+  set(
+    name: SavedApiKeyName,
+    value: string,
+  ): Effect.Effect<boolean, MainProcessCallError> {
+    const { cipher, backend } = this;
+    return Effect.gen(function* () {
+      if (!(yield* attempt(() => cipher.available()))) return false;
+      const encrypted = yield* attempt(() => cipher.encrypt(value));
+      backend.set(name, encrypted.toString("base64"));
+      return true;
+    });
   }
 
   delete(name: SavedApiKeyName): void {

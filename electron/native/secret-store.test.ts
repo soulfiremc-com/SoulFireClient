@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import type { SavedApiKeyName } from "../../src/lib/saved-api-key-names";
 import {
   classifyDecryptError,
@@ -53,13 +53,19 @@ function memoryBackend() {
 test("keys are stored encrypted and read back", async () => {
   const { values, backend } = memoryBackend();
   const store = new SecretStore(fakeCipher().cipher, backend);
-  assert.equal(await store.set("nicealts-api-key", "secret-key"), true);
+  assert.equal(
+    await Effect.runPromise(store.set("nicealts-api-key", "secret-key")),
+    true,
+  );
   const stored = values.get("nicealts-api-key") ?? "";
   assert.ok(!Buffer.from(stored, "base64").toString().includes("secret-key"));
-  assert.equal(await store.get("nicealts-api-key"), "secret-key");
-  assert.equal(await store.get("webshare-api-key"), null);
+  assert.equal(
+    await Effect.runPromise(store.get("nicealts-api-key")),
+    "secret-key",
+  );
+  assert.equal(await Effect.runPromise(store.get("webshare-api-key")), null);
   store.delete("nicealts-api-key");
-  assert.equal(await store.get("nicealts-api-key"), null);
+  assert.equal(await Effect.runPromise(store.get("nicealts-api-key")), null);
 });
 
 test("nothing is stored without operating system encryption", async () => {
@@ -68,7 +74,10 @@ test("nothing is stored without operating system encryption", async () => {
     fakeCipher({ available: false }).cipher,
     backend,
   );
-  assert.equal(await store.set("altsmc-api-key", "key"), false);
+  assert.equal(
+    await Effect.runPromise(store.set("altsmc-api-key", "key")),
+    false,
+  );
   assert.equal(values.size, 0);
 });
 
@@ -77,10 +86,10 @@ test("unreadable values are dropped and rotated keys re-encrypted", async () => 
   values.set("webshare-api-key", Buffer.from("stale").toString("base64"));
   const rotating = fakeCipher({ rotate: true });
   const store = new SecretStore(rotating.cipher, backend);
-  assert.equal(await store.get("webshare-api-key"), null);
+  assert.equal(await Effect.runPromise(store.get("webshare-api-key")), null);
   assert.equal(values.has("webshare-api-key"), false);
-  await store.set("altsmc-api-key", "key");
-  assert.equal(await store.get("altsmc-api-key"), "key");
+  await Effect.runPromise(store.set("altsmc-api-key", "key"));
+  assert.equal(await Effect.runPromise(store.get("altsmc-api-key")), "key");
   assert.equal(rotating.encryptions(), 2);
 });
 
@@ -88,7 +97,7 @@ test("values that fail to decrypt for another reason are kept", async () => {
   const { values, backend } = memoryBackend();
   values.set("webshare-api-key", Buffer.from("locked").toString("base64"));
   const store = new SecretStore(fakeCipher().cipher, backend);
-  assert.equal(await store.get("webshare-api-key"), null);
+  assert.equal(await Effect.runPromise(store.get("webshare-api-key")), null);
   assert.equal(values.has("webshare-api-key"), true);
 });
 
