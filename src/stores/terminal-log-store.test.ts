@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { setTimeout as delay } from "node:timers/promises";
+import { afterEach, beforeEach, test } from "node:test";
 import { jest } from "bun:test";
 import { create } from "@bufbuild/protobuf";
 import {
@@ -21,6 +20,16 @@ import {
   terminalLogAtoms,
   toTerminalLine,
 } from "./terminal-log-store";
+import { advance } from "@/tests/fake-time";
+
+// Fake time keeps the flush, reconnect and retry delays exact on a slow runner.
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
 
 const scope = () =>
   create(LogScopeSchema, { scope: { case: "global", value: {} } });
@@ -145,14 +154,14 @@ test("views of one connection and scope share a stream that stops with the last 
   const second = open(transport, scope(), first.registry);
   assert.equal(first.atoms.state, second.atoms.state);
   try {
-    await delay(90);
+    await advance(90);
     assert.equal(subscriptions, 1);
     assert.deepEqual(first.ids(), [1, 2]);
     first.close();
-    await delay(10);
+    await advance(10);
     assert.equal(cancellations, 0);
     second.close();
-    await delay(10);
+    await advance(10);
     assert.equal(cancellations, 1);
     // The closed scope keeps its logs for the next view.
     assert.deepEqual(open(transport, scope(), first.registry).ids(), [1, 2]);
@@ -181,28 +190,23 @@ test("closed views keep cached logs for five minutes", async () => {
     });
   });
   const view = open(transport);
-  await delay(50);
+  await advance(50);
   assert.deepEqual(view.ids(), [1]);
-  jest.useFakeTimers();
-  try {
-    view.close();
-    // Let the registry remove the session and start the idle timer.
-    for (let step = 0; step < 3; step++) {
-      jest.advanceTimersByTime(0);
-      await new Promise<void>((resolve) => {
-        setImmediate(resolve);
-      });
-    }
-    // Reading the logs would restart the idle timer, so look at the cache.
-    const cached = () => view.registry.getNodes().has(view.atoms.state);
-    jest.advanceTimersByTime(5 * 60_000 - 1000);
-    assert.equal(cached(), true);
-    jest.advanceTimersByTime(2000);
-    assert.equal(cached(), false);
-    assert.deepEqual(view.ids(), []);
-  } finally {
-    jest.useRealTimers();
+  view.close();
+  // Let the registry remove the session and start the idle timer.
+  for (let step = 0; step < 3; step++) {
+    jest.advanceTimersByTime(0);
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve);
+    });
   }
+  // Reading the logs would restart the idle timer, so look at the cache.
+  const cached = () => view.registry.getNodes().has(view.atoms.state);
+  jest.advanceTimersByTime(5 * 60_000 - 1000);
+  assert.equal(cached(), true);
+  jest.advanceTimersByTime(2000);
+  assert.equal(cached(), false);
+  assert.deepEqual(view.ids(), []);
 });
 
 test("batches stream updates and rejects history that completes after disposal", async () => {
@@ -238,13 +242,13 @@ test("batches stream updates and rejects history that completes after disposal",
     updates++;
   });
   try {
-    await delay(90);
+    await advance(90);
     assert.equal(updates, 1);
     assert.equal(view.state().entries.length, 10);
     view.close();
-    await delay(10);
+    await advance(10);
     finishHistory?.();
-    await delay(10);
+    await advance(10);
     assert.equal(view.state().historyLoaded, false);
     assert.equal(view.state().entries.length, 10);
   } finally {
@@ -286,14 +290,14 @@ test("restarted sessions reject an older snapshot that ignored cancellation", as
     });
   });
   const old = open(transport);
-  await delay(10);
+  await advance(10);
   old.close();
-  await delay(10);
+  await advance(10);
   const view = open(transport, scope(), old.registry);
   try {
-    await delay(90);
+    await advance(90);
     finishOld();
-    await delay(10);
+    await advance(10);
     assert.deepEqual(view.ids(), [10, 20]);
     assert.equal(view.state().historyLoaded, true);
   } finally {
@@ -315,10 +319,10 @@ test("streams reconnect after completion and stop retrying when released", async
   });
   const view = open(transport);
   try {
-    await delay(1150);
+    await advance(1150);
     assert.equal(subscriptions, 2);
     view.close();
-    await delay(1100);
+    await advance(1100);
     assert.equal(subscriptions, 2);
   } finally {
     view.close();
@@ -362,10 +366,7 @@ test("reconnecting catches up retained history without duplicating live entries"
   const firstEnded = new Promise<void>((resolve) => {
     endFirst = resolve;
   });
-  let ready!: () => void;
-  const secondStarted = new Promise<void>((resolve) => {
-    ready = resolve;
-  });
+  let started = false;
   const transport = createRouterTransport((router) => {
     router.service(LogsService, {
       getPrevious: () => ({ messages: history }),
@@ -377,7 +378,7 @@ test("reconnecting catches up retained history without duplicating live entries"
         }
         history = [message(1), message(2), message(3)];
         yield { message: message(3) };
-        ready();
+        started = true;
         await new Promise<void>((resolve) => {
           context.signal.addEventListener(
             "abort",
@@ -394,16 +395,12 @@ test("reconnecting catches up retained history without duplicating live entries"
   });
   const view = open(transport);
   try {
-    await delay(90);
+    await advance(90);
     history = [message(1), message(2)];
     endFirst();
-    await Promise.race([
-      secondStarted,
-      delay(2500).then(() => {
-        throw new Error("Log subscription did not reconnect");
-      }),
-    ]);
-    await delay(90);
+    await advance(2500, () => started);
+    assert.ok(started, "Log subscription did not reconnect");
+    await advance(90);
     assert.deepEqual(view.ids(), [1, 2, 3]);
   } finally {
     endFirst();
@@ -458,10 +455,10 @@ test("the first live response queues catch-up behind an in-flight snapshot", asy
   });
   const view = open(transport);
   try {
-    await delay(90);
+    await advance(90);
     assert.deepEqual(view.ids(), [3]);
     finishSnapshot();
-    await delay(90);
+    await advance(90);
     assert.deepEqual(view.ids(), [1, 2, 3]);
     assert.equal(peak, 1);
     assert.equal(requests, 2);
@@ -500,13 +497,13 @@ test("releasing one scope stops its own stream and leaves other scopes open", as
     global.registry,
   );
   try {
-    await delay(90);
+    await advance(90);
     assert.deepEqual([...streams].toSorted(), ["global", "personal"]);
     global.close();
-    await delay(10);
+    await advance(10);
     assert.deepEqual([...streams], ["personal"]);
     personal.close();
-    await delay(10);
+    await advance(10);
     assert.deepEqual([...streams], []);
   } finally {
     global.close();
@@ -544,7 +541,7 @@ test("repeated message text from different sources stays visible", async () => {
   });
   const view = open(transport);
   try {
-    await delay(90);
+    await advance(90);
     assert.deepEqual(
       view.state().entries.map((entry) => entry.botAccountName),
       ["A", "B", "C", "D"],
@@ -572,20 +569,20 @@ test("a refused scope stops retrying until a view opens it again", async () => {
   });
   const view = open(transport);
   try {
-    await delay(100);
+    await advance(100);
     assert.equal(view.state().denied, true);
     assert.equal(view.state().historyLoaded, true);
     const calls = historyCalls + subscribeCalls;
     // A retry would start after about three seconds; none may start at all.
-    await delay(3200);
+    await advance(3200);
     assert.equal(historyCalls + subscribeCalls, calls);
   } finally {
     view.close();
   }
-  await delay(10);
+  await advance(10);
   const again = open(transport, scope(), view.registry);
   try {
-    await delay(100);
+    await advance(100);
     assert.ok(subscribeCalls >= 2, "opening again must retry");
     assert.equal(again.state().denied, true);
   } finally {
@@ -604,19 +601,21 @@ test("a refused scope drops the logs it cached while access was allowed", async 
       // oxlint-disable-next-line require-yield -- the stream only reports refusal
       async *subscribe() {
         if (!allowed) throw new ConnectError("denied", Code.PermissionDenied);
-        await delay(10_000);
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 10_000);
+        });
       },
     });
   });
   const view = open(transport);
-  await delay(100);
+  await advance(100);
   assert.deepEqual(view.ids(), [1, 2]);
   view.close();
   allowed = false;
-  await delay(10);
+  await advance(10);
   const again = open(transport, scope(), view.registry);
   try {
-    await delay(100);
+    await advance(100);
     assert.equal(again.state().denied, true);
     assert.deepEqual(again.state().entries, []);
   } finally {

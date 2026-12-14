@@ -64,7 +64,11 @@ effectTest("a second upload does not cancel the first", () =>
 
     upload("first selection");
     upload("second selection");
-    yield* Effect.sleep("100 millis");
+    // Wait for both uploads, but not forever if the second cancels the first.
+    yield* Effect.sleep("10 millis").pipe(
+      Effect.repeat({ while: () => copied.length < 2 }),
+      Effect.timeoutOption("2 seconds"),
+    );
 
     expect(copied.toSorted()).toEqual([
       "https://mclo.gs/log1",
