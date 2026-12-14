@@ -1,6 +1,7 @@
 import { afterAll, expect, mock, test } from "bun:test";
 
-import { Record as Rec } from "effect";
+import { Effect, Record as Rec } from "effect";
+import { ExternalCallError } from "@/lib/external-call.ts";
 
 const values = new Map<string, string>();
 const storage: Storage = {
@@ -106,9 +107,15 @@ test("disconnecting signs out even when the local server does not stop", async (
   try {
     setAuthentication("integrated", "http://127.0.0.1:38765", "local-token");
 
-    const result = await disconnectSession(() => Promise.reject(failure));
+    const result = await Effect.runPromise(
+      disconnectSession(
+        Effect.fail(
+          ExternalCallError.make({ message: "kill failed", cause: failure }),
+        ),
+      ),
+    );
 
-    expect(result.stopError).toBe(failure);
+    expect(result.stopError?.cause).toBe(failure);
     expect(storage.getItem("server-type")).toBeNull();
     expect(storage.getItem("server-token")).toBeNull();
   } finally {
@@ -119,7 +126,7 @@ test("disconnecting signs out even when the local server does not stop", async (
 test("disconnecting reports no error when the local server stops", async () => {
   setAuthentication("integrated", "http://127.0.0.1:38765", "local-token");
 
-  expect(await disconnectSession(async () => undefined)).toEqual({
+  expect(await Effect.runPromise(disconnectSession(Effect.void))).toEqual({
     stopError: null,
   });
   expect(storage.getItem("server-type")).toBeNull();

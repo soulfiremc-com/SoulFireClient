@@ -1,3 +1,4 @@
+import { useAtomSet } from "@effect/atom-react";
 import {
   CancelledError,
   useQueryClient,
@@ -31,11 +32,14 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible.tsx";
 import { useDisconnectSession } from "@/hooks/use-disconnect-session.ts";
+import { useRepeatingCall } from "@/hooks/use-repeating-call.ts";
+import { Console, Effect } from "effect";
+import { Atom } from "effect/reactivity";
 import { isDesktopApp } from "@/lib/desktop.ts";
+import { externalCall } from "@/lib/external-call.ts";
 import { getConnectionErrorKind } from "@/lib/connection-errors";
 import { isExpectedError } from "@/lib/error-reporting";
 import posthog, { isPostHogConfigured } from "@/lib/posthog.ts";
-import { runAsync } from "@/lib/utils.tsx";
 import {
   getServerType,
   isImpersonating,
@@ -43,6 +47,27 @@ import {
 } from "@/lib/web-rpc.ts";
 
 const RECONNECT_INTERVAL_MS = 10_000;
+
+/**
+ * Clears failed queries and reloads the route. `finish` runs afterwards, also
+ * when a step fails, which is logged.
+ */
+const reloadAfterErrorAtom = Atom.fn(
+  ({
+    resetQueries,
+    invalidate,
+    finish,
+  }: {
+    readonly resetQueries: () => Promise<void>;
+    readonly invalidate: () => Promise<void>;
+    readonly finish: () => void;
+  }) =>
+    externalCall(resetQueries).pipe(
+      Effect.andThen(externalCall(invalidate)),
+      Effect.catch(Console.error),
+      Effect.ensuring(Effect.sync(finish)),
+    ),
+).pipe(Atom.keepAlive);
 
 interface ErrorComponentProps {
   error: Error;
@@ -90,51 +115,51 @@ export function ErrorComponent({ error, reset }: ErrorComponentProps) {
     }
   }, [error]);
 
-  const reloadPage = useCallback(async () => {
+  const runReload = useAtomSet(reloadAfterErrorAtom);
+  const reloadPage = useCallback(() => {
     if (retryingRef.current) return;
     retryingRef.current = true;
     setRevalidating(true);
     queryErrorResetBoundary.reset();
-    try {
+    runReload({
       // A boundary reset only permits retries; it does not clear cached query
       // errors. Reset inactive failures too, before the route mounts them again.
-      await queryClient.resetQueries({
-        predicate: (query) => query.state.status === "error",
-      });
-      await router.invalidate({ sync: true });
-    } finally {
-      retryingRef.current = false;
-      if (mountedRef.current) {
-        // Nested CatchBoundary instances are independent of route invalidation.
-        // Allow failed queries to retry when their children mount again.
-        queryErrorResetBoundary.reset();
-        reset?.();
-        setRevalidating(false);
-      }
-    }
-  }, [router, queryClient, queryErrorResetBoundary, reset]);
+      resetQueries: () =>
+        queryClient.resetQueries({
+          predicate: (query) => query.state.status === "error",
+        }),
+      invalidate: () => router.invalidate({ sync: true }),
+      finish: () => {
+        retryingRef.current = false;
+        if (mountedRef.current) {
+          // Nested CatchBoundary instances are independent of route invalidation.
+          // Allow failed queries to retry when their children mount again.
+          queryErrorResetBoundary.reset();
+          reset?.();
+          setRevalidating(false);
+        }
+      },
+    });
+  }, [router, queryClient, queryErrorResetBoundary, reset, runReload]);
 
   const isCancelled = error instanceof CancelledError;
   const autoRetry = isCancelled || errorKind === "connection";
 
   // A cancelled load is not a failure, so retry it once without user action.
   // A lost connection retries until the server responds again.
+  const reconnecting = autoRetry && !isCancelled;
   useEffect(() => {
     if (!autoRetry) return undefined;
     if (isCancelled) {
-      runAsync(reloadPage);
+      reloadPage();
       return undefined;
     }
-    const retry = () => {
-      runAsync(reloadPage);
-    };
-    const interval = globalThis.setInterval(retry, RECONNECT_INTERVAL_MS);
-    globalThis.addEventListener("online", retry);
+    globalThis.addEventListener("online", reloadPage);
     return () => {
-      globalThis.clearInterval(interval);
-      globalThis.removeEventListener("online", retry);
+      globalThis.removeEventListener("online", reloadPage);
     };
   }, [autoRetry, isCancelled, reloadPage]);
+  useRepeatingCall(RECONNECT_INTERVAL_MS, reloadPage, reconnecting);
 
   const hasStack = error.stack && error.stack !== error.message;
 
@@ -246,12 +271,7 @@ export function ErrorComponent({ error, reset }: ErrorComponentProps) {
             )}
             {t("error.page.logOut")}
           </Button>
-          <Button
-            onClick={() => {
-              runAsync(reloadPage);
-            }}
-            disabled={revalidating}
-          >
+          <Button onClick={reloadPage} disabled={revalidating}>
             {revalidating ? (
               <LoaderCircleIcon className="animate-spin" />
             ) : (

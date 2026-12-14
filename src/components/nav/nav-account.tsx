@@ -1,3 +1,4 @@
+import { useAtomSet } from "@effect/atom-react";
 import { flavorEntries } from "@catppuccin/palette";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
@@ -54,11 +55,11 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { UserAvatar } from "@/components/user-avatar.tsx";
 import { useDisconnectSession } from "@/hooks/use-disconnect-session.ts";
 import { desktop, isDesktopApp } from "@/lib/desktop.ts";
+import { openDesktopFolderAtom } from "@/lib/desktop-atoms.ts";
 import { isPostHogConfigured } from "@/lib/posthog";
 import {
   getLanguageName,
   languageEmoji,
-  runAsync,
   setTerminalTheme,
 } from "@/lib/utils.tsx";
 import {
@@ -164,6 +165,7 @@ export function NavAccount() {
   const { isMobile } = useSidebar();
 
   const disconnect = useDisconnectSession();
+  const openFolder = useAtomSet(openDesktopFolderAtom);
 
   return (
     <SidebarMenu>
@@ -294,11 +296,7 @@ export function NavAccount() {
                 <DropdownMenuGroup>
                   <DropdownMenuItem
                     onClick={() => {
-                      runAsync(async () => {
-                        await desktop.shell.openPath(
-                          await desktop.path.appConfigDir(),
-                        );
-                      });
+                      openFolder("config");
                     }}
                   >
                     <FolderIcon />
@@ -306,11 +304,7 @@ export function NavAccount() {
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => {
-                      runAsync(async () => {
-                        await desktop.shell.openPath(
-                          await desktop.path.appLocalDataDir(),
-                        );
-                      });
+                      openFolder("data");
                     }}
                   >
                     <FolderIcon />

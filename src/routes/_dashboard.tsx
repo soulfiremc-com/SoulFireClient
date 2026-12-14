@@ -2,6 +2,7 @@ import { createRpcClient } from "@/lib/rpc";
 import { pollingInterval } from "@/lib/polling-interval";
 import { Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
+import type { Transport } from "@connectrpc/connect";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import {
   createFileRoute,
@@ -16,11 +17,9 @@ import { CreateInstanceProvider } from "@/components/dialog/create-instance-dial
 import { TransportContext } from "@/components/providers/transport-context.tsx";
 import { demoClientData, demoInstancePermissions } from "@/demo-data.ts";
 import { BotFleetSummarySchema } from "@/generated/soulfire/bot_pb";
-import type { ClientDataResponse } from "@/generated/soulfire/client_pb";
 import { ClientService } from "@/generated/soulfire/client_pb";
 import { useProductActivation } from "@/hooks/use-product-activation";
 import {
-  type InstanceListResponse,
   InstanceListResponseSchema,
   InstanceService,
 } from "@/generated/soulfire/instance_pb";
@@ -41,65 +40,60 @@ import {
   isImpersonating,
 } from "@/lib/web-rpc.ts";
 
+/**
+ * Runs a dashboard query against the signed-in server. Demo mode has no
+ * server, so it returns the demo data instead.
+ */
+function fetchFromServer<A, E>(
+  request: (transport: Transport) => Effect.Effect<A, E>,
+  demo: () => A,
+  signal: AbortSignal,
+): Promise<A> {
+  const transport = createTransport();
+  return Effect.runPromise(
+    transport === null ? Effect.sync(demo) : request(transport),
+    { signal },
+  );
+}
+
 export const Route = createFileRoute("/_dashboard")({
-  beforeLoad: async (props) => {
+  beforeLoad: (props) => {
     if (isAuthenticated()) {
       const instanceListQueryOptions = queryOptions({
         queryKey: ["instance-list"],
-        queryFn: async (context): Promise<InstanceListResponse> => {
-          const transport = createTransport();
-          if (transport === null) {
-            return create(InstanceListResponseSchema, {
-              instances: [
-                {
-                  id: "demo",
-                  friendlyName: "Demo",
-                  icon: "pickaxe",
-                  botSummary: create(BotFleetSummarySchema, {
-                    totalBots: 1,
-                    desiredBots: 1,
-                    onlineBots: 1,
-                  }),
-                  instancePermissions: demoInstancePermissions,
-                },
-              ],
-            });
-          }
-
-          const instanceService = createRpcClient(InstanceService, transport);
-          const result = await Effect.runPromise(
-            instanceService.listInstances(
-              {},
-              {
-                signal: context.signal,
-              },
-            ),
-          );
-
-          return result;
-        },
+        queryFn: ({ signal }) =>
+          fetchFromServer(
+            (transport) =>
+              createRpcClient(InstanceService, transport).listInstances({}),
+            () =>
+              create(InstanceListResponseSchema, {
+                instances: [
+                  {
+                    id: "demo",
+                    friendlyName: "Demo",
+                    icon: "pickaxe",
+                    botSummary: create(BotFleetSummarySchema, {
+                      totalBots: 1,
+                      desiredBots: 1,
+                      onlineBots: 1,
+                    }),
+                    instancePermissions: demoInstancePermissions,
+                  },
+                ],
+              }),
+            signal,
+          ),
         refetchInterval: pollingInterval(3000),
       });
       const clientDataQueryOptions = queryOptions({
         queryKey: ["client-data"],
-        queryFn: async (context): Promise<ClientDataResponse> => {
-          const transport = createTransport();
-          if (transport === null) {
-            return demoClientData;
-          }
-
-          const clientService = createRpcClient(ClientService, transport);
-          const result = await Effect.runPromise(
-            clientService.getClientData(
-              {},
-              {
-                signal: context.signal,
-              },
-            ),
-          );
-
-          return result;
-        },
+        queryFn: ({ signal }) =>
+          fetchFromServer(
+            (transport) =>
+              createRpcClient(ClientService, transport).getClientData({}),
+            () => demoClientData,
+            signal,
+          ),
       });
       return {
         instanceListQueryOptions,
@@ -107,13 +101,14 @@ export const Route = createFileRoute("/_dashboard")({
       };
     }
     // A failed server stop is logged; the start page still opens.
-    await disconnectSession();
-    // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router handles a thrown redirect
-    throw redirect({
-      to: "/",
-      search: {
-        redirect: props.location.href,
-      },
+    return Effect.runPromise(disconnectSession()).then(() => {
+      // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router handles a thrown redirect
+      throw redirect({
+        to: "/",
+        search: {
+          redirect: props.location.href,
+        },
+      });
     });
   },
   loader: (props) => {

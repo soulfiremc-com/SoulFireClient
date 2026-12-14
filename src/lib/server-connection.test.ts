@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
+import { Effect } from "effect";
 import { ClientService } from "@/generated/soulfire/client_pb";
 import {
   normalizeServerAddress,
@@ -33,11 +34,8 @@ test("preflight returns an address only after the server accepts the request", a
     });
   });
   assert.equal(
-    await verifyServerConnection(
-      "http://localhost:38765/",
-      "token",
-      undefined,
-      transport,
+    await Effect.runPromise(
+      verifyServerConnection("http://localhost:38765/", "token", transport),
     ),
     "http://localhost:38765",
   );
@@ -53,18 +51,18 @@ test("preflight preserves rejected credentials and aborted requests as failures"
     });
   });
   await assert.rejects(
-    verifyServerConnection("http://localhost", "expired", undefined, transport),
+    Effect.runPromise(
+      verifyServerConnection("http://localhost", "expired", transport),
+    ),
     (error: unknown) =>
       error instanceof ConnectError && error.code === Code.Unauthenticated,
   );
   const controller = new AbortController();
   controller.abort();
   await assert.rejects(
-    verifyServerConnection(
-      "http://localhost",
-      "token",
-      controller.signal,
-      transport,
+    Effect.runPromise(
+      verifyServerConnection("http://localhost", "token", transport),
+      { signal: controller.signal },
     ),
   );
 });

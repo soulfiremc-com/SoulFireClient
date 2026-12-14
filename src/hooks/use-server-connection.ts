@@ -1,38 +1,56 @@
-import { useEffect, useRef, useState } from "react";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { Cause, Effect } from "effect";
+import { Atom, AsyncResult } from "effect/reactivity";
+import { useState } from "react";
 import { verifyServerConnection } from "@/lib/server-connection";
+
+interface ServerConnection {
+  readonly address: string;
+  readonly token: string;
+  readonly onConnected: (address: string, token: string) => Promise<void>;
+}
+
+/**
+ * Checks the server, then signs in with the normalized address. Unmounting
+ * the form interrupts the check, which cancels the request.
+ */
+export const makeServerConnectionAtom = () =>
+  Atom.fn(
+    Effect.fn("connectToServer")(function* ({
+      address,
+      token,
+      onConnected,
+    }: ServerConnection) {
+      const normalizedAddress = yield* verifyServerConnection(address, token);
+      yield* Effect.promise(() => onConnected(normalizedAddress, token.trim()));
+    }),
+  );
+
+/** The failure a form shows, or `null` while there is none. */
+export function connectionError(
+  result: AsyncResult.AsyncResult<unknown, unknown>,
+): unknown {
+  if (result.waiting || !AsyncResult.isFailure(result)) return null;
+  if (Cause.hasInterruptsOnly(result.cause)) return null;
+  return Cause.squash(result.cause);
+}
 
 export function useServerConnection(
   onConnected: (address: string, token: string) => Promise<void>,
 ) {
-  const active = useRef<AbortController | null>(null);
-  const [connecting, setConnecting] = useState(false);
-  const [error, setError] = useState<unknown>(null);
+  // oxlint-disable-next-line react/hook-use-state -- Keep the lazily initialized atom for the lifetime of the component.
+  const [atom] = useState(makeServerConnectionAtom);
+  const result = useAtomValue(atom);
+  const connectNow = useAtomSet(atom, { mode: "promiseExit" });
+  const connecting = result.waiting;
 
-  useEffect(() => () => active.current?.abort(), []);
-
-  async function connect(address: string, token: string) {
-    if (active.current) return;
-    const controller = new AbortController();
-    active.current = controller;
-    setConnecting(true);
-    setError(null);
-    try {
-      const normalizedAddress = await verifyServerConnection(
-        address,
-        token,
-        controller.signal,
-      );
-      if (!controller.signal.aborted)
-        await onConnected(normalizedAddress, token.trim());
-    } catch (error_) {
-      if (!controller.signal.aborted) setError(error_);
-    } finally {
-      if (!controller.signal.aborted) {
-        active.current = null;
-        setConnecting(false);
-      }
-    }
-  }
-
-  return { connect, connecting, error };
+  return {
+    // A second submit while connecting is ignored.
+    connect: (address: string, token: string) =>
+      connecting
+        ? Promise.resolve()
+        : connectNow({ address, token, onConnected }).then(() => undefined),
+    connecting,
+    error: connectionError(result),
+  };
 }

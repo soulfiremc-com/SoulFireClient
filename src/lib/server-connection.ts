@@ -23,40 +23,27 @@ export function normalizeServerAddress(address: string) {
   return url.toString().replace(/\/$/u, "");
 }
 
-export function verifyServerConnection(
-  address: string,
-  token: string,
-  signal?: AbortSignal,
-  transport?: Transport,
-): Promise<string> {
-  return Effect.runPromise(
-    checkServerConnection(address, token, signal, transport),
-  );
-}
-
-const checkServerConnection = Effect.fn("checkServerConnection")(function* (
-  address: string,
-  token: string,
-  signal: AbortSignal | undefined,
-  transport: Transport | undefined,
-) {
-  const normalizedAddress = normalizeServerAddress(address);
-  const client = createRpcClient(
-    ClientService,
-    transport ??
-      createGrpcWebTransport({
-        baseUrl: normalizedAddress,
-        interceptors: [
-          (next) => (request) => {
-            request.header.set("Authorization", `Bearer ${token.trim()}`);
-            return next(request);
-          },
-        ],
-      }),
-  );
-  yield* client.getClientData(
-    {},
-    { ...(signal && { signal }), timeoutMs: 15_000 },
-  );
-  return normalizedAddress;
-});
+/**
+ * Checks that the server accepts the token and returns the normalized
+ * address. Interrupting it cancels the request.
+ */
+export const verifyServerConnection = Effect.fn("verifyServerConnection")(
+  function* (address: string, token: string, transport?: Transport) {
+    const normalizedAddress = normalizeServerAddress(address);
+    const client = createRpcClient(
+      ClientService,
+      transport ??
+        createGrpcWebTransport({
+          baseUrl: normalizedAddress,
+          interceptors: [
+            (next) => (request) => {
+              request.header.set("Authorization", `Bearer ${token.trim()}`);
+              return next(request);
+            },
+          ],
+        }),
+    );
+    yield* client.getClientData({}, { timeoutMs: 15_000 });
+    return normalizedAddress;
+  },
+);

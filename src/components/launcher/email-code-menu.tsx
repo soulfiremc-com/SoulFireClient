@@ -5,7 +5,11 @@ import {
   MailIcon,
   TriangleAlertIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useAtomSet } from "@effect/atom-react";
+import type { ConnectError } from "@connectrpc/connect";
+import { Clock, Console, Effect, Schema } from "effect";
+import { Atom } from "effect/reactivity";
+import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -36,11 +40,47 @@ import {
   getLoginErrorMessage,
   getRejectedCodeMessage,
 } from "@/lib/connection-errors.ts";
+import { ExternalCallError, externalCall } from "@/lib/external-call.ts";
 
 type Status = "idle" | "verifying" | "sending";
 type CodeError =
   | { kind: "code"; reason: ReturnType<typeof getRejectedCodeMessage> }
   | { kind: "connection"; reason: ReturnType<typeof getLoginErrorMessage> };
+
+interface EmailCodeStep {
+  readonly request: Effect.Effect<
+    CodeError | null,
+    ConnectError | ExternalCallError
+  >;
+  readonly settle: (error: CodeError | null) => void;
+}
+
+/**
+ * Runs one verify or resend step. A new step replaces the running one, and
+ * leaving the screen interrupts it, so a late reply cannot sign the user in
+ * or show an error on another screen.
+ */
+const makeEmailCodeAtom = () =>
+  Atom.fn(
+    Effect.fn("emailCodeStep")(function* ({ request, settle }: EmailCodeStep) {
+      const nextError = yield* request.pipe(
+        Effect.catch((error) =>
+          Console.error(error).pipe(
+            Effect.as<CodeError>({
+              kind: "connection",
+              reason: getLoginErrorMessage(
+                Schema.is(ExternalCallError)(error) ? error.cause : error,
+                "email",
+              ),
+            }),
+          ),
+        ),
+      );
+      yield* Effect.sync(() => {
+        settle(nextError);
+      });
+    }),
+  );
 
 export function EmailCodeMenu(props: {
   authFlowData: AuthFlowData;
@@ -53,67 +93,64 @@ export function EmailCodeMenu(props: {
   const [code, setCode] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [codeError, setCodeError] = useState<CodeError | null>(null);
-  // Going back cancels the request, so a late reply cannot sign the user in
-  // or show an error on another screen.
-  const pending = useRef<AbortController | null>(null);
-  useEffect(() => () => pending.current?.abort(), []);
+  // oxlint-disable-next-line react/hook-use-state -- Keep the lazily initialized atom for the lifetime of the component.
+  const [stepAtom] = useState(makeEmailCodeAtom);
+  const runStep = useAtomSet(stepAtom);
 
-  async function run(
-    nextStatus: Status,
-    request: (signal: AbortSignal) => Promise<CodeError | null>,
-  ) {
-    pending.current?.abort();
-    const controller = new AbortController();
-    pending.current = controller;
+  const run = (nextStatus: Status, request: EmailCodeStep["request"]) => {
     setStatus(nextStatus);
     setCodeError(null);
-    let nextError: CodeError | null;
-    try {
-      nextError = await request(controller.signal);
-    } catch (error) {
-      if (controller.signal.aborted) return;
-      console.error(error);
-      nextError = {
-        kind: "connection",
-        reason: getLoginErrorMessage(error, "email"),
-      };
-    }
-    if (controller.signal.aborted) return;
-    pending.current = null;
-    setStatus("idle");
-    setCodeError(nextError);
-    // Clear a rejected code, so the next six digits submit again.
-    if (nextError !== null) setCode("");
-  }
+    runStep({
+      request,
+      settle: (nextError) => {
+        setStatus("idle");
+        setCodeError(nextError);
+        // Clear a rejected code, so the next six digits submit again.
+        if (nextError !== null) setCode("");
+      },
+    });
+  };
 
-  const verify = (value: string) =>
-    run("verifying", async (signal) => {
-      const token = await verifyEmailCode(address, flowToken, value, signal);
-      if (signal.aborted) return null;
-      if (token !== null) {
-        await props.redirectWithCredentials("dedicated", address, token);
+  const verify = (value: string) => {
+    run(
+      "verifying",
+      Effect.gen(function* () {
+        const token = yield* verifyEmailCode(address, flowToken, value);
+        if (token !== null) {
+          yield* externalCall(() =>
+            props.redirectWithCredentials("dedicated", address, token),
+          );
+          return null;
+        }
+        const now = yield* Clock.currentTimeMillis;
+        return {
+          kind: "code",
+          reason: getRejectedCodeMessage(sentAt, now),
+        } as const;
+      }),
+    );
+  };
+
+  const resend = () => {
+    run(
+      "sending",
+      Effect.gen(function* () {
+        const nextFlowToken = yield* requestEmailCode(address, email);
+        const now = yield* Clock.currentTimeMillis;
+        yield* Effect.sync(() => {
+          setCode("");
+          props.onCodeSent({
+            address,
+            email,
+            flowToken: nextFlowToken,
+            sentAt: now,
+          });
+          toast.success(t("emailCode.resent", { email }));
+        });
         return null;
-      }
-      return {
-        kind: "code",
-        reason: getRejectedCodeMessage(sentAt, Date.now()),
-      };
-    });
-
-  const resend = () =>
-    run("sending", async (signal) => {
-      const nextFlowToken = await requestEmailCode(address, email, signal);
-      if (signal.aborted) return null;
-      setCode("");
-      props.onCodeSent({
-        address,
-        email,
-        flowToken: nextFlowToken,
-        sentAt: Date.now(),
-      });
-      toast.success(t("emailCode.resent", { email }));
-      return null;
-    });
+      }),
+    );
+  };
 
   const busy = status !== "idle";
 
@@ -139,7 +176,7 @@ export function EmailCodeMenu(props: {
           value={code}
           onChange={(value) => {
             setCode(value);
-            if (value.length === 6) void verify(value);
+            if (value.length === 6) verify(value);
           }}
         >
           <InputOTPGroup>
@@ -186,7 +223,7 @@ export function EmailCodeMenu(props: {
           disabled={busy}
           aria-busy={status === "sending"}
           onClick={() => {
-            void resend();
+            resend();
           }}
         >
           {status === "sending" ? (

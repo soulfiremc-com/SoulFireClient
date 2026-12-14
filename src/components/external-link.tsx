@@ -1,3 +1,4 @@
+import { useAtomSet } from "@effect/atom-react";
 import type {
   AnchorHTMLAttributes,
   DetailedHTMLProps,
@@ -7,9 +8,9 @@ import {
   type OutboundLinkTracking,
   outboundLinkProperties,
 } from "@/lib/analytics-events.ts";
-import { desktop, isDesktopApp } from "@/lib/desktop.ts";
+import { isDesktopApp } from "@/lib/desktop.ts";
+import { openExternalLinkAtom } from "@/lib/desktop-atoms.ts";
 import { captureEvent } from "@/lib/posthog.ts";
-import { runAsync } from "@/lib/utils.tsx";
 
 type ExternalLinkProps = Omit<
   DetailedHTMLProps<AnchorHTMLAttributes<HTMLAnchorElement>, HTMLAnchorElement>,
@@ -39,6 +40,7 @@ export function ExternalLink({
   tracking,
   ...props
 }: ExternalLinkProps) {
+  const openExternal = useAtomSet(openExternalLinkAtom);
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(event);
     if (event.defaultPrevented) return;
@@ -47,9 +49,7 @@ export function ExternalLink({
     reportOutboundClick(href, tracking);
     if (href && isDesktopApp()) {
       event.preventDefault();
-      runAsync(async () => {
-        await desktop.shell.openExternal(href);
-      });
+      openExternal(href);
     }
   };
 

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
+import { useDelayedCall } from "@/hooks/use-delayed-call.ts";
 
 /**
  * Tracks which copy control was used last so it can show a check mark near
@@ -6,22 +7,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
  */
 export function useCopyFeedback(durationMs = 2000) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(
-    () => () => {
-      globalThis.clearTimeout(timer.current);
-    },
-    [],
-  );
+  const later = useDelayedCall();
   const markCopied = useCallback(
     (key: string) => {
-      globalThis.clearTimeout(timer.current);
       setCopiedKey(key);
-      timer.current = globalThis.setTimeout(() => {
-        setCopiedKey(null);
-      }, durationMs);
+      later({
+        delay: durationMs,
+        run: () => {
+          setCopiedKey(null);
+        },
+      });
     },
-    [durationMs],
+    [durationMs, later],
   );
   return [copiedKey, markCopied] as const;
 }

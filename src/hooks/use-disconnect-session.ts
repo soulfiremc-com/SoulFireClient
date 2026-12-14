@@ -1,31 +1,54 @@
+import { useAtomSet } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
+import { Cause, Console, Effect } from "effect";
+import { Atom } from "effect/reactivity";
 import { toast } from "sonner";
+import i18n from "@/lib/i18n";
 import { disconnectSession } from "@/lib/web-rpc.ts";
 
 /**
  * Signs out, stops the local server, and opens the start page. A server that
  * does not stop still ends the session, and the user sees a warning.
  */
-export function useDisconnectSession() {
-  const { t } = useTranslation("common");
-  const navigate = useNavigate();
+export const disconnectSessionAtom = Atom.fn(
+  Effect.fn("disconnectSessionAction")(function* (
+    openStartPage: () => Promise<void>,
+  ) {
+    const toastId = yield* Effect.sync(() =>
+      toast.loading(i18n.t("common:userSidebar.logOutToast.loading")),
+    );
+    yield* Effect.gen(function* () {
+      const { stopError } = yield* disconnectSession();
+      yield* Effect.sync(() => {
+        if (stopError === null) {
+          toast.success(i18n.t("common:userSidebar.logOutToast.success"), {
+            id: toastId,
+          });
+        } else {
+          toast.warning(i18n.t("common:userSidebar.logOutToast.stopError"), {
+            id: toastId,
+          });
+        }
+      });
+      yield* Effect.promise(openStartPage);
+    }).pipe(
+      Effect.catchCause((cause) =>
+        Console.error(cause.pipe(Cause.squash)).pipe(
+          Effect.andThen(
+            Effect.sync(() => {
+              toast.error(i18n.t("common:userSidebar.logOutToast.error"), {
+                id: toastId,
+              });
+            }),
+          ),
+        ),
+      ),
+    );
+  }),
+).pipe(Atom.keepAlive);
 
-  return async () => {
-    const toastId = toast.loading(t("userSidebar.logOutToast.loading"));
-    try {
-      const { stopError } = await disconnectSession();
-      if (stopError === null) {
-        toast.success(t("userSidebar.logOutToast.success"), { id: toastId });
-      } else {
-        toast.warning(t("userSidebar.logOutToast.stopError"), {
-          id: toastId,
-        });
-      }
-      await navigate({ to: "/", replace: true });
-    } catch (error) {
-      console.error(error);
-      toast.error(t("userSidebar.logOutToast.error"), { id: toastId });
-    }
-  };
+export function useDisconnectSession() {
+  const navigate = useNavigate();
+  const disconnect = useAtomSet(disconnectSessionAtom, { mode: "promise" });
+  return () => disconnect(() => navigate({ to: "/", replace: true }));
 }

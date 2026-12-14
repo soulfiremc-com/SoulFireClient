@@ -8,7 +8,7 @@ import { proxyBatchType } from "@/lib/analytics-events.ts";
 import { appRuntime, ServerTransport } from "@/lib/atom-runtime.ts";
 import { reportDemoWrite, withMutationToast } from "@/lib/atom-toast.ts";
 import { desktop, isDesktopApp } from "@/lib/desktop.ts";
-import { desktopCall } from "@/lib/desktop-call.ts";
+import { externalCall } from "@/lib/external-call.ts";
 import { createTextBlob } from "@/lib/download.ts";
 import { toastError } from "@/lib/error-toast.ts";
 import i18n from "@/lib/i18n";
@@ -299,7 +299,7 @@ export const exportProxyFileAtom = appRuntime
         return;
       }
       yield* Effect.gen(function* () {
-        const selected = yield* desktopCall(() =>
+        const selected = yield* externalCall(() =>
           desktop.dialog.save({
             title: filename,
             filters: [{ name: i18n.t("common:textFile"), extensions: ["txt"] }],
@@ -307,7 +307,9 @@ export const exportProxyFileAtom = appRuntime
         );
         // The desktop app adds a missing .txt extension itself.
         if (selected)
-          yield* desktopCall(() => desktop.fs.writeTextFile(selected, content));
+          yield* externalCall(() =>
+            desktop.fs.writeTextFile(selected, content),
+          );
       }).pipe(Effect.catch(Console.error));
     }),
     { concurrent: true },

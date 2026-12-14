@@ -1,4 +1,7 @@
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { useForm } from "@tanstack/react-form";
+import { Cause, Clock, Console, Effect } from "effect";
+import { Atom } from "effect/reactivity";
 import {
   ArrowLeftIcon,
   KeyRoundIcon,
@@ -6,13 +9,7 @@ import {
   LogInIcon,
   MailIcon,
 } from "lucide-react";
-import {
-  type ComponentProps,
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ConnectionFailure } from "@/components/launcher/connection-failure.tsx";
 import { requestEmailCode } from "@/components/launcher/email-login.ts";
@@ -39,7 +36,10 @@ import {
 } from "@/components/ui/field.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
-import { useServerConnection } from "@/hooks/use-server-connection";
+import {
+  connectionError,
+  useServerConnection,
+} from "@/hooks/use-server-connection";
 import { emailFormSchema, tokenFormSchema } from "@/lib/login-validation";
 import { toFormSchema } from "@/lib/form-validation";
 import { isOneOf } from "@/lib/is-one-of";
@@ -215,17 +215,51 @@ export function DedicatedMenu(props: {
   );
 }
 
+/**
+ * Asks the server for a sign-in code. A failure is logged and stays in the
+ * atom for the form to show.
+ */
+const makeEmailLoginAtom = () =>
+  Atom.fn(
+    Effect.fn("requestEmailLogin")(
+      function* ({
+        address,
+        email,
+        onCodeSent,
+      }: {
+        readonly address: string;
+        readonly email: string;
+        readonly onCodeSent: (data: AuthFlowData) => void;
+      }) {
+        // Store the same canonical address as a token login does.
+        const normalizedAddress = normalizeServerAddress(address);
+        const flowToken = yield* requestEmailCode(normalizedAddress, email);
+        const sentAt = yield* Clock.currentTimeMillis;
+        yield* Effect.sync(() => {
+          onCodeSent({ email, flowToken, address: normalizedAddress, sentAt });
+        });
+      },
+      Effect.tapCause((cause) =>
+        Cause.hasInterruptsOnly(cause)
+          ? Effect.void
+          : Console.error(cause.pipe(Cause.squash)),
+      ),
+    ),
+  );
+
 function EmailForm(props: {
   onBack: () => void;
   onTypeChange: (type: DedicatedType) => void;
   onCodeSent: (data: AuthFlowData) => void;
 }) {
   const { t } = useTranslation("login");
-  const [loginError, setLoginError] = useState<unknown>(null);
-  // Leaving the form cancels its request, so a late reply cannot open the
+  // Leaving the form interrupts its request, so a late reply cannot open the
   // code step after the user went back or switched to a token.
-  const pendingLogin = useRef<AbortController | null>(null);
-  useEffect(() => () => pendingLogin.current?.abort(), []);
+  // oxlint-disable-next-line react/hook-use-state -- Keep the lazily initialized atom for the lifetime of the component.
+  const [loginAtom] = useState(makeEmailLoginAtom);
+  const loginResult = useAtomValue(loginAtom);
+  const requestCode = useAtomSet(loginAtom, { mode: "promiseExit" });
+  const loginError = connectionError(loginResult);
   const form = useForm({
     defaultValues: {
       address: localStorage.getItem(SERVER_ADDRESS_KEY) ?? "",
@@ -234,29 +268,12 @@ function EmailForm(props: {
     validators: {
       onSubmit: toFormSchema(emailFormSchema),
     },
-    onSubmit: async ({ value }) => {
-      const email = value.email.trim();
-      setLoginError(null);
-      const controller = new AbortController();
-      pendingLogin.current = controller;
-      try {
-        // Store the same canonical address as a token login does.
-        const address = normalizeServerAddress(value.address);
-        const flowToken = await requestEmailCode(
-          address,
-          email,
-          controller.signal,
-        );
-        if (controller.signal.aborted) return;
-        props.onCodeSent({ email, flowToken, address, sentAt: Date.now() });
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        console.error(error);
-        setLoginError(error);
-      } finally {
-        if (pendingLogin.current === controller) pendingLogin.current = null;
-      }
-    },
+    onSubmit: ({ value }) =>
+      requestCode({
+        address: value.address,
+        email: value.email.trim(),
+        onCodeSent: props.onCodeSent,
+      }).then(() => undefined),
   });
 
   return (
@@ -345,9 +362,8 @@ function TokenForm(props: {
     validators: {
       onSubmit: toFormSchema(tokenFormSchema),
     },
-    onSubmit: async ({ value }) => {
-      await connection.connect(value.address.trim(), value.token.trim());
-    },
+    onSubmit: ({ value }) =>
+      connection.connect(value.address.trim(), value.token.trim()),
   });
 
   return (

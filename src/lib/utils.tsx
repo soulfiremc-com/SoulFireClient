@@ -146,10 +146,6 @@ export function timestampToDate(timestamp: Timestamp): Date {
   );
 }
 
-export function runAsync(fn: () => Promise<void>) {
-  void fn().catch(console.error);
-}
-
 export function formatIconName(text: string): string {
   return text
     .split("-")

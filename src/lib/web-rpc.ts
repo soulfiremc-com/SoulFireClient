@@ -1,6 +1,8 @@
 import type { Interceptor, Transport } from "@connectrpc/connect";
 import { createGrpcWebTransport } from "@connectrpc/connect-web";
+import { Console, Effect } from "effect";
 import { desktop, isDesktopApp } from "@/lib/desktop.ts";
+import { type ExternalCallError, externalCall } from "@/lib/external-call.ts";
 import i18n from "@/lib/i18n.ts";
 import { analyticsConsent, isPostHogConfigured } from "@/lib/posthog.ts";
 import { resetQuerySession } from "@/lib/query-session.ts";
@@ -103,24 +105,22 @@ export const logOut = () => {
  * server does not stop, so a failed stop cannot keep the user signed in.
  * Returns the stop error so the caller can tell the user.
  */
-const stopLocalServer = async () => {
-  if (isDesktopApp()) await desktop.integratedServer.kill();
-};
+const stopLocalServer = Effect.suspend(() =>
+  isDesktopApp()
+    ? externalCall(() => desktop.integratedServer.kill())
+    : Effect.void,
+);
 
-export async function disconnectSession(
-  stopServer: () => Promise<unknown> = stopLocalServer,
-): Promise<{ stopError: unknown }> {
-  let stopError: unknown = null;
-  try {
-    await stopServer();
-  } catch (error) {
-    console.error(error);
-    stopError = error;
-  } finally {
-    logOut();
-  }
+export const disconnectSession = Effect.fn("disconnectSession")(function* (
+  stopServer: Effect.Effect<unknown, ExternalCallError> = stopLocalServer,
+) {
+  const stopError = yield* stopServer.pipe(
+    Effect.as(null),
+    Effect.catch((error) => Console.error(error).pipe(Effect.as(error))),
+    Effect.ensuring(Effect.sync(logOut)),
+  );
   return { stopError };
-}
+});
 
 export const startImpersonation = (token: string) => {
   if (isPostHogConfigured) {

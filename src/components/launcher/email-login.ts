@@ -8,29 +8,26 @@ function loginClient(address: string) {
 }
 
 /** Asks the server to email a sign-in code and returns the flow token. */
-export async function requestEmailCode(
+export const requestEmailCode = Effect.fn("requestEmailCode")(function* (
   address: string,
   email: string,
-  signal: AbortSignal,
 ) {
-  const response = await Effect.runPromise(
-    loginClient(address).login({ email }, { signal, timeoutMs: 15_000 }),
+  const response = yield* loginClient(address).login(
+    { email },
+    { timeoutMs: 15_000 },
   );
   return response.authFlowToken;
-}
+});
 
 /** Returns the API token, or null when the server rejected the code. */
-export async function verifyEmailCode(
+export const verifyEmailCode = Effect.fn("verifyEmailCode")(function* (
   address: string,
   flowToken: string,
   code: string,
-  signal: AbortSignal,
 ) {
-  const response = await Effect.runPromise(
-    loginClient(address).emailCode(
-      { code, authFlowToken: flowToken },
-      { signal, timeoutMs: 15_000 },
-    ),
+  const response = yield* loginClient(address).emailCode(
+    { code, authFlowToken: flowToken },
+    { timeoutMs: 15_000 },
   );
   return response.next.case === "success" ? response.next.value.token : null;
-}
+});
