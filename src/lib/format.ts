@@ -1,4 +1,5 @@
 import { currentIntlLocale } from "@/lib/intl-locale.ts";
+import { stringifyJson } from "@/lib/json.ts";
 
 /// Intl unit names are decimal: "kB" means 1000 bytes. Divide by these
 /// values so the numbers match the labels.
@@ -12,7 +13,7 @@ const dateFormats = new Map<string, Intl.DateTimeFormat>();
 // format every tick. Cache one formatter per language and option set.
 function numberFormat(options: Intl.NumberFormatOptions): Intl.NumberFormat {
   const locale = currentIntlLocale();
-  const key = `${locale ?? ""}|${JSON.stringify(options)}`;
+  const key = `${locale ?? ""}|${stringifyJson(options)}`;
   let format = numberFormats.get(key);
   if (!format) {
     format = new Intl.NumberFormat(locale, options);
@@ -23,7 +24,7 @@ function numberFormat(options: Intl.NumberFormatOptions): Intl.NumberFormat {
 
 function dateFormat(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   const locale = currentIntlLocale();
-  const key = `${locale ?? ""}|${JSON.stringify(options)}`;
+  const key = `${locale ?? ""}|${stringifyJson(options)}`;
   let format = dateFormats.get(key);
   if (!format) {
     format = new Intl.DateTimeFormat(locale, options);

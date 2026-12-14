@@ -1,6 +1,6 @@
 import { createRpcClient } from "@/lib/rpc";
 import { pollingInterval } from "@/lib/polling-interval";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
 import type { Transport } from "@connectrpc/connect";
 import { queryOptions } from "@tanstack/react-query";
@@ -20,36 +20,38 @@ export function instanceMetricsQueryOptions(
   // oxlint-disable-next-line tanstack-query/exhaustive-deps -- The query cache is scoped to the authentication session and cleared when its transport credentials change.
   return queryOptions({
     queryKey: queryKeys.instanceMetrics(instanceId),
-    queryFn: async ({
+    queryFn: ({
       client: queryClient,
       queryKey,
       signal,
-    }): Promise<GetInstanceMetricsResponse> => {
-      if (!transport) {
-        return demoInstanceMetrics(Date.now());
-      }
+    }): Promise<GetInstanceMetricsResponse> =>
+      Effect.runPromise(
+        Effect.gen(function* () {
+          if (!transport) {
+            const now = yield* Clock.currentTimeMillis;
+            return demoInstanceMetrics(now);
+          }
 
-      const previous =
-        queryClient.getQueryData<GetInstanceMetricsResponse>(queryKey);
-      const since = previous?.snapshots.at(-1)?.timestamp;
+          const previous =
+            queryClient.getQueryData<GetInstanceMetricsResponse>(queryKey);
+          const since = previous?.snapshots.at(-1)?.timestamp;
 
-      const client = createRpcClient(MetricsService, transport);
-      const response = await Effect.runPromise(
-        client.getInstanceMetrics(
-          since ? { instanceId, since } : { instanceId },
-          { signal },
-        ),
-      );
+          const client = createRpcClient(MetricsService, transport);
+          const response = yield* client.getInstanceMetrics(
+            since ? { instanceId, since } : { instanceId },
+            { signal },
+          );
 
-      if (!previous || !since) {
-        return response;
-      }
+          if (!previous || !since) {
+            return response;
+          }
 
-      return create(GetInstanceMetricsResponseSchema, {
-        snapshots: mergeSnapshots(previous.snapshots, response.snapshots),
-        distributions: response.distributions ?? previous.distributions,
-      });
-    },
+          return create(GetInstanceMetricsResponseSchema, {
+            snapshots: mergeSnapshots(previous.snapshots, response.snapshots),
+            distributions: response.distributions ?? previous.distributions,
+          });
+        }),
+      ),
     refetchInterval: pollingInterval(3000),
   });
 }

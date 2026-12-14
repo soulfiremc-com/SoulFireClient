@@ -47,16 +47,15 @@ export function scriptListQueryOptions(
   // oxlint-disable-next-line tanstack-query/exhaustive-deps -- The query cache is scoped to the authentication session and cleared when its transport credentials change.
   return queryOptions({
     queryKey: ["scripts", instanceId],
-    queryFn: async ({ signal }) => {
-      if (!transport) {
-        return { scripts: [] };
-      }
-      const client = createRpcClient(ScriptService, transport);
-      const result = await Effect.runPromise(
-        client.listScripts({ instanceId }, { signal }),
-      );
-      return result;
-    },
+    queryFn: ({ signal }) =>
+      Effect.runPromise(
+        transport
+          ? createRpcClient(ScriptService, transport).listScripts(
+              { instanceId },
+              { signal },
+            )
+          : Effect.succeed<{ scripts: ScriptInfo[] }>({ scripts: [] }),
+      ),
     refetchInterval: pollingInterval(10_000),
   });
 }
@@ -72,16 +71,14 @@ export function scriptQueryOptions(
   // oxlint-disable-next-line tanstack-query/exhaustive-deps -- The query cache is scoped to the authentication session and cleared when its transport credentials change.
   return queryOptions({
     queryKey: ["script", instanceId, scriptId],
-    queryFn: async ({ signal }) => {
-      if (!transport) {
-        return null;
-      }
-      const client = createRpcClient(ScriptService, transport);
-      const result = await Effect.runPromise(
-        client.getScript({ instanceId, scriptId }, { signal }),
-      );
-      return result.script;
-    },
+    queryFn: ({ signal }) =>
+      Effect.runPromise(
+        transport
+          ? createRpcClient(ScriptService, transport)
+              .getScript({ instanceId, scriptId }, { signal })
+              .pipe(Effect.map((result) => result.script))
+          : Effect.succeed(null),
+      ),
     enabled: scriptId !== "new",
   });
 }
@@ -97,16 +94,14 @@ export function scriptStatusQueryOptions(
   // oxlint-disable-next-line tanstack-query/exhaustive-deps -- The query cache is scoped to the authentication session and cleared when its transport credentials change.
   return queryOptions({
     queryKey: ["script-status", instanceId, scriptId],
-    queryFn: async ({ signal }) => {
-      if (!transport) {
-        return null;
-      }
-      const client = createRpcClient(ScriptService, transport);
-      const result = await Effect.runPromise(
-        client.getScriptStatus({ instanceId, scriptId }, { signal }),
-      );
-      return result.status;
-    },
+    queryFn: ({ signal }) =>
+      Effect.runPromise(
+        transport
+          ? createRpcClient(ScriptService, transport)
+              .getScriptStatus({ instanceId, scriptId }, { signal })
+              .pipe(Effect.map((result) => result.status))
+          : Effect.succeed(null),
+      ),
     enabled: scriptId !== "new",
     refetchInterval: pollingInterval(2000),
   });
@@ -130,22 +125,18 @@ export function nodeTypesQueryOptions(
       options?.category ?? null,
       options?.includeDeprecated ?? false,
     ],
-    queryFn: async ({ signal }) => {
-      if (!transport) {
-        return demoNodeTypes;
-      }
-      const client = createRpcClient(ScriptService, transport);
-      const result = await Effect.runPromise(
-        client.getNodeTypes(
-          {
-            category: options?.category,
-            includeDeprecated: options?.includeDeprecated ?? false,
-          },
-          { signal },
-        ),
-      );
-      return result;
-    },
+    queryFn: ({ signal }) =>
+      Effect.runPromise(
+        transport
+          ? createRpcClient(ScriptService, transport).getNodeTypes(
+              {
+                category: options?.category,
+                includeDeprecated: options?.includeDeprecated ?? false,
+              },
+              { signal },
+            )
+          : Effect.succeed(demoNodeTypes),
+      ),
     // Node types rarely change, so use a long stale time
     staleTime: 1000 * 60 * 60, // 1 hour
     gcTime: 1000 * 60 * 60 * 24, // 24 hours

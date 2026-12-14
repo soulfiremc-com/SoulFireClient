@@ -15,17 +15,18 @@ export function botStatusQueryOptions(instanceId: string) {
   return queryOptions({
     queryKey: ["bot-status", instanceId],
     structuralSharing: shareBotListData,
-    queryFn: async ({ signal }): Promise<BotListResponse> => {
-      const transport = createTransport();
-      if (transport === null) {
-        return demoBotList;
-      }
-
-      const botService = createRpcClient(BotService, transport);
-      return Effect.runPromise(
-        botService.getBotList({ instanceId }, { signal }),
-      );
-    },
+    queryFn: ({ signal }): Promise<BotListResponse> =>
+      Effect.runPromise(
+        Effect.suspend(() => {
+          const transport = createTransport();
+          return transport === null
+            ? Effect.succeed(demoBotList)
+            : createRpcClient(BotService, transport).getBotList(
+                { instanceId },
+                { signal },
+              );
+        }),
+      ),
     refetchInterval: pollingInterval(3000),
   });
 }
@@ -40,14 +41,14 @@ export function botStatusRpcQueryOptions(
   return queryOptions({
     queryKey: ["bot-status", instanceId],
     structuralSharing: shareBotListData,
-    queryFn: async ({ signal }): Promise<BotListResponse> =>
-      transport === null
-        ? demoBotList
-        : Effect.runPromise(
-            createRpcClient(BotService, transport).getBotList(
+    queryFn: ({ signal }): Promise<BotListResponse> =>
+      Effect.runPromise(
+        transport === null
+          ? Effect.succeed(demoBotList)
+          : createRpcClient(BotService, transport).getBotList(
               { instanceId },
               { signal },
             ),
-          ),
+      ),
   });
 }

@@ -1,4 +1,7 @@
 /* oxlint-disable no-control-regex -- Parse terminal control strings before wterm sees them. */
+import { Option } from "effect";
+import { parseJson, stringifyJson } from "@/lib/json.ts";
+
 export interface TerminalClick {
   action: "run_command" | "suggest_command" | "copy_to_clipboard" | "open_url";
   value: string;
@@ -19,9 +22,11 @@ function parseMetadata(encoded: string): TerminalInteraction | null {
   if (!/^[\w-]+$/u.test(encoded) || encoded.length > 16_384) return null;
   try {
     const binary = atob(encoded.replaceAll("-", "+").replaceAll("_", "/"));
-    const data: unknown = JSON.parse(
-      decoder.decode(
-        Uint8Array.from(binary, (char) => char.codePointAt(0) ?? 0),
+    const data = Option.getOrNull(
+      parseJson(
+        decoder.decode(
+          Uint8Array.from(binary, (char) => char.codePointAt(0) ?? 0),
+        ),
       ),
     );
     if (typeof data !== "object" || !data || Array.isArray(data)) return null;
@@ -78,7 +83,7 @@ export function encodeTerminalInteraction(
       ? "-"
       : btoa(
           String.fromCodePoint(
-            ...new TextEncoder().encode(JSON.stringify(metadata)),
+            ...new TextEncoder().encode(stringifyJson(metadata)),
           ),
         )
           .replaceAll("+", "-")

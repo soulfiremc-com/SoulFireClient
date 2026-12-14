@@ -5,10 +5,23 @@ import { ScriptService } from "@/generated/soulfire/script_pb";
 import { edgesToProto, nodesToProto } from "@/lib/script-service";
 import type { createScriptEditorSession } from "@/stores/script-editor-store";
 
-export async function saveScript(
+type ScriptEditorSession = ReturnType<typeof createScriptEditorSession>;
+
+export function saveScript(
   transport: Transport,
   instanceId: string,
-  editor: ReturnType<typeof createScriptEditorSession>,
+  editor: ScriptEditorSession,
+  defaultName: string,
+) {
+  return Effect.runPromise(
+    persistScript(transport, instanceId, editor, defaultName),
+  );
+}
+
+const persistScript = Effect.fn("persistScript")(function* (
+  transport: Transport,
+  instanceId: string,
+  editor: ScriptEditorSession,
   defaultName: string,
 ) {
   const { scriptId, lastSavedPaused } = editor.document.get();
@@ -29,17 +42,15 @@ export async function saveScript(
       : { paused: snapshot.paused }),
     ...(snapshot.quotas && { quotas: snapshot.quotas }),
   };
-  const result = scriptId
-    ? await Effect.runPromise(
-        client.updateScript({
-          ...content,
-          scriptId,
-          updateNodes: true,
-          updateEdges: true,
-          updateQuotas: true,
-        }),
-      )
-    : await Effect.runPromise(client.createScript(content));
+  const result = yield* scriptId
+    ? client.updateScript({
+        ...content,
+        scriptId,
+        updateNodes: true,
+        updateEdges: true,
+        updateQuotas: true,
+      })
+    : client.createScript(content);
   if (!result.script)
     throw new Error("The server did not return the saved script.");
   // Show the saved name, unless the user renamed the script during the save.
@@ -54,4 +65,4 @@ export async function saveScript(
     result.script.paused,
   );
   return result.script;
-}
+});

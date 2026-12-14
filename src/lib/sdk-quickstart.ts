@@ -1,3 +1,5 @@
+import { stringifyJson } from "@/lib/json.ts";
+
 // Examples verified against the published TypeScript and Python SDKs.
 export const SDK_EXAMPLE_VERSION = "2.10.7";
 export const SDK_RECIPES = ["list-bots", "read-state", "send-chat"] as const;
@@ -50,11 +52,11 @@ export interface SdkQuickstartOptions {
 
 export function buildSdkQuickstart(options: SdkQuickstartOptions) {
   const { language, recipe, shell, serverUrl, instanceId } = options;
-  const url = JSON.stringify(
+  const url = stringifyJson(
     sdkServerUrl(serverUrl) ?? "YOUR_SOULFIRE_SERVER_URL",
   );
-  const instance = JSON.stringify(instanceId);
-  const bot = JSON.stringify(options.botId || "YOUR_BOT_ID");
+  const instance = stringifyJson(instanceId);
+  const bot = stringifyJson(options.botId || "YOUR_BOT_ID");
   const setToken =
     shell === "powershell"
       ? "$env:SOULFIRE_TOKEN = 'PASTE_YOUR_API_TOKEN'"
@@ -163,11 +165,11 @@ export function buildSdkAgentPrompt(
   const url = sdkServerUrl(options.serverUrl);
   const target = [
     `SoulFire API base URL: ${url ?? "ask me for the real SoulFire API address before running"}`,
-    `Project: ${JSON.stringify(options.instanceName)} (ID: ${JSON.stringify(options.instanceId)})`,
+    `Project: ${stringifyJson(options.instanceName)} (ID: ${stringifyJson(options.instanceId)})`,
     "Projects use the SDK instance API: keep client.instance(), instanceId, and instance_id unchanged.",
     ...(options.recipe !== "list-bots"
       ? [
-          `Bot profile ID: ${JSON.stringify(options.botId || "YOUR_BOT_ID")}${options.botName ? ` (${JSON.stringify(options.botName)})` : ""}`,
+          `Bot profile ID: ${stringifyJson(options.botId || "YOUR_BOT_ID")}${options.botName ? ` (${stringifyJson(options.botName)})` : ""}`,
         ]
       : []),
   ];

@@ -1,7 +1,8 @@
 import type { ProfileProxy } from "@/lib/types.ts";
+import { stringifyJson } from "@/lib/json.ts";
 
 export function getProxyKey(proxy: ProfileProxy): string {
-  return JSON.stringify([
+  return stringifyJson([
     proxy.type,
     proxy.address,
     proxy.username ?? null,
@@ -17,7 +18,7 @@ export function getProxyRows(proxies: ProfileProxy[]): ProxyTableRow[] {
     const key = getProxyKey(proxy);
     const occurrence = (occurrences.get(key) ?? 0) + 1;
     occurrences.set(key, occurrence);
-    return { ...proxy, rowId: JSON.stringify([key, occurrence]) };
+    return { ...proxy, rowId: stringifyJson([key, occurrence]) };
   });
 }
 

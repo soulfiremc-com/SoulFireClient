@@ -14,6 +14,7 @@ import {
   formatLocalDay,
   parseLocalDay,
 } from "@/lib/audit-log";
+import { stringifyJson } from "@/lib/json.ts";
 
 import type { ExtendedColumnSort } from "@/types/data-table";
 
@@ -21,6 +22,10 @@ const sortingItemSchema = Schema.Struct({
   id: Schema.String,
   desc: Schema.Boolean,
 });
+const decodeSortingState = Schema.decodeUnknownResult(
+  Schema.fromJsonString(sortingItemSchema.pipe(Schema.Array, Schema.mutable)),
+  { errors: "all" },
+);
 
 export const getSortingStateParser = <TData>(
   columnIds?: string[] | Set<string>,
@@ -33,29 +38,18 @@ export const getSortingStateParser = <TData>(
 
   return createParser({
     parse: (value) => {
-      try {
-        const parsed: unknown = JSON.parse(value);
-        const result = Schema.decodeUnknownResult(
-          sortingItemSchema.pipe(Schema.Array, Schema.mutable),
-          { errors: "all" },
-        )(parsed);
+      const result = decodeSortingState(value);
 
-        if (!Result.isSuccess(result)) return null;
+      if (!Result.isSuccess(result)) return null;
 
-        if (
-          validKeys &&
-          result.success.some((item) => !validKeys.has(item.id))
-        ) {
-          return null;
-        }
-
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the schema above validates ids against the column ids of TData
-        return result.success as ExtendedColumnSort<TData>[];
-      } catch {
+      if (validKeys && result.success.some((item) => !validKeys.has(item.id))) {
         return null;
       }
+
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the schema above validates ids against the column ids of TData
+      return result.success as ExtendedColumnSort<TData>[];
     },
-    serialize: (value) => JSON.stringify(value),
+    serialize: (value) => stringifyJson(value),
     eq: (a, b) =>
       a.length === b.length &&
       a.every(

@@ -1,3 +1,4 @@
+import { DateTime } from "effect";
 import { matchQuery, type QueryClient } from "@tanstack/react-query";
 import {
   BotConnectionPhase,
@@ -40,7 +41,7 @@ export function createProductActivationTracker({
   capture,
   surface,
   storage,
-  now = () => new Date(),
+  now = () => DateTime.toDateUtc(DateTime.nowUnsafe()),
 }: {
   capture: (
     event: ProductMeasurementEvent,

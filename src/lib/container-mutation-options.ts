@@ -1,9 +1,11 @@
+import { stringifyJson } from "@/lib/json.ts";
+
 export function containerMutationScopeId(
   instanceId: string,
   botId: string,
   menuId: string | undefined,
 ) {
-  return JSON.stringify(["bot-container", instanceId, botId, menuId]);
+  return stringifyJson(["bot-container", instanceId, botId, menuId]);
 }
 
 export function containerMutationOptions(

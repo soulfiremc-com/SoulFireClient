@@ -1,4 +1,6 @@
+import { Option } from "effect";
 import type { PaletteCommand } from "@/lib/command-palette";
+import { parseJson, stringifyJson } from "@/lib/json.ts";
 
 /** A pin stores only a stable command ID and its project, never a payload. */
 export interface PalettePin {
@@ -13,7 +15,7 @@ export function palettePinKey(
   server: string | null | undefined,
   user: string,
 ): string {
-  return `sf-palette-pins:${JSON.stringify([server ?? null, user])}`;
+  return `sf-palette-pins:${stringifyJson([server ?? null, user])}`;
 }
 
 function isPin(value: unknown): value is PalettePin {
@@ -36,7 +38,7 @@ export function readPalettePins(
   key: string,
 ): PalettePin[] {
   try {
-    const value: unknown = JSON.parse(storage.getItem(key) ?? "[]");
+    const value = Option.getOrNull(parseJson(storage.getItem(key) ?? "[]"));
     if (!Array.isArray(value)) return [];
     const seen = new Set<string>();
     return value

@@ -1,4 +1,6 @@
+import { Option } from "effect";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
+import { parseJson } from "@/lib/json.ts";
 
 /**
  * Splits imported text into one payload per account. Cookie jars and
@@ -35,12 +37,7 @@ export function splitAccountCredentialPayloads(
 }
 
 function isJsonArray(line: string) {
-  if (!line.startsWith("[")) return false;
-  try {
-    return Array.isArray(JSON.parse(line));
-  } catch {
-    return false;
-  }
+  return line.startsWith("[") && Option.exists(parseJson(line), Array.isArray);
 }
 
 // Netscape cookie files start with a comment header and a blank line. Lines

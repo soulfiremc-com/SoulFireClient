@@ -7,6 +7,7 @@ import {
   sentRequest,
   type ProviderFetch,
 } from "@/lib/provider-request.ts";
+import { stringifyJson } from "@/lib/json.ts";
 
 // Contract: https://localts.store/api-docs (authenticated documentation).
 const base = "https://localts.store/v1";
@@ -266,7 +267,7 @@ export function localtsOrderAccounts(
       return content;
     // Localts delivers the Microsoft cookie value rather than a cookie file.
     if (/[\s;]/u.test(content)) throw ProviderApiError.new("response");
-    return JSON.stringify([
+    return stringifyJson([
       { domain: "login.live.com", name: "__Host-MSAAUTHP", value: content },
     ]);
   });

@@ -5,7 +5,7 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { BotDesiredState, BotService } from "@/generated/soulfire/bot_pb";
 import { ScriptService } from "@/generated/soulfire/script_pb";
 import type { PaletteCommand, PaletteOperation } from "@/lib/command-palette";
-import { resumeScript } from "@/lib/resume-script";
+import { activateScript } from "@/lib/resume-script";
 import type { InstanceInfoQueryData } from "@/lib/types";
 
 const BULK_BOT_COMMAND = /^(start|stop|retry)-bots:/u;
@@ -80,53 +80,50 @@ export function paletteOperationQueryKeys(
  * Send one palette operation with the explicit project and target IDs.
  * Resolves with the number of bots or scripts the server accepted.
  */
-export async function runPaletteOperation(
+export function runPaletteOperation(
   transport: Transport,
   operation: PaletteOperation,
   signal?: AbortSignal,
 ): Promise<number> {
+  return Effect.runPromise(paletteOperation(transport, operation, signal));
+}
+
+const paletteOperation = Effect.fn("paletteOperation")(function* (
+  transport: Transport,
+  operation: PaletteOperation,
+  signal: AbortSignal | undefined,
+) {
   if (!operation.instanceId) throw new Error("The operation has no project.");
+  const options = signal ? { signal } : {};
   if (operation.kind === "script") {
     if (!operation.scriptId) throw new Error("The operation has no script.");
-    if (operation.action === "activate") {
-      await resumeScript(transport, operation.instanceId, operation.scriptId);
-    } else {
-      await Effect.runPromise(
-        createRpcClient(ScriptService, transport).deactivateScript(
+    yield* operation.action === "activate"
+      ? activateScript(transport, operation.instanceId, operation.scriptId)
+      : createRpcClient(ScriptService, transport).deactivateScript(
           { instanceId: operation.instanceId, scriptId: operation.scriptId },
-          signal ? { signal } : {},
-        ),
-      );
-    }
+          options,
+        );
     return 1;
   }
   // An empty list can mean every bot to the server, so never send one.
   const botIds = [...new Set(operation.botIds.filter(Boolean))];
   if (botIds.length === 0) throw new Error("The operation has no target bots.");
   const client = createRpcClient(BotService, transport);
-  const response =
-    operation.action === "restart"
-      ? await Effect.runPromise(
-          client.restartBots(
-            { instanceId: operation.instanceId, botIds },
-            signal ? { signal } : {},
-          ),
-        )
-      : await Effect.runPromise(
-          client.setBotsDesiredState(
-            {
-              instanceId: operation.instanceId,
-              botIds,
-              desiredState:
-                operation.action === "start"
-                  ? BotDesiredState.RUNNING
-                  : BotDesiredState.STOPPED,
-            },
-            signal ? { signal } : {},
-          ),
-        );
+  const response = yield* operation.action === "restart"
+    ? client.restartBots({ instanceId: operation.instanceId, botIds }, options)
+    : client.setBotsDesiredState(
+        {
+          instanceId: operation.instanceId,
+          botIds,
+          desiredState:
+            operation.action === "start"
+              ? BotDesiredState.RUNNING
+              : BotDesiredState.STOPPED,
+        },
+        options,
+      );
   return response.bots.length;
-}
+});
 
 export function isPaletteOperationPending(
   queryClient: QueryClient,

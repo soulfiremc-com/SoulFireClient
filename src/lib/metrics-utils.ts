@@ -1,7 +1,7 @@
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { currentIntlLocale } from "@/lib/intl-locale.ts";
 
-import { Record as Rec } from "effect";
+import { DateTime, Record as Rec } from "effect";
 
 const INTERVAL_SECONDS = 3;
 const MAX_SNAPSHOTS = 600; // 30 minutes at 3-second intervals
@@ -72,7 +72,7 @@ function getSnapshotTimestampMs(
 /// of the client.
 export function padSnapshots<T extends HasTimestamp>(
   snapshots: T[],
-  nowMs = Date.now(),
+  nowMs = DateTime.toEpochMillis(DateTime.nowUnsafe()),
 ): PaddedSnapshot<T>[] {
   const intervalMs = INTERVAL_SECONDS * 1000;
   const newestMs = snapshots.reduce<number | null>((newest, snapshot) => {

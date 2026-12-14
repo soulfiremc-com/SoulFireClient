@@ -17,17 +17,20 @@ import { createTransport } from "@/lib/web-rpc.ts";
 export function pluginStatsQueryOptions(instanceId: string) {
   return queryOptions({
     queryKey: ["plugin-stats", instanceId],
-    queryFn: async ({ signal }): Promise<GetInstancePluginStatsResponse> => {
-      const transport = createTransport();
-      if (transport === null) {
-        return create(GetInstancePluginStatsResponseSchema, { stats: [] });
-      }
-
-      const service = createRpcClient(PluginStatsService, transport);
-      return Effect.runPromise(
-        service.getInstancePluginStats({ instanceId }, { signal }),
-      );
-    },
+    queryFn: ({ signal }): Promise<GetInstancePluginStatsResponse> =>
+      Effect.runPromise(
+        Effect.suspend(() => {
+          const transport = createTransport();
+          return transport === null
+            ? Effect.succeed(
+                create(GetInstancePluginStatsResponseSchema, { stats: [] }),
+              )
+            : createRpcClient(
+                PluginStatsService,
+                transport,
+              ).getInstancePluginStats({ instanceId }, { signal });
+        }),
+      ),
     refetchInterval: pollingInterval(3000),
   });
 }

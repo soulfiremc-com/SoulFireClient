@@ -1,3 +1,5 @@
+import { stringifyJson } from "@/lib/json.ts";
+
 export type SettingMutationTarget =
   | { type: "server" }
   | { type: "instance"; instanceId: string }
@@ -17,6 +19,6 @@ export function settingMutationOptions(
         : [target.type, target.instanceId, target.botId];
   return {
     mutationKey: ["setting", ...targetKey, namespace, key, action],
-    scope: { id: JSON.stringify(["setting", ...targetKey, namespace, key]) },
+    scope: { id: stringifyJson(["setting", ...targetKey, namespace, key]) },
   };
 }

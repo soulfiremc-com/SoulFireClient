@@ -1,6 +1,7 @@
 import type { JsonValue } from "@bufbuild/protobuf";
 import type { SettingsNamespace } from "@/generated/soulfire/common_pb";
 import { valueToJson } from "@/lib/protobuf.ts";
+import { stringifyJson } from "@/lib/json.ts";
 
 export const metadataNamespacePattern = /^[a-z0-9_.-]+$/u;
 export const metadataKeyPattern = /^[a-z0-9_./-]+$/u;
@@ -46,7 +47,7 @@ export function metadataEntriesFromProto(
         id: previousIds.get(id) ?? createMetadataEntryId(),
         namespace: namespace.namespace,
         key: entry.key,
-        value: JSON.stringify(valueToJson(entry.value)),
+        value: stringifyJson(valueToJson(entry.value)),
       };
     }),
   );

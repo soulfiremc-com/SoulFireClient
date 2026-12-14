@@ -29,7 +29,8 @@ import {
   type ShortcutEvent,
 } from "@/lib/keyboard-shortcuts";
 
-import { Number as Num, Array as Arr } from "effect";
+import { Number as Num, Array as Arr, Option } from "effect";
+import { parseJson, stringifyJson } from "@/lib/json.ts";
 
 export type PaletteOperation =
   | {
@@ -230,8 +231,8 @@ function settingsCommands(
         ...scope,
         id:
           target.kind === "project"
-            ? `setting:${prefix}:${JSON.stringify([page.id, entry.namespace, entry.key])}`
-            : `server-setting:${JSON.stringify([page.id, entry.namespace, entry.key])}`,
+            ? `setting:${prefix}:${stringifyJson([page.id, entry.namespace, entry.key])}`
+            : `server-setting:${stringifyJson([page.id, entry.namespace, entry.key])}`,
         label,
         description: settingsPageName(page, t),
         icon: page.iconId || "settings-2",
@@ -1056,7 +1057,7 @@ export function readPaletteRecents(
   key: string,
 ): string[] {
   try {
-    const value: unknown = JSON.parse(storage.getItem(key) ?? "[]");
+    const value = Option.getOrNull(parseJson(storage.getItem(key) ?? "[]"));
     return Array.isArray(value)
       ? [
           ...new Set(

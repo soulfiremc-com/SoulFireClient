@@ -1,3 +1,6 @@
+import { Option } from "effect";
+import { encodeJson } from "@/lib/json.ts";
+
 /** Formats a value for display. Objects show as JSON instead of "[object Object]". */
 export function displayText(value: unknown): string {
   if (value === null || value === undefined) return String(value);
@@ -29,6 +32,6 @@ export function displayText(value: unknown): string {
       )
       .join(",");
   }
-  // oxlint-disable-next-line typescript/no-unnecessary-condition -- JSON.stringify returns undefined when toJSON does, although TypeScript types it as string
-  return JSON.stringify(value) ?? "";
+  // A value that JSON cannot represent, such as a cycle, shows as empty text.
+  return Option.getOrElse(encodeJson(value), () => "");
 }

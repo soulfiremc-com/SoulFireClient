@@ -103,23 +103,33 @@ function demoInstanceInfo(instanceId: string): InstanceInfoQueryData {
   };
 }
 
-export async function fetchInstanceInfo(
+export function fetchInstanceInfo(
   transport: Transport,
   instance: string,
   client: QueryClient,
   signal?: AbortSignal,
 ): Promise<InstanceInfoQueryData> {
+  return Effect.runPromise(instanceInfo(transport, instance, client, signal));
+}
+
+const instanceInfo = Effect.fn("instanceInfo")(function* (
+  transport: Transport,
+  instance: string,
+  client: QueryClient,
+  signal: AbortSignal | undefined,
+) {
   const queryKey = queryKeys.instanceInfo(instance);
   const previousData = client.getQueryData<InstanceInfoQueryData>(queryKey);
   // Invalidated data can contain optimistic edits that the server rejected.
   const lastModified = client.getQueryState(queryKey)?.isInvalidated
     ? undefined
     : previousData?.lastModified;
-  const result = await Effect.runPromise(
-    createRpcClient(InstanceService, transport).getInstanceInfo(
-      { id: instance, ifModifiedSince: lastModified },
-      signal ? { signal } : {},
-    ),
+  const result = yield* createRpcClient(
+    InstanceService,
+    transport,
+  ).getInstanceInfo(
+    { id: instance, ifModifiedSince: lastModified },
+    signal ? { signal } : {},
   );
 
   if (result.result.case === "notModified") {
@@ -146,5 +156,5 @@ export async function fetchInstanceInfo(
     id: instance,
     profile: convertFromInstanceProto(info.config),
     ...info,
-  };
-}
+  } satisfies InstanceInfoQueryData;
+});

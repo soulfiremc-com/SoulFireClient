@@ -23,11 +23,22 @@ export function normalizeServerAddress(address: string) {
   return url.toString().replace(/\/$/u, "");
 }
 
-export async function verifyServerConnection(
+export function verifyServerConnection(
   address: string,
   token: string,
   signal?: AbortSignal,
   transport?: Transport,
+): Promise<string> {
+  return Effect.runPromise(
+    checkServerConnection(address, token, signal, transport),
+  );
+}
+
+const checkServerConnection = Effect.fn("checkServerConnection")(function* (
+  address: string,
+  token: string,
+  signal: AbortSignal | undefined,
+  transport: Transport | undefined,
 ) {
   const normalizedAddress = normalizeServerAddress(address);
   const client = createRpcClient(
@@ -43,8 +54,9 @@ export async function verifyServerConnection(
         ],
       }),
   );
-  await Effect.runPromise(
-    client.getClientData({}, { ...(signal && { signal }), timeoutMs: 15_000 }),
+  yield* client.getClientData(
+    {},
+    { ...(signal && { signal }), timeoutMs: 15_000 },
   );
   return normalizedAddress;
-}
+});

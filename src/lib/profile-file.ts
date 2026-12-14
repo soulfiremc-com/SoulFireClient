@@ -1,9 +1,11 @@
 import { fromJson, type JsonValue } from "@bufbuild/protobuf";
 import { MinecraftAccountProto_OnlineSimpleJavaDataSchema } from "@/generated/soulfire/common_pb";
+import { Option } from "effect";
+import { parseJson, stringifyJson } from "@/lib/json.ts";
 import type { ProfileRoot } from "@/lib/types";
 
 export function serializeProfileFile(profile: ProfileRoot): string {
-  return JSON.stringify(
+  return stringifyJson(
     {
       ...profile,
       accounts: profile.accounts.map((account) => {
@@ -20,15 +22,17 @@ export function serializeProfileFile(profile: ProfileRoot): string {
         };
       }),
     },
-    null,
-    2,
+    { indent: true },
   );
 }
 
 export function parseProfileFile(content: string): ProfileRoot {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- profile files are user-provided JSON that convertFromServerProto and fromJson validate when the profile is applied
-  const profile = JSON.parse(content) as ProfileRoot;
-  // JSON.parse returned fresh objects, so the accounts can be decoded in place.
+  const profile = Option.getOrThrowWith(
+    parseJson(content),
+    () => new SyntaxError("The profile file is not valid JSON"),
+  ) as ProfileRoot;
+  // Parsing returned fresh objects, so the accounts can be decoded in place.
   for (const account of profile.accounts) {
     if (account.accountData.case !== "onlineSimpleJavaData") continue;
     account.accountData = {

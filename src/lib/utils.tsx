@@ -1,7 +1,7 @@
 import type { JsonValue } from "@bufbuild/protobuf";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { type ClassValue, clsx } from "clsx";
-import { Effect, Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 import {
   FetchHttpClient,
   HttpBody,
@@ -149,8 +149,11 @@ export function getSettingIdentifierKey(id: SettingsEntryIdentifier): string {
 }
 
 export function timestampToDate(timestamp: Timestamp): Date {
-  return new Date(
-    Number(timestamp.seconds) * 1000 + Math.floor((timestamp.nanos || 0) / 1e6),
+  return DateTime.toDateUtc(
+    DateTime.makeUnsafe(
+      Number(timestamp.seconds) * 1000 +
+        Math.floor((timestamp.nanos || 0) / 1e6),
+    ),
   );
 }
 

@@ -1,6 +1,6 @@
 import { createRpcClient } from "@/lib/rpc";
 import { pollingInterval } from "@/lib/polling-interval";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
 import type { Transport } from "@connectrpc/connect";
 import { queryOptions } from "@tanstack/react-query";
@@ -17,35 +17,37 @@ export function serverMetricsQueryOptions(transport: Transport | null) {
   // oxlint-disable-next-line tanstack-query/exhaustive-deps -- The query cache is scoped to the authentication session and cleared when its transport credentials change.
   return queryOptions({
     queryKey: queryKeys.serverMetrics(),
-    queryFn: async ({
+    queryFn: ({
       client: queryClient,
       queryKey,
       signal,
-    }): Promise<GetServerMetricsResponse> => {
-      if (!transport) {
-        return demoServerMetrics(Date.now());
-      }
+    }): Promise<GetServerMetricsResponse> =>
+      Effect.runPromise(
+        Effect.gen(function* () {
+          if (!transport) {
+            const now = yield* Clock.currentTimeMillis;
+            return demoServerMetrics(now);
+          }
 
-      const previous =
-        queryClient.getQueryData<GetServerMetricsResponse>(queryKey);
-      const since = previous?.snapshots.at(-1)?.timestamp;
+          const previous =
+            queryClient.getQueryData<GetServerMetricsResponse>(queryKey);
+          const since = previous?.snapshots.at(-1)?.timestamp;
 
-      const client = createRpcClient(MetricsService, transport);
-      const result = await Effect.runPromise(
-        client.getServerMetrics(since ? { since } : {}, {
-          signal,
+          const client = createRpcClient(MetricsService, transport);
+          const response = yield* client.getServerMetrics(
+            since ? { since } : {},
+            { signal },
+          );
+
+          if (!previous || !since) {
+            return response;
+          }
+
+          return create(GetServerMetricsResponseSchema, {
+            snapshots: mergeSnapshots(previous.snapshots, response.snapshots),
+          });
         }),
-      );
-      const response = result;
-
-      if (!previous || !since) {
-        return response;
-      }
-
-      return create(GetServerMetricsResponseSchema, {
-        snapshots: mergeSnapshots(previous.snapshots, response.snapshots),
-      });
-    },
+      ),
     refetchInterval: pollingInterval(3000),
   });
 }

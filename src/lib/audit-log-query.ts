@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import { queryOptions } from "@tanstack/react-query";
 import { demoAuditLog } from "@/demo-data.ts";
 import {
@@ -14,16 +14,17 @@ import { createTransport } from "@/lib/web-rpc.ts";
 export function instanceAuditLogQueryOptions(instanceId: string) {
   return queryOptions({
     queryKey: queryKeys.instanceAuditLog(instanceId),
-    queryFn: async ({ signal }): Promise<InstanceAuditLogResponse> => {
-      const transport = createTransport();
-      if (transport === null) {
-        return demoAuditLog(Date.now());
-      }
-
-      const instanceService = createRpcClient(InstanceService, transport);
-      return Effect.runPromise(
-        instanceService.getAuditLog({ id: instanceId }, { signal }),
-      );
-    },
+    queryFn: ({ signal }): Promise<InstanceAuditLogResponse> =>
+      Effect.runPromise(
+        Effect.suspend(() => {
+          const transport = createTransport();
+          return transport === null
+            ? Clock.currentTimeMillis.pipe(Effect.map(demoAuditLog))
+            : createRpcClient(InstanceService, transport).getAuditLog(
+                { id: instanceId },
+                { signal },
+              );
+        }),
+      ),
   });
 }

@@ -1,3 +1,4 @@
+import { DateTime } from "effect";
 import {
   terminalLogText as logText,
   type TerminalInteraction,
@@ -22,8 +23,10 @@ function terminalPrefixParts(entry: TerminalLine, locale?: string) {
   // Two-digit 24-hour parts keep the time a fixed width, so it reads as a column.
   const time =
     entry.timestamp &&
-    new Date(
-      Number(entry.timestamp.seconds) * 1000 + entry.timestamp.nanos / 1e6,
+    DateTime.toDateUtc(
+      DateTime.makeUnsafe(
+        Number(entry.timestamp.seconds) * 1000 + entry.timestamp.nanos / 1e6,
+      ),
     ).toLocaleTimeString(locale, {
       hour: "2-digit",
       minute: "2-digit",

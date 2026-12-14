@@ -1,9 +1,11 @@
 import { matchQuery, type QueryClient } from "@tanstack/react-query";
+import { DateTime, Option } from "effect";
 import {
   BotConnectionPhase,
   type BotListEntry,
   type BotListResponse,
 } from "@/generated/soulfire/bot_pb";
+import { parseJson, stringifyJson } from "@/lib/json.ts";
 
 export const SUPPORT_REMINDER_KEY = "sf-support-reminder-v1";
 const LEGACY_DISMISSED_KEY = "sf-support-dismissed-at";
@@ -36,8 +38,8 @@ function isTimestamp(value: unknown): value is number | null {
 
 function readState(storage: Storage | undefined): ReminderState {
   try {
-    const saved: unknown = JSON.parse(
-      storage?.getItem(SUPPORT_REMINDER_KEY) ?? "null",
+    const saved = Option.getOrNull(
+      parseJson(storage?.getItem(SUPPORT_REMINDER_KEY) ?? "null"),
     );
     if (saved && typeof saved === "object") {
       const state = saved as Partial<ReminderState>;
@@ -72,21 +74,37 @@ function readState(storage: Storage | undefined): ReminderState {
   return emptyState();
 }
 
+function sameState(a: ReminderState, b: ReminderState) {
+  return (
+    a.firstUsedAt === b.firstUsedAt &&
+    a.hasSpawnedBot === b.hasSpawnedBot &&
+    a.lastShownAt === b.lastShownAt &&
+    a.disabled === b.disabled &&
+    a.activeDays.length === b.activeDays.length &&
+    a.activeDays.every((day, index) => day === b.activeDays[index])
+  );
+}
+
+// A month without the same day ends the period on its last day.
 function sixMonthsAfter(timestamp: number) {
-  const date = new Date(timestamp);
-  const day = date.getUTCDate();
-  date.setUTCDate(1);
-  date.setUTCMonth(date.getUTCMonth() + 6);
-  const lastDay = new Date(
-    Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0),
-  ).getUTCDate();
-  date.setUTCDate(Math.min(day, lastDay));
-  return date.getTime();
+  return DateTime.makeUnsafe(timestamp).pipe(
+    DateTime.add({ months: 6 }),
+    DateTime.toEpochMillis,
+  );
+}
+
+/** The calendar day of a timestamp in the local time zone, as YYYY-MM-DD. */
+function localDay(timestamp: number) {
+  return DateTime.formatIsoDate(
+    DateTime.makeZonedUnsafe(timestamp, {
+      timeZone: DateTime.zoneMakeLocal(),
+    }),
+  );
 }
 
 export function createSupportReminder({
   storage,
-  now = () => Date.now(),
+  now = () => DateTime.toEpochMillis(DateTime.nowUnsafe()),
 }: {
   storage?: Storage | undefined;
   now?: () => number;
@@ -95,10 +113,10 @@ export function createSupportReminder({
   const listeners = new Set<() => void>();
 
   function update(next: ReminderState) {
-    if (JSON.stringify(state) === JSON.stringify(next)) return;
+    if (sameState(state, next)) return;
     state = next;
     try {
-      storage?.setItem(SUPPORT_REMINDER_KEY, JSON.stringify(state));
+      storage?.setItem(SUPPORT_REMINDER_KEY, stringifyJson(state));
     } catch {
       // Preferences still apply in this app session when storage is unavailable.
     }
@@ -110,7 +128,7 @@ export function createSupportReminder({
   function synchronize() {
     if (!storage) return;
     const saved = readState(storage);
-    if (JSON.stringify(state) === JSON.stringify(saved)) return;
+    if (sameState(state, saved)) return;
     state = saved;
     for (const listener of listeners) {
       listener();
@@ -120,8 +138,7 @@ export function createSupportReminder({
   function recordUse() {
     if (state.disabled) return;
     const timestamp = now();
-    const date = new Date(timestamp);
-    const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    const day = localDay(timestamp);
     update({
       ...state,
       firstUsedAt: state.firstUsedAt ?? timestamp,

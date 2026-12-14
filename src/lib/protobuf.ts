@@ -1,7 +1,7 @@
 import { fromJson, type JsonValue, toJson } from "@bufbuild/protobuf";
 import { type Value, ValueSchema } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { Effect, Schema, Stream } from "effect";
+import { Effect, Option, Schema, Stream } from "effect";
 import { TaggedError as TaggedFailure } from "effect/Schema";
 
 /**
@@ -19,13 +19,12 @@ export function streamHandlerFailure(error: unknown): unknown {
   return Schema.is(StreamHandlerError)(error) ? error.cause : error;
 }
 
+const decodeJsonValue = Schema.decodeUnknownOption(
+  Schema.fromJsonString(Schema.MutableJson),
+);
+
 export function parseJsonValue(value: string): JsonValue | undefined {
-  try {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- JSON.parse returns any; callers pass JSON text that the server or an earlier JSON.stringify produced
-    return JSON.parse(value) as JsonValue;
-  } catch {
-    return undefined;
-  }
+  return Option.getOrUndefined(decodeJsonValue(value));
 }
 
 export function jsonToValue(json: JsonValue): Value {
@@ -36,7 +35,15 @@ export function valueToJson(value: Value | undefined): JsonValue {
   return value === undefined ? null : toJson(ValueSchema, value);
 }
 
-export async function observeServerStream<T>(
+/** Runs a stream handler and wraps what it throws in a StreamHandlerError. */
+function callHandler(handler: () => void | Promise<void>) {
+  return Effect.tryPromise({
+    try: () => Promise.resolve(handler()),
+    catch: (cause) => StreamHandlerError.make({ cause }),
+  });
+}
+
+export function observeServerStream<T>(
   stream: Stream.Stream<T, ConnectError>,
   handlers: {
     onMessage?: (message: T) => void | Promise<void>;
@@ -44,23 +51,23 @@ export async function observeServerStream<T>(
     onComplete?: () => void | Promise<void>;
   },
 ): Promise<void> {
-  try {
-    await Effect.runPromise(
-      stream.pipe(
-        Stream.runForEach((message) =>
-          Effect.tryPromise({
-            try: async () => handlers.onMessage?.(message),
-            catch: (cause) => StreamHandlerError.make({ cause }),
-          }),
-        ),
+  return Effect.runPromise(
+    stream.pipe(
+      Stream.runForEach((message) =>
+        callHandler(() => handlers.onMessage?.(message)),
       ),
-    );
-    await handlers.onComplete?.();
-  } catch (error) {
-    const failure = streamHandlerFailure(error);
-    if (ConnectError.from(failure).code === Code.Canceled) {
-      return;
-    }
-    await handlers.onError?.(failure);
-  }
+      Effect.andThen(callHandler(() => handlers.onComplete?.())),
+      Effect.catch((error) => {
+        const failure = streamHandlerFailure(error);
+        if (ConnectError.from(failure).code === Code.Canceled) {
+          return Effect.void;
+        }
+        // A failing error handler rejects with its own error.
+        const reported = handlers.onError?.(failure);
+        return reported === undefined
+          ? Effect.void
+          : Effect.promise(() => reported);
+      }),
+    ),
+  );
 }

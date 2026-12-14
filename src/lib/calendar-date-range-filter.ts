@@ -1,3 +1,4 @@
+import { DateTime, Option } from "effect";
 import { constructFilterFn, filterFn_inDateRange } from "@tanstack/react-table";
 
 function parseDateBound(value: unknown) {
@@ -7,8 +8,10 @@ function parseDateBound(value: unknown) {
   ) {
     return undefined;
   }
-  const date = new Date(Number(value));
-  return Number.isNaN(date.getTime()) ? undefined : date;
+  return DateTime.make(Number(value)).pipe(
+    Option.map(DateTime.toDateUtc),
+    Option.getOrUndefined,
+  );
 }
 
 export const calendarDateRangeFilter = constructFilterFn({

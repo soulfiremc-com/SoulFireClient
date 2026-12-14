@@ -1,3 +1,6 @@
+import { Option } from "effect";
+import { parseJson, stringifyJson } from "@/lib/json.ts";
+
 // Every history key starts with this name. Without a signed-in session, such
 // as in demo mode, the history uses this name alone.
 export const COMMAND_HISTORY_KEY = "sf-command-history";
@@ -11,8 +14,8 @@ function tokenSubject(token: string): string | undefined {
   try {
     const payload = token.split(".")[1];
     if (!payload) return undefined;
-    const value: unknown = JSON.parse(
-      atob(payload.replaceAll("-", "+").replaceAll("_", "/")),
+    const value = Option.getOrNull(
+      parseJson(atob(payload.replaceAll("-", "+").replaceAll("_", "/"))),
     );
     return typeof value === "object" &&
       value !== null &&
@@ -71,7 +74,7 @@ export function readCommandHistory(
   storage: Pick<Storage, "getItem"> = localStorage,
 ): string[] {
   try {
-    const value: unknown = JSON.parse(storage.getItem(key) ?? "[]");
+    const value = Option.getOrNull(parseJson(storage.getItem(key) ?? "[]"));
     return Array.isArray(value)
       ? value
           .filter(
@@ -100,7 +103,7 @@ export function saveCommandHistory(
   storage: Pick<Storage, "setItem"> = localStorage,
 ): void {
   try {
-    storage.setItem(key, JSON.stringify(history));
+    storage.setItem(key, stringifyJson(history));
   } catch {
     // History remains available in memory when browser storage is unavailable.
   }

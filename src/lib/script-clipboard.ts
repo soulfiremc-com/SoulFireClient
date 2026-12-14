@@ -1,5 +1,6 @@
 import { Schema, Option } from "effect";
 import type { Edge, Node } from "@xyflow/react";
+import { stringifyJson } from "@/lib/json.ts";
 import { scriptGraphSchema } from "@/lib/script-graph";
 
 const CLIPBOARD_PREFIX = "SOULFIRE_SCRIPT_CLIPBOARD:";
@@ -14,20 +15,18 @@ export interface ScriptClipboardData {
  * Serialize clipboard data for storage/transfer.
  */
 function serializeClipboardData(data: ScriptClipboardData): string {
-  return CLIPBOARD_PREFIX + JSON.stringify(data);
+  return CLIPBOARD_PREFIX + stringifyJson(data);
 }
 
 /**
  * Parse clipboard text into ScriptClipboardData if valid.
  */
+const decodeClipboardJson = Schema.decodeUnknownOption(
+  Schema.fromJsonString(scriptGraphSchema),
+);
+
 function parseClipboardJson(text: string): ScriptClipboardData | null {
-  try {
-    return Option.getOrNull(
-      Schema.decodeUnknownOption(scriptGraphSchema)(JSON.parse(text)),
-    );
-  } catch {
-    return null;
-  }
+  return Option.getOrNull(decodeClipboardJson(text));
 }
 
 function parseClipboardText(text: string): ScriptClipboardData | null {
@@ -59,7 +58,7 @@ export function handleNativeCopy(
   event.preventDefault();
 
   // Also save to localStorage as fallback
-  localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data));
+  localStorage.setItem(LOCAL_STORAGE_KEY, stringifyJson(data));
 }
 
 /**
