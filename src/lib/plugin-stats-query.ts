@@ -1,4 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 import { pollingInterval } from "@/lib/polling-interval";
 import { Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
@@ -18,7 +19,7 @@ export function pluginStatsQueryOptions(instanceId: string) {
   return queryOptions({
     queryKey: ["plugin-stats", instanceId],
     queryFn: ({ signal }): Promise<GetInstancePluginStatsResponse> =>
-      Effect.runPromise(
+      appManagedRuntime.runPromise(
         Effect.suspend(() => {
           const transport = createTransport();
           return transport === null

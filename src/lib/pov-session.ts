@@ -21,9 +21,11 @@ import {
 } from "effect";
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import { t } from "i18next";
+import { nowMillis } from "@/lib/clock";
 import { povCodecs } from "@/lib/pov-display";
 import { PovInputQueue } from "@/lib/pov-input-queue";
 import { createRpcClient } from "@/lib/rpc";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 
 // The server gives native rendering 30 s to produce the first frame. Leave
 // room for the input WebSocket handshake that follows it.
@@ -116,9 +118,9 @@ export function startPovSession(
   function stop() {
     if (stopped) return;
     stopped = true;
-    if (flushFiber) flushFiber.pipe(Fiber.interrupt, Effect.runFork);
+    if (flushFiber) appManagedRuntime.runFork(flushFiber.pipe(Fiber.interrupt));
     flushFiber = undefined;
-    sessionFiber.pipe(Fiber.interrupt, Effect.runFork);
+    appManagedRuntime.runFork(sessionFiber.pipe(Fiber.interrupt));
     inputs.reset();
   }
   function fail(reason: unknown) {
@@ -146,7 +148,7 @@ export function startPovSession(
           flush();
         }),
       ),
-      Effect.runFork,
+      appManagedRuntime.runFork,
     );
   }
   function flush() {
@@ -316,7 +318,7 @@ export function startPovSession(
                         );
                         ready = true;
                         connectedOnce = true;
-                        health.openedAt = Date.now();
+                        health.openedAt = nowMillis();
                         flush();
                       }
                     };
@@ -417,7 +419,7 @@ export function startPovSession(
         fail(error);
       }),
     ),
-    Effect.runFork,
+    appManagedRuntime.runFork,
   );
 
   // A function call, because flush() can change these flags.

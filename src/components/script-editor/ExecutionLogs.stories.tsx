@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, waitFor, within } from "storybook/test";
+import { millisToDate } from "@/lib/clock";
 import { encodeTerminalInteraction as marker } from "@/lib/terminal-interactions";
 import { ExecutionLogs } from "./ExecutionLogs";
 import type { LogEntry } from "./types";
@@ -9,7 +10,7 @@ const secret = "script-fixture-token-not-a-secret";
 const logs: LogEntry[] = [
   {
     id: "trusted",
-    timestamp: new Date(0),
+    timestamp: millisToDate(0),
     level: "info",
     nodeId: "node-1",
     personal: true,
@@ -21,7 +22,7 @@ const logs: LogEntry[] = [
   },
   {
     id: "command",
-    timestamp: new Date(1),
+    timestamp: millisToDate(1),
     level: "warn",
     nodeId: null,
     personal: true,
@@ -32,7 +33,7 @@ const logs: LogEntry[] = [
   },
   {
     id: "untrusted",
-    timestamp: new Date(2),
+    timestamp: millisToDate(2),
     level: "error",
     nodeId: null,
     personal: false,

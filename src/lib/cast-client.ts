@@ -3,6 +3,7 @@ import { createStore } from "@tanstack/react-store";
 import { Effect, Fiber, Option, Schema } from "effect";
 import { exists, t } from "i18next";
 import { desktop, isDesktopApp } from "@/lib/desktop";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 
 const fromPromise = <A>(operation: () => Promise<A>) =>
   Effect.tryPromise({
@@ -62,9 +63,9 @@ export function startCastClient(): () => void {
         castStore.setState((state) => ({ ...state, error }));
       }),
     ),
-    Effect.runFork,
+    appManagedRuntime.runFork,
   );
   return () => {
-    void fiber.pipe(Fiber.interrupt, Effect.runPromise);
+    void appManagedRuntime.runPromise(fiber.pipe(Fiber.interrupt));
   };
 }

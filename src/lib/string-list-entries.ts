@@ -1,10 +1,12 @@
+import { SecureRandom } from "effect/crypto";
+
 export interface StringListEntry {
   id: string;
   value: string;
 }
 
 export function createStringListEntry(value: string): StringListEntry {
-  return { id: crypto.randomUUID(), value };
+  return { id: SecureRandom.uuidV4Unsafe(), value };
 }
 
 export function reconcileStringListEntries(

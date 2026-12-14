@@ -1,4 +1,5 @@
 import type { Edge, Node } from "@xyflow/react";
+import { SecureRandom } from "effect/crypto";
 import { assertDefined } from "@/lib/assert-defined";
 import { edgesToProto, nodesToProto } from "@/lib/script-service";
 
@@ -182,7 +183,7 @@ export function isTemplateSupported(
 /** Builds the editor's graph, with new IDs so it can repeat in one instance. */
 export function instantiateScriptTemplate(
   template: ScriptTemplate,
-  createId: () => string = () => crypto.randomUUID(),
+  createId: () => string = () => SecureRandom.uuidV4Unsafe(),
 ): { nodes: Node[]; edges: Edge[] } {
   const ids = new Map(template.nodes.map((node) => [node.id, createId()]));
   const newId = (id: string) =>

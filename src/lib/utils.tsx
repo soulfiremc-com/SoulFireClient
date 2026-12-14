@@ -2,12 +2,7 @@ import type { JsonValue } from "@bufbuild/protobuf";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { type ClassValue, clsx } from "clsx";
 import { DateTime, Effect, Schema } from "effect";
-import {
-  FetchHttpClient,
-  HttpBody,
-  HttpClient,
-  HttpClientResponse,
-} from "effect/http";
+import { HttpBody, HttpClient, HttpClientResponse } from "effect/http";
 import { sha256 } from "js-sha256";
 import type { ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
@@ -23,6 +18,7 @@ import type {
   InstanceListResponse_Instance,
 } from "@/generated/soulfire/instance_pb";
 import { isDemoHostname } from "@/lib/app-deployment.ts";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 import { desktop } from "@/lib/desktop.ts";
 import { getPseudoLocale, toIntlLocale } from "@/lib/intl-locale.ts";
 import { getLanguageFlag } from "@/lib/language-flags.ts";
@@ -167,12 +163,11 @@ const McLogsResponseSchema = Schema.Union([
 type McLogsResponse = typeof McLogsResponseSchema.Type;
 
 export function uploadToMcLogs(content: string): Promise<McLogsResponse> {
-  return Effect.runPromise(
+  return appManagedRuntime.runPromise(
     HttpClient.post("https://api.mclo.gs/1/log", {
       body: HttpBody.urlParams({ content }),
     }).pipe(
       Effect.flatMap(HttpClientResponse.schemaBodyJson(McLogsResponseSchema)),
-      Effect.provide(FetchHttpClient.layer),
     ),
   );
 }

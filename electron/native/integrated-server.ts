@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import net from "node:net";
 import type { App } from "electron";
@@ -13,6 +13,7 @@ import {
   Semaphore,
   Stream,
 } from "effect";
+import { Mac, SecureRandom } from "effect/crypto";
 import { ChildProcess } from "effect/process";
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import * as tar from "tar";
@@ -451,7 +452,7 @@ const importCustomJar = Effect.fn("importCustomJar")(function* (
   // be stored under a hash that does not match its content.
   const temporaryJarPath = path.join(
     customJarsDir,
-    `import-${randomUUID()}.jar.tmp`,
+    `import-${SecureRandom.uuidV4Unsafe()}.jar.tmp`,
   );
   yield* temporaryPath(temporaryJarPath);
   yield* preparationStep(fs.copyFile(sourcePath, temporaryJarPath));
@@ -887,7 +888,9 @@ function atomicReplaceDirectory(sourcePath: string, targetPath: string) {
   );
 }
 
-function createRootApiToken(secretKey: Uint8Array): Effect.Effect<string> {
+function createRootApiToken(
+  secretKey: Uint8Array,
+): Effect.Effect<string, never, Mac.Mac> {
   // Plain JSON objects always encode, so a failure is a defect.
   return Effect.gen(function* () {
     const issuedAt = Math.floor((yield* Clock.currentTimeMillis) / 1000);
@@ -900,14 +903,20 @@ function createRootApiToken(secretKey: Uint8Array): Effect.Effect<string> {
     const header = base64urlEncode(headerJson);
     const claims = base64urlEncode(claimsJson);
     const unsignedToken = `${header}.${claims}`;
-    const signature = createHmac("sha256", secretKey)
-      .update(unsignedToken)
-      .digest("base64url");
-    return `${unsignedToken}.${signature}`;
+    const signature = yield* Effect.gen(function* () {
+      const mac = yield* Mac.Mac;
+      const key = yield* Mac.key(Mac.hmacSha256, secretKey);
+      return yield* mac.sign(key, new TextEncoder().encode(unsignedToken));
+    }).pipe(Effect.orDie);
+    return `${unsignedToken}.${base64urlEncodeBytes(signature)}`;
   }).pipe(Effect.orDie);
 }
 
 function base64urlEncode(value: string): string {
+  return Buffer.from(value).toString("base64url");
+}
+
+function base64urlEncodeBytes(value: Uint8Array): string {
   return Buffer.from(value).toString("base64url");
 }
 

@@ -1,4 +1,6 @@
+import { Effect } from "effect";
 import type { DesktopIntegratedServerDiagnostics } from "@/lib/desktop-api";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 import {
   diagnoseLauncherFailure,
   getLauncherStartupStage,
@@ -120,21 +122,31 @@ export function createLocalServerStartTracker({
      * Ends the attempt at once, so a quick retry counts as a new attempt, and
      * reports it when the newest server output has arrived.
      */
-    fail: async (
+    fail: (
       diagnostics?: Diagnostics | Promise<Diagnostics | undefined>,
-    ) => {
+    ): Promise<void> => {
       const attempt = take();
-      if (!attempt) return;
+      if (!attempt) return Promise.resolve();
       failedInARow += 1;
       const properties = base(attempt);
-      const latest = await diagnostics;
-      capture("local_server_start_failed", {
-        ...properties,
-        ...timing(latest),
-        stage: getLauncherStartupStage(latest),
-        failure_kind: diagnoseLauncherFailure(latest),
-        ...(latest?.exitCode == null ? {} : { exit_code: latest.exitCode }),
-      });
+      return appManagedRuntime.runPromise(
+        Effect.promise(() => Promise.resolve(diagnostics)).pipe(
+          Effect.tap((latest) =>
+            Effect.sync(() => {
+              capture("local_server_start_failed", {
+                ...properties,
+                ...timing(latest),
+                stage: getLauncherStartupStage(latest),
+                failure_kind: diagnoseLauncherFailure(latest),
+                ...(latest?.exitCode == null
+                  ? {}
+                  : { exit_code: latest.exitCode }),
+              });
+            }),
+          ),
+          Effect.asVoid,
+        ),
+      );
     },
     /** The user pressed Cancel. */
     cancel: (diagnostics?: Diagnostics) => {

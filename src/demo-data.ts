@@ -2,6 +2,8 @@ import { BotLifecycleKind } from "@/generated/soulfire/bot_live_pb";
 import type { FeedEntry } from "@/components/instance-overview/live-feed-buffer";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { TimestampSchema } from "@bufbuild/protobuf/wkt";
+import { millisToDate } from "@/lib/clock.ts";
+import { stringifyJson } from "@/lib/json.ts";
 import {
   BotConnectionPhase,
   BotDesiredState,
@@ -89,7 +91,7 @@ export function demoFeed(now: number, botName?: string): FeedEntry[] {
   const event = (id: number, seconds: number) => ({
     id,
     botNames: [name],
-    timestamp: new Date(now - seconds * 1000),
+    timestamp: millisToDate(now - seconds * 1000),
   });
   return [
     {
@@ -270,11 +272,11 @@ const demoAuditUsers = {
 };
 
 function demoBotChange(state: string, botIds: string[]) {
-  return JSON.stringify({ state, count: botIds.length, botIds });
+  return stringifyJson({ state, count: botIds.length, botIds });
 }
 
 function demoPluginRpc(method: string, status: string) {
-  return JSON.stringify({
+  return stringifyJson({
     pluginId: "chat-logger",
     service: "soulfire.plugin.chatlogger.v1.ChatLoggerService",
     method,

@@ -1,3 +1,4 @@
+import { nowMillis } from "@/lib/clock";
 import { getConnectionRetryDelay } from "@/lib/connection-errors";
 import { startCastClient } from "@/lib/cast-client";
 import {
@@ -30,8 +31,8 @@ globalThis.addEventListener("vite:preloadError", () => {
   const key = "preload-error-reload";
   try {
     const last = Number(sessionStorage.getItem(key) ?? 0);
-    if (Date.now() - last < 10_000) return;
-    sessionStorage.setItem(key, String(Date.now()));
+    if (nowMillis() - last < 10_000) return;
+    sessionStorage.setItem(key, String(nowMillis()));
   } catch {
     // Without storage, still recover from the usual stale-chunk case.
   }

@@ -1,7 +1,8 @@
 import { Number as Num, Effect } from "effect";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 // Measure the display cadence rather than assuming a high-DPI screen is 60 Hz.
 export function povDisplayFps(win: Window): Promise<number> {
-  return Effect.runPromise(
+  return appManagedRuntime.runPromise(
     Effect.callback<number>((resume) => {
       const intervals: number[] = [];
       let last = 0;
@@ -38,29 +39,33 @@ export function povDisplayFps(win: Window): Promise<number> {
   );
 }
 
-const supported = async (codec: string) => {
-  try {
-    return (
-      await VideoDecoder.isConfigSupported({
+const supported = (codec: string) =>
+  Effect.tryPromise({
+    try: () =>
+      VideoDecoder.isConfigSupported({
         codec,
         optimizeForLatency: true,
-      })
-    ).supported;
-  } catch {
-    return false;
-  }
-};
+      }),
+    catch: () => undefined,
+  }).pipe(
+    Effect.map((support) => support.supported),
+    Effect.orElseSucceed(() => false),
+  );
 
-export async function povCodecs(): Promise<string[]> {
-  const codecs: string[] = [];
-  if (await supported("avc1.640034")) {
-    if (
-      localStorage.getItem("soulfire.pov.codec") === "av1" &&
-      (await supported("av01.0.13M.08"))
-    )
-      codecs.push("av1");
-    codecs.push("h264-high");
-  }
-  codecs.push("h264-baseline");
-  return codecs;
+export function povCodecs(): Promise<string[]> {
+  return appManagedRuntime.runPromise(
+    Effect.gen(function* () {
+      const codecs: string[] = [];
+      if (yield* supported("avc1.640034")) {
+        if (
+          localStorage.getItem("soulfire.pov.codec") === "av1" &&
+          (yield* supported("av01.0.13M.08"))
+        )
+          codecs.push("av1");
+        codecs.push("h264-high");
+      }
+      codecs.push("h264-baseline");
+      return codecs;
+    }),
+  );
 }

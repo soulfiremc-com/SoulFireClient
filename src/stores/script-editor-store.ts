@@ -1,5 +1,7 @@
 import { batch, createStore } from "@tanstack/store";
 import type { Node } from "@xyflow/react";
+import { SecureRandom } from "effect/crypto";
+import { nowDate, nowMillis } from "@/lib/clock";
 import { mergeExecutionLogs } from "@/lib/script-logs";
 import { sameScriptDocument } from "@/lib/script-document";
 import { outputKey } from "@/lib/script-debug-sources";
@@ -58,7 +60,7 @@ const sameItems = <T>(first: readonly T[], second: readonly T[]) =>
     first.every((item, index) => item === second[index]));
 const HISTORY_COALESCE_MS = 1500;
 
-const generateId = () => crypto.randomUUID();
+const generateId = () => SecureRandom.uuidV4Unsafe();
 
 // An empty name means untitled. The UI shows and saves it in the user's language.
 const UNTITLED_SCRIPT_NAME = "";
@@ -151,7 +153,7 @@ export function createScriptEditorSession() {
   };
   const remember = (before: ScriptGraphSnapshot, coalesceKey?: string) => {
     if (gestureStart) return;
-    const now = Date.now();
+    const now = nowMillis();
     const coalesce =
       coalesceKey !== undefined &&
       lastCoalesce?.key === coalesceKey &&
@@ -488,7 +490,7 @@ export function createScriptEditorSession() {
           value,
         })),
       );
-      const timestamp = new Date();
+      const timestamp = nowDate();
       execution.setState((state) => {
         const previewValues = new Map([
           ...state.previewValues,
@@ -500,7 +502,7 @@ export function createScriptEditorSession() {
           const previous = debugNodeValues.get(debugId) ?? [];
           debugNodeValues.set(debugId, [
             ...previous.slice(-49),
-            { id: crypto.randomUUID(), value, timestamp },
+            { id: SecureRandom.uuidV4Unsafe(), value, timestamp },
           ]);
         }
         return { ...state, previewValues, debugNodeValues };

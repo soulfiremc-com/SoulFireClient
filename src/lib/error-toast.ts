@@ -1,8 +1,10 @@
 import { ConnectError } from "@connectrpc/connect";
+import { Console } from "effect";
 import { t } from "i18next";
 import { toast } from "sonner";
 import { getConnectionErrorKind } from "@/lib/connection-errors.ts";
 import { isDemoReadOnlyError } from "@/lib/instance-mutations.ts";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 
 /** Shared id, so repeated demo writes show one notice instead of a stack. */
 const DEMO_READ_ONLY_TOAST_ID = "demo-read-only";
@@ -38,7 +40,7 @@ export function toastError(
   options?: { id?: string | number },
 ) {
   if (isDemoReadOnlyError(error)) return;
-  console.error(error);
+  appManagedRuntime.runSync(Console.error(error));
   toast.error(title, { ...options, description: describeError(error) });
 }
 

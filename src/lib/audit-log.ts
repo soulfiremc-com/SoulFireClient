@@ -1,4 +1,4 @@
-import { Option, Schema, Number as Num } from "effect";
+import { DateTime, Option, Schema, Number as Num } from "effect";
 import {
   type InstanceAuditLogResponse_AuditLogEntry,
   InstanceAuditLogResponse_AuditLogEntryType,
@@ -139,16 +139,20 @@ export interface AuditLogFilter {
   to: Date | null;
 }
 
+const localZone = DateTime.zoneMakeLocal();
+const localDateTime = (date: Date) =>
+  DateTime.setZone(DateTime.makeUnsafe(date), localZone);
+
 function startOfDay(date: Date) {
-  const result = new Date(date);
-  result.setHours(0, 0, 0, 0);
-  return result.getTime();
+  return DateTime.toEpochMillis(
+    localDateTime(date).pipe(DateTime.startOf("day")),
+  );
 }
 
 function endOfDay(date: Date) {
-  const result = new Date(date);
-  result.setHours(23, 59, 59, 999);
-  return result.getTime();
+  return DateTime.toEpochMillis(
+    localDateTime(date).pipe(DateTime.endOf("day")),
+  );
 }
 
 /// Keeps the entries that match the user search and the time range.
@@ -211,9 +215,10 @@ export interface AuditLogDay<T> {
 
 /// Formats a local calendar day as YYYY-MM-DD.
 export function formatLocalDay(date: Date) {
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
+  const parts = DateTime.toParts(localDateTime(date));
+  const month = String(parts.month).padStart(2, "0");
+  const day = String(parts.day).padStart(2, "0");
+  return `${parts.year}-${month}-${day}`;
 }
 
 /// Reads YYYY-MM-DD as local midnight, unlike `new Date`, which reads it as UTC.
@@ -224,7 +229,20 @@ export function parseLocalDay(value: string): Date | null {
   if (year === undefined || month === undefined || day === undefined) {
     return null;
   }
-  const date = new Date(year, month - 1, day);
+  const date = DateTime.toDateUtc(
+    DateTime.makeZonedUnsafe(
+      {
+        year,
+        month,
+        day,
+        hour: 0,
+        minute: 0,
+        second: 0,
+        millisecond: 0,
+      },
+      { timeZone: localZone, adjustForTimeZone: true },
+    ),
+  );
   return formatLocalDay(date) === value ? date : null;
 }
 
@@ -237,13 +255,21 @@ export function groupAuditLogByDay<T extends Pick<AuditLogEntry, "timestamp">>(
   );
   const days: AuditLogDay<T>[] = [];
   for (const entry of sorted) {
-    const date = new Date(auditLogEntryTime(entry));
+    const date = DateTime.toDateUtc(
+      DateTime.makeUnsafe(auditLogEntryTime(entry)),
+    );
     const key = formatLocalDay(date);
     const last = days.at(-1);
     if (last?.key === key) {
       last.entries.push(entry);
     } else {
-      days.push({ key, date: new Date(startOfDay(date)), entries: [entry] });
+      days.push({
+        key,
+        date: DateTime.toDateUtc(
+          localDateTime(date).pipe(DateTime.startOf("day")),
+        ),
+        entries: [entry],
+      });
     }
   }
   return days;
@@ -254,11 +280,12 @@ export function relativeDay(
   day: Date,
   now: Date,
 ): "today" | "yesterday" | "other" {
-  const today = new Date(startOfDay(now));
-  if (startOfDay(day) === today.getTime()) return "today";
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-  if (startOfDay(day) === yesterday.getTime()) return "yesterday";
+  const today = DateTime.startOf(localDateTime(now), "day");
+  if (startOfDay(day) === DateTime.toEpochMillis(today)) return "today";
+  const yesterday = DateTime.subtract(today, { days: 1 });
+  if (startOfDay(day) === DateTime.toEpochMillis(yesterday)) {
+    return "yesterday";
+  }
   return "other";
 }
 

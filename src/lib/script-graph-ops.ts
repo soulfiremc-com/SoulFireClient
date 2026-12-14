@@ -24,6 +24,7 @@ import {
 } from "@/lib/script-subgraph";
 
 import { Number as Num, Array as Arr } from "effect";
+import { SecureRandom } from "effect/crypto";
 
 export interface ScriptGraph {
   nodes: Node[];
@@ -33,7 +34,7 @@ export interface ScriptGraph {
 const DEFAULT_NODE_WIDTH = 160;
 const DEFAULT_NODE_HEIGHT = 100;
 
-const generateId = () => crypto.randomUUID();
+const generateId = () => SecureRandom.uuidV4Unsafe();
 
 function nodeSize(node: Node) {
   return {

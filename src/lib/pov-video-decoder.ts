@@ -1,5 +1,7 @@
+import { Cause, Effect } from "effect";
 import { t } from "i18next";
 import type { PovFrame } from "@/generated/soulfire/pov_pb";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 
 // Inter-frame video chunks cannot be discarded independently. Reset to a new keyframe
 // whenever decoding falls behind, rather than displaying an ever-older queue.
@@ -77,7 +79,7 @@ export class PovVideoDecoder {
       if (acceleration === undefined) {
         this.reset();
         this.configuration = configuration;
-        void this.configure(chunk, this.generation);
+        void appManagedRuntime.runFork(this.configure(chunk, this.generation));
         return;
       }
       try {
@@ -165,17 +167,20 @@ export class PovVideoDecoder {
     this.createDecoder(config, this.generation);
   }
 
-  private async configure(chunk: PovFrame, generation: number) {
-    try {
+  private configure(chunk: PovFrame, generation: number) {
+    return Effect.gen({ self: this }, function* () {
       const config = decoderConfig(chunk, "prefer-hardware");
-      let support = await VideoDecoder.isConfigSupported(config);
+      let support = yield* checkSupport(config);
       if (!support.supported) {
         config.hardwareAcceleration = "no-preference";
-        support = await VideoDecoder.isConfigSupported(config);
+        support = yield* checkSupport(config);
       }
-      if (this.closed || generation !== this.generation) return;
-      if (!support.supported)
-        throw new Error(t("instance:bots.pov.decoderUnsupported"));
+      if (this.closed || generation !== this.generation) return undefined;
+      if (!support.supported) {
+        return yield* Effect.die(
+          new Error(t("instance:bots.pov.decoderUnsupported")),
+        );
+      }
       this.acceleration.set(
         chunk.codec,
         config.hardwareAcceleration ?? "no-preference",
@@ -183,10 +188,16 @@ export class PovVideoDecoder {
       this.createDecoder(config, generation);
       // Frames arriving during capability detection were discarded. Resume at a fresh IDR.
       this.requestKey();
-    } catch (error) {
-      if (!this.closed && generation === this.generation)
-        this.error(error instanceof Error ? error : new Error(String(error)));
-    }
+      return undefined;
+    }).pipe(
+      Effect.catchCause((cause) =>
+        Effect.sync(() => {
+          if (this.closed || generation !== this.generation) return;
+          const error = Cause.squash(cause);
+          this.error(error instanceof Error ? error : new Error(String(error)));
+        }),
+      ),
+    );
   }
 
   private createDecoder(config: VideoDecoderConfig, generation: number) {
@@ -212,6 +223,16 @@ export class PovVideoDecoder {
     this.config = config;
   }
 }
+
+const checkSupport = (config: VideoDecoderConfig) =>
+  Effect.suspend(() => {
+    try {
+      const promise = VideoDecoder.isConfigSupported(config);
+      return Effect.promise(() => promise);
+    } catch (error) {
+      return Effect.die(error);
+    }
+  });
 
 function decoderConfig(
   chunk: PovFrame,

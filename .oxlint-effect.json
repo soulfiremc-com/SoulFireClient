@@ -125,6 +125,114 @@
       "rules": {
         "effecttsgo/node-builtin-import": "off"
       }
+    },
+    {
+      // Storybook play functions, waitFor callbacks and preview hooks must return
+      // Promises to Storybook. Story tests also use browser timers to drive debounce
+      // and delayed UI states.
+      "files": ["**/*.stories.tsx"],
+      "rules": {
+        "effecttsgo/async-function": "off",
+        "effecttsgo/global-timers": "off",
+        "effecttsgo/new-promise": "off"
+      }
+    },
+    {
+      // Storybook preview hooks and waitFor helpers must return Promises to Storybook.
+      "files": [
+        ".storybook/preview.tsx",
+        "src/components/dialog/provider-story-helpers.ts"
+      ],
+      "rules": {
+        "effecttsgo/async-function": "off"
+      }
+    },
+    {
+      // Fullscreen, pointer/keyboard lock and Web Audio APIs must run inside the
+      // user gesture callback and settle through browser Promises while React hook
+      // state follows those callbacks.
+      "files": [
+        "src/components/pov/use-pov-audio.ts",
+        "src/components/pov/use-pov-capture.ts",
+        "src/lib/pov-audio-player.ts"
+      ],
+      "rules": {
+        "effecttsgo/async-function": "off"
+      }
+    },
+    {
+      // UI debounce and relative-time ticker use browser timers for synchronous
+      // React scheduling, matching the project override for these helpers.
+      "files": ["src/lib/debounced-commit.ts", "src/lib/ticker.ts"],
+      "rules": {
+        "effecttsgo/global-timers": "off"
+      }
+    },
+    {
+      // The Electron main process wires callback-based Electron events. Window
+      // state saving uses a debounced Node timer and the dev server URL comes from
+      // the environment before the Effect runtime starts.
+      "files": ["electron/main.ts"],
+      "rules": {
+        "effecttsgo/global-timers": "off",
+        "effecttsgo/process-env": "off"
+      }
+    },
+    {
+      // The updater reads its disable switches from the Electron main process environment.
+      "files": ["electron/updater.ts"],
+      "rules": {
+        "effecttsgo/process-env": "off"
+      }
+    },
+    {
+      // Windows PATH and JAVA_HOME lookups need process.env's case-insensitive access.
+      "files": ["electron/native/integrated-server-diagnostics.ts"],
+      "rules": {
+        "effecttsgo/process-env": "off"
+      }
+    },
+    {
+      // runMainProcessEffect is the single runtime boundary for Electron main
+      // process callbacks and IPC handlers.
+      "files": ["electron/native/integrated-server-process.ts"],
+      "rules": {
+        "eslint/no-restricted-properties": "off"
+      }
+    },
+    {
+      // Streaming SHA-256 of large server archives needs node:crypto's incremental
+      // createHash; Effect Digest only hashes a complete byte array. UUIDs and HMAC
+      // use Effect crypto services.
+      "files": ["electron/native/integrated-server.ts"],
+      "rules": {
+        "effecttsgo/node-builtin-import": "off"
+      }
+    },
+    {
+      // These CLI and release scripts run directly under Node or Bun with synchronous
+      // Node APIs. prepare-crowdin-upload also runs in a workflow without installing
+      // dependencies, so it cannot import Effect Schema.
+      "files": [
+        "scripts/csp-inline-script-hashes.ts",
+        "scripts/generate-legacy-updater-assets.ts",
+        "scripts/install-hooks.ts",
+        "scripts/prepare-crowdin-upload.ts",
+        "scripts/prepare-electron-release-assets.ts",
+        "scripts/refresh-electron-updater-metadata.ts",
+        "scripts/translation-keys.ts"
+      ],
+      "rules": {
+        "effecttsgo/node-builtin-import": "off"
+      }
+    },
+    {
+      // The Crowdin upload workflow runs this script without installing dependencies,
+      // so JSON.parse stays the Node built-in instead of Effect Schema.
+      "files": ["scripts/prepare-crowdin-upload.ts"],
+      "rules": {
+        "effecttsgo/global-json": "off"
+      }
     }
   ]
 }

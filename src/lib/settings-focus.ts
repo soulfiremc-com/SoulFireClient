@@ -1,3 +1,4 @@
+import { SecureRandom } from "effect/crypto";
 import type { SettingsDefinition } from "@/generated/soulfire/common_pb";
 
 export interface SettingFocus {
@@ -18,7 +19,7 @@ declare module "@tanstack/history" {
 
 /** History state for a jump to a setting. */
 export function createSettingFocusState(): { settingFocusRequest: string } {
-  return { settingFocusRequest: crypto.randomUUID() };
+  return { settingFocusRequest: SecureRandom.uuidV4Unsafe() };
 }
 
 const valid = (value: unknown): value is string =>

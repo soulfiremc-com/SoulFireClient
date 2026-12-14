@@ -1,4 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 import { pollingInterval } from "@/lib/polling-interval";
 import { Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
@@ -50,7 +51,7 @@ function fetchFromServer<A, E>(
   signal: AbortSignal,
 ): Promise<A> {
   const transport = createTransport();
-  return Effect.runPromise(
+  return appManagedRuntime.runPromise(
     transport === null ? Effect.sync(demo) : request(transport),
     { signal },
   );
@@ -101,7 +102,7 @@ export const Route = createFileRoute("/_dashboard")({
       };
     }
     // A failed server stop is logged; the start page still opens.
-    return Effect.runPromise(disconnectSession()).then(() => {
+    return appManagedRuntime.runPromise(disconnectSession()).then(() => {
       // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router handles a thrown redirect
       throw redirect({
         to: "/",

@@ -24,6 +24,7 @@ import {
 } from "@/generated/soulfire/instance_pb";
 import { queryKeys } from "@/lib/query-keys.ts";
 import { createRpcClient } from "@/lib/rpc.ts";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 import {
   convertFromInstanceProto,
   type InstanceInfoQueryData,
@@ -109,7 +110,9 @@ export function fetchInstanceInfo(
   client: QueryClient,
   signal?: AbortSignal,
 ): Promise<InstanceInfoQueryData> {
-  return Effect.runPromise(instanceInfo(transport, instance, client, signal));
+  return appManagedRuntime.runPromise(
+    instanceInfo(transport, instance, client, signal),
+  );
 }
 
 const instanceInfo = Effect.fn("instanceInfo")(function* (

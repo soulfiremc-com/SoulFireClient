@@ -1,8 +1,10 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import { stripVTControlCharacters } from "node:util";
 import * as NodeChildProcessSpawner from "@effect/platform-node/NodeChildProcessSpawner";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
+import type { Mac } from "effect/crypto";
 import {
   Cause,
   Clock,
@@ -87,12 +89,15 @@ function startupFailure(cause: Cause.Cause<unknown>): unknown {
 export type MainProcessServices =
   | ChildProcessSpawner.ChildProcessSpawner
   | FileSystem.FileSystem
+  | Mac.Mac
   | Path.Path;
 
 /** Node implementations of the main process platform services. */
 export const mainProcessLayer: Layer.Layer<MainProcessServices> =
   NodeChildProcessSpawner.layer.pipe(
-    Layer.provideMerge(Layer.merge(NodeFileSystem.layer, NodePath.layer)),
+    Layer.provideMerge(
+      Layer.mergeAll(NodeFileSystem.layer, NodePath.layer, NodeCrypto.layerMac),
+    ),
   );
 
 /**

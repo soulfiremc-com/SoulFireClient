@@ -16,7 +16,8 @@ import {
   useSearch,
 } from "@tanstack/react-router";
 import { RegistryProvider } from "@effect/atom-react";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Option } from "effect";
+import { parseJson, stringifyJson } from "@/lib/json";
 import { useState } from "react";
 import { expect, fn, waitFor, within } from "storybook/test";
 import { CommandPaletteProvider } from "@/components/command-palette";
@@ -1057,7 +1058,7 @@ export const PinnedCommandsAndSingleOperations: Story = {
       localStorage.getItem(
         palettePinKey(localStorage.getItem("server-address"), "palette-story"),
       ) ?? "";
-    await expect(JSON.parse(stored)).toEqual([
+    await expect(parseJson(stored).pipe(Option.getOrThrow)).toEqual([
       { id: "deactivate-script:mine:auto", projectId: "mine" },
       { id: "theme-dark" },
     ]);
@@ -1194,14 +1195,14 @@ export const LargeCatalogIncludesPinsWithinLimit: Story = {
     const server = localStorage.getItem("server-address");
     localStorage.setItem(
       palettePinKey(server, "palette-story"),
-      JSON.stringify([
+      stringifyJson([
         { id: "terminal:farm", projectId: "farm" },
         { id: "theme-dark" },
       ]),
     );
     localStorage.setItem(
-      `sf-palette-recents:${JSON.stringify([server, "palette-story"])}`,
-      JSON.stringify(["projects", "user-settings"]),
+      `sf-palette-recents:${stringifyJson([server, "palette-story"])}`,
+      stringifyJson(["projects", "user-settings"]),
     );
     const opened = await openMenu(context);
     await opened.menu.findByRole("group", { name: "Pinned" });

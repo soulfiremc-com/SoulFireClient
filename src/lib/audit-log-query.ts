@@ -7,6 +7,7 @@ import {
 } from "@/generated/soulfire/instance_pb";
 import { queryKeys } from "@/lib/query-keys.ts";
 import { createRpcClient } from "@/lib/rpc";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 import { createTransport } from "@/lib/web-rpc.ts";
 
 /// Shared query options for the audit log of an instance. The audit log page
@@ -15,7 +16,7 @@ export function instanceAuditLogQueryOptions(instanceId: string) {
   return queryOptions({
     queryKey: queryKeys.instanceAuditLog(instanceId),
     queryFn: ({ signal }): Promise<InstanceAuditLogResponse> =>
-      Effect.runPromise(
+      appManagedRuntime.runPromise(
         Effect.suspend(() => {
           const transport = createTransport();
           return transport === null

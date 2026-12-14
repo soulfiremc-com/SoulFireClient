@@ -7,6 +7,7 @@ import {
   analyticsConsentConfig,
   createAnalyticsConsent,
 } from "@/lib/analytics-consent";
+import { stringifyJson } from "@/lib/json";
 import { CookieConsentBanner } from "./cookie-consent-banner";
 
 const token = "phc_soulfire_consent_test";
@@ -122,8 +123,8 @@ export const PendingThenDeclined: Story = {
       "$posthog_cookieless",
     );
     await expect(events[0]?.properties["$process_person_profile"]).toBe(false);
-    await expect(JSON.stringify(events)).not.toContain("private-user");
-    await expect(JSON.stringify(events)).not.toContain("private@example.com");
+    await expect(stringifyJson(events)).not.toContain("private-user");
+    await expect(stringifyJson(events)).not.toContain("private@example.com");
     await expect(localStorage.getItem(persistenceKey)).toBeNull();
     await expect(document.cookie).not.toContain(persistenceKey);
 
@@ -187,8 +188,8 @@ export const WithdrawConsent: Story = {
     await expect(events[0]?.properties["distinct_id"]).toBe(
       "$posthog_cookieless",
     );
-    await expect(JSON.stringify(events)).not.toContain("previous-user");
-    await expect(JSON.stringify(events)).not.toContain("previous@example.com");
+    await expect(stringifyJson(events)).not.toContain("previous-user");
+    await expect(stringifyJson(events)).not.toContain("previous@example.com");
     await expect(localStorage.getItem(persistenceKey)).toBeNull();
     await expect(document.cookie).not.toContain(persistenceKey);
     consent.resetIdentity();
@@ -204,7 +205,7 @@ export const WithdrawConsent: Story = {
     client.capture("after_accepting_again");
     await expect(consent.getStatus()).toBe("granted");
     await expect(events.at(-1)?.properties["distinct_id"]).toBe("next-user");
-    await expect(JSON.stringify(events)).not.toContain("previous-user");
+    await expect(stringifyJson(events)).not.toContain("previous-user");
     await expect(localStorage.getItem(persistenceKey)).not.toBeNull();
   },
 };

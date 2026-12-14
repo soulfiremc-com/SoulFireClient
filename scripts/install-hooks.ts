@@ -29,7 +29,7 @@ function installHooks(): number {
   }
 
   const result = spawnSync("lefthook", ["install"], { stdio: "inherit" });
-  if (result.error) console.error(result.error.message);
+  if (result.error) process.stderr.write(`${result.error.message}\n`);
   return result.status ?? 1;
 }
 

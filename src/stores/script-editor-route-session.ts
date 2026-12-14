@@ -1,3 +1,4 @@
+import { SecureRandom } from "effect/crypto";
 import { createScriptEditorSession } from "./script-editor-store";
 
 export interface ScriptEditorRouteSession {
@@ -23,7 +24,7 @@ export function getScriptEditorRouteSession(
   return {
     instanceId,
     scriptId,
-    key: crypto.randomUUID(),
+    key: SecureRandom.uuidV4Unsafe(),
     editor: createScriptEditorSession(),
   };
 }

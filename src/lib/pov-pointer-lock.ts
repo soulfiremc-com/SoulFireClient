@@ -1,5 +1,6 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import { Schema, Effect } from "effect";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 /** Why the browser did not capture the mouse for the POV view. */
 export type PovPointerLockFailure = "cooldown" | "timeout" | "denied";
 
@@ -49,23 +50,33 @@ export function isPointerLockCooldown(error: unknown) {
 
 // Raw deltas are independent of OS pointer acceleration and display scaling.
 // Retry without raw input only when the platform explicitly lacks support.
-async function request(canvas: PointerLockTarget) {
-  try {
-    await canvas.requestPointerLock({ unadjustedMovement: true });
-  } catch (error) {
-    if (errorName(error) !== "NotSupportedError") throw error;
-    await canvas.requestPointerLock();
-  }
-}
+const requestPointerLock = (
+  canvas: PointerLockTarget,
+  options?: PointerLockOptions,
+) =>
+  Effect.tryPromise({
+    try: () =>
+      options === undefined
+        ? canvas.requestPointerLock()
+        : canvas.requestPointerLock(options),
+    catch: (error) => ({ error }),
+  });
+
+const request = (canvas: PointerLockTarget) =>
+  requestPointerLock(canvas, { unadjustedMovement: true }).pipe(
+    Effect.catchIf(
+      ({ error }) => errorName(error) === "NotSupportedError",
+      () => requestPointerLock(canvas),
+    ),
+  );
 
 const attempt = (canvas: PointerLockTarget) =>
-  Effect.tryPromise({
-    try: () => request(canvas),
-    catch: (error) =>
+  request(canvas).pipe(
+    Effect.mapError(({ error }) =>
       isPointerLockCooldown(error)
         ? PovPointerLockError.new("cooldown")
         : toLockError(error),
-  }).pipe(
+    ),
     Effect.timeoutOrElse({
       duration: ATTEMPT_TIMEOUT_MS,
       orElse: () => Effect.fail(PovPointerLockError.new("timeout")),
@@ -80,7 +91,7 @@ export function lockPovPointer(
   canvas: PointerLockTarget,
   options: { cooldownMs?: number } = {},
 ): Promise<void> {
-  return Effect.runPromise(
+  return appManagedRuntime.runPromise(
     attempt(canvas).pipe(
       Effect.catchIf(
         (error) => error.reason === "cooldown",

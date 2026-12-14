@@ -1,4 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 import { pollingInterval } from "@/lib/polling-interval";
 import { Clock, Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
@@ -22,7 +23,7 @@ export function serverMetricsQueryOptions(transport: Transport | null) {
       queryKey,
       signal,
     }): Promise<GetServerMetricsResponse> =>
-      Effect.runPromise(
+      appManagedRuntime.runPromise(
         Effect.gen(function* () {
           if (!transport) {
             const now = yield* Clock.currentTimeMillis;

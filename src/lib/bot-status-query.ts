@@ -1,4 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 import { pollingInterval } from "@/lib/polling-interval";
 import { Effect } from "effect";
 import type { Transport } from "@connectrpc/connect";
@@ -16,7 +17,7 @@ export function botStatusQueryOptions(instanceId: string) {
     queryKey: ["bot-status", instanceId],
     structuralSharing: shareBotListData,
     queryFn: ({ signal }): Promise<BotListResponse> =>
-      Effect.runPromise(
+      appManagedRuntime.runPromise(
         Effect.suspend(() => {
           const transport = createTransport();
           return transport === null
@@ -42,7 +43,7 @@ export function botStatusRpcQueryOptions(
     queryKey: ["bot-status", instanceId],
     structuralSharing: shareBotListData,
     queryFn: ({ signal }): Promise<BotListResponse> =>
-      Effect.runPromise(
+      appManagedRuntime.runPromise(
         transport === null
           ? Effect.succeed(demoBotList)
           : createRpcClient(BotService, transport).getBotList(

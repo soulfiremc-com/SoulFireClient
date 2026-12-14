@@ -17,12 +17,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 
 const DEFAULT_NAMESPACE = "common";
 const PLURAL_SUFFIXES = ["_zero", "_one", "_two", "_few", "_many", "_other"];
 
 const CatalogJson = Schema.fromJsonString(Schema.Json);
+const decodeCatalogJson = Schema.decodeUnknownOption(CatalogJson);
 
 export interface Catalog {
   leaves: Set<string>;
@@ -104,8 +105,9 @@ export function loadCatalogs(localeDirectory: string): Map<string, Catalog> {
   for (const file of readdirSync(localeDirectory).toSorted()) {
     if (!file.endsWith(".json")) continue;
     const namespace = file.slice(0, -".json".length);
-    const json = Schema.decodeSync(CatalogJson)(
-      readFileSync(join(localeDirectory, file), "utf8"),
+    const json = Option.getOrThrowWith(
+      decodeCatalogJson(readFileSync(join(localeDirectory, file), "utf8")),
+      () => new Error(`Invalid locale catalog JSON: ${file}`),
     );
     const values = flatten(json, "", new Map());
     const leaves = new Set(values.keys());
@@ -620,8 +622,9 @@ function placeholders(text: string): Set<string> {
 }
 
 function loadValues(directory: string, file: string): Map<string, string> {
-  const json = Schema.decodeSync(CatalogJson)(
-    readFileSync(join(directory, file), "utf8"),
+  const json = Option.getOrThrowWith(
+    decodeCatalogJson(readFileSync(join(directory, file), "utf8")),
+    () => new Error(`Invalid locale catalog JSON: ${join(directory, file)}`),
   );
   return flatten(json, "", new Map());
 }

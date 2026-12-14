@@ -105,9 +105,8 @@ export function rpcStream<A>(
           controller.abort();
           if (iterator.return !== undefined) {
             yield* Effect.tryPromise({
-              try: async () => {
-                await iterator.return?.();
-              },
+              try: () =>
+                iterator.return?.().then(() => undefined) ?? Promise.resolve(),
               catch: (error) => ConnectError.from(error),
             }).pipe(Effect.ignore);
           }

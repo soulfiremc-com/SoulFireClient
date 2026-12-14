@@ -35,11 +35,11 @@ export function createQuitFlow({
         window.close();
         return true;
       }
-      cleanupPromise ??= (async () => {
-        await cleanup();
+      cleanupPromise ??= cleanup().then(() => {
         ready = true;
         (finish ?? quit)();
-      })();
+        return undefined;
+      });
       return true;
     },
     /** Quits like `quit`, but calls `onReady` instead of the final quit. */

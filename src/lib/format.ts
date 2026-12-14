@@ -1,3 +1,4 @@
+import { DateTime } from "effect";
 import { currentIntlLocale } from "@/lib/intl-locale.ts";
 import { stringifyJson } from "@/lib/json.ts";
 
@@ -45,7 +46,7 @@ export function formatDate(
       day: opts.day ?? "numeric",
       year: opts.year ?? "numeric",
       ...opts,
-    }).format(new Date(date));
+    }).format(DateTime.toDateUtc(DateTime.makeUnsafe(date)));
   } catch {
     return "";
   }

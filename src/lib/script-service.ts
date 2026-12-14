@@ -1,4 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 import { pollingInterval } from "@/lib/polling-interval";
 import { Effect, Record as Rec } from "effect";
 import { create } from "@bufbuild/protobuf";
@@ -48,7 +49,7 @@ export function scriptListQueryOptions(
   return queryOptions({
     queryKey: ["scripts", instanceId],
     queryFn: ({ signal }) =>
-      Effect.runPromise(
+      appManagedRuntime.runPromise(
         transport
           ? createRpcClient(ScriptService, transport).listScripts(
               { instanceId },
@@ -72,7 +73,7 @@ export function scriptQueryOptions(
   return queryOptions({
     queryKey: ["script", instanceId, scriptId],
     queryFn: ({ signal }) =>
-      Effect.runPromise(
+      appManagedRuntime.runPromise(
         transport
           ? createRpcClient(ScriptService, transport)
               .getScript({ instanceId, scriptId }, { signal })
@@ -95,7 +96,7 @@ export function scriptStatusQueryOptions(
   return queryOptions({
     queryKey: ["script-status", instanceId, scriptId],
     queryFn: ({ signal }) =>
-      Effect.runPromise(
+      appManagedRuntime.runPromise(
         transport
           ? createRpcClient(ScriptService, transport)
               .getScriptStatus({ instanceId, scriptId }, { signal })
@@ -126,7 +127,7 @@ export function nodeTypesQueryOptions(
       options?.includeDeprecated ?? false,
     ],
     queryFn: ({ signal }) =>
-      Effect.runPromise(
+      appManagedRuntime.runPromise(
         transport
           ? createRpcClient(ScriptService, transport).getNodeTypes(
               {

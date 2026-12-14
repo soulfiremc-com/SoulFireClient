@@ -1,4 +1,6 @@
+import { Cause, Console, Effect, Exit } from "effect";
 import type { DesktopIntegratedServerCredentials } from "@/lib/desktop-api";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 
 export interface IntegratedStartupCallbacks {
   onReady: (credentials: DesktopIntegratedServerCredentials) => Promise<void>;
@@ -9,6 +11,16 @@ interface Attempt extends IntegratedStartupCallbacks {
   cancelled: boolean;
   done: Promise<void>;
 }
+
+const call = <A>(operation: () => Promise<A>) =>
+  Effect.suspend(() => {
+    try {
+      const promise = operation();
+      return Effect.promise(() => promise);
+    } catch (error) {
+      return Effect.die(error);
+    }
+  });
 
 /**
  * Runs one local server startup at a time. Cancelling stops the process and
@@ -22,29 +34,36 @@ export function createIntegratedStartup(api: {
 }) {
   let current: Attempt | null = null;
 
-  async function runAttempt(attempt: Attempt) {
-    try {
-      // Stop a server left over from an earlier session first.
-      await api.kill();
-      if (attempt.cancelled) return;
-      const credentials = await api.run();
-      // oxlint-disable-next-line typescript/no-unnecessary-condition -- cancel() sets this while run() waits
-      if (attempt.cancelled) return;
-      if (credentials === null) {
-        attempt.onError();
-        return;
-      }
-      await attempt.onReady(credentials);
-    } catch (error) {
-      if (!attempt.cancelled) {
+  const runAttempt = (attempt: Attempt) =>
+    Effect.gen(function* () {
+      const outcome = yield* Effect.exit(
+        Effect.gen(function* () {
+          // Stop a server left over from an earlier session first.
+          yield* call(() => api.kill());
+          if (attempt.cancelled) return undefined;
+          const credentials = yield* call(() => api.run());
+          // oxlint-disable-next-line typescript/no-unnecessary-condition -- cancel() sets this while run() waits
+          if (attempt.cancelled) return undefined;
+          if (credentials === null) {
+            attempt.onError();
+            return undefined;
+          }
+          yield* call(() => attempt.onReady(credentials));
+          return undefined;
+        }),
+      );
+      if (Exit.isFailure(outcome) && !attempt.cancelled) {
         // The failure card explains this, with recovery actions.
-        console.error(error);
+        yield* Console.error(outcome.cause.pipe(Cause.squash));
         attempt.onError();
       }
-    } finally {
-      if (current === attempt) current = null;
-    }
-  }
+    }).pipe(
+      Effect.ensuring(
+        Effect.sync(() => {
+          if (current === attempt) current = null;
+        }),
+      ),
+    );
 
   return {
     /** Starts the server. A call while a startup runs does nothing. */
@@ -56,27 +75,31 @@ export function createIntegratedStartup(api: {
         done: Promise.resolve(),
       };
       current = attempt;
-      attempt.done = runAttempt(attempt);
+      attempt.done = appManagedRuntime.runPromise(runAttempt(attempt));
     },
     /**
      * Stops the running startup and waits until it ends. If the process cannot
      * be stopped, the startup keeps reporting its result and this rejects.
      */
-    async cancel() {
+    cancel(): Promise<void> {
       const attempt = current;
       if (attempt) attempt.cancelled = true;
-      try {
-        await api.kill();
-      } catch (error) {
-        if (attempt) {
-          attempt.cancelled = false;
-          // The attempt already ended and dropped its result, so report a
-          // failure instead of leaving the user on the loading screen.
-          if (current !== attempt) attempt.onError();
-        }
-        throw error;
-      }
-      await attempt?.done;
+      return appManagedRuntime.runPromise(
+        Effect.gen(function* () {
+          const outcome = yield* Effect.exit(call(() => api.kill()));
+          if (Exit.isFailure(outcome)) {
+            if (attempt) {
+              attempt.cancelled = false;
+              // The attempt already ended and dropped its result, so report a
+              // failure instead of leaving the user on the loading screen.
+              if (current !== attempt) attempt.onError();
+            }
+            return yield* Effect.failCause(outcome.cause);
+          }
+          if (attempt) yield* Effect.promise(() => attempt.done);
+          return undefined;
+        }),
+      );
     },
   };
 }

@@ -15,6 +15,7 @@ import {
 import { isBotNotReadyError, withoutLiveState } from "@/lib/bot-availability";
 import { toastError as sharedToastError } from "@/lib/error-toast.ts";
 import { createRpcClient } from "@/lib/rpc";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 import { createTransport } from "@/lib/web-rpc.ts";
 
 /**
@@ -28,7 +29,7 @@ function runBotQuery<A>(
   notReady: () => A,
   signal: AbortSignal,
 ): Promise<A> {
-  return Effect.runPromise(
+  return appManagedRuntime.runPromise(
     Effect.suspend(() => {
       const transport = createTransport();
       return transport === null ? Effect.sync(demo) : request(transport);

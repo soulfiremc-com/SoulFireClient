@@ -3,6 +3,7 @@ import { type Value, ValueSchema } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { Effect, Option, Schema, Stream } from "effect";
 import { TaggedError as TaggedFailure } from "effect/Schema";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 
 /**
  * Wraps a failure from a callback that handles stream messages. Callers unwrap
@@ -51,7 +52,7 @@ export function observeServerStream<T>(
     onComplete?: () => void | Promise<void>;
   },
 ): Promise<void> {
-  return Effect.runPromise(
+  return appManagedRuntime.runPromise(
     stream.pipe(
       Stream.runForEach((message) =>
         callHandler(() => handlers.onMessage?.(message)),

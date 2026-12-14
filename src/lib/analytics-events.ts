@@ -1,4 +1,5 @@
 import { Option, Schema } from "effect";
+import { stringifyJson } from "@/lib/json.ts";
 import type { BotFailureKind } from "@/lib/bot-fleet.ts";
 import type {
   LocalServerStartEvent,
@@ -223,7 +224,7 @@ export function markFirstBotStart(
     if (started.includes(instanceId)) return false;
     storage.setItem(
       FIRST_BOT_START_KEY,
-      JSON.stringify([...started, instanceId]),
+      stringifyJson([...started, instanceId]),
     );
     return true;
   } catch {

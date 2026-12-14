@@ -1,4 +1,5 @@
 import type { Edge, Node, XYPosition } from "@xyflow/react";
+import { SecureRandom } from "effect/crypto";
 import { assertDefined } from "@/lib/assert-defined";
 import { nodeDataString } from "@/lib/script-node-data";
 
@@ -79,7 +80,7 @@ export function cloneSubgraph(
   offset: XYPosition,
 ) {
   const ids = new Map(
-    graph.nodes.map((node) => [node.id, crypto.randomUUID()]),
+    graph.nodes.map((node) => [node.id, SecureRandom.uuidV4Unsafe()]),
   );
   // Every node gets a copy ID above, and edges are filtered to copied nodes.
   const copyId = (id: string) =>
@@ -103,7 +104,7 @@ export function cloneSubgraph(
       // oxlint-disable-next-line oxc/no-map-spread -- the copies must not change the edges of the source graph
       .map((edge): Edge => ({
         ...edge,
-        id: crypto.randomUUID(),
+        id: SecureRandom.uuidV4Unsafe(),
         source: copyId(edge.source),
         target: copyId(edge.target),
         selected: false,

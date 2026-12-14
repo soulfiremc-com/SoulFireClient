@@ -1,5 +1,7 @@
+import { Effect } from "effect";
 import { createHighlighterCore, type HighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 
 export type CodeLanguage =
   | "typescript"
@@ -26,8 +28,11 @@ function getHighlighter() {
   return highlighter;
 }
 
-export async function highlightCode(code: string, language: CodeLanguage) {
-  const engine = await getHighlighter();
+const highlight = Effect.fn("highlightCode")(function* (
+  code: string,
+  language: CodeLanguage,
+) {
+  const engine = yield* Effect.promise(() => getHighlighter());
   const lines = engine.codeToTokensWithThemes(code, {
     lang: language,
     themes: {
@@ -43,4 +48,8 @@ export async function highlightCode(code: string, language: CodeLanguage) {
     offset += (sourceLines[index * 2]?.length ?? 0) + newline.length;
     return { offset: start, tokens, newline };
   });
+});
+
+export function highlightCode(code: string, language: CodeLanguage) {
+  return appManagedRuntime.runPromise(highlight(code, language));
 }

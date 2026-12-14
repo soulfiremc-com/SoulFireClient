@@ -1,4 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 import { pollingInterval } from "@/lib/polling-interval";
 import { Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
@@ -30,7 +31,7 @@ export function serverInfoQueryOptions(transport: Transport | null) {
   return queryOptions({
     queryKey: queryKeys.serverInfo(),
     queryFn: ({ signal }): Promise<ServerInfoQueryData> =>
-      Effect.runPromise(serverInfo(transport, signal)),
+      appManagedRuntime.runPromise(serverInfo(transport, signal)),
     refetchInterval: pollingInterval(3000),
   });
 }

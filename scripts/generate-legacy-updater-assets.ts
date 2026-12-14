@@ -10,7 +10,8 @@ import {
 import os from "node:os";
 import path from "node:path";
 
-import { Record as Rec } from "effect";
+import { DateTime, Record as Rec } from "effect";
+import { stringifyJson } from "../src/lib/json.ts";
 
 const releaseArtifactsDir = path.resolve(
   process.argv[2] ?? "release-artifacts",
@@ -188,13 +189,13 @@ const platforms = Rec.fromEntries(
 const latestManifest = {
   version: releaseVersion,
   notes: "See the assets to download this version and install.",
-  pub_date: new Date().toISOString(),
+  pub_date: DateTime.formatIso(DateTime.nowUnsafe()),
   platforms,
 };
 
 writeFileSync(
   path.join(releaseArtifactsDir, "latest.json"),
-  JSON.stringify(latestManifest, null, 2),
+  stringifyJson(latestManifest, { indent: true }),
 );
 
 for (const filePath of Rec.values(artifactMap)) {

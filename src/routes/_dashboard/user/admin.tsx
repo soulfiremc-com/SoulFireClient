@@ -1,4 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 import { DateTime, Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
@@ -44,7 +45,7 @@ export const Route = createFileRoute("/_dashboard/user/admin")({
     const usersQueryOptions = queryOptions({
       queryKey: queryKeys.users(),
       queryFn: (context): Promise<UserListResponse> =>
-        Effect.runPromise(
+        appManagedRuntime.runPromise(
           Effect.suspend(() => {
             const transport = createTransport();
             return transport === null

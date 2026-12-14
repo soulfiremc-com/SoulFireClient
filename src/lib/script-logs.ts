@@ -2,7 +2,9 @@ import { createRpcClient } from "@/lib/rpc";
 import { create } from "@bufbuild/protobuf";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import type { Transport } from "@connectrpc/connect";
-import { Effect, Fiber } from "effect";
+import { Fiber } from "effect";
+import { nowDate } from "@/lib/clock";
+import { appManagedRuntime } from "@/lib/runtime.ts";
 import { terminalLogText } from "@/lib/terminal-interactions";
 import type { LogEntry } from "@/components/script-editor/types";
 import { LogScopeSchema, LogsService } from "@/generated/soulfire/logs_pb";
@@ -55,7 +57,7 @@ export function watchScriptLogs(
 ) {
   let state = emptyTerminalLogState;
   let stopped = false;
-  const fiber = Effect.runFork(
+  const fiber = appManagedRuntime.runFork(
     followTerminalLogs(
       createRpcClient(LogsService, transport),
       create(LogScopeSchema, {
@@ -73,7 +75,7 @@ export function watchScriptLogs(
             id: entry.id,
             timestamp: entry.timestamp
               ? timestampDate(entry.timestamp)
-              : new Date(),
+              : nowDate(),
             level: scriptLogLevel(entry.level),
             nodeId: null,
             // Preserve metadata only with the original independent provenance flags.
@@ -91,6 +93,6 @@ export function watchScriptLogs(
   );
   return () => {
     stopped = true;
-    fiber.pipe(Fiber.interrupt, Effect.runFork);
+    appManagedRuntime.runFork(fiber.pipe(Fiber.interrupt));
   };
 }
