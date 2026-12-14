@@ -17,15 +17,9 @@ import {
 } from "./provider-request-policy.ts";
 import {
   ProviderApiError,
-  providerFetchLayer,
+  withProviderFetch,
   type ProviderFetch,
-  type ProviderHttp,
 } from "./provider-request.ts";
-
-const withFetcher = <A, E>(
-  effect: Effect.Effect<A, E, ProviderHttp>,
-  fetcher: ProviderFetch,
-) => Effect.provide(effect, providerFetchLayer(fetcher));
 
 const parseJson = Schema.decodeUnknownSync(
   Schema.fromJsonString(Schema.Unknown),
@@ -107,7 +101,7 @@ effectTest(
   () =>
     Effect.gen(function* () {
       const { fetcher, requests } = mock();
-      const result = yield* withFetcher(
+      const result = yield* withProviderFetch(
         purchaseFernanAccounts("private-key", product, 2, 200, "SOULFIRE"),
         fetcher,
       );
@@ -134,7 +128,7 @@ effectTest(
 effectTest("Fernan omits a removed referral code", () =>
   Effect.gen(function* () {
     const { fetcher, requests } = mock();
-    yield* withFetcher(
+    yield* withProviderFetch(
       purchaseFernanAccounts("key", product, 1, 100, ""),
       fetcher,
     );
@@ -179,7 +173,7 @@ effectTest(
       ]) {
         const { fetcher, requests } = mock(change);
         yield* Effect.flip(
-          withFetcher(
+          withProviderFetch(
             purchaseFernanAccounts("key", product, 2, 200, "SOULFIRE"),
             fetcher,
           ),
@@ -192,7 +186,7 @@ effectTest(
       for (const amount of [0, 1.5, 101]) {
         const { fetcher, requests } = mock();
         yield* Effect.flip(
-          withFetcher(
+          withProviderFetch(
             purchaseFernanAccounts("key", product, amount, 200, "SOULFIRE"),
             fetcher,
           ),
@@ -207,7 +201,7 @@ effectTest("Fernan never retries a rejected paid request", () =>
     const { fetcher, requests } = mock({ error: true });
     assert.equal(
       (yield* Effect.flip(
-        withFetcher(
+        withProviderFetch(
           purchaseFernanAccounts("key", product, 1, 100, "SOULFIRE"),
           fetcher,
         ),
@@ -236,7 +230,7 @@ effectTest(
           return base(request, signal);
         };
         const error = yield* Effect.flip(
-          withFetcher(
+          withProviderFetch(
             purchaseFernanAccounts("key", product, 1, 100, ""),
             fetcher,
           ),
@@ -280,7 +274,7 @@ effectTest(
   () =>
     Effect.gen(function* () {
       const { fetcher, requests } = mock();
-      const purchase = yield* withFetcher(
+      const purchase = yield* withProviderFetch(
         fetchFernanPurchase("key", id),
         fetcher,
       );

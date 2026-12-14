@@ -6,7 +6,7 @@ import { ProxyProto_Type } from "@/generated/soulfire/common_pb";
 import { assertDefined } from "@/lib/assert-defined";
 import {
   ProviderApiError,
-  providerFetchLayer,
+  withProviderFetch,
   type ProviderFetch,
   type ProviderHttp,
   providerJsonEffect,
@@ -25,11 +25,6 @@ import {
   type ProviderRequest,
 } from "./provider-request-policy.ts";
 
-const withFetcher = <A, E>(
-  effect: Effect.Effect<A, E, ProviderHttp>,
-  fetcher: ProviderFetch,
-) => Effect.provide(effect, providerFetchLayer(fetcher));
-
 const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 
 /** Runs an effect that must fail with a provider error of the given reason. */
@@ -38,7 +33,7 @@ const expectReason = <A, E>(
   fetcher: ProviderFetch,
   reason: ProviderApiError["reason"],
 ) =>
-  withFetcher(effect, fetcher).pipe(
+  withProviderFetch(effect, fetcher).pipe(
     Effect.flip,
     Effect.flatMap((error) =>
       Effect.sync(() => {
@@ -110,7 +105,7 @@ effectTest(
           next: null,
         },
       ]);
-      const result = yield* withFetcher(
+      const result = yield* withProviderFetch(
         loadProviderProxies("webshare", values),
         fetcher,
       );
@@ -143,7 +138,7 @@ effectTest(
             next: null,
           },
         ]);
-        const result = yield* withFetcher(
+        const result = yield* withProviderFetch(
           loadProviderProxies("webshare", {
             ...values,
             mode: "backbone",
@@ -173,7 +168,7 @@ effectTest("a rejected Webshare direct list suggests backbone mode", () =>
   Effect.gen(function* () {
     const fetcher = rejectedList;
     const error = yield* Effect.flip(
-      withFetcher(loadProviderProxies("webshare", values), fetcher),
+      withProviderFetch(loadProviderProxies("webshare", values), fetcher),
     );
     assert.ok(Schema.is(WebshareDirectModeError)(error));
     // Backbone requests keep the generic rejection.
@@ -196,7 +191,7 @@ effectTest(
         },
       ]);
       assert.equal(
-        (yield* withFetcher(
+        (yield* withProviderFetch(
           loadProviderProxies("webshare", { ...values, limit: 1 }),
           limited.fetcher,
         )).length,
@@ -243,7 +238,7 @@ effectTest(
             },
           },
         ]);
-        const [entry] = yield* withFetcher(
+        const [entry] = yield* withProviderFetch(
           loadProviderProxies("proxy-seller", { ...values, protocol }),
           fetcher,
         );
@@ -267,7 +262,7 @@ effectTest(
       const { fetcher, requests } = mock([
         "socks5://user:password@192.0.2.1:1080\nsocks5://user:password@192.0.2.2:1080\n",
       ]);
-      const result = yield* withFetcher(
+      const result = yield* withProviderFetch(
         loadProviderProxies("proxyscrape", {
           ...values,
           product: "datacenter_shared",
@@ -305,7 +300,7 @@ effectTest("IPRoyal imports an order using the shared protocol port", () =>
         },
       },
     ]);
-    const result = yield* withFetcher(
+    const result = yield* withProviderFetch(
       loadProviderProxies("iproyal", { ...values, resourceId: "420" }),
       fetcher,
     );
@@ -326,7 +321,7 @@ effectTest(
           encodeJson(["http://user-session-1:password@gate.decodo.com:10000"]),
         ),
       ]);
-      const result = yield* withFetcher(
+      const result = yield* withProviderFetch(
         loadProviderProxies("decodo", {
           ...values,
           protocol: ProxyProto_Type.HTTP,
@@ -353,7 +348,7 @@ effectTest(
 effectTest("Oxylabs retrieves an enterprise list with proxy credentials", () =>
   Effect.gen(function* () {
     const { fetcher, requests } = mock([[{ ip: "192.0.2.1", port: "60000" }]]);
-    const [entry] = yield* withFetcher(
+    const [entry] = yield* withProviderFetch(
       loadProviderProxies("oxylabs", {
         ...values,
         protocol: ProxyProto_Type.HTTP,
@@ -388,7 +383,7 @@ effectTest(
         },
       ]);
       assert.equal(
-        (yield* withFetcher(
+        (yield* withProviderFetch(
           loadProviderProxies("thordata", values),
           success.fetcher,
         ))[0]?.username,
@@ -469,11 +464,11 @@ effectTest(
         sellerQuoteResponse,
         { status: "success", data: { orderId: "order-456" } },
       ]);
-      const displayed = yield* withFetcher(
+      const displayed = yield* withProviderFetch(
         quoteSellerOrder(values.apiKey, order),
         fetcher,
       );
-      const id = yield* withFetcher(
+      const id = yield* withProviderFetch(
         purchaseSellerOrder(values.apiKey, order, displayed),
         fetcher,
       );
@@ -498,7 +493,7 @@ effectTest(
   () =>
     Effect.gen(function* () {
       const { fetcher, requests } = mock([sellerQuoteResponse]);
-      yield* withFetcher(
+      yield* withProviderFetch(
         quoteSellerOrder(values.apiKey, { ...order, coupon: "" }),
         fetcher,
       );
@@ -543,7 +538,7 @@ effectTest(
       for (const quantity of [0, 0.5, 10_001]) {
         const { fetcher, requests } = mock([]);
         yield* Effect.flip(
-          withFetcher(
+          withProviderFetch(
             quoteSellerOrder(values.apiKey, { ...order, quantity }),
             fetcher,
           ),
@@ -555,7 +550,10 @@ effectTest(
       ]);
       assert.equal(
         (yield* Effect.flip(
-          withFetcher(quoteSellerOrder(values.apiKey, order), failure.fetcher),
+          withProviderFetch(
+            quoteSellerOrder(values.apiKey, order),
+            failure.fetcher,
+          ),
         )).message,
         "Provider request failed: rejected",
       );
@@ -570,7 +568,7 @@ effectTest("HTTP and JSON errors do not expose provider secrets", () =>
         body: "secret-key",
       });
       const cause = yield* Effect.flip(
-        withFetcher(
+        withProviderFetch(
           providerJsonEffect({
             url: "https://proxy.webshare.io/api/v2/proxy/list/",
             method: "GET",
@@ -605,7 +603,10 @@ effectTest("Proxy-Seller never retries an uncertain purchase", () =>
         return { status: 502, body: "private account details" };
       };
       const { reason, sent } = yield* Effect.flip(
-        withFetcher(purchaseSellerOrder(values.apiKey, order, quote), fetcher),
+        withProviderFetch(
+          purchaseSellerOrder(values.apiKey, order, quote),
+          fetcher,
+        ),
       );
       assert.equal(reason, failure === "network" ? "network" : "response");
       assert.equal(sent, true);

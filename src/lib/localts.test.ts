@@ -15,20 +15,14 @@ import {
 } from "./localts.ts";
 import {
   ProviderApiError,
-  providerFetchLayer,
+  withProviderFetch,
   type ProviderFetch,
-  type ProviderHttp,
 } from "./provider-request.ts";
 import {
   validateProviderRequest,
   type ProviderRequest,
 } from "./provider-request-policy.ts";
 import { assertDefined } from "@/lib/assert-defined";
-
-const withFetcher = <A, E>(
-  effect: Effect.Effect<A, E, ProviderHttp>,
-  fetcher: ProviderFetch,
-) => Effect.provide(effect, providerFetchLayer(fetcher));
 
 const product: LocaltsProduct = {
   id: "cookie-alts",
@@ -101,7 +95,7 @@ effectTest(
   () =>
     Effect.gen(function* () {
       const { fetcher, requests } = mock();
-      const orderId = yield* withFetcher(
+      const orderId = yield* withProviderFetch(
         purchaseLocaltsAccounts("private-key", product, 5, 45),
         fetcher,
       );
@@ -128,7 +122,10 @@ effectTest(
       for (const change of [{ price: 11 }, { balance: 1 }, { stock: 0 }]) {
         const { fetcher, requests } = mock(change);
         yield* Effect.flip(
-          withFetcher(purchaseLocaltsAccounts("key", product, 1, 10), fetcher),
+          withProviderFetch(
+            purchaseLocaltsAccounts("key", product, 1, 10),
+            fetcher,
+          ),
         );
         assert.equal(
           requests.some((request) => request.method === "POST"),
@@ -147,7 +144,10 @@ effectTest(
       });
       assert.equal(
         (yield* Effect.flip(
-          withFetcher(purchaseLocaltsAccounts("key", product, 1, 10), fetcher),
+          withProviderFetch(
+            purchaseLocaltsAccounts("key", product, 1, 10),
+            fetcher,
+          ),
         )).message,
         "Provider request failed: rejected",
       );
@@ -157,7 +157,7 @@ effectTest(
 effectTest("Localts order IDs are encoded and verified before importing", () =>
   Effect.gen(function* () {
     const { fetcher, requests } = mock();
-    const result = yield* withFetcher(
+    const result = yield* withProviderFetch(
       fetchLocaltsOrder("key", "order-123"),
       fetcher,
     );
@@ -166,7 +166,10 @@ effectTest("Localts order IDs are encoded and verified before importing", () =>
     assert.equal(new URL(requests[0].url).searchParams.get("id"), "order-123");
     assert.equal(
       (yield* Effect.flip(
-        withFetcher(fetchLocaltsOrder("key", "other&amount=999"), fetcher),
+        withProviderFetch(
+          fetchLocaltsOrder("key", "other&amount=999"),
+          fetcher,
+        ),
       )).reason,
       "response",
     );
@@ -230,8 +233,9 @@ effectTest(
     Effect.gen(function* () {
       const { fetcher, requests } = mock();
       assert.equal(
-        (yield* Effect.flip(withFetcher(fetchLocaltsBalance(" "), fetcher)))
-          .reason,
+        (yield* Effect.flip(
+          withProviderFetch(fetchLocaltsBalance(" "), fetcher),
+        )).reason,
         "authentication",
       );
       assert.equal(requests.length, 0);
@@ -266,7 +270,10 @@ effectTest(
       };
       assert.equal(
         (yield* Effect.flip(
-          withFetcher(purchaseLocaltsAccounts("key", product, 1, 10), fetcher),
+          withProviderFetch(
+            purchaseLocaltsAccounts("key", product, 1, 10),
+            fetcher,
+          ),
         )).reason,
         "authentication",
       );
@@ -291,7 +298,10 @@ effectTest("Localts does not retry an uncertain paid request", () =>
         return { status: 502, body: "private account details" };
       };
       const { reason, message, sent } = yield* Effect.flip(
-        withFetcher(purchaseLocaltsAccounts("key", product, 1, 10), fetcher),
+        withProviderFetch(
+          purchaseLocaltsAccounts("key", product, 1, 10),
+          fetcher,
+        ),
       );
       assert.equal(reason, failure === "network" ? "network" : "response");
       assert.equal(
@@ -348,7 +358,7 @@ effectTest(
           }),
         };
       };
-      const products = yield* withFetcher(
+      const products = yield* withProviderFetch(
         fetchLocaltsProducts(" key "),
         fetcher,
       );
@@ -361,8 +371,9 @@ effectTest(
       );
       assert.equal(requests[0]?.headers?.["X-API-Key"], "key");
       assert.equal(
-        (yield* Effect.flip(withFetcher(fetchLocaltsProducts(" "), fetcher)))
-          .reason,
+        (yield* Effect.flip(
+          withProviderFetch(fetchLocaltsProducts(" "), fetcher),
+        )).reason,
         "authentication",
       );
       assert.equal(requests.length, 1);

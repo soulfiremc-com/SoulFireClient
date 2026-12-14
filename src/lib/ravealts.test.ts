@@ -3,20 +3,11 @@ import { test } from "node:test";
 import { Effect } from "effect";
 import { effectTest } from "@/tests/effect-test";
 import { ravealtsStock } from "./ravealts.ts";
-import {
-  providerFetchLayer,
-  type ProviderFetch,
-  type ProviderHttp,
-} from "./provider-request.ts";
+import { withProviderFetch, type ProviderFetch } from "./provider-request.ts";
 import {
   type ProviderRequest,
   validateProviderRequest,
 } from "./provider-request-policy.ts";
-
-const withFetcher = <A, E>(
-  effect: Effect.Effect<A, E, ProviderHttp>,
-  fetcher: ProviderFetch,
-) => Effect.provide(effect, providerFetchLayer(fetcher));
 
 function mock(status: number, body: unknown) {
   const requests: ProviderRequest[] = [];
@@ -55,7 +46,7 @@ effectTest("Ravealts stock comes from the public store products endpoint", () =>
         },
       ],
     });
-    const stock = yield* withFetcher(ravealtsStock, fetcher);
+    const stock = yield* withProviderFetch(ravealtsStock, fetcher);
     assert.deepEqual(
       stock.map((entry) => [entry.category, entry.price, entry.stockCount]),
       [
@@ -85,7 +76,9 @@ effectTest("unexpected Ravealts stock responses are rejected", () =>
       [503, { success: true, data: [] }],
     ] as const) {
       const { fetcher } = mock(status, body);
-      const error = yield* Effect.flip(withFetcher(ravealtsStock, fetcher));
+      const error = yield* Effect.flip(
+        withProviderFetch(ravealtsStock, fetcher),
+      );
       assert.equal(error.reason, "response");
     }
   }),

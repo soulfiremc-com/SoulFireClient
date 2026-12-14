@@ -50,7 +50,12 @@ const serverTransport = (transport: Transport) =>
 const runPaletteOperation = (
   transport: Transport,
   operation: PaletteOperation,
-) => runOperation(operation).pipe(Effect.provide(serverTransport(transport)));
+) =>
+  runOperation(operation).pipe(
+    Effect.provideService(ServerTransport, {
+      current: Effect.succeed(transport),
+    }),
+  );
 
 test("selected operations must still be permitted and retain all of their original targets", () => {
   const command: PaletteCommand = {

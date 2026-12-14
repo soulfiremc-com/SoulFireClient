@@ -1,5 +1,5 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Schema } from "effect";
 import { desktop, isDesktopApp } from "@/lib/desktop.ts";
 import {
   executeProviderRequestEffect,
@@ -81,9 +81,12 @@ export const withProviderHttp = <A, E>(
  * such as a test fixture. A rejection that is not a provider error becomes a
  * network failure.
  */
-export const providerFetchLayer = (fetcher: ProviderFetch) =>
-  Layer.succeed(ProviderHttp, {
-    request: (request: ProviderRequest) =>
+export const withProviderFetch = <A, E>(
+  effect: Effect.Effect<A, E, ProviderHttp>,
+  fetcher: ProviderFetch,
+): Effect.Effect<A, E> =>
+  Effect.provideService(effect, ProviderHttp, {
+    request: (request) =>
       Effect.tryPromise({
         try: (signal) => fetcher(request, signal),
         catch: (error) =>

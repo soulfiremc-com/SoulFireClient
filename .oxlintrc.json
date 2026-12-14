@@ -1433,13 +1433,6 @@
       }
     },
     {
-      "files": ["**/*.test.ts", "**/*.test.tsx"],
-      "rules": {
-        // Each test runs its own Effect program, so providing layers there is an entry point.
-        "effecttsgo/strict-effect-provide": "off"
-      }
-    },
-    {
       "files": ["**/*.test.{ts,tsx}"],
       "rules": {
         // Tests build fixtures and await callbacks directly, outside Effect programs.

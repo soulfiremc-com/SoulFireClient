@@ -15,20 +15,14 @@ import {
 } from "./nicealts.ts";
 import {
   ProviderApiError,
-  providerFetchLayer,
+  withProviderFetch,
   type ProviderFetch,
-  type ProviderHttp,
 } from "./provider-request.ts";
 import {
   validateProviderRequest,
   type ProviderRequest,
   type ProviderResponse,
 } from "./provider-request-policy.ts";
-
-const withFetcher = <A, E>(
-  effect: Effect.Effect<A, E, ProviderHttp>,
-  fetcher: ProviderFetch,
-) => Effect.provide(effect, providerFetchLayer(fetcher));
 
 const token = "eyJraWQiOiJhIn0.eyJzdWIiOiJiIn0.c2ln";
 // The live endpoint also returns undocumented IDs, which SoulFire ignores.
@@ -96,7 +90,7 @@ effectTest(
   () =>
     Effect.gen(function* () {
       const { requests, fetcher } = mock();
-      const account = yield* withFetcher(
+      const account = yield* withProviderFetch(
         fetchNicealtsAccount(" key "),
         fetcher,
       );
@@ -140,7 +134,7 @@ effectTest("an empty key never reaches Nicealts", () =>
   Effect.gen(function* () {
     const { requests, fetcher } = mock();
     const error = yield* Effect.flip(
-      withFetcher(fetchNicealtsAccount("  "), fetcher),
+      withProviderFetch(fetchNicealtsAccount("  "), fetcher),
     );
     assert.ok(
       Schema.is(ProviderApiError)(error) && error.reason === "authentication",
@@ -155,7 +149,7 @@ effectTest("an empty key never reaches Nicealts", () =>
 effectTest("a purchase checks price, stock and balance, then buys once", () =>
   Effect.gen(function* () {
     const { requests, fetcher } = mock();
-    const result = yield* withFetcher(
+    const result = yield* withProviderFetch(
       purchaseNicealtsAccount("key", "1", 10),
       fetcher,
     );
@@ -179,7 +173,10 @@ effectTest(
       ] as const) {
         const { requests, fetcher } = mock(overrides);
         const error = yield* Effect.flip(
-          withFetcher(purchaseNicealtsAccount("key", product, price), fetcher),
+          withProviderFetch(
+            purchaseNicealtsAccount("key", product, price),
+            fetcher,
+          ),
         );
         assert.ok(
           Schema.is(ProviderApiError)(error) && error.reason === reason,
@@ -195,7 +192,7 @@ effectTest(
 effectTest("cookie products are bought, undocumented ones never are", () =>
   Effect.gen(function* () {
     const cookie = mock({ purchase: json({ items: [], order_id: "#Ck1" }) });
-    const cookieOrder = yield* withFetcher(
+    const cookieOrder = yield* withProviderFetch(
       purchaseNicealtsAccount("key", "4", 5),
       cookie.fetcher,
     );
@@ -207,7 +204,7 @@ effectTest("cookie products are bought, undocumented ones never are", () =>
     for (const product of ["67", "7"]) {
       const { requests, fetcher } = mock();
       yield* Effect.flip(
-        withFetcher(purchaseNicealtsAccount("key", product, 5), fetcher),
+        withProviderFetch(purchaseNicealtsAccount("key", product, 5), fetcher),
       );
       assert.equal(requests.length, 0);
     }
@@ -221,7 +218,7 @@ effectTest("documented purchase errors keep their status", () =>
         purchase: { status, body: '{"error":"x"}', retryAfter: "30" },
       });
       const error = yield* Effect.flip(
-        withFetcher(purchaseNicealtsAccount("key", "1", 10), fetcher),
+        withProviderFetch(purchaseNicealtsAccount("key", "1", 10), fetcher),
       );
       assert.ok(Schema.is(NicealtsApiError)(error));
       assert.equal(error.status, status);
@@ -229,7 +226,7 @@ effectTest("documented purchase errors keep their status", () =>
     }
     const { fetcher } = mock({ purchase: { status: 502, body: "" } });
     const error = yield* Effect.flip(
-      withFetcher(purchaseNicealtsAccount("key", "1", 10), fetcher),
+      withProviderFetch(purchaseNicealtsAccount("key", "1", 10), fetcher),
     );
     assert.ok(
       Schema.is(ProviderApiError)(error) && error.reason === "response",
@@ -241,7 +238,7 @@ effectTest("an empty delivery is reported, not imported", () =>
   Effect.gen(function* () {
     const { fetcher } = mock({ purchase: json({ items: [], order_id: "#1" }) });
     const error = yield* Effect.flip(
-      withFetcher(purchaseNicealtsAccount("key", "1", 10), fetcher),
+      withProviderFetch(purchaseNicealtsAccount("key", "1", 10), fetcher),
     );
     assert.ok(
       Schema.is(ProviderApiError)(error) &&
@@ -265,7 +262,7 @@ effectTest("only a failed purchase request may have bought something", () =>
       };
     // A failed check runs before the purchase request, so nothing was sent.
     const error = yield* Effect.flip(
-      withFetcher(
+      withProviderFetch(
         purchaseNicealtsAccount("key", "1", 10),
         failing("/api/balance"),
       ),
@@ -277,7 +274,7 @@ effectTest("only a failed purchase request may have bought something", () =>
     );
     assert.equal(purchases, 0);
     const sentError = yield* Effect.flip(
-      withFetcher(
+      withProviderFetch(
         purchaseNicealtsAccount("key", "1", 10),
         failing("/api/purchase"),
       ),
@@ -373,7 +370,7 @@ effectTest(
         "cookies/empty.txt": "",
       });
       const { requests, fetcher } = download(archive);
-      const cookies = yield* withFetcher(
+      const cookies = yield* withProviderFetch(
         downloadNicealtsCookies(" key ", "#Ce9j"),
         fetcher,
       );
@@ -405,7 +402,7 @@ effectTest("unreadable, oversized and empty archives are not imported", () =>
     for (const [archive, reason] of cases) {
       const { fetcher } = download(archive);
       const error = yield* Effect.flip(
-        withFetcher(downloadNicealtsCookies("key", "#1"), fetcher),
+        withProviderFetch(downloadNicealtsCookies("key", "#1"), fetcher),
       );
       assert.ok(Schema.is(ProviderApiError)(error) && error.reason === reason);
     }
@@ -416,7 +413,10 @@ effectTest("cookie download errors keep their meaning", () =>
   Effect.gen(function* () {
     const unauthorized = download({ status: 401, body: "" });
     const unauthorizedError = yield* Effect.flip(
-      withFetcher(downloadNicealtsCookies("key", "#1"), unauthorized.fetcher),
+      withProviderFetch(
+        downloadNicealtsCookies("key", "#1"),
+        unauthorized.fetcher,
+      ),
     );
     assert.ok(
       Schema.is(ProviderApiError)(unauthorizedError) &&
@@ -424,13 +424,13 @@ effectTest("cookie download errors keep their meaning", () =>
     );
     const missing = download({ status: 404, body: "" });
     const error = yield* Effect.flip(
-      withFetcher(downloadNicealtsCookies("key", "#1"), missing.fetcher),
+      withProviderFetch(downloadNicealtsCookies("key", "#1"), missing.fetcher),
     );
     assert.ok(Schema.is(NicealtsApiError)(error));
     assert.equal(error.status, 404);
     const empty = download({ status: 200, body: "" });
     yield* Effect.flip(
-      withFetcher(downloadNicealtsCookies("", "#1"), empty.fetcher),
+      withProviderFetch(downloadNicealtsCookies("", "#1"), empty.fetcher),
     );
     assert.equal(empty.requests.length, 0);
   }),

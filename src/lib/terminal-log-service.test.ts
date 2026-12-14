@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { create } from "@bufbuild/protobuf";
-import { createRouterTransport } from "@connectrpc/connect";
+import { createRouterTransport, type Transport } from "@connectrpc/connect";
 import { createRpcClient } from "@/lib/rpc";
-import { Effect, Stream } from "effect";
+import { Context, Effect, Layer, Stream } from "effect";
 import {
   LogScopeSchema,
   LogsService,
@@ -12,6 +12,12 @@ import { effectTest } from "@/tests/effect-test";
 import { TerminalLogs, terminalLogsLayer } from "./terminal-log-service";
 
 const scope = create(LogScopeSchema, { scope: { case: "global", value: {} } });
+
+/** Builds the terminal log service in the test's scope. */
+const buildTerminalLogs = (transport: Transport) =>
+  Layer.build(
+    terminalLogsLayer(createRpcClient(LogsService, transport), scope),
+  ).pipe(Effect.map(Context.get(TerminalLogs)));
 
 effectTest(
   "a finite stream consumer aborts the underlying Connect subscription",
@@ -46,14 +52,8 @@ effectTest(
           },
         });
       });
-      const layer = terminalLogsLayer(
-        createRpcClient(LogsService, transport),
-        scope,
-      );
-      yield* Effect.gen(function* () {
-        const logs = yield* TerminalLogs;
-        yield* logs.live.pipe(Stream.take(1), Stream.runDrain);
-      }).pipe(Effect.provide(layer));
+      const logs = yield* buildTerminalLogs(transport);
+      yield* logs.live.pipe(Stream.take(1), Stream.runDrain);
       assert.equal(aborted, true);
     }),
 );
@@ -67,13 +67,8 @@ effectTest("history failures retain a typed operation at the RPC adapter", () =>
         },
       });
     });
-    const result = yield* TerminalLogs.pipe(
-      Effect.flatMap((logs) => logs.history),
-      Effect.provide(
-        terminalLogsLayer(createRpcClient(LogsService, transport), scope),
-      ),
-      Effect.result,
-    );
+    const logs = yield* buildTerminalLogs(transport);
+    const result = yield* Effect.result(logs.history);
     assert.equal(result._tag, "Failure");
     assert.equal(result.failure._tag, "TerminalLogError");
     assert.equal(result.failure.operation, "history");

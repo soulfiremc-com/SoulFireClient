@@ -2,7 +2,7 @@
 import { expect } from "bun:test";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
-import { Effect } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 import { InstanceService } from "../../src/generated/soulfire/instance_pb";
 import {
@@ -51,16 +51,13 @@ const fixture = Effect.fn(function* (code?: Code) {
       },
     });
   });
-  const feed = yield* MetricsSource.pipe(
-    Effect.flatMap((source) =>
-      source.open({
-        address: "http://unused",
-        token: "unused",
-        instanceId: "instance",
-      }),
-    ),
-    Effect.provide(makeMetricsSource(() => transport)),
-  );
+  const context = yield* Layer.build(makeMetricsSource(() => transport));
+  const source = Context.get(context, MetricsSource);
+  const feed = yield* source.open({
+    address: "http://unused",
+    token: "unused",
+    instanceId: "instance",
+  });
   return {
     read: feed.read,
     requests,

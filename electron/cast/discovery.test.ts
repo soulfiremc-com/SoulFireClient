@@ -2,7 +2,7 @@
 import { EventEmitter } from "node:events";
 import { expect } from "bun:test";
 import type { CastDevice } from "@soulfiremc/cast-protocol";
-import { Effect, Exit, Fiber } from "effect";
+import { Context, Effect, Exit, Fiber, Layer } from "effect";
 import { effectTest } from "@/tests/effect-test";
 import {
   CastDiscovery,
@@ -44,20 +44,18 @@ function fakeBonjour() {
 const browse = Effect.fn(function* (fake: ReturnType<typeof fakeBonjour>) {
   const up: CastDevice[] = [];
   const down: string[] = [];
-  const fiber = yield* CastDiscovery.pipe(
-    Effect.flatMap((service) =>
-      service.browse({
-        up: (device) => {
-          up.push(device);
-        },
-        down: (id) => {
-          down.push(id);
-        },
-      }),
-    ),
-    Effect.provide(makeCastDiscovery(() => fake.bonjour)),
-    Effect.forkChild,
-  );
+  const context = yield* Layer.build(makeCastDiscovery(() => fake.bonjour));
+  const discovery = Context.get(context, CastDiscovery);
+  const fiber = yield* discovery
+    .browse({
+      up: (device) => {
+        up.push(device);
+      },
+      down: (id) => {
+        down.push(id);
+      },
+    })
+    .pipe(Effect.forkChild);
   // Let discovery start before the fake emits events.
   yield* Effect.sleep(1);
   return { fiber, up, down };

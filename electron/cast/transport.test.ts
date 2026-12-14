@@ -7,7 +7,7 @@ import {
   type ReceiverMessage,
   type SenderMessage,
 } from "@soulfiremc/cast-protocol";
-import { Effect, Exit, Fiber, Scope } from "effect";
+import { Context, Effect, Exit, Fiber, Layer, Scope } from "effect";
 import { TestClock } from "effect/testing";
 import {
   CastTransport,
@@ -134,14 +134,13 @@ const fixture = Effect.fn(function* (
   const scope = yield* Scope.make();
   const dispose = Scope.close(scope, Exit.void);
   yield* Effect.addFinalizer(() => dispose);
+  const context = yield* Layer.buildWithScope(
+    makeCastTransport(() => bindings),
+    scope,
+  );
+  const transport = Context.get(context, CastTransport);
   const open = (relaunch = false) =>
-    Effect.gen(function* () {
-      const transport = yield* CastTransport;
-      return yield* transport.open(device, relaunch);
-    }).pipe(
-      Effect.provide(makeCastTransport(() => bindings)),
-      Scope.provide(scope),
-    );
+    transport.open(device, relaunch).pipe(Scope.provide(scope));
   return { events, sent, clients, open, dispose };
 });
 
