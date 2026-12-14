@@ -757,6 +757,26 @@ export const ShortcutsAndActions: Story = {
   },
 };
 
+export const ReopenRightAfterClose: Story = {
+  play: async (context) => {
+    const { userEvent } = context;
+    const { input } = await openMenu(context);
+    // Closing removes the focused search field. Opening again at once must
+    // keep focus in the new field, so typing reaches it.
+    await userEvent.keyboard("{Escape}");
+    await userEvent.keyboard(OPEN_SHORTCUT);
+    const reopened = within(document.body).getByRole("combobox", {
+      name: "Command menu",
+    });
+    await expect(reopened).not.toBe(input);
+    await userEvent.keyboard("dark theme");
+    await expect(reopened).toHaveFocus();
+    await expect(reopened).toHaveValue("dark theme");
+    await userEvent.keyboard("{Escape}");
+    await closed();
+  },
+};
+
 export const QueryFailureAndRetry: Story = {
   args: { queryFailure: true },
   play: async ({ canvasElement, userEvent }) => {

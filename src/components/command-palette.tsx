@@ -146,8 +146,20 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   // Read when the closed dialog returns focus, which can happen after the menu
   // opened again. A late return must not take focus from the new search field.
   const openRef = useRef(false);
+  const paletteInputRef = useRef<HTMLInputElement>(null);
   const setPaletteOpen = useCallback((next: boolean) => {
     openRef.current = next;
+    // Closing removes the menu content while the dialog plays its exit
+    // animation. When the focused search field is removed, the dialog focuses
+    // its popup again on the next frame. That frame can take focus from the
+    // restored element or from the field of a menu that opened again. Move
+    // focus to the popup first, so the dialog returns it from there.
+    const input = paletteInputRef.current;
+    if (!next && input !== null && input === document.activeElement) {
+      input.closest<HTMLElement>("[role=dialog]")?.focus({
+        preventScroll: true,
+      });
+    }
     setOpen(next);
   }, []);
   const lastShift = useRef<number | null>(null);
@@ -157,7 +169,6 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   const escapeHandler = useRef<EscapeHandler | null>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const restorePreviousFocus = useRef(true);
-  const paletteInputRef = useRef<HTMLInputElement>(null);
   const [initialSearch, setInitialSearch] = useState("");
   const show = useCallback<OpenCommandPalette>(
     (options) => {
@@ -662,8 +673,14 @@ function CommandPaletteContent({
     (command) => !visibleIds.has(command.id),
   ).length;
 
-  const focusInput = () =>
+  const focusInput = () => {
+    // Move focus before React removes the clicked control. When a focused
+    // control is removed, the dialog moves focus to its popup on the next
+    // frame, which can land after the frame below.
+    inputRef.current?.focus();
+    // Focus again after the render, for a field that was not ready yet.
     requestAnimationFrame(() => inputRef.current?.focus());
+  };
   const saveRecents = (ids: string[]) => {
     recentCache.set(recentKey, ids);
     if (!client.data) return;
