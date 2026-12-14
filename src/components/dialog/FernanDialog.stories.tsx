@@ -1,3 +1,5 @@
+import { Option } from "effect";
+import { parseJson } from "@/lib/json.ts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, type userEvent, waitFor } from "storybook/test";
 
@@ -74,7 +76,9 @@ const meta = {
           purchases: [{ purchase_id: id, product_name: "Cookie accounts" }],
         };
       else if (path.endsWith("/purchase")) {
-        const purchase: unknown = JSON.parse(requestBody(options?.body));
+        const purchase = Option.getOrNull(
+          parseJson(requestBody(options?.body)),
+        );
         purchases.push(purchase);
         if (parameters["purchaseFails"])
           return new Response("", { status: 502 });

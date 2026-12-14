@@ -3,9 +3,7 @@ import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import {
   ProviderApiError,
   providerJsonEffect,
-  runProviderEffect,
   sentRequest,
-  type ProviderFetch,
 } from "@/lib/provider-request.ts";
 import { stringifyJson } from "@/lib/json.ts";
 
@@ -111,20 +109,12 @@ const balanceEffect = (key: string) =>
     )).balance;
   });
 
-export function fetchLocaltsProducts(
-  key: string,
-  signal?: AbortSignal,
-  fetcher?: ProviderFetch,
-): Promise<LocaltsProduct[]> {
-  return runProviderEffect(productsEffect(key), signal, fetcher);
+export function fetchLocaltsProducts(key: string) {
+  return productsEffect(key);
 }
 
-export function fetchLocaltsBalance(
-  key: string,
-  signal?: AbortSignal,
-  fetcher?: ProviderFetch,
-): Promise<number> {
-  return runProviderEffect(balanceEffect(key), signal, fetcher);
+export function fetchLocaltsBalance(key: string) {
+  return balanceEffect(key);
 }
 
 export function localtsPrice(product: LocaltsProduct, amount: number): number {
@@ -143,92 +133,69 @@ export function purchaseLocaltsAccounts(
   product: LocaltsProduct,
   amount: number,
   expectedTotal: number,
-  signal?: AbortSignal,
-  fetcher?: ProviderFetch,
-): Promise<string> {
-  return runProviderEffect(
-    Effect.gen(function* () {
-      yield* Effect.try({
-        try: () => localtsPrice(product, amount),
-        catch: () => ProviderApiError.new("limit"),
-      });
-      const [products, balance] = yield* Effect.all(
-        [productsEffect(key), balanceEffect(key)],
-        { concurrency: "unbounded" },
-      );
-      const current = products.find((entry) => entry.id === product.id);
-      if (!current || current.stock < amount)
-        return yield* ProviderApiError.new("empty");
-      if (
-        localtsPrice(current, amount) !== expectedTotal ||
-        balance < expectedTotal
-      )
-        return yield* ProviderApiError.new("priceChanged");
-      return yield* sentRequest(
-        Effect.gen(function* () {
-          const result = yield* request(
-            `/products/${current.id}/purchase?amount=${amount}`,
-            key,
-            "POST",
-          );
-          return (yield* parse(
-            Schema.Struct({
-              orderId: Schema.String.check(Schema.isMinLength(1)),
-            }),
-            result,
-          )).orderId;
-        }),
-      );
-    }),
-    signal,
-    fetcher,
-  );
+) {
+  return Effect.gen(function* () {
+    yield* Effect.try({
+      try: () => localtsPrice(product, amount),
+      catch: () => ProviderApiError.new("limit"),
+    });
+    const [products, balance] = yield* Effect.all(
+      [productsEffect(key), balanceEffect(key)],
+      { concurrency: "unbounded" },
+    );
+    const current = products.find((entry) => entry.id === product.id);
+    if (!current || current.stock < amount)
+      return yield* ProviderApiError.new("empty");
+    if (
+      localtsPrice(current, amount) !== expectedTotal ||
+      balance < expectedTotal
+    )
+      return yield* ProviderApiError.new("priceChanged");
+    return yield* sentRequest(
+      Effect.gen(function* () {
+        const result = yield* request(
+          `/products/${current.id}/purchase?amount=${amount}`,
+          key,
+          "POST",
+        );
+        return (yield* parse(
+          Schema.Struct({
+            orderId: Schema.String.check(Schema.isMinLength(1)),
+          }),
+          result,
+        )).orderId;
+      }),
+    );
+  });
 }
 
-export function fetchLocaltsOrder(
-  key: string,
-  id: string,
-  signal?: AbortSignal,
-  fetcher?: ProviderFetch,
-): Promise<LocaltsOrder> {
-  return runProviderEffect(
-    Effect.gen(function* () {
-      const response = yield* request(
-        `/orders/get-order?${new URLSearchParams({ id })}`,
-        key,
-        "GET",
-      );
-      const order = yield* parse(localtsOrderSchema, response);
-      if (order["order-id"] !== id)
-        return yield* ProviderApiError.new("response");
-      return order;
-    }),
-    signal,
-    fetcher,
-  );
+export function fetchLocaltsOrder(key: string, id: string) {
+  return Effect.gen(function* () {
+    const response = yield* request(
+      `/orders/get-order?${new URLSearchParams({ id })}`,
+      key,
+      "GET",
+    );
+    const order = yield* parse(localtsOrderSchema, response);
+    if (order["order-id"] !== id)
+      return yield* ProviderApiError.new("response");
+    return order;
+  });
 }
 
-export function fetchLocaltsOrders(
-  key: string,
-  signal?: AbortSignal,
-  fetcher?: ProviderFetch,
-): Promise<{ id: string; productId: string }[]> {
-  return runProviderEffect(
-    Effect.gen(function* () {
-      const response = yield* request("/orders?page=0&size=25", key, "GET");
-      return (yield* parse(
-        Schema.Struct({
-          orders: Schema.Struct({
-            id: Schema.String,
-            productId: Schema.String,
-          }).pipe(Schema.Array, Schema.mutable),
-        }),
-        response,
-      )).orders;
-    }),
-    signal,
-    fetcher,
-  );
+export function fetchLocaltsOrders(key: string) {
+  return Effect.gen(function* () {
+    const response = yield* request("/orders?page=0&size=25", key, "GET");
+    return (yield* parse(
+      Schema.Struct({
+        orders: Schema.Struct({
+          id: Schema.String,
+          productId: Schema.String,
+        }).pipe(Schema.Array, Schema.mutable),
+      }),
+      response,
+    )).orders;
+  });
 }
 
 export const LOCALTS_IMPORT_FORMATS = [

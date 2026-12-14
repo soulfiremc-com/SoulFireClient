@@ -9,7 +9,7 @@ import {
   ShoppingCartIcon,
   WalletIcon,
 } from "lucide-react";
-import { Schema, Record as Rec } from "effect";
+import { Effect, Schema, Record as Rec } from "effect";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AccountImport } from "@/components/providers/flows/fernan-flow.tsx";
@@ -125,31 +125,41 @@ export function LocaltsFlow({
     setError(null);
     setStage(next);
   };
-  const connect = () =>
-    run(async (signal) => {
-      const [credits, latest, catalog] = await Promise.all([
-        fetchLocaltsBalance(key, signal),
-        fetchLocaltsOrders(key, signal),
-        fetchLocaltsProducts(key, signal),
-      ]);
-      signal.throwIfAborted();
-      await savedKey.save(key);
-      setBalance(credits);
-      setOrders(latest);
-      setProducts(catalog);
-      // Fresh stock, balance and order history make another explicit order
-      // safe to review, including after an uncertain purchase.
-      setPurchased(false);
-      setUncertain(false);
-      setStage("choose");
-    });
-  const loadOrder = (id: string) =>
-    run(async (signal) => {
-      const result = await fetchLocaltsOrder(key, id, signal);
-      signal.throwIfAborted();
-      setOrder(result);
-      setStage("import");
-    });
+  const connect = () => {
+    run(
+      Effect.gen(function* () {
+        const [credits, latest, catalog] = yield* Effect.all(
+          [
+            fetchLocaltsBalance(key),
+            fetchLocaltsOrders(key),
+            fetchLocaltsProducts(key),
+          ],
+          { concurrency: "unbounded" },
+        );
+        yield* savedKey.save(key);
+        setBalance(credits);
+        setOrders(latest);
+        setProducts(catalog);
+        // Fresh stock, balance and order history make another explicit order
+        // safe to review, including after an uncertain purchase.
+        setPurchased(false);
+        setUncertain(false);
+        setStage("choose");
+      }),
+    );
+  };
+  const loadOrder = (id: string) => {
+    run(
+      fetchLocaltsOrder(key, id).pipe(
+        Effect.tap((result) =>
+          Effect.sync(() => {
+            setOrder(result);
+            setStage("import");
+          }),
+        ),
+      ),
+    );
+  };
 
   const steps = (["connect", "choose", "review", "import"] as const).map(
     (id) => ({ id, label: t(`providers.steps.${id}`) }),
@@ -200,10 +210,7 @@ export function LocaltsFlow({
             <span />
           )}
           {stage === "connect" && (
-            <Button
-              disabled={busy || !key.trim()}
-              onClick={() => void connect()}
-            >
+            <Button disabled={busy || !key.trim()} onClick={connect}>
               <BusyIcon
                 busy={busy}
                 icon={<KeyRoundIcon data-icon="inline-start" />}
@@ -234,7 +241,7 @@ export function LocaltsFlow({
               disabled={busy || !orderId.trim()}
               onClick={() => {
                 setJustBought(false);
-                void loadOrder(orderId.trim());
+                loadOrder(orderId.trim());
               }}
             >
               <BusyIcon
@@ -255,38 +262,38 @@ export function LocaltsFlow({
                 purchased ||
                 uncertain
               }
-              onClick={() =>
-                void run(async (signal) => {
-                  if (!product || total === null) return;
-                  let id: string;
-                  try {
-                    id = await purchaseLocaltsAccounts(
+              onClick={() => {
+                run(
+                  Effect.gen(function* () {
+                    if (!product || total === null) return;
+                    const id = yield* purchaseLocaltsAccounts(
                       key,
                       product,
                       amount,
                       total,
-                      signal,
+                    ).pipe(
+                      Effect.tapError((error_) =>
+                        Effect.sync(() => {
+                          if (isUncertainPurchase(error_)) setUncertain(true);
+                        }),
+                      ),
                     );
-                  } catch (error_) {
-                    if (isUncertainPurchase(error_)) setUncertain(true);
-                    throw error_;
-                  }
-                  setOrderId(id);
-                  setOrders((previous) => [
-                    { id, productId: product.id },
-                    ...previous.filter((entry) => entry.id !== id),
-                  ]);
-                  setOrder(null);
-                  setPurchased(true);
-                  setJustBought(true);
-                  setBalance(null);
-                  setStage("import");
-                  // Reading the order is safe. A failure here leaves a retry button.
-                  const result = await fetchLocaltsOrder(key, id, signal);
-                  signal.throwIfAborted();
-                  setOrder(result);
-                })
-              }
+                    setOrderId(id);
+                    setOrders((previous) => [
+                      { id, productId: product.id },
+                      ...previous.filter((entry) => entry.id !== id),
+                    ]);
+                    setOrder(null);
+                    setPurchased(true);
+                    setJustBought(true);
+                    setBalance(null);
+                    setStage("import");
+                    // Reading the order is safe. A failure here leaves a retry button.
+                    const result = yield* fetchLocaltsOrder(key, id);
+                    setOrder(result);
+                  }),
+                );
+              }}
             >
               <BusyIcon
                 busy={busy}
@@ -319,7 +326,9 @@ export function LocaltsFlow({
             ) : (
               <Button
                 disabled={busy}
-                onClick={() => void loadOrder(orderId.trim())}
+                onClick={() => {
+                  loadOrder(orderId.trim());
+                }}
               >
                 <BusyIcon
                   busy={busy}
@@ -390,12 +399,7 @@ export function LocaltsFlow({
                 {t("providers.modeRecover")}
               </ToggleGroupItem>
             </ToggleGroup>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              onClick={() => void connect()}
-            >
+            <Button variant="ghost" size="sm" disabled={busy} onClick={connect}>
               <BusyIcon
                 busy={busy}
                 icon={<RefreshCwIcon data-icon="inline-start" />}
@@ -572,7 +576,7 @@ export function LocaltsFlow({
             <UncertainNotice
               onRecover={() => {
                 setMode("recover");
-                void connect();
+                connect();
               }}
             />
           )}

@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { useDeferredValue, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -12,7 +13,9 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+import { useLatestEffect } from "@/hooks/use-latest-effect.ts";
 import { getConnectionErrorKind } from "@/lib/connection-errors";
+import { externalCall } from "@/lib/external-call.ts";
 import { isDemoReadOnlyError } from "@/lib/instance-mutations";
 import { parseProxyImport } from "@/lib/proxy-import";
 import { removeProxyEntries } from "@/lib/proxy-selection";
@@ -67,7 +70,7 @@ export function ProxyImportReview({
 }) {
   const { t } = useTranslation("instance");
   const [draft, setDraft] = useState(text);
-  const [pending, setPending] = useState(false);
+  const { running: pending, run: runImport } = useLatestEffect();
   const [error, setError] = useState<unknown>(null);
   // Large lists take a while to parse, so typing stays responsive and the
   // summary catches up once React is idle.
@@ -77,27 +80,30 @@ export function ProxyImportReview({
     [deferredDraft, type, existingProxies],
   );
   const { additions, rejectedLines, alreadyInProject } = review;
-  const confirmImport = async () => {
+  const confirmImport = () => {
     // Import exactly what the text box holds, even if the summary lags behind.
     const current =
       deferredDraft === draft
         ? review
         : reviewImport(draft, type, existingProxies);
     if (current.additions.length === 0) return;
-    setPending(true);
     setError(null);
-    try {
-      await onImport(
-        current.additions,
-        current.rejectedLines.length,
-        current.alreadyInProject,
-      );
-    } catch (error_) {
-      // The demo notice already explains a demo write.
-      if (!isDemoReadOnlyError(error_)) setError(error_);
-    } finally {
-      setPending(false);
-    }
+    runImport(
+      externalCall(() =>
+        onImport(
+          current.additions,
+          current.rejectedLines.length,
+          current.alreadyInProject,
+        ),
+      ).pipe(
+        Effect.catchTag("ExternalCallError", (failure) =>
+          Effect.sync(() => {
+            // The demo notice already explains a demo write.
+            if (!isDemoReadOnlyError(failure.cause)) setError(failure.cause);
+          }),
+        ),
+      ),
+    );
   };
 
   return (
@@ -159,7 +165,7 @@ export function ProxyImportReview({
           <Button
             disabled={pending || additions.length === 0}
             aria-busy={pending}
-            onClick={() => void confirmImport()}
+            onClick={confirmImport}
           >
             {pending
               ? t("proxy.import.review.importing")

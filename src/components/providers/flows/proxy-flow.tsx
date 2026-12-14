@@ -49,6 +49,7 @@ import { RadioGroup } from "@/components/ui/radio-group.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { ProxyProto_Type } from "@/generated/soulfire/common_pb";
 import { useProviderTask } from "@/hooks/use-provider-task.ts";
+import { externalCall } from "@/lib/external-call.ts";
 import { useSavedApiKey } from "@/hooks/use-saved-api-key.ts";
 import { ProviderApiError } from "@/lib/provider-request.ts";
 import { getProxyKey } from "@/lib/proxy-selection.ts";
@@ -68,7 +69,7 @@ import type { ProxyProviderId } from "@/lib/resource-providers.ts";
 import { hasSavedApiKey } from "@/lib/saved-api-keys.ts";
 import type { ProfileProxy } from "@/lib/types.ts";
 
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 type Stage = "connect" | "choose" | "review" | "ordered" | "import";
 const CREDENTIALS = new Set<ConnectionField>([
@@ -198,15 +199,17 @@ export function ProxyFlow({
     setError(null);
     setStage(next);
   };
-  const loadProxies = () =>
-    run(async (signal) => {
-      const result = await loadProviderProxies(connection, values, signal);
-      signal.throwIfAborted();
-      // Save the key only after the provider accepted it.
-      await savedKey.save(values.apiKey);
-      setProxies(result);
-      setStage("import");
-    });
+  const loadProxies = () => {
+    run(
+      Effect.gen(function* () {
+        const result = yield* loadProviderProxies(connection, values);
+        // Save the key only after the provider accepted it.
+        yield* savedKey.save(values.apiKey);
+        setProxies(result);
+        setStage("import");
+      }),
+    );
+  };
   const back =
     stage === "connect"
       ? onBack
@@ -272,10 +275,7 @@ export function ProxyFlow({
             </Button>
           )}
           {stage === "choose" && !buying && (
-            <Button
-              disabled={busy || !canLoad}
-              onClick={() => void loadProxies()}
-            >
+            <Button disabled={busy || !canLoad} onClick={loadProxies}>
               <BusyIcon
                 busy={busy}
                 icon={<DownloadIcon data-icon="inline-start" />}
@@ -288,18 +288,18 @@ export function ProxyFlow({
               disabled={
                 busy || !canWrite || !validOrder || !!orderId || uncertain
               }
-              onClick={() =>
-                void run(async (signal) => {
-                  const result = await quoteSellerOrder(
-                    values.apiKey,
-                    order,
-                    signal,
-                  );
-                  signal.throwIfAborted();
-                  setQuote(result);
-                  setStage("review");
-                })
-              }
+              onClick={() => {
+                run(
+                  quoteSellerOrder(values.apiKey, order).pipe(
+                    Effect.tap((result) =>
+                      Effect.sync(() => {
+                        setQuote(result);
+                        setStage("review");
+                      }),
+                    ),
+                  ),
+                );
+              }}
             >
               <BusyIcon
                 busy={busy}
@@ -313,26 +313,26 @@ export function ProxyFlow({
               disabled={
                 busy || insufficient || !!orderId || uncertain || !canWrite
               }
-              onClick={() =>
-                void run(async (signal) => {
-                  try {
-                    const id = await purchaseSellerOrder(
-                      values.apiKey,
-                      order,
-                      quote,
-                      signal,
-                    );
-                    setOrderId(id);
-                    update("resourceId", id);
-                    setStage("ordered");
-                  } catch (error_) {
-                    setQuote(null);
-                    if (isUncertainPurchase(error_)) setUncertain(true);
-                    setStage("choose");
-                    throw error_;
-                  }
-                })
-              }
+              onClick={() => {
+                run(
+                  purchaseSellerOrder(values.apiKey, order, quote).pipe(
+                    Effect.tap((id) =>
+                      Effect.sync(() => {
+                        setOrderId(id);
+                        update("resourceId", id);
+                        setStage("ordered");
+                      }),
+                    ),
+                    Effect.tapError((error_) =>
+                      Effect.sync(() => {
+                        setQuote(null);
+                        if (isUncertainPurchase(error_)) setUncertain(true);
+                        setStage("choose");
+                      }),
+                    ),
+                  ),
+                );
+              }}
             >
               <BusyIcon
                 busy={busy}
@@ -345,10 +345,7 @@ export function ProxyFlow({
             </Button>
           )}
           {stage === "ordered" && (
-            <Button
-              disabled={busy || !canLoad}
-              onClick={() => void loadProxies()}
-            >
+            <Button disabled={busy || !canLoad} onClick={loadProxies}>
               <BusyIcon
                 busy={busy}
                 icon={<DownloadIcon data-icon="inline-start" />}
@@ -359,12 +356,13 @@ export function ProxyFlow({
           {stage === "import" && proxies && (
             <Button
               disabled={busy || !canWrite}
-              onClick={() =>
-                void run(async () => {
-                  await onImport(proxies);
-                  onClose();
-                })
-              }
+              onClick={() => {
+                run(
+                  externalCall(() => onImport(proxies)).pipe(
+                    Effect.andThen(Effect.sync(onClose)),
+                  ),
+                );
+              }}
             >
               <BusyIcon
                 busy={busy}

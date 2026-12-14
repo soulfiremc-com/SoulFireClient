@@ -1,8 +1,32 @@
-import { useEffect, useRef, useState } from "react";
+import { Cause, Effect } from "effect";
+import { useEffect, useState } from "react";
+import { useLatestEffect } from "@/hooks/use-latest-effect.ts";
+import { type ProviderHttp, withProviderHttp } from "@/lib/provider-request.ts";
 
 /**
- * Runs one provider request at a time. Unmounting aborts the active request,
- * and an aborted request never reports an error.
+ * Runs a provider task with the provider HTTP client and passes its failure to
+ * `report`. An interruption is not a failure, so it is never reported.
+ */
+export const reportedProviderTask = <A, E>(
+  task: Effect.Effect<A, E, ProviderHttp>,
+  report: (failure: unknown) => void,
+): Effect.Effect<void> =>
+  task.pipe(
+    withProviderHttp,
+    Effect.tapCause((cause) =>
+      Cause.hasInterruptsOnly(cause)
+        ? Effect.void
+        : Effect.sync(() => {
+            report(Cause.squash(cause));
+          }),
+    ),
+    Effect.ignore,
+  );
+
+/**
+ * Runs one provider task at a time with the provider HTTP client. A task that
+ * starts while another runs is ignored. Unmounting interrupts the running
+ * task, and an interrupted task never reports an error.
  */
 export function useProviderTask({
   onBusyChange,
@@ -11,36 +35,27 @@ export function useProviderTask({
   onBusyChange?: (busy: boolean) => void;
   describeError: (cause: unknown) => string;
 }) {
-  const [busy, setBusy] = useState(false);
+  const { running: busy, run: start, isRunning } = useLatestEffect();
   const [error, setError] = useState<string | null>(null);
-  const controller = useRef<AbortController | null>(null);
 
-  useEffect(
-    () => () => {
-      controller.current?.abort();
-      onBusyChange?.(false);
-    },
-    [onBusyChange],
-  );
-
-  async function run(task: (signal: AbortSignal) => Promise<void>) {
-    if (controller.current) return;
-    const request = new AbortController();
-    controller.current = request;
-    setBusy(true);
+  useEffect(() => {
+    if (!busy) return undefined;
     onBusyChange?.(true);
+    return () => {
+      onBusyChange?.(false);
+    };
+  }, [busy, onBusyChange]);
+
+  function run<A, E>(task: Effect.Effect<A, E, ProviderHttp>) {
+    // The registry answers before React renders, so a double click cannot
+    // start a second paid request.
+    if (isRunning()) return;
     setError(null);
-    try {
-      await task(request.signal);
-    } catch (error_) {
-      if (!request.signal.aborted) setError(describeError(error_));
-    } finally {
-      if (controller.current === request) controller.current = null;
-      if (!request.signal.aborted) {
-        setBusy(false);
-        onBusyChange?.(false);
-      }
-    }
+    start(
+      reportedProviderTask(task, (failure) => {
+        setError(describeError(failure));
+      }),
+    );
   }
 
   return { busy, error, setError, run };

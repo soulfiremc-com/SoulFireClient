@@ -11,9 +11,9 @@ import {
   WalletIcon,
 } from "lucide-react";
 import { useAtom } from "@effect/atom-react";
-import { Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink } from "@/components/external-link.tsx";
 import type { AccountImport } from "@/components/providers/flows/fernan-flow.tsx";
@@ -41,6 +41,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { RadioGroup } from "@/components/ui/radio-group.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
+import { useDelayedCall } from "@/hooks/use-delayed-call.ts";
 import { useProviderTask } from "@/hooks/use-provider-task.ts";
 import { useSavedApiKey } from "@/hooks/use-saved-api-key.ts";
 import { isOneOf } from "@/lib/is-one-of.ts";
@@ -134,13 +135,12 @@ export function NicealtsFlow({
   const [importFormat, setImportFormat] = useState("");
   const [uncertain, setUncertain] = useState(false);
   const [justBought, setJustBought] = useState(false);
-  const [cooldownUntil, setCooldownUntil] = useState(0);
-  const [now, setNow] = useState(() => Date.now());
+  const [coolingDown, setCoolingDown] = useState(false);
+  const endCooldownLater = useDelayedCall();
 
   const offer = offers?.find((entry) => entry.product.id === selected);
   const price = offer?.price ?? null;
   const insufficient = price !== null && balance !== null && balance < price;
-  const coolingDown = now < cooldownUntil;
   const productName = (productId: string) =>
     nicealtsProduct(productId)
       ? t(`providers.nicealts.products.${productId}`)
@@ -148,37 +148,25 @@ export function NicealtsFlow({
   const credits = (value: number) =>
     t("providers.nicealts.credits", { balance: format(value) });
 
-  // The purchase cooldown needs a clock only while it runs.
-  useEffect(() => {
-    if (!coolingDown) return undefined;
-    const timer = setTimeout(
-      () => {
-        setNow(Date.now());
-      },
-      Math.max(0, cooldownUntil - Date.now()) + 50,
-    );
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [coolingDown, cooldownUntil]);
-
   const go = (next: Stage) => {
     setError(null);
     setStage(next);
   };
-  const connect = () =>
-    run(async (signal) => {
-      const account = await fetchNicealtsAccount(key, signal);
-      signal.throwIfAborted();
-      await savedKey.save(key);
-      setBalance(account.balance);
-      setHistory(account.history);
-      setOffers(account.offers);
-      // The refreshed order history now shows whether an uncertain purchase
-      // went through, so the next order is safe to review.
-      setUncertain(false);
-      setStage("choose");
-    });
+  const connect = () => {
+    run(
+      Effect.gen(function* () {
+        const account = yield* fetchNicealtsAccount(key);
+        yield* savedKey.save(key);
+        setBalance(account.balance);
+        setHistory(account.history);
+        setOffers(account.offers);
+        // The refreshed order history now shows whether an uncertain purchase
+        // went through, so the next order is safe to review.
+        setUncertain(false);
+        setStage("choose");
+      }),
+    );
+  };
   const showDelivery = (next: Delivery) => {
     setDelivery(next);
     setImportFormat(
@@ -186,11 +174,14 @@ export function NicealtsFlow({
     );
     setStage("import");
   };
-  const downloadCookies = async (next: Delivery, signal: AbortSignal) => {
-    const items = await downloadNicealtsCookies(key, next.id, signal);
-    signal.throwIfAborted();
-    showDelivery({ ...next, items });
-  };
+  const downloadCookies = (next: Delivery) =>
+    downloadNicealtsCookies(key, next.id).pipe(
+      Effect.tap((items) =>
+        Effect.sync(() => {
+          showDelivery({ ...next, items });
+        }),
+      ),
+    );
 
   const steps = STAGES.map((id) => ({
     id,
@@ -244,10 +235,7 @@ export function NicealtsFlow({
             <span />
           )}
           {stage === "connect" && (
-            <Button
-              disabled={busy || !key.trim()}
-              onClick={() => void connect()}
-            >
+            <Button disabled={busy || !key.trim()} onClick={connect}>
               <BusyIcon
                 busy={busy}
                 icon={<KeyRoundIcon data-icon="inline-start" />}
@@ -286,8 +274,7 @@ export function NicealtsFlow({
                     nicealtsProduct(historyEntry.productId)?.cookie ?? false,
                   items: historyEntry.items,
                 };
-                if (next.cookie)
-                  void run((signal) => downloadCookies(next, signal));
+                if (next.cookie) run(downloadCookies(next));
                 else showDelivery(next);
               }}
             >
@@ -300,42 +287,47 @@ export function NicealtsFlow({
               disabled={
                 busy || !canWrite || insufficient || uncertain || coolingDown
               }
-              onClick={() =>
-                void run(async (signal) => {
-                  let result;
-                  try {
-                    result = await purchaseNicealtsAccount(
+              onClick={() => {
+                run(
+                  Effect.gen(function* () {
+                    const result = yield* purchaseNicealtsAccount(
                       key,
                       offer.product.id,
                       offer.price,
-                      signal,
+                    ).pipe(
+                      Effect.tapError((error_) =>
+                        Effect.sync(() => {
+                          // Documented Nicealts errors mean nothing was bought.
+                          if (
+                            isUncertainPurchase(error_) &&
+                            !Schema.is(NicealtsApiError)(error_)
+                          )
+                            setUncertain(true);
+                        }),
+                      ),
                     );
-                  } catch (error_) {
-                    // Documented Nicealts errors mean nothing was bought.
-                    if (
-                      isUncertainPurchase(error_) &&
-                      !Schema.is(NicealtsApiError)(error_)
-                    )
-                      setUncertain(true);
-                    throw error_;
-                  }
-                  // Nicealts allows one purchase a minute.
-                  const started = Date.now();
-                  setNow(started);
-                  setCooldownUntil(started + NICEALTS_PURCHASE_COOLDOWN_MS);
-                  setBalance(subtractAmount(balance ?? 0, offer.price));
-                  setJustBought(true);
-                  const next = {
-                    id: result.orderId,
-                    productId: offer.product.id,
-                    cookie: offer.product.cookie,
-                    items: offer.product.cookie ? [] : result.items,
-                  };
-                  showDelivery(next);
-                  // A failed download keeps the order, so it can be retried.
-                  if (next.cookie) await downloadCookies(next, signal);
-                })
-              }
+                    // Nicealts allows one purchase a minute.
+                    setCoolingDown(true);
+                    endCooldownLater({
+                      delay: NICEALTS_PURCHASE_COOLDOWN_MS,
+                      run: () => {
+                        setCoolingDown(false);
+                      },
+                    });
+                    setBalance(subtractAmount(balance ?? 0, offer.price));
+                    setJustBought(true);
+                    const next = {
+                      id: result.orderId,
+                      productId: offer.product.id,
+                      cookie: offer.product.cookie,
+                      items: offer.product.cookie ? [] : result.items,
+                    };
+                    showDelivery(next);
+                    // A failed download keeps the order, so it can be retried.
+                    if (next.cookie) yield* downloadCookies(next);
+                  }),
+                );
+              }}
             >
               <BusyIcon
                 busy={busy}
@@ -351,9 +343,9 @@ export function NicealtsFlow({
             delivery.items.length === 0 && (
               <Button
                 disabled={busy}
-                onClick={() =>
-                  void run((signal) => downloadCookies(delivery, signal))
-                }
+                onClick={() => {
+                  run(downloadCookies(delivery));
+                }}
               >
                 <BusyIcon
                   busy={busy}
@@ -489,12 +481,7 @@ export function NicealtsFlow({
                 {t("providers.modeRecover")}
               </ToggleGroupItem>
             </ToggleGroup>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              onClick={() => void connect()}
-            >
+            <Button variant="ghost" size="sm" disabled={busy} onClick={connect}>
               <BusyIcon
                 busy={busy}
                 icon={<RefreshCwIcon data-icon="inline-start" />}
@@ -513,7 +500,7 @@ export function NicealtsFlow({
                 <UncertainNotice
                   onRecover={() => {
                     setMode("recover");
-                    void connect();
+                    connect();
                   }}
                 />
               )}
@@ -669,7 +656,7 @@ export function NicealtsFlow({
             <UncertainNotice
               onRecover={() => {
                 setMode("recover");
-                void connect();
+                connect();
               }}
             />
           )}

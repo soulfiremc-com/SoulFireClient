@@ -2,8 +2,6 @@ import { Effect, Schema } from "effect";
 import {
   ProviderApiError,
   providerJsonEffect,
-  runProviderEffect,
-  type ProviderFetch,
   withProviderHttp,
 } from "@/lib/provider-request.ts";
 
@@ -21,14 +19,14 @@ const productSchema = Schema.Struct({
   stockCount: amount.check(Schema.isInt()),
   restockSoon: Schema.optional(Schema.Boolean),
 });
-export type RavealtsProduct = (typeof productSchema)["Type"];
 
 const productsSchema = Schema.Struct({
   success: Schema.Literal(true),
   data: Schema.Array(productSchema),
 });
 
-const productsEffect = Effect.gen(function* () {
+/** Reads the Ravealts stock with the provider HTTP client in context. */
+export const ravealtsStock = Effect.gen(function* () {
   const response = yield* providerJsonEffect({
     url: RAVEALTS_PRODUCTS_URL,
     method: "GET",
@@ -40,11 +38,4 @@ const productsEffect = Effect.gen(function* () {
   return data;
 });
 
-export const loadRavealtsStock = withProviderHttp(productsEffect);
-
-export function fetchRavealtsStock(
-  signal?: AbortSignal,
-  fetcher?: ProviderFetch,
-): Promise<readonly RavealtsProduct[]> {
-  return runProviderEffect(productsEffect, signal, fetcher);
-}
+export const loadRavealtsStock = withProviderHttp(ravealtsStock);

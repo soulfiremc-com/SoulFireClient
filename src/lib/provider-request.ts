@@ -1,5 +1,5 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
-import { Context, Effect, Schema } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
 import { desktop, isDesktopApp } from "@/lib/desktop.ts";
 import {
   executeProviderRequestEffect,
@@ -76,36 +76,22 @@ export const withProviderHttp = <A, E>(
 ): Effect.Effect<A, E> =>
   Effect.provideService(effect, ProviderHttp, providerHttp);
 
-export async function runProviderEffect<A, E>(
-  effect: Effect.Effect<A, E, ProviderHttp>,
-  signal?: AbortSignal,
-  fetcher?: ProviderFetch,
-): Promise<A> {
-  signal?.throwIfAborted();
-  const service = fetcher
-    ? {
-        request: (request: ProviderRequest) =>
-          Effect.tryPromise({
-            try: (requestSignal) => fetcher(request, requestSignal),
-            catch: (error) =>
-              Schema.is(ProviderApiError)(error)
-                ? error
-                : ProviderApiError.new("network"),
-          }),
-      }
-    : providerHttp;
-  try {
-    const result = await Effect.runPromise(
-      Effect.provideService(effect, ProviderHttp, service),
-      { signal },
-    );
-    signal?.throwIfAborted();
-    return result;
-  } catch (error) {
-    signal?.throwIfAborted();
-    throw error;
-  }
-}
+/**
+ * Answers provider requests with a fetch function instead of the network,
+ * such as a test fixture. A rejection that is not a provider error becomes a
+ * network failure.
+ */
+export const providerFetchLayer = (fetcher: ProviderFetch) =>
+  Layer.succeed(ProviderHttp, {
+    request: (request: ProviderRequest) =>
+      Effect.tryPromise({
+        try: (signal) => fetcher(request, signal),
+        catch: (error) =>
+          Schema.is(ProviderApiError)(error)
+            ? error
+            : ProviderApiError.new("network"),
+      }),
+  });
 
 /**
  * Marks the failures of a request that changes state at the provider, such as

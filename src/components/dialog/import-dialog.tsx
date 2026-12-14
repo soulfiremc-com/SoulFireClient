@@ -1,21 +1,14 @@
 import { createRpcClient } from "@/lib/rpc";
 import { toFormSchema } from "@/lib/form-validation";
-import { Effect, Schema } from "effect";
+import { Cause, Console, Effect, Schema } from "effect";
+import { Atom } from "effect/reactivity";
 
 import { useForm } from "@tanstack/react-form";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
 import { ClipboardIcon, FileIcon, GlobeIcon, TextIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import {
-  use,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
+import { use, useCallback, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
@@ -36,7 +29,9 @@ import { InstancePermission } from "@/generated/soulfire/common_pb";
 import { DownloadService } from "@/generated/soulfire/download_pb";
 import { decodeTextDownload, DownloadHttpError } from "@/lib/download.ts";
 import { desktop, isDesktopApp } from "@/lib/desktop.ts";
-import { ImportReadSession, readImportFile } from "@/lib/import-read.ts";
+import { useLatestEffect } from "@/hooks/use-latest-effect.ts";
+import { externalCall } from "@/lib/external-call.ts";
+import { readImportText } from "@/lib/import-read.ts";
 import { hasInstancePermission } from "@/lib/utils.tsx";
 
 export interface ImportTextInput {
@@ -91,8 +86,8 @@ function UrlDialog(props: ImportDialogProps) {
   });
   const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
 
-  const activeDownload = useRef<AbortController | null>(null);
-  useEffect(() => () => activeDownload.current?.abort(), []);
+  // Unmounting the dialog interrupts the download.
+  const { runExit: download } = useLatestEffect();
 
   const urlSchema = Schema.Struct({
     url: Schema.String.check(
@@ -109,42 +104,55 @@ function UrlDialog(props: ImportDialogProps) {
     validators: {
       onSubmit: toFormSchema(urlSchema),
     },
-    onSubmit: async ({ value }) => {
-      if (transport === null) return;
-      const controller = new AbortController();
-      activeDownload.current = controller;
-      try {
-        const service = createRpcClient(DownloadService, transport);
-        const response = await Effect.runPromise(
-          service.download(
-            {
-              instanceId: instanceInfo.id,
-              uri: value.url,
-              headers: [],
-            },
-            { signal: controller.signal },
+    onSubmit: ({ value }) => {
+      if (transport === null) return undefined;
+      return download(
+        createRpcClient(DownloadService, transport)
+          .download({
+            instanceId: instanceInfo.id,
+            uri: value.url,
+            headers: [],
+          })
+          .pipe(
+            Effect.flatMap((response) =>
+              Effect.try({
+                try: () => decodeTextDownload(response),
+                catch: () => DownloadHttpError.new(response.statusCode),
+              }),
+            ),
+            Effect.tap((text) =>
+              Effect.sync(() => {
+                if (!text.trim()) {
+                  toast.error(t("dialog.import.url.toast.empty"));
+                  return;
+                }
+                props.listener(text);
+                toast.success(t("dialog.import.url.toast.success"));
+              }),
+            ),
+            Effect.tapCause((cause) =>
+              Cause.hasInterruptsOnly(cause)
+                ? Effect.void
+                : cause.pipe(
+                    Cause.squash,
+                    Console.error,
+                    Effect.andThen(
+                      Effect.sync(() => {
+                        const error = Cause.squash(cause);
+                        toast.error(
+                          Schema.is(DownloadHttpError)(error)
+                            ? t("dialog.import.url.toast.httpError", {
+                                status: error.statusCode,
+                              })
+                            : t("dialog.import.url.toast.error"),
+                        );
+                      }),
+                    ),
+                  ),
+            ),
+            Effect.ignore,
           ),
-        );
-        const text = decodeTextDownload(response);
-        if (!text.trim()) {
-          toast.error(t("dialog.import.url.toast.empty"));
-          return;
-        }
-        props.listener(text);
-        toast.success(t("dialog.import.url.toast.success"));
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        console.error(error);
-        toast.error(
-          Schema.is(DownloadHttpError)(error)
-            ? t("dialog.import.url.toast.httpError", {
-                status: error.statusCode,
-              })
-            : t("dialog.import.url.toast.error"),
-        );
-      } finally {
-        activeDownload.current = null;
-      }
+      );
     },
   });
 
@@ -244,55 +252,62 @@ function MainDialog(
   });
   const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  // oxlint-disable-next-line react/hook-use-state -- Keep the lazily initialized value for the lifetime of the component.
-  const [readSession] = useState(() => new ImportReadSession());
-  const [isReading, startReading] = useTransition();
-  const isPending = props.isPending || isReading;
-  useEffect(
-    () => () => {
-      readSession.cancel();
-    },
-    [readSession],
-  );
+  // One read runs at a time. A new read, leaving the dialog or unmounting
+  // interrupts it, so a late result is never imported.
+  const reader = useLatestEffect();
+  const isPending = props.isPending || reader.running;
 
-  const read = (
-    load: (signal: AbortSignal) => Promise<readonly string[]>,
+  const read = <E,>(
+    load: Effect.Effect<readonly string[], E>,
     source: "file" | "clipboard",
   ) => {
-    startReading(async () => {
-      try {
-        await readSession.run(load, (texts) => {
-          // No files means the user closed the file picker.
-          if (texts.length === 0 && source === "file") return;
-          if (texts.some((text) => text.includes("\u0000"))) {
-            toast.error(t("dialog.import.main.unsupportedFile"));
-            return;
-          }
-          if (texts.every((text) => !text.trim())) {
-            toast.error(
-              t(
-                source === "file"
-                  ? "dialog.import.main.emptyFile"
-                  : "dialog.import.main.emptyClipboard",
+    reader.run(
+      load.pipe(
+        Effect.tap((texts) =>
+          Effect.sync(() => {
+            // No files means the user closed the file picker.
+            if (texts.length === 0 && source === "file") return;
+            if (texts.some((text) => text.includes("\u0000"))) {
+              toast.error(t("dialog.import.main.unsupportedFile"));
+              return;
+            }
+            if (texts.every((text) => !text.trim())) {
+              toast.error(
+                t(
+                  source === "file"
+                    ? "dialog.import.main.emptyFile"
+                    : "dialog.import.main.emptyClipboard",
+                ),
+              );
+              return;
+            }
+            // A blank line keeps files apart, so multi-line formats such as
+            // cookie jars stay one entry per file.
+            props.listener(texts.join("\n\n"));
+          }),
+        ),
+        Effect.tapCause((cause) =>
+          Cause.hasInterruptsOnly(cause)
+            ? Effect.void
+            : cause.pipe(
+                Cause.squash,
+                Console.error,
+                Effect.andThen(
+                  Effect.sync(() => {
+                    toast.error(
+                      t(
+                        source === "file"
+                          ? "dialog.import.main.fileError"
+                          : "dialog.import.main.clipboardError",
+                      ),
+                    );
+                  }),
+                ),
               ),
-            );
-            return;
-          }
-          // A blank line keeps files apart, so multi-line formats such as
-          // cookie jars stay one entry per file.
-          props.listener(texts.join("\n\n"));
-        });
-      } catch (error) {
-        console.error(error);
-        toast.error(
-          t(
-            source === "file"
-              ? "dialog.import.main.fileError"
-              : "dialog.import.main.clipboardError",
-          ),
-        );
-      }
-    });
+        ),
+        Effect.ignore,
+      ),
+    );
   };
 
   // Handle Ctrl+V paste - uses native event to avoid permission prompts
@@ -321,7 +336,7 @@ function MainDialog(
     <Credenza
       open
       onOpenChange={() => {
-        readSession.cancel();
+        reader.run(Atom.Interrupt);
         props.closer();
       }}
     >
@@ -352,10 +367,9 @@ function MainDialog(
                       target.value = "";
                       if (files.length === 0 || isPending) return;
                       read(
-                        (signal) =>
-                          Promise.all(
-                            files.map((file) => readImportFile(file, signal)),
-                          ),
+                        Effect.forEach(files, readImportText, {
+                          concurrency: "unbounded",
+                        }),
                         "file",
                       );
                     }}
@@ -367,29 +381,33 @@ function MainDialog(
                   disabled={isPending}
                   onClick={() => {
                     if (isDesktopApp()) {
-                      read(async (signal) => {
-                        const downloadsDir = await desktop.path.downloadDir();
-                        signal.throwIfAborted();
-                        const input = await desktop.dialog.open({
-                          title: props.title,
-                          filters: props.filters,
-                          defaultPath: downloadsDir,
-                          multiple: props.allowMultiple,
-                          directory: false,
-                        });
-                        signal.throwIfAborted();
-                        if (input === null) return [];
-
-                        const toParse: string[] = Array.isArray(input)
-                          ? input
-                          : [input];
-                        const texts: string[] = [];
-                        for (const file of toParse) {
-                          texts.push(await desktop.fs.readTextFile(file));
-                          signal.throwIfAborted();
-                        }
-                        return texts;
-                      }, "file");
+                      read(
+                        Effect.gen(function* () {
+                          const downloadsDir = yield* externalCall(() =>
+                            desktop.path.downloadDir(),
+                          );
+                          const input = yield* externalCall(() =>
+                            desktop.dialog.open({
+                              title: props.title,
+                              filters: props.filters,
+                              defaultPath: downloadsDir,
+                              multiple: props.allowMultiple,
+                              directory: false,
+                            }),
+                          );
+                          if (input === null) return [];
+                          const toParse: string[] = Array.isArray(input)
+                            ? input
+                            : [input];
+                          return yield* Effect.forEach(
+                            toParse,
+                            (file) =>
+                              externalCall(() => desktop.fs.readTextFile(file)),
+                            { concurrency: 1 },
+                          );
+                        }),
+                        "file",
+                      );
                     } else {
                       fileInputRef.current?.click();
                     }
@@ -407,7 +425,7 @@ function MainDialog(
                     className="h-auto min-w-0 flex-1 basis-40 whitespace-normal"
                     disabled={isPending}
                     onClick={() => {
-                      readSession.cancel();
+                      reader.run(Atom.Interrupt);
                       props.openUrlDialog();
                     }}
                   >
@@ -420,43 +438,52 @@ function MainDialog(
                   className="h-auto min-w-0 flex-1 basis-40 whitespace-normal"
                   disabled={isPending}
                   onClick={() => {
-                    read(async (signal) => {
-                      const mimeTypes = new Set(
-                        props.filters.map((f) => f.mimeType),
-                      );
-                      let clipboardEntries = (await navigator.clipboard.read())
-                        .map((item) => ({
-                          item,
-                          firstSupportedType: item.types.find((type) =>
-                            mimeTypes.has(type),
-                          ),
-                        }))
-                        .filter(
-                          (
-                            e,
-                          ): e is typeof e & {
-                            firstSupportedType: string;
-                          } => e.firstSupportedType !== undefined,
+                    read(
+                      Effect.gen(function* () {
+                        const mimeTypes = new Set(
+                          props.filters.map((f) => f.mimeType),
                         );
-                      signal.throwIfAborted();
-                      if (!props.allowMultiple && clipboardEntries.length > 1) {
-                        toast.warning(
-                          t("dialog.import.main.firstClipboardItem"),
+                        const items = yield* externalCall(() =>
+                          navigator.clipboard.read(),
                         );
-                        clipboardEntries = clipboardEntries.slice(0, 1);
-                      }
-
-                      const texts: string[] = [];
-                      for (const entry of clipboardEntries) {
-                        const blob = await entry.item.getType(
-                          entry.firstSupportedType,
+                        let clipboardEntries = items
+                          .map((item) => ({
+                            item,
+                            firstSupportedType: item.types.find((type) =>
+                              mimeTypes.has(type),
+                            ),
+                          }))
+                          .filter(
+                            (
+                              e,
+                            ): e is typeof e & {
+                              firstSupportedType: string;
+                            } => e.firstSupportedType !== undefined,
+                          );
+                        if (
+                          !props.allowMultiple &&
+                          clipboardEntries.length > 1
+                        ) {
+                          toast.warning(
+                            t("dialog.import.main.firstClipboardItem"),
+                          );
+                          clipboardEntries = clipboardEntries.slice(0, 1);
+                        }
+                        return yield* Effect.forEach(
+                          clipboardEntries,
+                          (entry) =>
+                            externalCall(() =>
+                              entry.item.getType(entry.firstSupportedType),
+                            ).pipe(
+                              Effect.flatMap((blob) =>
+                                externalCall(() => blob.text()),
+                              ),
+                            ),
+                          { concurrency: 1 },
                         );
-                        signal.throwIfAborted();
-                        texts.push(await blob.text());
-                        signal.throwIfAborted();
-                      }
-                      return texts;
-                    }, "clipboard");
+                      }),
+                      "clipboard",
+                    );
                   }}
                 >
                   <ClipboardIcon />

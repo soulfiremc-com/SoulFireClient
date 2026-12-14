@@ -3,9 +3,7 @@ import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import {
   ProviderApiError,
   providerJsonEffect,
-  runProviderEffect,
   sentRequest,
-  type ProviderFetch,
 } from "@/lib/provider-request.ts";
 
 // Contract: https://fernan.club/api (authenticated documentation).
@@ -140,12 +138,8 @@ function accountEffect(key: string) {
   });
 }
 
-export function fetchFernanAccount(
-  key: string,
-  signal?: AbortSignal,
-  fetcher?: ProviderFetch,
-): Promise<FernanAccount> {
-  return runProviderEffect(accountEffect(key), signal, fetcher);
+export function fetchFernanAccount(key: string) {
+  return accountEffect(key);
 }
 
 export function fernanPurchaseLimit(
@@ -170,63 +164,45 @@ export function purchaseFernanAccounts(
   amount: number,
   maximumCost: number,
   referral: string,
-  signal?: AbortSignal,
-  fetcher?: ProviderFetch,
-): Promise<FernanPurchase> {
-  return runProviderEffect(
-    Effect.gen(function* () {
-      if (
-        !Number.isInteger(amount) ||
-        amount < 1 ||
-        amount > 100 ||
-        (referral && !/^[a-zA-Z\d]{3,16}$/u.test(referral))
-      )
-        return yield* ProviderApiError.new("response");
-      const current = yield* accountEffect(key);
-      const updated = current.stock.find(
-        (entry) => entry.product_id === product.product_id,
-      );
-      if (!updated || amount > fernanPurchaseLimit(updated, current.cooldowns))
-        return yield* ProviderApiError.new("empty");
-      if (
-        updated.price * amount !== maximumCost ||
-        current.balance < maximumCost
-      )
-        return yield* ProviderApiError.new("priceChanged");
-      return yield* sentRequest(
-        request("/store/purchase", key, {
-          product_id: product.product_id,
-          amount,
-          ...(referral ? { referral_code: referral } : {}),
-        }).pipe(Effect.flatMap((response) => parse(purchaseSchema, response))),
-      );
-    }),
-    signal,
-    fetcher,
-  );
+) {
+  return Effect.gen(function* () {
+    if (
+      !Number.isInteger(amount) ||
+      amount < 1 ||
+      amount > 100 ||
+      (referral && !/^[a-zA-Z\d]{3,16}$/u.test(referral))
+    )
+      return yield* ProviderApiError.new("response");
+    const current = yield* accountEffect(key);
+    const updated = current.stock.find(
+      (entry) => entry.product_id === product.product_id,
+    );
+    if (!updated || amount > fernanPurchaseLimit(updated, current.cooldowns))
+      return yield* ProviderApiError.new("empty");
+    if (updated.price * amount !== maximumCost || current.balance < maximumCost)
+      return yield* ProviderApiError.new("priceChanged");
+    return yield* sentRequest(
+      request("/store/purchase", key, {
+        product_id: product.product_id,
+        amount,
+        ...(referral ? { referral_code: referral } : {}),
+      }).pipe(Effect.flatMap((response) => parse(purchaseSchema, response))),
+    );
+  });
 }
 
-export function fetchFernanPurchase(
-  key: string,
-  id: string,
-  signal?: AbortSignal,
-  fetcher?: ProviderFetch,
-): Promise<FernanPurchase> {
-  return runProviderEffect(
-    Effect.gen(function* () {
-      const parsedId = yield* parse(Schema.String.check(Schema.isUUID()), id);
-      const response = yield* request(`/store/purchases/${parsedId}`, key);
-      const purchase = (yield* parse(
-        Schema.Struct({ purchase: purchaseSchema }),
-        response,
-      )).purchase;
-      if (purchase.purchase_id !== parsedId)
-        return yield* ProviderApiError.new("response");
-      return purchase;
-    }),
-    signal,
-    fetcher,
-  );
+export function fetchFernanPurchase(key: string, id: string) {
+  return Effect.gen(function* () {
+    const parsedId = yield* parse(Schema.String.check(Schema.isUUID()), id);
+    const response = yield* request(`/store/purchases/${parsedId}`, key);
+    const purchase = (yield* parse(
+      Schema.Struct({ purchase: purchaseSchema }),
+      response,
+    )).purchase;
+    if (purchase.purchase_id !== parsedId)
+      return yield* ProviderApiError.new("response");
+    return purchase;
+  });
 }
 
 export function fernanPurchaseAccounts(

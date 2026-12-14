@@ -1,11 +1,9 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
-import { Effect, Number as Num, Option, Schema } from "effect";
+import { Clock, Effect, Number as Num, Option, Schema } from "effect";
 import {
   decodeProviderJson,
   ProviderApiError,
   providerResponseEffect,
-  runProviderEffect,
-  type ProviderFetch,
 } from "@/lib/provider-request.ts";
 import type { ProviderResponse } from "@/lib/provider-request-policy.ts";
 
@@ -118,7 +116,6 @@ const placedOrderSchema = Schema.Struct({
   client_reference: Schema.String,
   retry_after_seconds: count.pipe(Schema.NullOr, Schema.optional),
 });
-export type AltsmcPlacedOrder = (typeof placedOrderSchema)["Type"];
 
 export const ALTSMC_ORDER_STATUSES = [
   "processing",
@@ -199,10 +196,10 @@ export class AltsmcApiError extends TaggedFailure<
   message: Schema.String,
 }) {}
 
-/** Reads Retry-After as seconds or as an HTTP date. */
+/** Reads Retry-After as seconds or as an HTTP date seen at `now`. */
 export function parseRetryAfter(
   value: string | undefined,
-  now = Date.now(),
+  now: number,
 ): number | null {
   if (value === undefined) return null;
   const trimmed = value.trim();
@@ -211,6 +208,12 @@ export function parseRetryAfter(
   if (Number.isNaN(date)) return null;
   return Math.max(0, Math.ceil((date - now) / 1000));
 }
+
+/** Reads Retry-After as seconds, against the current time. */
+export const retryAfterSeconds = (value: string | undefined) =>
+  Clock.currentTimeMillis.pipe(
+    Effect.map((now) => parseRetryAfter(value, now)),
+  );
 
 function parse<T>(schema: Schema.ConstraintDecoder<T>, value: unknown) {
   return Schema.decodeUnknownEffect(schema, { errors: "all" })(value).pipe(
@@ -226,11 +229,12 @@ function failure(response: ProviderResponse) {
     );
     if (Option.isSome(envelope)) {
       const { code, request_id } = envelope.value.error;
+      const retryAfter = yield* retryAfterSeconds(response.retryAfter);
       return yield* AltsmcApiError.make({
         code,
         status: response.status,
         requestId: request_id ?? null,
-        retryAfterSeconds: parseRetryAfter(response.retryAfter),
+        retryAfterSeconds: retryAfter,
         message: `AltsMC request failed: ${code}`,
       });
     }
@@ -295,36 +299,24 @@ function orderPath(orderId: string) {
   return `/orders/${orderId}`;
 }
 
-export function fetchAltsmcAccount(
-  key: string,
-  signal?: AbortSignal,
-  fetcher?: ProviderFetch,
-): Promise<{
-  me: AltsmcMe;
-  products: readonly AltsmcProduct[];
-  orders: readonly AltsmcOrder[];
-}> {
-  return runProviderEffect(
-    Effect.all(
-      {
-        me: request(meSchema, "/me", key),
-        products: Effect.map(
-          request(
-            Schema.Struct({ products: Schema.Array(productSchema) }),
-            "/products",
-            key,
-          ),
-          (data) => data.products,
+export function fetchAltsmcAccount(key: string) {
+  return Effect.all(
+    {
+      me: request(meSchema, "/me", key),
+      products: Effect.map(
+        request(
+          Schema.Struct({ products: Schema.Array(productSchema) }),
+          "/products",
+          key,
         ),
-        orders: Effect.map(
-          request(ordersSchema, "/orders?limit=20", key),
-          (data) => data.orders,
-        ),
-      },
-      { concurrency: "unbounded" },
-    ),
-    signal,
-    fetcher,
+        (data) => data.products,
+      ),
+      orders: Effect.map(
+        request(ordersSchema, "/orders?limit=20", key),
+        (data) => data.orders,
+      ),
+    },
+    { concurrency: "unbounded" },
   );
 }
 
@@ -358,39 +350,30 @@ export function createAltsmcQuote(
   key: string,
   product: AltsmcProduct,
   quantity: number,
-  signal?: AbortSignal,
-  fetcher?: ProviderFetch,
-): Promise<ReceivedAltsmcQuote> {
-  return runProviderEffect(
-    Effect.gen(function* () {
-      if (!isAltsmcQuantityValid(product, quantity))
-        return yield* ProviderApiError.new("limit");
-      const { data: quote, date } = yield* requestWithDate(
-        quoteSchema,
-        "/quotes",
-        key,
-        {
-          body: {
-            product_id: product.product_id,
-            quantity,
-            referral_code: ALTSMC_REFERRAL_CODE,
-            coupon_code: null,
-          },
+) {
+  return Effect.gen(function* () {
+    if (!isAltsmcQuantityValid(product, quantity))
+      return yield* ProviderApiError.new("limit");
+    const { data: quote, date } = yield* requestWithDate(
+      quoteSchema,
+      "/quotes",
+      key,
+      {
+        body: {
+          product_id: product.product_id,
+          quantity,
+          referral_code: ALTSMC_REFERRAL_CODE,
+          coupon_code: null,
         },
-      );
-      if (
-        quote.product_id !== product.product_id ||
-        quote.quantity !== quantity
-      )
-        return yield* ProviderApiError.new("response");
-      return {
-        ...quote,
-        holdsForMs: altsmcQuoteLifetime(quote.expires_at, date),
-      };
-    }),
-    signal,
-    fetcher,
-  );
+      },
+    );
+    if (quote.product_id !== product.product_id || quote.quantity !== quantity)
+      return yield* ProviderApiError.new("response");
+    return {
+      ...quote,
+      holdsForMs: altsmcQuoteLifetime(quote.expires_at, date),
+    };
+  });
 }
 
 /**
@@ -416,29 +399,20 @@ export function newAltsmcPurchaseAttempt(
   };
 }
 
-export function placeAltsmcOrder(
-  key: string,
-  attempt: AltsmcPurchaseAttempt,
-  signal?: AbortSignal,
-  fetcher?: ProviderFetch,
-): Promise<AltsmcPlacedOrder> {
-  return runProviderEffect(
-    Effect.gen(function* () {
-      const placed = yield* request(placedOrderSchema, "/orders", key, {
-        idempotencyKey: attempt.idempotencyKey,
-        body: {
-          quote_id: attempt.quoteId,
-          expected_total_minor: attempt.expectedTotalMinor,
-          client_reference: attempt.clientReference,
-        },
-      });
-      if (placed.client_reference !== attempt.clientReference)
-        return yield* ProviderApiError.new("response");
-      return placed;
-    }),
-    signal,
-    fetcher,
-  );
+export function placeAltsmcOrder(key: string, attempt: AltsmcPurchaseAttempt) {
+  return Effect.gen(function* () {
+    const placed = yield* request(placedOrderSchema, "/orders", key, {
+      idempotencyKey: attempt.idempotencyKey,
+      body: {
+        quote_id: attempt.quoteId,
+        expected_total_minor: attempt.expectedTotalMinor,
+        client_reference: attempt.clientReference,
+      },
+    });
+    if (placed.client_reference !== attempt.clientReference)
+      return yield* ProviderApiError.new("response");
+    return placed;
+  });
 }
 
 /**
@@ -460,88 +434,56 @@ export function isAltsmcAttemptRetryable(cause: unknown): boolean {
   return Schema.is(AltsmcApiError)(cause) && cause.code === "RATE_LIMITED";
 }
 
-export function fetchAltsmcOrder(
-  key: string,
-  orderId: string,
-  signal?: AbortSignal,
-  fetcher?: ProviderFetch,
-): Promise<AltsmcOrder> {
-  return runProviderEffect(
-    Effect.gen(function* () {
-      const path = yield* Effect.try({
-        try: () => orderPath(orderId),
-        catch: () => ProviderApiError.new("rejected"),
-      });
-      const order = yield* request(orderSchema, path, key);
-      if (order.order_id !== orderId)
-        return yield* ProviderApiError.new("response");
-      return order;
-    }),
-    signal,
-    fetcher,
-  );
+export function fetchAltsmcOrder(key: string, orderId: string) {
+  return Effect.gen(function* () {
+    const path = yield* Effect.try({
+      try: () => orderPath(orderId),
+      catch: () => ProviderApiError.new("rejected"),
+    });
+    const order = yield* request(orderSchema, path, key);
+    if (order.order_id !== orderId)
+      return yield* ProviderApiError.new("response");
+    return order;
+  });
 }
 
 /** Finds the order that a purchase attempt created, if AltsMC has one. */
-export function findAltsmcOrder(
-  key: string,
-  clientReference: string,
-  signal?: AbortSignal,
-  fetcher?: ProviderFetch,
-): Promise<AltsmcOrder | null> {
-  return runProviderEffect(
-    Effect.gen(function* () {
-      const query = new URLSearchParams({
-        client_reference: clientReference,
-      });
-      const { orders } = yield* request(ordersSchema, `/orders?${query}`, key);
-      return (
-        orders.find((order) => order.client_reference === clientReference) ??
-        null
-      );
-    }),
-    signal,
-    fetcher,
-  );
+export function findAltsmcOrder(key: string, clientReference: string) {
+  return Effect.gen(function* () {
+    const query = new URLSearchParams({
+      client_reference: clientReference,
+    });
+    const { orders } = yield* request(ordersSchema, `/orders?${query}`, key);
+    return (
+      orders.find((order) => order.client_reference === clientReference) ?? null
+    );
+  });
 }
 
 const MAX_DELIVERY_PAGES = 20;
 
-export function fetchAltsmcDelivery(
-  key: string,
-  orderId: string,
-  signal?: AbortSignal,
-  fetcher?: ProviderFetch,
-): Promise<AltsmcDeliveryItem[] | null> {
-  return runProviderEffect(
-    Effect.gen(function* () {
-      const path = yield* Effect.try({
-        try: () => `${orderPath(orderId)}/delivery`,
-        catch: () => ProviderApiError.new("rejected"),
-      });
-      const items: AltsmcDeliveryItem[] = [];
-      let cursor: string | null = null;
-      for (let page = 0; page < MAX_DELIVERY_PAGES; page++) {
-        const query = new URLSearchParams({ limit: "100" });
-        if (cursor !== null) query.set("cursor", cursor);
-        const delivery = yield* request(
-          deliverySchema,
-          `${path}?${query}`,
-          key,
-        );
-        if (delivery.order_id !== orderId)
-          return yield* ProviderApiError.new("response");
-        // Not ready yet. The caller checks again later.
-        if (delivery.status !== "ready") return null;
-        items.push(...delivery.items);
-        cursor = delivery.next_cursor ?? null;
-        if (cursor === null) return items;
-      }
-      return yield* ProviderApiError.new("response");
-    }),
-    signal,
-    fetcher,
-  );
+export function fetchAltsmcDelivery(key: string, orderId: string) {
+  return Effect.gen(function* () {
+    const path = yield* Effect.try({
+      try: () => `${orderPath(orderId)}/delivery`,
+      catch: () => ProviderApiError.new("rejected"),
+    });
+    const items: AltsmcDeliveryItem[] = [];
+    let cursor: string | null = null;
+    for (let page = 0; page < MAX_DELIVERY_PAGES; page++) {
+      const query = new URLSearchParams({ limit: "100" });
+      if (cursor !== null) query.set("cursor", cursor);
+      const delivery = yield* request(deliverySchema, `${path}?${query}`, key);
+      if (delivery.order_id !== orderId)
+        return yield* ProviderApiError.new("response");
+      // Not ready yet. The caller checks again later.
+      if (delivery.status !== "ready") return null;
+      items.push(...delivery.items);
+      cursor = delivery.next_cursor ?? null;
+      if (cursor === null) return items;
+    }
+    return yield* ProviderApiError.new("response");
+  });
 }
 
 /** Plain text copy of delivered bundles, so users can keep them. */

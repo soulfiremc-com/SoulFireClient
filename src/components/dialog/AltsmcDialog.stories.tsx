@@ -1,3 +1,5 @@
+import { DateTime, Option } from "effect";
+import { parseJson } from "@/lib/json.ts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, type userEvent, waitFor } from "storybook/test";
 
@@ -16,7 +18,7 @@ function text(value: unknown): string | undefined {
 }
 
 function clientReference(body: string): string {
-  const parsed: unknown = JSON.parse(body);
+  const parsed = Option.getOrUndefined(parseJson(body));
   return typeof parsed === "object" &&
     parsed !== null &&
     "client_reference" in parsed &&
@@ -134,7 +136,10 @@ const meta = {
           {
             data: {
               quote_id: "qt_test",
-              expires_at: new Date(Date.now() + 60_000).toISOString(),
+              expires_at: DateTime.nowUnsafe().pipe(
+                DateTime.add({ seconds: 60 }),
+                DateTime.formatIso,
+              ),
               product_id: "regular-unbanned",
               quantity: 1,
               currency: "USD",
@@ -155,7 +160,12 @@ const meta = {
           {
             status: 201,
             headers: {
-              Date: new Date(Date.now() + serverAhead).toUTCString(),
+              Date: DateTime.nowUnsafe()
+                .pipe(
+                  DateTime.add({ milliseconds: serverAhead }),
+                  DateTime.toDateUtc,
+                )
+                .toUTCString(),
             },
           },
         );
@@ -284,7 +294,7 @@ async function review(
     dialog.getByRole("button", { name: "Get exact price" }),
   );
   await dialog.findByRole("heading", { name: "Review your order" });
-  await expect(JSON.parse(quotes[0] ?? "{}")).toEqual({
+  await expect(parseJson(quotes[0] ?? "{}").pipe(Option.getOrNull)).toEqual({
     product_id: "regular-unbanned",
     quantity: 1,
     referral_code: "SOULFIRE",

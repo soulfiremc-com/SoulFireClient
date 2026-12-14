@@ -12,7 +12,16 @@ import {
   ShoppingCartIcon,
   WalletIcon,
 } from "lucide-react";
-import { Number as Num, Schema } from "effect";
+import { useAtomSet } from "@effect/atom-react";
+import {
+  DateTime,
+  Duration,
+  Effect,
+  Number as Num,
+  Option,
+  Schema,
+} from "effect";
+import { Atom } from "effect/reactivity";
 import { useEffect, useEffectEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink } from "@/components/external-link.tsx";
@@ -38,6 +47,11 @@ import { RadioGroup } from "@/components/ui/radio-group.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard.ts";
+import {
+  makeQuoteCountdownAtom,
+  quoteSecondsLeft,
+} from "@/components/providers/flows/altsmc-quote-countdown.ts";
+import { useDelayedCall } from "@/hooks/use-delayed-call.ts";
 import { useProviderTask } from "@/hooks/use-provider-task.ts";
 import { useSavedApiKey } from "@/hooks/use-saved-api-key.ts";
 import {
@@ -162,9 +176,13 @@ export function AltsmcFlow({
   const [selected, setSelected] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [quote, setQuote] = useState<ReceivedAltsmcQuote | null>(null);
-  // Local time when the quote stops holding. It counts from when the quote
+  // Seconds until the quote stops holding. They count from when the quote
   // arrived, so a wrong local clock does not matter.
-  const [quoteDeadline, setQuoteDeadline] = useState(0);
+  const [quoteSeconds, setQuoteSeconds] = useState(0);
+  // oxlint-disable-next-line react/hook-use-state -- Keep the lazily initialized atom for the lifetime of the component.
+  const [countdownAtom] = useState(makeQuoteCountdownAtom);
+  const startCountdown = useAtomSet(countdownAtom);
+  const pollLater = useDelayedCall();
   const [attempt, setAttempt] = useState<AltsmcPurchaseAttempt | null>(null);
   const [uncertain, setUncertain] = useState(false);
   const [notPlaced, setNotPlaced] = useState(false);
@@ -175,7 +193,6 @@ export function AltsmcFlow({
   const [deliveryPending, setDeliveryPending] = useState(false);
   const [polls, setPolls] = useState(0);
   const [justBought, setJustBought] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
 
   const product = products.find((entry) => entry.product_id === selected);
   const validQuantity =
@@ -189,9 +206,6 @@ export function AltsmcFlow({
     estimate !== null &&
     balance !== undefined &&
     balance.amount_minor < estimate;
-  const quoteSeconds = quote
-    ? Math.max(0, Math.ceil((quoteDeadline - now) / 1000))
-    : 0;
   const quoteExpired = quote !== null && quoteSeconds === 0;
   const quoteShort = quote !== null && quote.balance_after_minor < 0;
   const productName = (productId: string) =>
@@ -200,60 +214,58 @@ export function AltsmcFlow({
     dateStyle: "medium",
     timeStyle: "short",
   });
-  const formatDate = (value: string) => {
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? value : dateFormat.format(date);
-  };
-
-  // The quote countdown needs a clock only while a quote is on screen.
-  useEffect(() => {
-    if (stage !== "review" || !quote) return undefined;
-    const timer = setInterval(() => {
-      setNow(Date.now());
-    }, 1000);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [stage, quote]);
+  const formatDate = (value: string) =>
+    Option.match(DateTime.make(value), {
+      onNone: () => value,
+      onSome: (date) => dateFormat.format(DateTime.toDateUtc(date)),
+    });
 
   const go = (next: Stage) => {
     setError(null);
     setStage(next);
   };
 
-  const connect = () =>
-    run(async (signal) => {
-      const account = await fetchAltsmcAccount(key, signal);
-      signal.throwIfAborted();
-      await savedKey.save(key);
-      setMe(account.me);
-      setProducts(account.products);
-      setOrders(account.orders);
-      setStage("choose");
-    });
+  const connect = () => {
+    run(
+      Effect.gen(function* () {
+        const account = yield* fetchAltsmcAccount(key);
+        yield* savedKey.save(key);
+        setMe(account.me);
+        setProducts(account.products);
+        setOrders(account.orders);
+        setStage("choose");
+      }),
+    );
+  };
 
-  const showOrder = async (id: string, signal: AbortSignal) => {
-    const result = await fetchAltsmcOrder(key, id, signal);
-    signal.throwIfAborted();
-    setOrder(result);
-    if (hasDelivery(result)) await loadDelivery(id, signal);
-  };
-  const loadDelivery = async (id: string, signal: AbortSignal) => {
-    const delivered = await fetchAltsmcDelivery(key, id, signal);
-    signal.throwIfAborted();
-    setDeliveryPending(delivered === null);
-    setItems(delivered);
-  };
-  const loadOrder = (id: string) =>
-    run(async (signal) => {
-      setOrderId(id);
-      setOrder(null);
-      setItems(null);
-      setDeliveryPending(false);
-      setPolls(0);
-      setStage("secure");
-      await showOrder(id, signal);
+  const loadDelivery = (id: string) =>
+    fetchAltsmcDelivery(key, id).pipe(
+      Effect.tap((delivered) =>
+        Effect.sync(() => {
+          setDeliveryPending(delivered === null);
+          setItems(delivered);
+        }),
+      ),
+    );
+  const showOrder = (id: string) =>
+    Effect.gen(function* () {
+      const result = yield* fetchAltsmcOrder(key, id);
+      setOrder(result);
+      if (hasDelivery(result)) yield* loadDelivery(id);
     });
+  const loadOrder = (id: string) => {
+    run(
+      Effect.gen(function* () {
+        setOrderId(id);
+        setOrder(null);
+        setItems(null);
+        setDeliveryPending(false);
+        setPolls(0);
+        setStage("secure");
+        yield* showOrder(id);
+      }),
+    );
+  };
 
   // Poll while AltsMC delivers. Reading an order is always safe to repeat.
   const processing =
@@ -261,90 +273,103 @@ export function AltsmcFlow({
   const retryAfter = order?.retry_after_seconds ?? 2;
   const poll = useEffectEvent(() => {
     setPolls(Num.increment);
-    void run((signal) => showOrder(orderId, signal));
+    run(showOrder(orderId));
   });
   useEffect(() => {
     if (!processing || busy || error !== null || polls >= MAX_POLLS)
       return undefined;
-    const timer = setTimeout(poll, Math.max(1, retryAfter) * 1000);
+    pollLater({
+      delay: Duration.seconds(Math.max(1, retryAfter)),
+      run: () => {
+        poll();
+      },
+    });
     return () => {
-      clearTimeout(timer);
+      pollLater(Atom.Interrupt);
     };
-  }, [processing, busy, error, polls, retryAfter]);
+  }, [processing, busy, error, polls, retryAfter, pollLater]);
 
-  const requestQuote = () =>
-    run(async (signal) => {
-      if (!product) return;
-      setQuote(null);
-      setAttempt(null);
-      setUncertain(false);
-      setNotPlaced(false);
-      const result = await createAltsmcQuote(key, product, quantity, signal);
-      signal.throwIfAborted();
-      const received = Date.now();
-      setNow(received);
-      setQuoteDeadline(received + result.holdsForMs);
-      setQuote(result);
-      setStage("review");
-    });
-
-  const pay = () =>
-    run(async (signal) => {
-      if (!quote) return;
-      // A retry must reuse the attempt, so AltsMC can never charge twice.
-      const current = attempt ?? newAltsmcPurchaseAttempt(quote);
-      setAttempt(current);
-      setNotPlaced(false);
-      let placed;
-      try {
-        placed = await placeAltsmcOrder(key, current, signal);
-      } catch (error_) {
-        if (isAltsmcOrderUncertain(error_)) setUncertain(true);
-        else if (!isAltsmcAttemptRetryable(error_)) {
-          // AltsMC refused the order. A new quote needs a new confirmation.
-          setAttempt(null);
-          setQuote(null);
-        }
-        throw error_;
-      }
-      signal.throwIfAborted();
-      setAttempt(null);
-      setQuote(null);
-      setUncertain(false);
-      setJustBought(true);
-      setMe(null);
-      setOrderId(placed.order_id);
-      setOrder(null);
-      setItems(null);
-      setDeliveryPending(false);
-      setPolls(0);
-      setStage("secure");
-      await showOrder(placed.order_id, signal);
-    });
-
-  const checkAttempt = () =>
-    run(async (signal) => {
-      if (!attempt) return;
-      const found = await findAltsmcOrder(key, attempt.clientReference, signal);
-      signal.throwIfAborted();
-      if (!found) {
+  const requestQuote = () => {
+    run(
+      Effect.gen(function* () {
+        if (!product) return;
+        setQuote(null);
+        setAttempt(null);
         setUncertain(false);
-        setNotPlaced(true);
-        return;
-      }
-      setAttempt(null);
-      setQuote(null);
-      setUncertain(false);
-      setJustBought(true);
-      setMe(null);
-      setOrderId(found.order_id);
-      setOrder(found);
-      setItems(null);
-      setDeliveryPending(false);
-      setPolls(0);
-      setStage("secure");
-      if (hasDelivery(found)) await loadDelivery(found.order_id, signal);
-    });
+        setNotPlaced(false);
+        const result = yield* createAltsmcQuote(key, product, quantity);
+        setQuoteSeconds(quoteSecondsLeft(result.holdsForMs));
+        startCountdown({
+          holdsForMs: result.holdsForMs,
+          onTick: setQuoteSeconds,
+        });
+        setQuote(result);
+        setStage("review");
+      }),
+    );
+  };
+
+  const pay = () => {
+    run(
+      Effect.gen(function* () {
+        if (!quote) return;
+        // A retry must reuse the attempt, so AltsMC can never charge twice.
+        const current = attempt ?? newAltsmcPurchaseAttempt(quote);
+        setAttempt(current);
+        setNotPlaced(false);
+        const placed = yield* placeAltsmcOrder(key, current).pipe(
+          Effect.tapError((error_) =>
+            Effect.sync(() => {
+              if (isAltsmcOrderUncertain(error_)) setUncertain(true);
+              else if (!isAltsmcAttemptRetryable(error_)) {
+                // AltsMC refused the order. A new quote needs a new confirmation.
+                setAttempt(null);
+                setQuote(null);
+              }
+            }),
+          ),
+        );
+        setAttempt(null);
+        setQuote(null);
+        setUncertain(false);
+        setJustBought(true);
+        setMe(null);
+        setOrderId(placed.order_id);
+        setOrder(null);
+        setItems(null);
+        setDeliveryPending(false);
+        setPolls(0);
+        setStage("secure");
+        yield* showOrder(placed.order_id);
+      }),
+    );
+  };
+
+  const checkAttempt = () => {
+    run(
+      Effect.gen(function* () {
+        if (!attempt) return;
+        const found = yield* findAltsmcOrder(key, attempt.clientReference);
+        if (!found) {
+          setUncertain(false);
+          setNotPlaced(true);
+          return;
+        }
+        setAttempt(null);
+        setQuote(null);
+        setUncertain(false);
+        setJustBought(true);
+        setMe(null);
+        setOrderId(found.order_id);
+        setOrder(found);
+        setItems(null);
+        setDeliveryPending(false);
+        setPolls(0);
+        setStage("secure");
+        if (hasDelivery(found)) yield* loadDelivery(found.order_id);
+      }),
+    );
+  };
 
   const steps = STAGES.map((id) => ({
     id,
@@ -404,10 +429,7 @@ export function AltsmcFlow({
             <span />
           )}
           {stage === "connect" && (
-            <Button
-              disabled={busy || !key.trim()}
-              onClick={() => void connect()}
-            >
+            <Button disabled={busy || !key.trim()} onClick={connect}>
               <BusyIcon
                 busy={busy}
                 icon={<KeyRoundIcon data-icon="inline-start" />}
@@ -418,7 +440,7 @@ export function AltsmcFlow({
           {stage === "choose" && mode === "buy" && (
             <Button
               disabled={busy || !product || !validQuantity}
-              onClick={() => void requestQuote()}
+              onClick={requestQuote}
             >
               <BusyIcon
                 busy={busy}
@@ -432,7 +454,7 @@ export function AltsmcFlow({
               disabled={busy || !orderId.trim()}
               onClick={() => {
                 setJustBought(false);
-                void loadOrder(orderId.trim());
+                loadOrder(orderId.trim());
               }}
             >
               <BusyIcon
@@ -443,7 +465,7 @@ export function AltsmcFlow({
             </Button>
           )}
           {stage === "review" && !quote && !attempt && (
-            <Button disabled={busy} onClick={() => void requestQuote()}>
+            <Button disabled={busy} onClick={requestQuote}>
               <BusyIcon
                 busy={busy}
                 icon={<RefreshCwIcon data-icon="inline-start" />}
@@ -452,7 +474,7 @@ export function AltsmcFlow({
             </Button>
           )}
           {stage === "review" && quote && (
-            <Button disabled={payBlocked} onClick={() => void pay()}>
+            <Button disabled={payBlocked} onClick={pay}>
               <BusyIcon
                 busy={busy}
                 icon={<ShoppingCartIcon data-icon="inline-start" />}
@@ -482,7 +504,9 @@ export function AltsmcFlow({
             ) : (
               <Button
                 disabled={busy || !orderId}
-                onClick={() => void loadOrder(orderId)}
+                onClick={() => {
+                  loadOrder(orderId);
+                }}
               >
                 <BusyIcon
                   busy={busy}
@@ -560,12 +584,7 @@ export function AltsmcFlow({
                 {t("providers.modeRecover")}
               </ToggleGroupItem>
             </ToggleGroup>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              onClick={() => void connect()}
-            >
+            <Button variant="ghost" size="sm" disabled={busy} onClick={connect}>
               <BusyIcon
                 busy={busy}
                 icon={<RefreshCwIcon data-icon="inline-start" />}
@@ -790,7 +809,7 @@ export function AltsmcFlow({
                   variant="outline"
                   size="sm"
                   disabled={busy}
-                  onClick={() => void requestQuote()}
+                  onClick={requestQuote}
                 >
                   <RefreshCwIcon data-icon="inline-start" />
                   {t("providers.altsmc.newQuote")}
@@ -801,9 +820,7 @@ export function AltsmcFlow({
             </Notice>
           )}
           {quoteShort && <LowBalanceNotice />}
-          {uncertain && (
-            <UncertainNotice onRecover={() => void checkAttempt()} />
-          )}
+          {uncertain && <UncertainNotice onRecover={checkAttempt} />}
           {notPlaced && (
             <Notice tone="info">{t("providers.altsmc.notPlaced")}</Notice>
           )}

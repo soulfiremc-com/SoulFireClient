@@ -1,12 +1,9 @@
 import { Effect, Schema } from "effect";
 import {
-  executeProviderRequest,
+  executeProviderRequestUntil,
   validateProviderRequest,
 } from "../../src/lib/provider-request-policy";
-import {
-  attemptMainProcessCall,
-  runMainProcessEffect,
-} from "../native/integrated-server-process";
+import { runMainProcessEffect } from "../native/integrated-server-process";
 import type { HandleIpc } from "./handle";
 
 const RequestId = Schema.Finite.check(Schema.isInt()).check(
@@ -58,10 +55,7 @@ export function registerProvidersIpc(
       return runMainProcessEffect(
         Effect.acquireUseRelease(
           Effect.sync(() => requests.start(window.webContents.id, id)),
-          ({ signal }) =>
-            attemptMainProcessCall(() =>
-              executeProviderRequest(request, fetcher, signal),
-            ),
+          ({ signal }) => executeProviderRequestUntil(request, fetcher, signal),
           ({ done }) => Effect.sync(done),
         ),
       );

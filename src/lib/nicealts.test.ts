@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Record as Rec, Schema } from "effect";
+import { Effect, Record as Rec, Schema } from "effect";
 import { Base64 } from "effect/encoding";
 import { strToU8, zipSync } from "fflate";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
@@ -12,12 +12,26 @@ import {
   nicealtsAccounts,
   purchaseNicealtsAccount,
 } from "./nicealts.ts";
-import { ProviderApiError, type ProviderFetch } from "./provider-request.ts";
+import {
+  ProviderApiError,
+  providerFetchLayer,
+  type ProviderFetch,
+  type ProviderHttp,
+} from "./provider-request.ts";
 import {
   validateProviderRequest,
   type ProviderRequest,
   type ProviderResponse,
 } from "./provider-request-policy.ts";
+
+const runProvider = <A, E>(
+  effect: Effect.Effect<A, E, ProviderHttp>,
+  fetcher: ProviderFetch,
+  signal?: AbortSignal,
+) =>
+  Effect.runPromise(Effect.provide(effect, providerFetchLayer(fetcher)), {
+    signal,
+  });
 
 const token = "eyJraWQiOiJhIn0.eyJzdWIiOiJiIn0.c2ln";
 // The live endpoint also returns undocumented IDs, which SoulFire ignores.
@@ -82,7 +96,7 @@ function body(request: ProviderRequest | undefined): unknown {
 
 test("connecting loads balance, documented offers and recent purchases", async () => {
   const { requests, fetcher } = mock();
-  const account = await fetchNicealtsAccount(" key ", undefined, fetcher);
+  const account = await runProvider(fetchNicealtsAccount(" key "), fetcher);
   assert.equal(account.balance, 500);
   assert.equal(account.username, "player");
   assert.deepEqual(
@@ -113,7 +127,7 @@ test("connecting loads balance, documented offers and recent purchases", async (
 test("an empty key never reaches Nicealts", async () => {
   const { requests, fetcher } = mock();
   await assert.rejects(
-    fetchNicealtsAccount("  ", undefined, fetcher),
+    runProvider(fetchNicealtsAccount("  "), fetcher),
     (error: unknown) =>
       Schema.is(ProviderApiError)(error) && error.reason === "authentication",
   );
@@ -125,11 +139,8 @@ test("an empty key never reaches Nicealts", async () => {
 
 test("a purchase checks price, stock and balance, then buys once", async () => {
   const { requests, fetcher } = mock();
-  const result = await purchaseNicealtsAccount(
-    "key",
-    "1",
-    10,
-    undefined,
+  const result = await runProvider(
+    purchaseNicealtsAccount("key", "1", 10),
     fetcher,
   );
   assert.deepEqual(result, { orderId: "#Ce9j", items: [token] });
@@ -148,7 +159,7 @@ test("a changed price, low balance or empty stock stops the purchase", async () 
   ] as const) {
     const { requests, fetcher } = mock(overrides);
     await assert.rejects(
-      purchaseNicealtsAccount("key", product, price, undefined, fetcher),
+      runProvider(purchaseNicealtsAccount("key", product, price), fetcher),
       (error: unknown) =>
         Schema.is(ProviderApiError)(error) && error.reason === reason,
     );
@@ -162,7 +173,7 @@ test("a changed price, low balance or empty stock stops the purchase", async () 
 test("cookie products are bought, undocumented ones never are", async () => {
   const cookie = mock({ purchase: json({ items: [], order_id: "#Ck1" }) });
   assert.deepEqual(
-    await purchaseNicealtsAccount("key", "4", 5, undefined, cookie.fetcher),
+    await runProvider(purchaseNicealtsAccount("key", "4", 5), cookie.fetcher),
     { orderId: "#Ck1", items: [] },
   );
   assert.equal(
@@ -172,7 +183,7 @@ test("cookie products are bought, undocumented ones never are", async () => {
   for (const product of ["67", "7"]) {
     const { requests, fetcher } = mock();
     await assert.rejects(
-      purchaseNicealtsAccount("key", product, 5, undefined, fetcher),
+      runProvider(purchaseNicealtsAccount("key", product, 5), fetcher),
     );
     assert.equal(requests.length, 0);
   }
@@ -183,11 +194,8 @@ test("documented purchase errors keep their status", async () => {
     const { fetcher } = mock({
       purchase: { status, body: '{"error":"x"}', retryAfter: "30" },
     });
-    const error = await purchaseNicealtsAccount(
-      "key",
-      "1",
-      10,
-      undefined,
+    const error = await runProvider(
+      purchaseNicealtsAccount("key", "1", 10),
       fetcher,
     ).catch((error_: unknown) => error_);
     assert.ok(Schema.is(NicealtsApiError)(error));
@@ -196,7 +204,7 @@ test("documented purchase errors keep their status", async () => {
   }
   const { fetcher } = mock({ purchase: { status: 502, body: "" } });
   await assert.rejects(
-    purchaseNicealtsAccount("key", "1", 10, undefined, fetcher),
+    runProvider(purchaseNicealtsAccount("key", "1", 10), fetcher),
     (error: unknown) =>
       Schema.is(ProviderApiError)(error) && error.reason === "response",
   );
@@ -205,7 +213,7 @@ test("documented purchase errors keep their status", async () => {
 test("an empty delivery is reported, not imported", async () => {
   const { fetcher } = mock({ purchase: json({ items: [], order_id: "#1" }) });
   await assert.rejects(
-    purchaseNicealtsAccount("key", "1", 10, undefined, fetcher),
+    runProvider(purchaseNicealtsAccount("key", "1", 10), fetcher),
     (error: unknown) =>
       Schema.is(ProviderApiError)(error) &&
       error.reason === "response" &&
@@ -226,7 +234,10 @@ test("only a failed purchase request may have bought something", async () => {
     };
   // A failed check runs before the purchase request, so nothing was sent.
   await assert.rejects(
-    purchaseNicealtsAccount("key", "1", 10, undefined, failing("/api/balance")),
+    runProvider(
+      purchaseNicealtsAccount("key", "1", 10),
+      failing("/api/balance"),
+    ),
     (error: unknown) =>
       Schema.is(ProviderApiError)(error) &&
       error.reason === "network" &&
@@ -234,11 +245,8 @@ test("only a failed purchase request may have bought something", async () => {
   );
   assert.equal(purchases, 0);
   await assert.rejects(
-    purchaseNicealtsAccount(
-      "key",
-      "1",
-      10,
-      undefined,
+    runProvider(
+      purchaseNicealtsAccount("key", "1", 10),
       failing("/api/purchase"),
     ),
     (error: unknown) =>
@@ -328,10 +336,8 @@ test("cookie orders download as a zip and import one payload per account", async
     "cookies/empty.txt": "",
   });
   const { requests, fetcher } = download(archive);
-  const cookies = await downloadNicealtsCookies(
-    " key ",
-    "#Ce9j",
-    undefined,
+  const cookies = await runProvider(
+    downloadNicealtsCookies(" key ", "#Ce9j"),
     fetcher,
   );
   assert.equal(cookies.length, 3);
@@ -360,7 +366,7 @@ test("unreadable, oversized and empty archives are not imported", async () => {
   for (const [archive, reason] of cases) {
     const { fetcher } = download(archive);
     await assert.rejects(
-      downloadNicealtsCookies("key", "#1", undefined, fetcher),
+      runProvider(downloadNicealtsCookies("key", "#1"), fetcher),
       (error: unknown) =>
         Schema.is(ProviderApiError)(error) && error.reason === reason,
     );
@@ -370,22 +376,20 @@ test("unreadable, oversized and empty archives are not imported", async () => {
 test("cookie download errors keep their meaning", async () => {
   const unauthorized = download({ status: 401, body: "" });
   await assert.rejects(
-    downloadNicealtsCookies("key", "#1", undefined, unauthorized.fetcher),
+    runProvider(downloadNicealtsCookies("key", "#1"), unauthorized.fetcher),
     (error: unknown) =>
       Schema.is(ProviderApiError)(error) && error.reason === "authentication",
   );
   const missing = download({ status: 404, body: "" });
-  const error = await downloadNicealtsCookies(
-    "key",
-    "#1",
-    undefined,
+  const error = await runProvider(
+    downloadNicealtsCookies("key", "#1"),
     missing.fetcher,
   ).catch((error_: unknown) => error_);
   assert.ok(Schema.is(NicealtsApiError)(error));
   assert.equal(error.status, 404);
   const empty = download({ status: 200, body: "" });
   await assert.rejects(
-    downloadNicealtsCookies("", "#1", undefined, empty.fetcher),
+    runProvider(downloadNicealtsCookies("", "#1"), empty.fetcher),
   );
   assert.equal(empty.requests.length, 0);
 });

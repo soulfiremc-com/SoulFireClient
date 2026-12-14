@@ -30,6 +30,11 @@ export interface ProviderResponse {
   date?: string | undefined;
 }
 
+// Fetch errors can include the credential-bearing request URL, so every
+// transport failure gets the same message.
+const connectionFailed = () =>
+  ProviderRequestError.make({ message: "Provider connection failed" });
+
 export function executeProviderRequestEffect(
   request: ProviderRequest,
   fetcher: (input: string, init?: RequestInit) => Promise<Response> = fetch,
@@ -46,25 +51,41 @@ export function executeProviderRequestEffect(
           cause: error,
         }),
     });
-    return yield* Effect.tryPromise({
-      try: async (signal) => {
-        const response = await fetcher(request.url, {
-          method: request.method,
-          ...(request.headers && { headers: request.headers }),
-          ...(request.body !== undefined && { body: request.body }),
-          credentials: "omit",
-          redirect: "error",
-          referrerPolicy: "no-referrer",
-          signal,
+    return yield* Effect.scoped(
+      Effect.gen(function* () {
+        // One signal covers the request and its body, so an interruption
+        // while the body downloads also stops the transfer.
+        const controller = yield* Effect.acquireRelease(
+          Effect.sync(() => new AbortController()),
+          (aborter) =>
+            Effect.sync(() => {
+              aborter.abort();
+            }),
+        );
+        const response = yield* Effect.tryPromise({
+          try: () =>
+            fetcher(request.url, {
+              method: request.method,
+              ...(request.headers && { headers: request.headers }),
+              ...(request.body !== undefined && { body: request.body }),
+              credentials: "omit",
+              redirect: "error",
+              referrerPolicy: "no-referrer",
+              signal: controller.signal,
+            }),
+          catch: connectionFailed,
         });
         const body =
           request.responseType === "base64"
-            ? new Uint8Array(await response.arrayBuffer())
-            : await response.text();
-        if (body.length > 8_000_000)
-          throw ProviderRequestError.make({
-            message: "Provider response too large",
-          });
+            ? yield* Effect.tryPromise({
+                try: () => response.arrayBuffer(),
+                catch: connectionFailed,
+              }).pipe(Effect.map((buffer) => new Uint8Array(buffer)))
+            : yield* Effect.tryPromise({
+                try: () => response.text(),
+                catch: connectionFailed,
+              });
+        if (body.length > 8_000_000) return yield* connectionFailed();
         const retryAfter = response.headers.get("retry-after");
         const date = response.headers.get("date");
         return {
@@ -73,38 +94,39 @@ export function executeProviderRequestEffect(
           ...(retryAfter !== null && { retryAfter }),
           ...(date !== null && { date }),
         };
-      },
-      // Fetch errors can include the credential-bearing request URL.
-      catch: () =>
-        ProviderRequestError.make({ message: "Provider connection failed" }),
-    }).pipe(
+      }),
+    ).pipe(
       Effect.timeoutOrElse({
         duration: "30 seconds",
-        orElse: () =>
-          Effect.fail(
-            ProviderRequestError.make({
-              message: "Provider connection failed",
-            }),
-          ),
+        orElse: () => Effect.fail(connectionFailed()),
       }),
     );
   });
 }
 
-export async function executeProviderRequest(
+/**
+ * Runs a provider request until it settles or the signal aborts. An abort
+ * stops the request and fails it like a lost connection.
+ */
+export function executeProviderRequestUntil(
   request: ProviderRequest,
-  fetcher: (input: string, init?: RequestInit) => Promise<Response> = fetch,
-  signal?: AbortSignal,
-): Promise<ProviderResponse> {
-  validateProviderRequest(request);
-  try {
-    return await Effect.runPromise(
-      executeProviderRequestEffect(request, fetcher),
-      { signal },
-    );
-  } catch {
-    throw new Error("Provider connection failed");
-  }
+  fetcher: (input: string, init?: RequestInit) => Promise<Response>,
+  signal: AbortSignal,
+): Effect.Effect<ProviderResponse, ProviderRequestError> {
+  return executeProviderRequestEffect(request, fetcher).pipe(
+    Effect.raceFirst(
+      Effect.callback<never, ProviderRequestError>((resume) => {
+        const onAbort = () => {
+          resume(Effect.fail(connectionFailed()));
+        };
+        if (signal.aborted) onAbort();
+        else signal.addEventListener("abort", onAbort, { once: true });
+        return Effect.sync(() => {
+          signal.removeEventListener("abort", onAbort);
+        });
+      }),
+    ),
+  );
 }
 
 const routes: [string, RegExp, ProviderRequest["method"][]][] = [

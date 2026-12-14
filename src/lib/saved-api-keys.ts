@@ -1,5 +1,6 @@
-import { Record as Rec } from "effect";
+import { Effect, Record as Rec } from "effect";
 import { desktop } from "@/lib/desktop.ts";
+import { externalCall } from "@/lib/external-call.ts";
 import type { SavedApiKeyName } from "@/lib/saved-api-key-names.ts";
 
 // Provider API keys that SoulFire keeps on this device after a successful
@@ -45,52 +46,58 @@ function removeLocal(name: SavedApiKeyName): void {
   }
 }
 
-export async function getSavedApiKey(
+/**
+ * Reads the saved key of a provider, or an empty string when there is none.
+ * A key that an older version saved in plain text moves into the keyring.
+ */
+export const getSavedApiKey = Effect.fn("getSavedApiKey")(function* (
   provider: SavedKeyProvider,
-): Promise<string> {
+) {
   const name = STORAGE_KEYS[provider];
   const local = readLocal(name);
   const secrets = desktop.secrets();
   if (!secrets) return local;
-  try {
-    const stored = await secrets.get(name);
+  return yield* Effect.gen(function* () {
+    const stored = yield* externalCall(() => secrets.get(name));
     if (stored !== null) {
       if (local) removeLocal(name);
       return stored;
     }
-    // Move a key that an older version saved in plain text.
-    if (local && (await secrets.set(name, local))) removeLocal(name);
-  } catch {
+    if (local && (yield* externalCall(() => secrets.set(name, local))))
+      removeLocal(name);
+    return local;
+  }).pipe(
     // Keep using the local copy when the keyring fails.
-  }
-  return local;
-}
+    Effect.orElseSucceed(() => local),
+  );
+});
 
-/** Saves a key. Returns false when this device has no usable storage. */
-export async function saveApiKey(
+/** Saves a key. Succeeds with false when this device has no usable storage. */
+export const saveApiKey = Effect.fn("saveApiKey")(function* (
   provider: SavedKeyProvider,
   key: string,
-): Promise<boolean> {
+) {
   const name = STORAGE_KEYS[provider];
   const value = key.trim();
   const secrets = desktop.secrets();
-  try {
-    if (secrets && (await secrets.set(name, value))) {
-      removeLocal(name);
-      return true;
-    }
-  } catch {
-    // Fall back to local storage when the keyring fails.
-  }
-  return writeLocal(name, value);
-}
+  const inKeyring = secrets
+    ? yield* externalCall(() => secrets.set(name, value)).pipe(
+        // Fall back to local storage when the keyring fails.
+        Effect.orElseSucceed(() => false),
+      )
+    : false;
+  if (!inKeyring) return writeLocal(name, value);
+  removeLocal(name);
+  return true;
+});
 
-export async function forgetApiKey(provider: SavedKeyProvider): Promise<void> {
+export const forgetApiKey = Effect.fn("forgetApiKey")(function* (
+  provider: SavedKeyProvider,
+) {
   const name = STORAGE_KEYS[provider];
   removeLocal(name);
-  try {
-    await desktop.secrets()?.delete(name);
-  } catch {
-    // The keyring copy stays unreadable without its key.
-  }
-}
+  const secrets = desktop.secrets();
+  if (!secrets) return;
+  // The keyring copy stays unreadable without its key.
+  yield* externalCall(() => secrets.delete(name)).pipe(Effect.ignore);
+});

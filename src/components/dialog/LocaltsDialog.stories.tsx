@@ -1,3 +1,4 @@
+import { stringifyJson } from "@/lib/json.ts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, type userEvent, waitFor } from "storybook/test";
 
@@ -167,7 +168,7 @@ export const PurchaseAndImport: Story = {
     await userEvent.click(importButton);
     await expect(args.onImport).toHaveBeenCalledWith(
       [
-        JSON.stringify([
+        stringifyJson([
           {
             domain: "login.live.com",
             name: "__Host-MSAAUTHP",

@@ -4,14 +4,12 @@ import { Base64 } from "effect/encoding";
 import { strFromU8, unzipSync } from "fflate";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import { splitAccountCredentialPayloads } from "@/lib/account-credential-payloads.ts";
-import { parseRetryAfter } from "@/lib/altsmc.ts";
+import { retryAfterSeconds } from "@/lib/altsmc.ts";
 import {
   decodeProviderJson,
   ProviderApiError,
   providerResponseEffect,
-  runProviderEffect,
   sentRequest,
-  type ProviderFetch,
   withProviderHttp,
 } from "@/lib/provider-request.ts";
 
@@ -130,12 +128,14 @@ function request<T>(
     if (response.status === 401)
       return yield* ProviderApiError.new("authentication");
     if (response.status >= 500) return yield* ProviderApiError.new("response");
-    if (response.status < 200 || response.status >= 300)
+    if (response.status < 200 || response.status >= 300) {
+      const retryAfter = yield* retryAfterSeconds(response.retryAfter);
       return yield* NicealtsApiError.make({
         status: response.status,
-        retryAfterSeconds: parseRetryAfter(response.retryAfter),
+        retryAfterSeconds: retryAfter,
         message: `Nicealts request failed: ${response.status}`,
       });
+    }
     const json = yield* decodeProviderJson(response.body);
     return yield* parse(schema, json);
   });
@@ -183,25 +183,12 @@ const historyEffect = (key: string) =>
     ),
   );
 
-export function fetchNicealtsAccount(
-  key: string,
-  signal?: AbortSignal,
-  fetcher?: ProviderFetch,
-): Promise<{
-  balance: number;
-  username: string | null;
-  offers: NicealtsOffer[];
-  history: NicealtsPurchase[];
-}> {
-  return runProviderEffect(
-    Effect.map(
-      Effect.all([balanceEffect(key), offersEffect, historyEffect(key)], {
-        concurrency: "unbounded",
-      }),
-      ([account, offers, history]) => ({ ...account, offers, history }),
-    ),
-    signal,
-    fetcher,
+export function fetchNicealtsAccount(key: string) {
+  return Effect.map(
+    Effect.all([balanceEffect(key), offersEffect, historyEffect(key)], {
+      concurrency: "unbounded",
+    }),
+    ([account, offers, history]) => ({ ...account, offers, history }),
   );
 }
 
@@ -213,44 +200,37 @@ export function purchaseNicealtsAccount(
   key: string,
   productId: string,
   expectedPrice: number,
-  signal?: AbortSignal,
-  fetcher?: ProviderFetch,
-): Promise<{ orderId: string; items: readonly string[] }> {
-  return runProviderEffect(
-    Effect.gen(function* () {
-      const product = nicealtsProduct(productId);
-      if (!product) return yield* ProviderApiError.new("rejected");
-      const body = yield* keyBody(key);
-      const [account, offers] = yield* Effect.all(
-        [balanceEffect(key), offersEffect],
-        { concurrency: "unbounded" },
-      );
-      const offer = offers.find((entry) => entry.product.id === productId);
-      if (!offer || offer.stock < 1)
-        return yield* ProviderApiError.new("empty");
-      if (offer.price !== expectedPrice || account.balance < offer.price)
-        return yield* ProviderApiError.new("priceChanged");
-      return yield* sentRequest(
-        Effect.gen(function* () {
-          const result = yield* request(purchaseSchema, "/api/purchase", {
-            ...body,
-            product_id: productId,
-          });
-          // Cookie products deliver their accounts through the download
-          // endpoint.
-          if (
-            !product.cookie &&
-            (result.items.length === 0 ||
-              result.items.some((item) => !item.trim()))
-          )
-            return yield* ProviderApiError.new("response");
-          return { orderId: result.order_id, items: result.items };
-        }),
-      );
-    }),
-    signal,
-    fetcher,
-  );
+) {
+  return Effect.gen(function* () {
+    const product = nicealtsProduct(productId);
+    if (!product) return yield* ProviderApiError.new("rejected");
+    const body = yield* keyBody(key);
+    const [account, offers] = yield* Effect.all(
+      [balanceEffect(key), offersEffect],
+      { concurrency: "unbounded" },
+    );
+    const offer = offers.find((entry) => entry.product.id === productId);
+    if (!offer || offer.stock < 1) return yield* ProviderApiError.new("empty");
+    if (offer.price !== expectedPrice || account.balance < offer.price)
+      return yield* ProviderApiError.new("priceChanged");
+    return yield* sentRequest(
+      Effect.gen(function* () {
+        const result = yield* request(purchaseSchema, "/api/purchase", {
+          ...body,
+          product_id: productId,
+        });
+        // Cookie products deliver their accounts through the download
+        // endpoint.
+        if (
+          !product.cookie &&
+          (result.items.length === 0 ||
+            result.items.some((item) => !item.trim()))
+        )
+          return yield* ProviderApiError.new("response");
+        return { orderId: result.order_id, items: result.items };
+      }),
+    );
+  });
 }
 
 // Bounds for untrusted cookie archives. fflate inflates each file into a
@@ -303,39 +283,31 @@ export function nicealtsCookieFiles(archive: Uint8Array) {
  * Downloads the zip file of a cookie order and returns one cookie payload per
  * account. The docs send the API key in the query for this endpoint only.
  */
-export function downloadNicealtsCookies(
-  key: string,
-  orderId: string,
-  signal?: AbortSignal,
-  fetcher?: ProviderFetch,
-): Promise<string[]> {
-  return runProviderEffect(
-    Effect.gen(function* () {
-      const { api_key } = yield* keyBody(key);
-      const query = new URLSearchParams({ api_key, order_id: orderId });
-      const response = yield* providerResponseEffect({
-        url: `${base}/api/download-file?${query.toString()}`,
-        method: "GET",
-        responseType: "base64",
+export function downloadNicealtsCookies(key: string, orderId: string) {
+  return Effect.gen(function* () {
+    const { api_key } = yield* keyBody(key);
+    const query = new URLSearchParams({ api_key, order_id: orderId });
+    const response = yield* providerResponseEffect({
+      url: `${base}/api/download-file?${query.toString()}`,
+      method: "GET",
+      responseType: "base64",
+    });
+    if (response.status === 401)
+      return yield* ProviderApiError.new("authentication");
+    if (response.status >= 500) return yield* ProviderApiError.new("response");
+    if (response.status < 200 || response.status >= 300) {
+      const retryAfter = yield* retryAfterSeconds(response.retryAfter);
+      return yield* NicealtsApiError.make({
+        status: response.status,
+        retryAfterSeconds: retryAfter,
+        message: `Nicealts request failed: ${response.status}`,
       });
-      if (response.status === 401)
-        return yield* ProviderApiError.new("authentication");
-      if (response.status >= 500)
-        return yield* ProviderApiError.new("response");
-      if (response.status < 200 || response.status >= 300)
-        return yield* NicealtsApiError.make({
-          status: response.status,
-          retryAfterSeconds: parseRetryAfter(response.retryAfter),
-          message: `Nicealts request failed: ${response.status}`,
-        });
-      const archive = Base64.decode(response.body);
-      if (Result.isFailure(archive))
-        return yield* ProviderApiError.new("response");
-      return yield* nicealtsCookieFiles(archive.success);
-    }),
-    signal,
-    fetcher,
-  );
+    }
+    const archive = Base64.decode(response.body);
+    if (Result.isFailure(archive))
+      return yield* ProviderApiError.new("response");
+    return yield* nicealtsCookieFiles(archive.success);
+  });
 }
 
 export const NICEALTS_IMPORT_FORMATS = [

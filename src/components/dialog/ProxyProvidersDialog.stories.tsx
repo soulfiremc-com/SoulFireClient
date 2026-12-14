@@ -1,3 +1,5 @@
+import { Option } from "effect";
+import { parseJson } from "@/lib/json.ts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   expect,
@@ -34,7 +36,7 @@ const meta = {
     open: true,
     canImport: true,
     onOpenChange: fn<() => void>(),
-    onImport: fn().mockResolvedValue(undefined),
+    onImport: fn(() => Promise.resolve()),
   },
   beforeEach: ({ parameters }) => {
     const original = globalThis.fetch;
@@ -204,7 +206,8 @@ export const ImportExisting: Story = {
       ],
       "webshare",
     );
-    await expect(args.onOpenChange).toHaveBeenCalledWith(false);
+    // The dialog closes once the import settles.
+    await waitFor(() => expect(args.onOpenChange).toHaveBeenCalledWith(false));
   },
 };
 
@@ -241,7 +244,9 @@ export const PurchaseWithAffiliate: Story = {
     ).toBeVisible();
     const made = requests.filter((entry) => entry.url.endsWith("/order/make"));
     await expect(made).toHaveLength(1);
-    await expect(JSON.parse(made[0]?.body ?? "null")).toMatchObject({
+    await expect(
+      parseJson(made[0]?.body ?? "null").pipe(Option.getOrNull),
+    ).toMatchObject({
       coupon: "SOULFIREMC",
       paymentId: "balance",
     });

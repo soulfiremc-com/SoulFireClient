@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { Clock, Effect, Exit, Fiber, Scope } from "effect";
 import { TestClock } from "effect/testing";
 import {
-  executeProviderRequest,
+  executeProviderRequestUntil,
   executeProviderRequestEffect,
   type ProviderRequest,
   validateProviderRequest,
@@ -72,10 +72,13 @@ test("HTTP requests omit ambient credentials and disallow redirects", async () =
     received = options;
     return new Response('{"results":[]}', { status: 200 });
   };
-  assert.deepEqual(await executeProviderRequest(request, fetcher), {
-    status: 200,
-    body: '{"results":[]}',
-  });
+  assert.deepEqual(
+    await Effect.runPromise(executeProviderRequestEffect(request, fetcher)),
+    {
+      status: 200,
+      body: '{"results":[]}',
+    },
+  );
   assert.equal(received?.credentials, "omit");
   assert.equal(received.redirect, "error");
   assert.equal(received.referrerPolicy, "no-referrer");
@@ -91,9 +94,12 @@ const rejectingFetcher: typeof fetch = async () => {
 };
 
 test("network errors do not expose credential-bearing URLs", async () => {
-  await assert.rejects(executeProviderRequest(request, rejectingFetcher), {
-    message: "Provider connection failed",
-  });
+  await assert.rejects(
+    Effect.runPromise(executeProviderRequestEffect(request, rejectingFetcher)),
+    {
+      message: "Provider connection failed",
+    },
+  );
 });
 
 test("requests do not reach the network for invalid endpoints", async () => {
@@ -103,7 +109,12 @@ test("requests do not reach the network for invalid endpoints", async () => {
     return new Response();
   };
   await assert.rejects(
-    executeProviderRequest({ ...request, url: "https://evil.test" }, fetcher),
+    Effect.runPromise(
+      executeProviderRequestEffect(
+        { ...request, url: "https://evil.test" },
+        fetcher,
+      ),
+    ),
   );
   assert.equal(calls, 0);
 });
@@ -173,7 +184,9 @@ test("caller cancellation aborts a provider HTTP request", async () => {
       );
       started();
     });
-  const pending = executeProviderRequest(request, fetcher, controller.signal);
+  const pending = Effect.runPromise(
+    executeProviderRequestUntil(request, fetcher, controller.signal),
+  );
   await ready;
   controller.abort();
   await assert.rejects(pending, { message: "Provider connection failed" });
@@ -208,10 +221,34 @@ test("AltsMC requests allow only its documented customer API", () => {
 });
 
 test("provider responses keep the Retry-After header", async () => {
-  const response = await executeProviderRequest(
-    { url: "https://altsmc.com/v1/me", method: "GET" },
-    async () =>
-      new Response("{}", { status: 429, headers: { "Retry-After": "5" } }),
+  const response = await Effect.runPromise(
+    executeProviderRequestEffect(
+      { url: "https://altsmc.com/v1/me", method: "GET" },
+      async () =>
+        new Response("{}", { status: 429, headers: { "Retry-After": "5" } }),
+    ),
   );
   assert.deepEqual(response, { status: 429, body: "{}", retryAfter: "5" });
+});
+
+test("an abort while the body downloads stops the transfer", async () => {
+  const controller = new AbortController();
+  let requestSignal: AbortSignal | undefined;
+  let started!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  const fetcher: typeof fetch = async (_url, options) => {
+    requestSignal = options?.signal ?? undefined;
+    started();
+    // The body never ends, so only the abort settles the request.
+    return new Response(new ReadableStream());
+  };
+  const pending = Effect.runPromise(
+    executeProviderRequestUntil(request, fetcher, controller.signal),
+  );
+  await ready;
+  controller.abort();
+  await assert.rejects(pending, { message: "Provider connection failed" });
+  assert.equal(requestSignal?.aborted, true);
 });

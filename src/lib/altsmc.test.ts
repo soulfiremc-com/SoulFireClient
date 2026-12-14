@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import {
   ALTSMC_REFERRAL_CODE,
   AltsmcApiError,
@@ -21,12 +21,26 @@ import {
   type AltsmcProduct,
   type AltsmcQuote,
 } from "./altsmc.ts";
-import { ProviderApiError, type ProviderFetch } from "./provider-request.ts";
+import {
+  ProviderApiError,
+  providerFetchLayer,
+  type ProviderFetch,
+  type ProviderHttp,
+} from "./provider-request.ts";
 import {
   validateProviderRequest,
   type ProviderRequest,
   type ProviderResponse,
 } from "./provider-request-policy.ts";
+
+const runProvider = <A, E>(
+  effect: Effect.Effect<A, E, ProviderHttp>,
+  fetcher: ProviderFetch,
+  signal?: AbortSignal,
+) =>
+  Effect.runPromise(Effect.provide(effect, providerFetchLayer(fetcher)), {
+    signal,
+  });
 
 const product: AltsmcProduct = {
   product_id: "regular-unbanned",
@@ -137,9 +151,8 @@ test("connecting loads the balance, products and recent orders with the key", as
       return json({ data: { products: [product] } });
     return json({ data: { orders: [order], next_cursor: null } });
   });
-  const account = await fetchAltsmcAccount(
-    " amc_live_key ",
-    undefined,
+  const account = await runProvider(
+    fetchAltsmcAccount(" amc_live_key "),
     fetcher,
   );
   assert.equal(account.me.balance.amount_minor, 10_000);
@@ -153,7 +166,7 @@ test("connecting loads the balance, products and recent orders with the key", as
 test("an empty key never reaches AltsMC", async () => {
   const { requests, fetcher } = mock(() => json({}));
   await assert.rejects(
-    fetchAltsmcAccount("  ", undefined, fetcher),
+    runProvider(fetchAltsmcAccount("  "), fetcher),
     (error: unknown) =>
       Schema.is(ProviderApiError)(error) && error.reason === "authentication",
   );
@@ -168,11 +181,8 @@ test("bulk tiers set the indicative unit price", () => {
 
 test("quotes send the SoulFire referral code", async () => {
   const { requests, fetcher } = mock(() => json({ data: quote }, 201));
-  const result = await createAltsmcQuote(
-    "key",
-    product,
-    10,
-    undefined,
+  const result = await runProvider(
+    createAltsmcQuote("key", product, 10),
     fetcher,
   );
   assert.equal(result.total_minor, 6000);
@@ -189,7 +199,7 @@ test("quotes reject quantities outside the product limits without a request", as
   const { requests, fetcher } = mock(() => json({ data: quote }, 201));
   for (const quantity of [0, 41, 1.5])
     await assert.rejects(
-      createAltsmcQuote("key", product, quantity, undefined, fetcher),
+      runProvider(createAltsmcQuote("key", product, quantity), fetcher),
     );
   assert.equal(requests.length, 0);
 });
@@ -199,7 +209,7 @@ test("a quote for a different product or quantity is rejected", async () => {
     json({ data: { ...quote, quantity: 11 } }, 201),
   );
   await assert.rejects(
-    createAltsmcQuote("key", product, 10, undefined, fetcher),
+    runProvider(createAltsmcQuote("key", product, 10), fetcher),
   );
 });
 
@@ -224,7 +234,7 @@ test("orders send the quoted total, client reference and idempotency key", async
       202,
     ),
   );
-  const placed = await placeAltsmcOrder("key", attempt, undefined, fetcher);
+  const placed = await runProvider(placeAltsmcOrder("key", attempt), fetcher);
   assert.equal(placed.order_id, "EVsgxTdmxsVd");
   assert.equal(requests.at(0)?.headers?.["Idempotency-Key"], "uuid");
   assert.deepEqual(JSON.parse(requests.at(0)?.body ?? ""), {
@@ -252,14 +262,12 @@ test("a retried attempt repeats the exact same request", async () => {
           202,
         );
   });
-  const first = await placeAltsmcOrder(
-    "key",
-    attempt,
-    undefined,
+  const first = await runProvider(
+    placeAltsmcOrder("key", attempt),
     fetcher,
   ).catch((error: unknown) => error);
   assert.ok(isAltsmcOrderUncertain(first));
-  await placeAltsmcOrder("key", attempt, undefined, fetcher);
+  await runProvider(placeAltsmcOrder("key", attempt), fetcher);
   assert.deepEqual(requests[0], requests[1]);
 });
 
@@ -272,10 +280,8 @@ test("documented order errors keep their code and Retry-After", async () => {
     ["OUT_OF_STOCK", 409],
   ] as const) {
     const { fetcher } = mock(() => errorResponse(code, status));
-    const error = await placeAltsmcOrder(
-      "key",
-      attempt,
-      undefined,
+    const error = await runProvider(
+      placeAltsmcOrder("key", attempt),
       fetcher,
     ).catch((error_: unknown) => error_);
     assert.ok(Schema.is(AltsmcApiError)(error));
@@ -285,10 +291,8 @@ test("documented order errors keep their code and Retry-After", async () => {
     assert.equal(isAltsmcAttemptRetryable(error), false);
   }
   const { fetcher } = mock(() => errorResponse("RATE_LIMITED", 429, "12"));
-  const limited = await placeAltsmcOrder(
-    "key",
-    attempt,
-    undefined,
+  const limited = await runProvider(
+    placeAltsmcOrder("key", attempt),
     fetcher,
   ).catch((error: unknown) => error);
   assert.ok(Schema.is(AltsmcApiError)(limited));
@@ -321,7 +325,7 @@ test("server failures and broken responses leave an order uncertain", () => {
 test("non-envelope errors map to provider reasons", async () => {
   const { fetcher } = mock(() => ({ status: 401, body: "nope" }));
   await assert.rejects(
-    fetchAltsmcOrder("key", "EVsgxTdmxsVd", undefined, fetcher),
+    runProvider(fetchAltsmcOrder("key", "EVsgxTdmxsVd"), fetcher),
     (error: unknown) =>
       Schema.is(ProviderApiError)(error) && error.reason === "authentication",
   );
@@ -340,12 +344,12 @@ test("orders are recovered by client reference", async () => {
     }),
   );
   assert.equal(
-    (await findAltsmcOrder("key", "soulfire-ref", undefined, fetcher))
+    (await runProvider(findAltsmcOrder("key", "soulfire-ref"), fetcher))
       ?.order_id,
     "EVsgxTdmxsVd",
   );
   assert.equal(
-    await findAltsmcOrder("key", "soulfire-missing", undefined, fetcher),
+    await runProvider(findAltsmcOrder("key", "soulfire-missing"), fetcher),
     null,
   );
   assert.equal(requests.length, 2);
@@ -354,7 +358,7 @@ test("orders are recovered by client reference", async () => {
 test("order IDs cannot change the request path", async () => {
   const { requests, fetcher } = mock(() => json({ data: order }));
   for (const id of ["../me", "a/b", "a?b", ""])
-    await assert.rejects(fetchAltsmcOrder("key", id, undefined, fetcher));
+    await assert.rejects(runProvider(fetchAltsmcOrder("key", id), fetcher));
   assert.equal(requests.length, 0);
 });
 
@@ -375,10 +379,8 @@ test("delivery reads every page", async () => {
       },
     }),
   );
-  const items = await fetchAltsmcDelivery(
-    "key",
-    "EVsgxTdmxsVd",
-    undefined,
+  const items = await runProvider(
+    fetchAltsmcDelivery("key", "EVsgxTdmxsVd"),
     fetcher,
   );
   assert.deepEqual(
@@ -403,10 +405,8 @@ test("delivered bundles copy as readable text", async () => {
       },
     }),
   );
-  const items = await fetchAltsmcDelivery(
-    "key",
-    "EVsgxTdmxsVd",
-    undefined,
+  const items = await runProvider(
+    fetchAltsmcDelivery("key", "EVsgxTdmxsVd"),
     fetcher,
   );
   assert.equal(
@@ -432,7 +432,7 @@ test("a delivery that is not ready returns nothing to import", async () => {
     }),
   );
   assert.equal(
-    await fetchAltsmcDelivery("key", "EVsgxTdmxsVd", undefined, fetcher),
+    await runProvider(fetchAltsmcDelivery("key", "EVsgxTdmxsVd"), fetcher),
     null,
   );
 });
@@ -468,24 +468,21 @@ test("quote lifetimes follow the server clock", async () => {
     ...json({ data: quote }, 201),
     date: "Wed, 02 Dec 2026 22:25:00 GMT",
   }));
-  const received = await createAltsmcQuote(
-    "key",
-    product,
-    10,
-    undefined,
+  const received = await runProvider(
+    createAltsmcQuote("key", product, 10),
     fetcher,
   );
   assert.equal(received.holdsForMs, 30_862);
 });
 
 test("Retry-After accepts seconds and HTTP dates", () => {
-  assert.equal(parseRetryAfter(undefined), null);
-  assert.equal(parseRetryAfter("7"), 7);
+  assert.equal(parseRetryAfter(undefined, 0), null);
+  assert.equal(parseRetryAfter("7", 0), 7);
   assert.equal(
     parseRetryAfter("Wed, 09 Dec 2026 12:00:30 GMT", Date.UTC(2026, 11, 9, 12)),
     30,
   );
-  assert.equal(parseRetryAfter("soon"), null);
+  assert.equal(parseRetryAfter("soon", 0), null);
 });
 
 test("only documented https links are opened", () => {

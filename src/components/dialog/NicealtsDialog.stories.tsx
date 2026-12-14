@@ -1,3 +1,4 @@
+import { stringifyJson } from "@/lib/json.ts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { strToU8, zipSync } from "fflate";
 import { expect, fn, type userEvent, waitFor } from "storybook/test";
@@ -157,7 +158,7 @@ export const PurchaseAndImport: Story = {
     );
     await expect(await dialog.findByText("Purchase complete")).toBeVisible();
     await expect(purchases).toEqual([
-      JSON.stringify({ api_key: "nice-key", product_id: "1" }),
+      stringifyJson({ api_key: "nice-key", product_id: "1" }),
     ]);
     await expect(localStorage.getItem("nicealts-api-key")).toBe("nice-key");
     // Nicealts links carry no referral, so no affiliate note is shown.
@@ -191,7 +192,7 @@ async function buyCookies(
   await userEvent.click(dialog.getByRole("button", { name: "Pay 5 credits" }));
   await expect(await dialog.findByText("Purchase complete")).toBeVisible();
   await expect(purchases).toEqual([
-    JSON.stringify({ api_key: "nice-key", product_id: "4" }),
+    stringifyJson({ api_key: "nice-key", product_id: "4" }),
   ]);
   return dialog;
 }

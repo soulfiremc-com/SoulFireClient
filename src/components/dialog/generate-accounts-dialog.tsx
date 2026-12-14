@@ -6,7 +6,7 @@ import {
   parseAccountAmount,
   resolveNameFormat,
 } from "@/lib/generate-accounts.ts";
-import { Schema } from "effect";
+import { Console, Effect, Schema } from "effect";
 
 import { useForm } from "@tanstack/react-form";
 import { TriangleAlertIcon } from "lucide-react";
@@ -18,6 +18,8 @@ import { type ExternalToast, toast } from "sonner";
 import { ConfirmDialog } from "@/components/dialog/confirm-dialog.tsx";
 import { TextInfoButton } from "@/components/info-buttons.tsx";
 import { useCredentialLoginStream } from "@/hooks/use-credential-login-stream.ts";
+import { useLatestEffect } from "@/hooks/use-latest-effect.ts";
+import { externalCall } from "@/lib/external-call.ts";
 import { Button } from "@/components/ui/button.tsx";
 import {
   Credenza,
@@ -92,6 +94,8 @@ export default function GenerateAccountsDialog({
     mode: GenerateAccountsMode;
   } | null>(null);
   const activeJob = useRef<GenerationJob | null>(null);
+  // Settles a finished generation. Unmounting stops a pending settlement.
+  const { run: settle } = useLatestEffect();
   const cancelGeneration = useCallback((job = activeJob.current) => {
     if (!job || activeJob.current !== job) return;
     activeJob.current = null;
@@ -175,48 +179,57 @@ export default function GenerateAccountsDialog({
       payload: usernames,
       progressMessage: (progress) =>
         t("account.generate.progress", { ...progress }),
-      onSettled: async ({ outcome, accounts, error }, toastId) => {
-        // Closing the dialog already canceled this job.
-        if (activeJob.current !== job) return;
-        const fail = (message: string) => {
-          activeJob.current = null;
-          setPhase("idle");
-          toast.error(message, { id: toastId, cancel: undefined });
-        };
-        // Offline accounts are free to generate again, and saving part of a
-        // replace-all run would remove the other accounts. Only a complete
-        // run is saved.
-        if (outcome === "cancelled") {
-          activeJob.current = null;
-          setPhase("idle");
-          return;
-        }
-        if (outcome === "error") {
-          console.error(error);
-          fail(t("account.generate.error"));
-          return;
-        }
-        if (accounts.length === 0) {
-          fail(t("account.generate.allFailed"));
-          return;
-        }
+      onSettled: ({ outcome, accounts, error }, toastId) => {
+        settle(
+          Effect.gen(function* () {
+            // Closing the dialog already canceled this job.
+            if (activeJob.current !== job) return;
+            const fail = (message: string) => {
+              activeJob.current = null;
+              setPhase("idle");
+              toast.error(message, { id: toastId, cancel: undefined });
+            };
+            // Offline accounts are free to generate again, and saving part of
+            // a replace-all run would remove the other accounts. Only a
+            // complete run is saved.
+            if (outcome === "cancelled") {
+              activeJob.current = null;
+              setPhase("idle");
+              return;
+            }
+            if (outcome === "error") {
+              yield* Console.error(error);
+              fail(t("account.generate.error"));
+              return;
+            }
+            if (accounts.length === 0) {
+              fail(t("account.generate.allFailed"));
+              return;
+            }
 
-        job.phase = "saving";
-        setPhase("saving");
-        try {
-          await onGenerate(accounts, value.mode);
-        } catch (saveError) {
-          console.error(saveError);
-          if (activeJob.current === job) fail(t("account.generate.error"));
-          return;
-        }
-        if (activeJob.current !== job) return;
-        activeJob.current = null;
-        setPhase("idle");
-        onOpenChange(false);
-        toast.success(
-          t("account.generate.success", { count: accounts.length }),
-          { ...successToast, id: toastId, cancel: undefined },
+            job.phase = "saving";
+            setPhase("saving");
+            const saved = yield* externalCall(() =>
+              onGenerate(accounts, value.mode),
+            ).pipe(
+              Effect.as(true),
+              Effect.catchTag("ExternalCallError", (saveError) =>
+                Console.error(saveError.cause).pipe(Effect.as(false)),
+              ),
+            );
+            if (activeJob.current !== job) return;
+            if (!saved) {
+              fail(t("account.generate.error"));
+              return;
+            }
+            activeJob.current = null;
+            setPhase("idle");
+            onOpenChange(false);
+            toast.success(
+              t("account.generate.success", { count: accounts.length }),
+              { ...successToast, id: toastId, cancel: undefined },
+            );
+          }),
         );
       },
     });

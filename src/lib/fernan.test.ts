@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import {
   fetchFernanPurchase,
@@ -14,7 +14,21 @@ import {
   validateProviderRequest,
   type ProviderRequest,
 } from "./provider-request-policy.ts";
-import { ProviderApiError, type ProviderFetch } from "./provider-request.ts";
+import {
+  ProviderApiError,
+  providerFetchLayer,
+  type ProviderFetch,
+  type ProviderHttp,
+} from "./provider-request.ts";
+
+const runProvider = <A, E>(
+  effect: Effect.Effect<A, E, ProviderHttp>,
+  fetcher: ProviderFetch,
+  signal?: AbortSignal,
+) =>
+  Effect.runPromise(Effect.provide(effect, providerFetchLayer(fetcher)), {
+    signal,
+  });
 
 const id = "550e8400-e29b-41d4-a716-446655440000";
 const product: FernanProduct = {
@@ -89,13 +103,8 @@ function mock(
 
 test("Fernan purchase requests include the documented SOULFIRE referral code", async () => {
   const { fetcher, requests } = mock();
-  const result = await purchaseFernanAccounts(
-    "private-key",
-    product,
-    2,
-    200,
-    "SOULFIRE",
-    undefined,
+  const result = await runProvider(
+    purchaseFernanAccounts("private-key", product, 2, 200, "SOULFIRE"),
     fetcher,
   );
   assert.equal(result.purchase_id, id);
@@ -116,7 +125,10 @@ test("Fernan purchase requests include the documented SOULFIRE referral code", a
 
 test("Fernan omits a removed referral code", async () => {
   const { fetcher, requests } = mock();
-  await purchaseFernanAccounts("key", product, 1, 100, "", undefined, fetcher);
+  await runProvider(
+    purchaseFernanAccounts("key", product, 1, 100, ""),
+    fetcher,
+  );
   assert.deepEqual(JSON.parse(requests.at(-1)?.body ?? ""), {
     product_id: 1,
     amount: 1,
@@ -154,13 +166,8 @@ test("Fernan blocks invalid or stale purchases before the paid request", async (
   ]) {
     const { fetcher, requests } = mock(change);
     await assert.rejects(
-      purchaseFernanAccounts(
-        "key",
-        product,
-        2,
-        200,
-        "SOULFIRE",
-        undefined,
+      runProvider(
+        purchaseFernanAccounts("key", product, 2, 200, "SOULFIRE"),
         fetcher,
       ),
     );
@@ -172,13 +179,8 @@ test("Fernan blocks invalid or stale purchases before the paid request", async (
   for (const amount of [0, 1.5, 101]) {
     const { fetcher, requests } = mock();
     await assert.rejects(
-      purchaseFernanAccounts(
-        "key",
-        product,
-        amount,
-        200,
-        "SOULFIRE",
-        undefined,
+      runProvider(
+        purchaseFernanAccounts("key", product, amount, 200, "SOULFIRE"),
         fetcher,
       ),
     );
@@ -189,13 +191,8 @@ test("Fernan blocks invalid or stale purchases before the paid request", async (
 test("Fernan never retries a rejected paid request", async () => {
   const { fetcher, requests } = mock({ error: true });
   await assert.rejects(
-    purchaseFernanAccounts(
-      "key",
-      product,
-      1,
-      100,
-      "SOULFIRE",
-      undefined,
+    runProvider(
+      purchaseFernanAccounts("key", product, 1, 100, "SOULFIRE"),
       fetcher,
     ),
     { reason: "rejected" },
@@ -218,7 +215,7 @@ test("only a failed paid request leaves a Fernan purchase uncertain", async () =
       return base(request, signal);
     };
     await assert.rejects(
-      purchaseFernanAccounts("key", product, 1, 100, "", undefined, fetcher),
+      runProvider(purchaseFernanAccounts("key", product, 1, 100, ""), fetcher),
       (error: unknown) =>
         Schema.is(ProviderApiError)(error) &&
         error.reason === "network" &&
@@ -254,7 +251,7 @@ test("Fernan imports delivered access tokens and decodes cookie files", () => {
 
 test("Fernan can recover an existing purchase without placing another order", async () => {
   const { fetcher, requests } = mock();
-  const purchase = await fetchFernanPurchase("key", id, undefined, fetcher);
+  const purchase = await runProvider(fetchFernanPurchase("key", id), fetcher);
   assert.equal(purchase.products[0]?.access_token, "test-access-token");
   assert.equal(requests.length, 1);
   assert.equal(requests[0]?.method, "GET");

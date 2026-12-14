@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Effect } from "effect";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import {
   fetchLocaltsBalance,
@@ -11,12 +12,26 @@ import {
   type LocaltsOrder,
   type LocaltsProduct,
 } from "./localts.ts";
-import { ProviderApiError, type ProviderFetch } from "./provider-request.ts";
+import {
+  ProviderApiError,
+  providerFetchLayer,
+  type ProviderFetch,
+  type ProviderHttp,
+} from "./provider-request.ts";
 import {
   validateProviderRequest,
   type ProviderRequest,
 } from "./provider-request-policy.ts";
 import { assertDefined } from "@/lib/assert-defined";
+
+const runProvider = <A, E>(
+  effect: Effect.Effect<A, E, ProviderHttp>,
+  fetcher: ProviderFetch,
+  signal?: AbortSignal,
+) =>
+  Effect.runPromise(Effect.provide(effect, providerFetchLayer(fetcher)), {
+    signal,
+  });
 
 const product: LocaltsProduct = {
   id: "cookie-alts",
@@ -87,12 +102,8 @@ test("Localts pricing applies the highest eligible quantity tier", () => {
 test("Localts verifies stock, balance and price before one credit-funded purchase", async () => {
   const { fetcher, requests } = mock();
   assert.equal(
-    await purchaseLocaltsAccounts(
-      "private-key",
-      product,
-      5,
-      45,
-      undefined,
+    await runProvider(
+      purchaseLocaltsAccounts("private-key", product, 5, 45),
       fetcher,
     ),
     "order-123",
@@ -115,7 +126,7 @@ test("Localts will not buy after a price change, insufficient balance or stock l
   for (const change of [{ price: 11 }, { balance: 1 }, { stock: 0 }]) {
     const { fetcher, requests } = mock(change);
     await assert.rejects(
-      purchaseLocaltsAccounts("key", product, 1, 10, undefined, fetcher),
+      runProvider(purchaseLocaltsAccounts("key", product, 1, 10), fetcher),
     );
     assert.equal(
       requests.some((request) => request.method === "POST"),
@@ -129,24 +140,22 @@ test("Localts business errors cannot masquerade as successful orders", async () 
     purchase: { success: false, error: "secret account details" },
   });
   await assert.rejects(
-    purchaseLocaltsAccounts("key", product, 1, 10, undefined, fetcher),
+    runProvider(purchaseLocaltsAccounts("key", product, 1, 10), fetcher),
     { message: "Provider request failed: rejected" },
   );
 });
 
 test("Localts order IDs are encoded and verified before importing", async () => {
   const { fetcher, requests } = mock();
-  const result = await fetchLocaltsOrder(
-    "key",
-    "order-123",
-    undefined,
+  const result = await runProvider(
+    fetchLocaltsOrder("key", "order-123"),
     fetcher,
   );
   assert.equal(result["order-id"], "order-123");
   assert.ok(requests[0]);
   assert.equal(new URL(requests[0].url).searchParams.get("id"), "order-123");
   await assert.rejects(
-    fetchLocaltsOrder("key", "other&amount=999", undefined, fetcher),
+    runProvider(fetchLocaltsOrder("key", "other&amount=999"), fetcher),
     { reason: "response" },
   );
 });
@@ -204,7 +213,7 @@ test("Localts does not import pending, packaging or fully refunded orders", () =
 
 test("Localts empty keys do not trigger authenticated balance requests", async () => {
   const { fetcher, requests } = mock();
-  await assert.rejects(fetchLocaltsBalance(" ", undefined, fetcher), {
+  await assert.rejects(runProvider(fetchLocaltsBalance(" "), fetcher), {
     reason: "authentication",
   });
   assert.equal(requests.length, 0);
@@ -234,7 +243,7 @@ test("Localts aborts sibling preflight requests after failure and never purchase
     throw ProviderApiError.new("authentication");
   };
   await assert.rejects(
-    purchaseLocaltsAccounts("key", product, 1, 10, undefined, fetcher),
+    runProvider(purchaseLocaltsAccounts("key", product, 1, 10), fetcher),
     {
       reason: "authentication",
     },
@@ -258,7 +267,7 @@ test("Localts does not retry an uncertain paid request", async () => {
       return { status: 502, body: "private account details" };
     };
     await assert.rejects(
-      purchaseLocaltsAccounts("key", product, 1, 10, undefined, fetcher),
+      runProvider(purchaseLocaltsAccounts("key", product, 1, 10), fetcher),
       {
         reason: failure === "network" ? "network" : "response",
         message: `Provider request failed: ${failure === "network" ? "network" : "response"}`,
@@ -305,7 +314,7 @@ test("Localts loads its catalog with the API key and keeps only account products
       }),
     };
   };
-  const products = await fetchLocaltsProducts(" key ", undefined, fetcher);
+  const products = await runProvider(fetchLocaltsProducts(" key "), fetcher);
   assert.deepEqual(
     products.map((entry) => [entry.id, entry.access]),
     [
@@ -314,7 +323,7 @@ test("Localts loads its catalog with the API key and keeps only account products
     ],
   );
   assert.equal(requests[0]?.headers?.["X-API-Key"], "key");
-  await assert.rejects(fetchLocaltsProducts(" ", undefined, fetcher), {
+  await assert.rejects(runProvider(fetchLocaltsProducts(" "), fetcher), {
     reason: "authentication",
   });
   assert.equal(requests.length, 1);

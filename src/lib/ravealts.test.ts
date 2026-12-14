@@ -1,11 +1,25 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fetchRavealtsStock } from "./ravealts.ts";
-import type { ProviderFetch } from "./provider-request.ts";
+import { Effect } from "effect";
+import { ravealtsStock } from "./ravealts.ts";
+import {
+  providerFetchLayer,
+  type ProviderFetch,
+  type ProviderHttp,
+} from "./provider-request.ts";
 import {
   type ProviderRequest,
   validateProviderRequest,
 } from "./provider-request-policy.ts";
+
+const runProvider = <A, E>(
+  effect: Effect.Effect<A, E, ProviderHttp>,
+  fetcher: ProviderFetch,
+  signal?: AbortSignal,
+) =>
+  Effect.runPromise(Effect.provide(effect, providerFetchLayer(fetcher)), {
+    signal,
+  });
 
 function mock(status: number, body: unknown) {
   const requests: ProviderRequest[] = [];
@@ -43,7 +57,7 @@ test("Ravealts stock comes from the public store products endpoint", async () =>
       },
     ],
   });
-  const stock = await fetchRavealtsStock(undefined, fetcher);
+  const stock = await runProvider(ravealtsStock, fetcher);
   assert.deepEqual(
     stock.map((entry) => [entry.category, entry.price, entry.stockCount]),
     [
@@ -69,7 +83,7 @@ test("unexpected Ravealts stock responses are rejected", async () => {
     [503, { success: true, data: [] }],
   ] as const) {
     const { fetcher } = mock(status, body);
-    await assert.rejects(fetchRavealtsStock(undefined, fetcher), {
+    await assert.rejects(runProvider(ravealtsStock, fetcher), {
       reason: "response",
     });
   }

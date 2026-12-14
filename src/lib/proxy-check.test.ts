@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { create } from "@bufbuild/protobuf";
+import { Effect, Exit, Fiber } from "effect";
 import { ProxyCheckResponseSchema } from "@/generated/soulfire/proxy-check_pb";
 import { checkProxies } from "./proxy-check";
 import { rpcStream } from "./rpc";
@@ -23,15 +24,16 @@ test("consumes progress before removing failed proxies in one batch", async () =
     events.push("stream finished");
     yield end();
   }
-  const result = await checkProxies(
-    rpcStream("Test.Check", () => responses()),
-    new AbortController().signal,
-    async (proxies) => {
-      events.push(`remove ${proxies.map((p) => p.address).join(",")}`);
-    },
-    ({ success, failed: failedCount }) => {
-      events.push(`progress ${success + failedCount}`);
-    },
+  const result = await Effect.runPromise(
+    checkProxies(
+      rpcStream("Test.Check", () => responses()),
+      async (proxies) => {
+        events.push(`remove ${proxies.map((p) => p.address).join(",")}`);
+      },
+      ({ success, failed: failedCount }) => {
+        events.push(`progress ${success + failedCount}`);
+      },
+    ),
   );
   assert.deepEqual(result, { success: 1, failed: 2 });
   assert.deepEqual(events, [
@@ -43,25 +45,36 @@ test("consumes progress before removing failed proxies in one batch", async () =
   ]);
 });
 
+async function* untilCancelled(signal: AbortSignal) {
+  yield failed("host:1");
+  // The server keeps checking until the client cancels.
+  await new Promise((resolve) => {
+    signal.addEventListener("abort", resolve, { once: true });
+  });
+  yield end();
+}
+
 test("cancellation does not remove partially checked proxies", async () => {
-  const abort = new AbortController();
   let removals = 0;
-  async function* responses() {
-    yield failed("host:1");
-    abort.abort();
-    yield end();
-  }
-  await assert.rejects(
+  let checked!: () => void;
+  const progressed = new Promise<void>((resolve) => {
+    checked = resolve;
+  });
+  const fiber = Effect.runFork(
     checkProxies(
-      rpcStream("Test.Check", () => responses()),
-      abort.signal,
+      rpcStream("Test.Check", (signal) => untilCancelled(signal)),
       async () => {
         removals++;
       },
-      () => {},
+      () => {
+        checked();
+      },
     ),
-    { name: "AbortError" },
   );
+  await progressed;
+  await fiber.pipe(Fiber.interrupt, Effect.runPromise);
+  const exit = await fiber.pipe(Fiber.await, Effect.runPromise);
+  assert.equal(Exit.hasInterrupts(exit), true);
   assert.equal(removals, 0);
 });
 
@@ -75,22 +88,24 @@ async function* complete() {
 
 test("an incomplete stream or failed settings write cannot report success", async () => {
   await assert.rejects(
-    checkProxies(
-      rpcStream("Test.Check", () => incomplete()),
-      new AbortController().signal,
-      async () => {},
-      () => {},
+    Effect.runPromise(
+      checkProxies(
+        rpcStream("Test.Check", () => incomplete()),
+        async () => {},
+        () => {},
+      ),
     ),
     /completion message/u,
   );
   await assert.rejects(
-    checkProxies(
-      rpcStream("Test.Check", () => complete()),
-      new AbortController().signal,
-      async () => {
-        throw new Error("write failed");
-      },
-      () => {},
+    Effect.runPromise(
+      checkProxies(
+        rpcStream("Test.Check", () => complete()),
+        async () => {
+          throw new Error("write failed");
+        },
+        () => {},
+      ),
     ),
     /write failed/u,
   );

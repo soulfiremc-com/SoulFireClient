@@ -60,7 +60,7 @@ import { ProviderApiError } from "@/lib/provider-request.ts";
 import { isOneOf } from "@/lib/is-one-of";
 import { FERNAN_IMPORT_FORMATS } from "@/lib/fernan";
 
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 type Stage = "connect" | "choose" | "review" | "import";
 export type AccountImport = (
@@ -122,19 +122,21 @@ export function FernanFlow({
     setError(null);
     setStage(next);
   };
-  const connect = () =>
-    run(async (signal) => {
-      const result = await fetchFernanAccount(key, signal);
-      signal.throwIfAborted();
-      await savedKey.save(key);
-      setAccount(result);
-      setBalance(result.balance);
-      // Fresh stock, balance and order history make another explicit order
-      // safe to review, including after an uncertain purchase.
-      setPurchased(false);
-      setUncertain(false);
-      setStage("choose");
-    });
+  const connect = () => {
+    run(
+      Effect.gen(function* () {
+        const result = yield* fetchFernanAccount(key);
+        yield* savedKey.save(key);
+        setAccount(result);
+        setBalance(result.balance);
+        // Fresh stock, balance and order history make another explicit order
+        // safe to review, including after an uncertain purchase.
+        setPurchased(false);
+        setUncertain(false);
+        setStage("choose");
+      }),
+    );
+  };
 
   const steps = (["connect", "choose", "review", "import"] as const).map(
     (id) => ({ id, label: t(`providers.steps.${id}`) }),
@@ -208,10 +210,7 @@ export function FernanFlow({
             <span />
           )}
           {stage === "connect" && (
-            <Button
-              disabled={busy || !key.trim()}
-              onClick={() => void connect()}
-            >
+            <Button disabled={busy || !key.trim()} onClick={connect}>
               <BusyIcon
                 busy={busy}
                 icon={<KeyRoundIcon data-icon="inline-start" />}
@@ -241,19 +240,19 @@ export function FernanFlow({
           {stage === "choose" && mode === "recover" && (
             <Button
               disabled={busy || !purchaseId.trim()}
-              onClick={() =>
-                void run(async (signal) => {
-                  const result = await fetchFernanPurchase(
-                    key,
-                    purchaseId.trim(),
-                    signal,
-                  );
-                  signal.throwIfAborted();
-                  setPurchase(result);
-                  setJustBought(false);
-                  setStage("import");
-                })
-              }
+              onClick={() => {
+                run(
+                  fetchFernanPurchase(key, purchaseId.trim()).pipe(
+                    Effect.tap((result) =>
+                      Effect.sync(() => {
+                        setPurchase(result);
+                        setJustBought(false);
+                        setStage("import");
+                      }),
+                    ),
+                  ),
+                );
+              }}
             >
               <BusyIcon
                 busy={busy}
@@ -274,17 +273,22 @@ export function FernanFlow({
                 purchased ||
                 uncertain
               }
-              onClick={() =>
-                void run(async (signal) => {
-                  if (!product || total === null) return;
-                  try {
-                    const result = await purchaseFernanAccounts(
+              onClick={() => {
+                run(
+                  Effect.gen(function* () {
+                    if (!product || total === null) return;
+                    const result = yield* purchaseFernanAccounts(
                       key,
                       product,
                       amount,
                       total,
                       referral,
-                      signal,
+                    ).pipe(
+                      Effect.tapError((error_) =>
+                        Effect.sync(() => {
+                          if (isUncertainPurchase(error_)) setUncertain(true);
+                        }),
+                      ),
                     );
                     setPurchase(result);
                     setPurchaseId(result.purchase_id);
@@ -308,12 +312,9 @@ export function FernanFlow({
                     setPurchased(true);
                     setBalance(result.balance_after ?? null);
                     setStage("import");
-                  } catch (error_) {
-                    if (isUncertainPurchase(error_)) setUncertain(true);
-                    throw error_;
-                  }
-                })
-              }
+                  }),
+                );
+              }}
             >
               <BusyIcon
                 busy={busy}
@@ -404,12 +405,7 @@ export function FernanFlow({
                 {t("providers.modeRecover")}
               </ToggleGroupItem>
             </ToggleGroup>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              onClick={() => void connect()}
-            >
+            <Button variant="ghost" size="sm" disabled={busy} onClick={connect}>
               <BusyIcon
                 busy={busy}
                 icon={<RefreshCwIcon data-icon="inline-start" />}
@@ -619,7 +615,7 @@ export function FernanFlow({
             <UncertainNotice
               onRecover={() => {
                 setMode("recover");
-                void connect();
+                connect();
               }}
             />
           )}
