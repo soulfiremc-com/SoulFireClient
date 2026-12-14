@@ -81,33 +81,37 @@ export function cacheEdit<T>(
  * it marks the edited queries as invalid, so the next fetch loads full server
  * state. Callers still invalidate on settle to refetch at once.
  */
-export async function optimisticWrite(
+export function optimisticWrite(
   transport: Transport | null,
   queryClient: QueryClient,
   edits: readonly CacheEdit[],
   write: (transport: Transport) => Effect.Effect<unknown, ConnectError>,
 ): Promise<void> {
-  if (transport === null) {
-    throw DemoReadOnlyError.make({});
-  }
+  return Effect.gen(function* () {
+    if (transport === null) return yield* DemoReadOnlyError.make({});
 
-  await Promise.all(
-    edits.map(({ queryKey }) => queryClient.cancelQueries({ queryKey })),
-  );
-  for (const edit of edits) {
-    edit.apply(queryClient);
-  }
+    yield* Effect.forEach(
+      edits,
+      ({ queryKey }) =>
+        Effect.promise(() => queryClient.cancelQueries({ queryKey })),
+      { concurrency: "unbounded", discard: true },
+    );
+    for (const edit of edits) edit.apply(queryClient);
 
-  try {
-    await Effect.runPromise(write(transport));
-  } catch (error) {
-    await Promise.all(
-      edits.map(({ queryKey }) =>
-        queryClient.invalidateQueries({ queryKey, refetchType: "none" }),
+    return yield* Effect.suspend(() => write(transport)).pipe(
+      Effect.asVoid,
+      Effect.onError(() =>
+        Effect.forEach(
+          edits,
+          ({ queryKey }) =>
+            Effect.promise(() =>
+              queryClient.invalidateQueries({ queryKey, refetchType: "none" }),
+            ),
+          { concurrency: "unbounded", discard: true },
+        ),
       ),
     );
-    throw error;
-  }
+  }).pipe(Effect.runPromise);
 }
 
 function updateEntry<T extends BaseSettings>(
@@ -167,7 +171,7 @@ function editBotConfig(
   }));
 }
 
-export async function setInstanceIcon(
+export function setInstanceIcon(
   icon: string,
   instanceInfo: { id: string },
   transport: Transport | null,
@@ -175,7 +179,7 @@ export async function setInstanceIcon(
   instanceInfoQueryKey: QueryKey,
   instanceListQueryKey: QueryKey,
 ) {
-  await optimisticWrite(
+  return optimisticWrite(
     transport,
     queryClient,
     [
@@ -193,7 +197,7 @@ export async function setInstanceIcon(
   );
 }
 
-export async function setInstanceFriendlyName(
+export function setInstanceFriendlyName(
   friendlyName: string,
   instanceInfo: { id: string },
   transport: Transport | null,
@@ -201,7 +205,7 @@ export async function setInstanceFriendlyName(
   instanceInfoQueryKey: QueryKey,
   instanceListQueryKey: QueryKey,
 ) {
-  await optimisticWrite(
+  return optimisticWrite(
     transport,
     queryClient,
     [
@@ -222,7 +226,7 @@ export async function setInstanceFriendlyName(
 }
 
 /** Replaces the whole instance config. Used only for profile import. */
-export async function setInstanceConfigFull(
+export function setInstanceConfigFull(
   jsonProfile: ProfileRoot,
   instanceInfo: { id: string },
   transport: Transport | null,
@@ -230,7 +234,7 @@ export async function setInstanceConfigFull(
   instanceInfoQueryKey: QueryKey,
 ) {
   const config = convertToInstanceProto(jsonProfile);
-  await optimisticWrite(
+  return optimisticWrite(
     transport,
     queryClient,
     [
@@ -248,7 +252,7 @@ export async function setInstanceConfigFull(
   );
 }
 
-export async function updateInstanceConfigEntry(
+export function updateInstanceConfigEntry(
   namespace: string,
   key: string,
   value: JsonValue,
@@ -257,7 +261,7 @@ export async function updateInstanceConfigEntry(
   queryClient: QueryClient,
   instanceInfoQueryKey: QueryKey,
 ) {
-  await optimisticWrite(
+  return optimisticWrite(
     transport,
     queryClient,
     [
@@ -275,7 +279,7 @@ export async function updateInstanceConfigEntry(
   );
 }
 
-export async function updateServerConfigEntry(
+export function updateServerConfigEntry(
   namespace: string,
   key: string,
   value: JsonValue,
@@ -283,7 +287,7 @@ export async function updateServerConfigEntry(
   queryClient: QueryClient,
   serverInfoQueryKey: QueryKey,
 ) {
-  await optimisticWrite(
+  return optimisticWrite(
     transport,
     queryClient,
     [
@@ -302,7 +306,7 @@ export async function updateServerConfigEntry(
 }
 
 /** Bot settings live on the bot's account in the instance info. */
-export async function updateBotConfigEntry(
+export function updateBotConfigEntry(
   namespace: string,
   key: string,
   value: JsonValue,
@@ -316,7 +320,7 @@ export async function updateBotConfigEntry(
     key,
     value: jsonToValue(value),
   });
-  await optimisticWrite(
+  return optimisticWrite(
     transport,
     queryClient,
     [
@@ -346,7 +350,7 @@ export async function updateBotConfigEntry(
   );
 }
 
-export async function removeBotConfigEntry(
+export function removeBotConfigEntry(
   namespace: string,
   key: string,
   instanceId: string,
@@ -355,7 +359,7 @@ export async function removeBotConfigEntry(
   queryClient: QueryClient,
   instanceInfoQueryKey: QueryKey,
 ) {
-  await optimisticWrite(
+  return optimisticWrite(
     transport,
     queryClient,
     [
@@ -379,14 +383,14 @@ export async function removeBotConfigEntry(
   );
 }
 
-export async function addInstanceAccountsBatch(
+export function addInstanceAccountsBatch(
   accounts: ProfileAccount[],
   instanceInfo: { id: string },
   transport: Transport | null,
   queryClient: QueryClient,
   instanceInfoQueryKey: QueryKey,
 ) {
-  await optimisticWrite(
+  return optimisticWrite(
     transport,
     queryClient,
     [
@@ -403,7 +407,7 @@ export async function addInstanceAccountsBatch(
   );
 }
 
-export async function removeInstanceAccountsBatch(
+export function removeInstanceAccountsBatch(
   profileIds: string[],
   instanceInfo: { id: string },
   transport: Transport | null,
@@ -411,7 +415,7 @@ export async function removeInstanceAccountsBatch(
   instanceInfoQueryKey: QueryKey,
 ) {
   const removed = new Set(profileIds);
-  await optimisticWrite(
+  return optimisticWrite(
     transport,
     queryClient,
     [
@@ -428,7 +432,7 @@ export async function removeInstanceAccountsBatch(
   );
 }
 
-export async function applyGeneratedAccounts(
+export function applyGeneratedAccounts(
   newAccounts: ProfileAccount[],
   mode: GenerateAccountsMode,
   instanceInfo: { id: string },
@@ -437,17 +441,16 @@ export async function applyGeneratedAccounts(
   instanceInfoQueryKey: QueryKey,
 ) {
   if (mode !== "REPLACE_ALL") {
-    await addInstanceAccountsBatch(
+    return addInstanceAccountsBatch(
       newAccounts,
       instanceInfo,
       transport,
       queryClient,
       instanceInfoQueryKey,
     );
-    return;
   }
 
-  await optimisticWrite(
+  return optimisticWrite(
     transport,
     queryClient,
     [
@@ -464,14 +467,14 @@ export async function applyGeneratedAccounts(
   );
 }
 
-export async function addInstanceProxiesBatch(
+export function addInstanceProxiesBatch(
   proxies: ProfileProxy[],
   instanceInfo: { id: string },
   transport: Transport | null,
   queryClient: QueryClient,
   instanceInfoQueryKey: QueryKey,
 ) {
-  await optimisticWrite(
+  return optimisticWrite(
     transport,
     queryClient,
     [
@@ -488,14 +491,14 @@ export async function addInstanceProxiesBatch(
   );
 }
 
-export async function removeInstanceProxyEntries(
+export function removeInstanceProxyEntries(
   proxies: ProfileProxy[],
   instanceInfo: { id: string },
   transport: Transport | null,
   queryClient: QueryClient,
   instanceInfoQueryKey: QueryKey,
 ) {
-  await optimisticWrite(
+  return optimisticWrite(
     transport,
     queryClient,
     [
@@ -512,13 +515,13 @@ export async function removeInstanceProxyEntries(
   );
 }
 
-export async function setSelfUsername(
+export function setSelfUsername(
   username: string,
   transport: Transport | null,
   queryClient: QueryClient,
   clientDataQueryKey: QueryKey,
 ) {
-  await optimisticWrite(
+  return optimisticWrite(
     transport,
     queryClient,
     [
@@ -531,13 +534,13 @@ export async function setSelfUsername(
   );
 }
 
-export async function setSelfEmail(
+export function setSelfEmail(
   email: string,
   transport: Transport | null,
   queryClient: QueryClient,
   clientDataQueryKey: QueryKey,
 ) {
-  await optimisticWrite(
+  return optimisticWrite(
     transport,
     queryClient,
     [

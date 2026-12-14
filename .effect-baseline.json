@@ -290,7 +290,6 @@
   "src/lib/import-read.ts#async-function": 1,
   "src/lib/instance-info-query.ts#async-function": 1,
   "src/lib/instance-info-query.ts#runtime-execution": 1,
-  "src/lib/instance-mutations.ts#async-function": 15,
   "src/lib/instance-mutations.ts#runtime-execution": 1,
   "src/lib/integrated-startup.ts#async-function": 2,
   "src/lib/integrated-startup.ts#global-console": 1,
