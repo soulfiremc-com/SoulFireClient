@@ -1,10 +1,8 @@
 import type { ConnectError } from "@connectrpc/connect";
-import type { Stream } from "effect";
+import { Deferred, Effect, Schema, Stream } from "effect";
+import { TaggedError as TaggedFailure } from "effect/Schema";
 import type { DeviceCodeAuthResponse } from "@/generated/soulfire/mc-auth_pb";
-import { observeServerStream } from "@/lib/protobuf.ts";
 import type { ProfileAccount } from "@/lib/types.ts";
-
-import { Deferred, Effect } from "effect";
 
 export interface DeviceCodeData {
   userCode: string;
@@ -12,68 +10,67 @@ export interface DeviceCodeData {
   directVerificationUri: string;
 }
 
+/** The sign-in stream closed before it sent an account. */
+export class DeviceCodeLoginEndedError extends TaggedFailure<
+  DeviceCodeLoginEndedError,
+  { readonly brand: unique symbol }
+>()("DeviceCodeLoginEndedError", {}) {
+  override get message() {
+    return "Sign-in ended early";
+  }
+}
+
+export const isDeviceCodeLoginEndedError = Schema.is(DeviceCodeLoginEndedError);
+
 export type DeviceCodeLoginResult =
   | { outcome: "account"; account: ProfileAccount }
   | { outcome: "cancelled" }
-  | { outcome: "error"; error: unknown };
-
-export interface DeviceCodeLoginJob {
-  result: Promise<DeviceCodeLoginResult>;
-  cancel: () => void;
-}
+  | { outcome: "error"; error: ConnectError | DeviceCodeLoginEndedError };
 
 /**
- * Reads one device code login stream. The job settles once: with the signed
- * in account, when cancel() runs, or when the stream fails or ends without
- * an account.
+ * Reads one device code login stream. It settles with the signed in account,
+ * as cancelled once `cancelled` completes, which stops the stream, or with
+ * the error when the stream fails or ends without an account.
  */
-export function watchDeviceCodeLogin(
-  open: (
-    signal: AbortSignal,
-  ) => Stream.Stream<DeviceCodeAuthResponse, ConnectError>,
-  onCode: (code: DeviceCodeData) => void,
-): DeviceCodeLoginJob {
-  const controller = new AbortController();
-  let settled = false;
-  const done = Deferred.makeUnsafe<DeviceCodeLoginResult>();
-  const result = Deferred.await(done).pipe(Effect.runPromise);
-  const finish = (next: DeviceCodeLoginResult) => {
-    if (settled) return;
-    settled = true;
-    Deferred.doneUnsafe(done, Effect.succeed(next));
-  };
-
-  void observeServerStream(open(controller.signal), {
-    onMessage: (response) => {
-      if (settled) return;
-      const data = response.data;
-      if (data.case === "account") {
-        finish({ outcome: "account", account: data.value });
-      } else if (data.case === "deviceCode") {
-        onCode({
-          userCode: data.value.userCode,
-          verificationUri: data.value.verificationUri,
-          directVerificationUri: data.value.directVerificationUri,
-        });
-      }
-    },
-    onError: (error) => {
-      finish({ outcome: "error", error });
-    },
-  }).then(() => {
-    // A stream that closes without an account did not sign in.
-    finish(
-      controller.signal.aborted
-        ? { outcome: "cancelled" }
-        : { outcome: "error", error: new Error("Sign-in ended early") },
+export const watchDeviceCodeLogin = Effect.fn("watchDeviceCodeLogin")(
+  function* (
+    stream: Stream.Stream<DeviceCodeAuthResponse, ConnectError>,
+    onCode: (code: DeviceCodeData) => void,
+    cancelled: Deferred.Deferred<undefined>,
+  ) {
+    let account: ProfileAccount | undefined;
+    const login = stream.pipe(
+      Stream.runForEachWhile((response) =>
+        Effect.sync(() => {
+          const data = response.data;
+          if (data.case === "account") {
+            account = data.value;
+            return false;
+          }
+          if (data.case === "deviceCode") {
+            onCode({
+              userCode: data.value.userCode,
+              verificationUri: data.value.verificationUri,
+              directVerificationUri: data.value.directVerificationUri,
+            });
+          }
+          return true;
+        }),
+      ),
+      Effect.map((): DeviceCodeLoginResult =>
+        account === undefined
+          ? { outcome: "error", error: DeviceCodeLoginEndedError.make({}) }
+          : { outcome: "account", account },
+      ),
+      Effect.catch((error) =>
+        Effect.succeed<DeviceCodeLoginResult>({ outcome: "error", error }),
+      ),
     );
-  });
-
-  return {
-    result,
-    cancel: () => {
-      controller.abort();
-      finish({ outcome: "cancelled" });
-    },
-  };
-}
+    return yield* Effect.raceFirst(
+      login,
+      Deferred.await(cancelled).pipe(
+        Effect.as<DeviceCodeLoginResult>({ outcome: "cancelled" }),
+      ),
+    );
+  },
+);

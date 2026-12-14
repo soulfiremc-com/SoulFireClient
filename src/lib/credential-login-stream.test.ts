@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { Stream } from "effect";
+import { Deferred, Effect, Stream } from "effect";
 import { MinecraftAccountProtoSchema } from "@/generated/soulfire/common_pb";
 import {
   type CredentialsAuthResponse,
@@ -30,6 +30,16 @@ const end = create(CredentialsAuthResponseSchema, {
   data: { case: "end", value: {} },
 });
 
+const run = (
+  stream: Stream.Stream<CredentialsAuthResponse, ConnectError>,
+  total: number,
+  onProgress: (progress: CredentialLoginProgress) => void = () => {},
+  cancelled = Deferred.makeUnsafe<undefined>(),
+) =>
+  Effect.runPromise(
+    collectCredentialLogins(stream, total, onProgress, cancelled),
+  );
+
 function profileIds(accounts: { profileId: string }[]) {
   return accounts.map((account) => account.profileId);
 }
@@ -37,15 +47,13 @@ function profileIds(accounts: { profileId: string }[]) {
 describe("collectCredentialLogins", () => {
   test("completes on end and reports progress", async () => {
     const progress: CredentialLoginProgress[] = [];
-    const job = collectCredentialLogins(
-      () => Stream.fromIterable([success("a"), failure, success("b"), end]),
+    const result = await run(
+      Stream.fromIterable([success("a"), failure, success("b"), end]),
       3,
       (entry) => {
         progress.push(entry);
       },
     );
-
-    const result = await job.result;
     expect(result.outcome).toBe("complete");
     expect(profileIds(result.accounts)).toEqual(["a", "b"]);
     expect(result.failed).toBe(1);
@@ -59,49 +67,41 @@ describe("collectCredentialLogins", () => {
 
   test("keeps signed in accounts when the stream fails", async () => {
     const cause = new ConnectError("down", Code.Unavailable);
-    const job = collectCredentialLogins(
-      () =>
-        Stream.concat(Stream.fromIterable([success("a")]), Stream.fail(cause)),
+    const result = await run(
+      Stream.concat(Stream.fromIterable([success("a")]), Stream.fail(cause)),
       2,
-      () => {},
     );
-
-    const result = await job.result;
     expect(result.outcome).toBe("error");
     expect(result.error).toBe(cause);
     expect(profileIds(result.accounts)).toEqual(["a"]);
   });
 
   test("treats a stream that closes without end as an error", async () => {
-    const job = collectCredentialLogins(
-      () => Stream.fromIterable([success("a")]),
-      2,
-      () => {},
-    );
-
-    const result = await job.result;
+    const result = await run(Stream.fromIterable([success("a")]), 2);
     expect(result.outcome).toBe("error");
     expect(profileIds(result.accounts)).toEqual(["a"]);
   });
 
-  test("keeps signed in accounts on cancel and ignores later messages", async () => {
-    let signal: AbortSignal | undefined;
-    const job = collectCredentialLogins(
-      (abortSignal) => {
-        signal = abortSignal;
-        return Stream.concat(Stream.fromIterable([success("a")]), Stream.never);
-      },
+  test("keeps signed in accounts on cancel and stops the stream", async () => {
+    const cancelled = Deferred.makeUnsafe<undefined>();
+    let stopped = false;
+    const result = await run(
+      Stream.concat(Stream.fromIterable([success("a")]), Stream.never).pipe(
+        Stream.ensuring(
+          Effect.sync(() => {
+            stopped = true;
+          }),
+        ),
+      ),
       2,
-      () => {},
+      // Cancel after the first message arrives.
+      () => {
+        Deferred.doneUnsafe(cancelled, Effect.undefined);
+      },
+      cancelled,
     );
-    // Let the first message arrive before the cancel.
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, 0);
-    });
-    job.cancel();
 
-    const result = await job.result;
-    expect(signal?.aborted).toBe(true);
+    expect(stopped).toBe(true);
     expect(result.outcome).toBe("cancelled");
     expect(profileIds(result.accounts)).toEqual(["a"]);
   });

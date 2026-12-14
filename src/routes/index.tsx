@@ -88,18 +88,20 @@ function Index() {
   const [authFlowData, setAuthFlowData] = useState<AuthFlowData | null>(null);
 
   const redirect = searchParams.redirect;
-  const continueToApp = useCallback(async () => {
-    await navigate({
-      to: redirect ?? "/user",
-      replace: true,
-      reloadDocument: true,
-    });
-  }, [navigate, redirect]);
+  const continueToApp = useCallback(
+    () =>
+      navigate({
+        to: redirect ?? "/user",
+        replace: true,
+        reloadDocument: true,
+      }),
+    [navigate, redirect],
+  );
 
   const redirectWithCredentials: LoginFunction = useCallback(
-    async (type, address, token) => {
+    (type, address, token) => {
       setAuthentication(type, address.trim(), token.trim());
-      await continueToApp();
+      return continueToApp();
     },
     [continueToApp],
   );

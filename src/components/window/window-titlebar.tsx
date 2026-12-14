@@ -1,3 +1,4 @@
+import { useAtomSet } from "@effect/atom-react";
 import { SiDiscord } from "@icons-pack/react-simple-icons";
 import { useCanGoBack, useRouter } from "@tanstack/react-router";
 import {
@@ -18,6 +19,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { Atom } from "effect/reactivity";
 import DynamicIcon from "@/components/dynamic-icon.tsx";
 import { ExternalLink } from "@/components/external-link.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -27,6 +29,10 @@ import { desktop, isDesktopApp } from "@/lib/desktop.ts";
 import type { SoulFireDesktopApi } from "@/lib/desktop-api";
 import { cn } from "@/lib/utils.tsx";
 import { titlebarClassName } from "./titlebar-class-name.ts";
+import {
+  makeWindowMaximizedAtom,
+  toggleMaximizedAtom,
+} from "./window-atoms.ts";
 
 interface TitlebarLink {
   title: string;
@@ -98,45 +104,18 @@ export function WindowControls({
   );
   const [isMaximized, setIsMaximized] = useState(false);
 
+  // oxlint-disable-next-line react/hook-use-state -- Keep the lazily initialized atom for the lifetime of the component.
+  const [maximizedAtom] = useState(makeWindowMaximizedAtom);
+  const watchMaximized = useAtomSet(maximizedAtom);
   useEffect(() => {
     if (!appWindow) {
       return undefined;
     }
-
-    let disposed = false;
-    let unlisten: null | (() => void) = null;
-    const syncWindowState = async () => {
-      let maximized: boolean;
-      try {
-        maximized = await appWindow.isMaximized();
-      } catch {
-        // The POV window can close while a sync is pending. Keep the last
-        // known state instead of reporting an unhandled rejection.
-        return;
-      }
-      if (!disposed) {
-        setIsMaximized(maximized);
-      }
-    };
-
-    void syncWindowState();
-    void appWindow
-      .onResized(() => {
-        void syncWindowState();
-      })
-      .then((cleanup) => {
-        if (disposed) {
-          cleanup();
-        } else {
-          unlisten = cleanup;
-        }
-      });
-
+    watchMaximized({ appWindow, onChange: setIsMaximized });
     return () => {
-      disposed = true;
-      unlisten?.();
+      watchMaximized(Atom.Interrupt);
     };
-  }, [appWindow]);
+  }, [appWindow, watchMaximized]);
 
   const handleMinimize = useCallback(() => {
     if (!appWindow) {
@@ -146,21 +125,14 @@ export function WindowControls({
     void appWindow.minimize();
   }, [appWindow]);
 
+  const toggleMaximized = useAtomSet(toggleMaximizedAtom);
   const handleToggleMaximize = useCallback(() => {
     if (!appWindow) {
       return;
     }
 
-    void (async () => {
-      if (await appWindow.isMaximized()) {
-        await appWindow.unmaximize();
-        setIsMaximized(false);
-      } else {
-        await appWindow.maximize();
-        setIsMaximized(true);
-      }
-    })();
-  }, [appWindow]);
+    toggleMaximized({ appWindow, onChange: setIsMaximized });
+  }, [appWindow, toggleMaximized]);
 
   const handleClose = useCallback(() => {
     if (!appWindow) {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { InstanceService } from "@/generated/soulfire/instance_pb";
 import type { WelcomePlan } from "@/lib/welcome.ts";
 import { applyWelcomePlan, WelcomeSetupError } from "./welcome-setup";
@@ -36,14 +36,13 @@ test("a failed stage reports the progress so far, and a retry skips finished sta
     stages.push(stage);
   };
 
-  const error: unknown = await applyWelcomePlan({
-    transport,
-    plan,
-    projectName: "Demo",
-    onStage: record,
-  }).then(
-    () => assert.fail("The setup should fail"),
-    (error_: unknown) => error_,
+  const error = await Effect.runPromise(
+    applyWelcomePlan({
+      transport,
+      plan,
+      projectName: "Demo",
+      onStage: record,
+    }).pipe(Effect.flip),
   );
   assert.ok(Schema.is(WelcomeSetupError)(error));
   assert.equal(error.stage, "server");
@@ -53,13 +52,15 @@ test("a failed stage reports the progress so far, and a retry skips finished sta
   });
   assert.equal(ConnectError.from(error.cause).code, Code.Unavailable);
 
-  const result = await applyWelcomePlan({
-    transport,
-    plan,
-    projectName: "Demo",
-    progress: error.progress,
-    onStage: record,
-  });
+  const result = await Effect.runPromise(
+    applyWelcomePlan({
+      transport,
+      plan,
+      projectName: "Demo",
+      progress: error.progress,
+      onStage: record,
+    }),
+  );
   assert.deepEqual(result, { instanceId: "project-id", startedBots: 0 });
   assert.equal(created, 1);
   assert.deepEqual(stages, ["project", "server", "server"]);

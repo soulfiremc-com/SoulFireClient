@@ -1,6 +1,6 @@
+import { useAtomSuspense } from "@effect/atom-react";
 import {
   createRootRouteWithContext,
-  deepEqual,
   Outlet,
   useLocation,
 } from "@tanstack/react-router";
@@ -15,14 +15,12 @@ import { PostHogProvider } from "posthog-js/react";
 import { memo, useEffect, useState } from "react";
 import { CustomContextMenu } from "@/components/custom-context-menu.tsx";
 import { AboutProvider } from "@/components/dialog/about-dialog.tsx";
-import {
-  type SystemInfo,
-  SystemInfoContext,
-} from "@/components/providers/system-info-context.tsx";
+import { SystemInfoContext } from "@/components/providers/system-info-context.tsx";
 import { CookieConsentProvider } from "@/components/providers/cookie-consent-provider";
 import { TerminalThemeContext } from "@/components/providers/terminal-theme-context";
 import { ThemeProvider } from "@/components/providers/theme-provider.tsx";
 import { SkipToContent } from "@/components/skip-to-content.tsx";
+import { systemInfoAtom } from "@/components/system-info-atom.ts";
 import { TailwindIndicator } from "@/components/tailwind-indicator.tsx";
 import { Toaster } from "@/components/ui/sonner.tsx";
 import { UpdateReadyPrompt } from "@/components/update-ready-prompt.tsx";
@@ -41,66 +39,9 @@ import posthog from "@/lib/posthog.ts";
 import { buildDocumentTitle } from "@/lib/route-title.ts";
 import { getTerminalTheme } from "@/lib/utils.tsx";
 
-async function getAvailableProfiles() {
-  try {
-    return await readProfileNames();
-  } catch (error) {
-    // A missing or unreadable profile folder must not stop the app from
-    // loading. The profile pickers show an empty list instead.
-    console.error(error);
-    return [];
-  }
-}
-
-async function readProfileNames() {
-  const profileDir = await desktop.path.resolve(
-    await desktop.path.appConfigDir(),
-    "profile",
-  );
-  await desktop.fs.mkdir(profileDir, { recursive: true });
-
-  return (await desktop.fs.readDir(profileDir))
-    .filter((file) => file.isFile)
-    .filter((file) => file.name)
-    .map((file) => file.name)
-    .filter((file) => file.endsWith(".json"));
-}
-
-async function createSystemInfo() {
-  const [desktopInfo, availableProfiles, sfServerVersion] = await Promise.all([
-    desktop.system.getInfo(),
-    getAvailableProfiles(),
-    desktop.integratedServer.getVersion(),
-  ]);
-  return {
-    availableProfiles,
-    osType: desktopInfo.os.type,
-    osVersion: desktopInfo.os.version,
-    platformName: desktopInfo.os.platform,
-    osLocale: desktopInfo.os.locale,
-    archName: desktopInfo.os.arch,
-    sfServerVersion,
-  };
-}
-
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient;
 }>()({
-  loader: async () => {
-    let systemInfo: SystemInfo | null;
-    if (isDesktopApp()) {
-      systemInfo = await createSystemInfo();
-    } else {
-      systemInfo = null;
-    }
-
-    return {
-      systemInfo,
-    };
-  },
-  // RootLayout reads systemInfo once and the profile watcher keeps it current,
-  // so reloading it on every navigation would only repeat desktop calls.
-  staleTime: Number.POSITIVE_INFINITY,
   component: RootLayout,
   // To make pendingComponent work on root route
   wrapInSuspense: true,
@@ -240,67 +181,15 @@ function WindowThemeSyncer() {
 }
 
 function RootLayout() {
-  const { systemInfo } = Route.useLoaderData();
+  // Suspends with RootPending until the desktop details load.
+  const systemInfo = useAtomSuspense(systemInfoAtom).value;
   const shouldShowWindowTitlebar = useShouldShowWindowTitlebar();
-  const [systemInfoState, setSystemInfoState] = useState<SystemInfo | null>(
-    systemInfo,
-  );
   const [terminalTheme, setTerminalTheme] = useState(getTerminalTheme());
   const appShellStyle = {
     "--titlebar-height": shouldShowWindowTitlebar
       ? WINDOW_TITLEBAR_HEIGHT
       : "0px",
   };
-
-  useEffect(() => {
-    if (isDesktopApp()) {
-      let didUnmount = false;
-      let unwatch: null | (() => void) = null;
-      void (async () => {
-        const profileDir = await desktop.path.resolve(
-          await desktop.path.appConfigDir(),
-          "profile",
-        );
-        const unwatchFn = await desktop.fs.watch(
-          profileDir,
-          () => {
-            void createSystemInfo()
-              .then((newSystemInfo) => {
-                setSystemInfoState((oldSystemInfo) => {
-                  if (deepEqual(oldSystemInfo, newSystemInfo)) {
-                    return oldSystemInfo;
-                  }
-                  return newSystemInfo;
-                });
-              })
-              .catch(console.error);
-          },
-          {
-            delayMs: 500,
-            recursive: true,
-          },
-        );
-
-        // oxlint-disable-next-line typescript/no-unnecessary-condition -- the effect cleanup sets didUnmount while the watcher starts
-        if (didUnmount) {
-          unwatchFn();
-        } else {
-          unwatch = unwatchFn;
-        }
-      })().catch((error: unknown) => {
-        // Without the watcher the profile list keeps its startup value.
-        console.error(error);
-      });
-
-      return () => {
-        didUnmount = true;
-        if (unwatch) {
-          unwatch();
-        }
-      };
-    }
-    return undefined;
-  }, []);
 
   return (
     <PostHogProvider client={posthog}>
@@ -315,7 +204,7 @@ function RootLayout() {
         >
           <WindowThemeSyncer />
           <TooltipProvider delay={500}>
-            <SystemInfoContext value={systemInfoState}>
+            <SystemInfoContext value={systemInfo}>
               <TerminalThemeContext
                 value={{
                   value: terminalTheme,

@@ -1,17 +1,17 @@
+import { useAtomSet } from "@effect/atom-react";
+import { Deferred, Effect } from "effect";
 import { use, useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type ExternalToast, toast } from "sonner";
+import { deviceCodeLoginAtom } from "@/components/accounts/account-login-atoms.ts";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
 import type { AccountTypeDeviceCode } from "@/generated/soulfire/common_pb";
-import { MCAuthService } from "@/generated/soulfire/mc-auth_pb";
-import { getConnectionErrorKind } from "@/lib/connection-errors.ts";
-import {
-  type DeviceCodeData,
-  type DeviceCodeLoginJob,
-  watchDeviceCodeLogin,
-} from "@/lib/device-code-login.ts";
-import { createRpcClient } from "@/lib/rpc";
+import type { DeviceCodeData } from "@/lib/device-code-login.ts";
 import type { ProfileAccount } from "@/lib/types.ts";
+
+const cancelJob = (job: Deferred.Deferred<undefined> | null) => {
+  if (job !== null) Deferred.doneUnsafe(job, Effect.undefined);
+};
 
 /**
  * Runs a device code sign-in with a cancelable loading toast. `code` holds
@@ -31,51 +31,12 @@ export function useDeviceCodeLogin({
   const { t } = useTranslation("instance");
   const transport = use(TransportContext);
   const [code, setCode] = useState<DeviceCodeData | null>(null);
-  const activeJob = useRef<DeviceCodeLoginJob | null>(null);
+  const activeJob = useRef<Deferred.Deferred<undefined> | null>(null);
+  const login = useAtomSet(deviceCodeLoginAtom);
 
   const cancel = useCallback(() => {
-    activeJob.current?.cancel();
+    cancelJob(activeJob.current);
   }, []);
-
-  const save = useCallback(
-    (account: ProfileAccount, toastId: string | number) => {
-      const attempt = async () => {
-        toast.loading(t("account.deviceCodeImportToast.saving"), {
-          id: toastId,
-          cancel: undefined,
-        });
-        try {
-          await saveAccount(account);
-          toast.success(t("account.deviceCodeImportToast.success"), {
-            ...successToast,
-            id: toastId,
-            cancel: undefined,
-          });
-        } catch (error) {
-          console.error(error);
-          // The account already signed in, so offer the save again instead
-          // of making the user sign in from the start.
-          toast.error(t("account.deviceCodeImportToast.saveError"), {
-            id: toastId,
-            cancel: undefined,
-            description: t(
-              `account.listImportToast.errorReason.${getConnectionErrorKind(error)}`,
-            ),
-            duration: Infinity,
-            closeButton: true,
-            action: {
-              label: t("account.deviceCodeImportToast.retrySave"),
-              onClick: () => {
-                void attempt();
-              },
-            },
-          });
-        }
-      };
-      return attempt();
-    },
-    [saveAccount, successToast, t],
-  );
 
   const start = useCallback(
     (type: AccountTypeDeviceCode) => {
@@ -84,50 +45,37 @@ export function useDeviceCodeLogin({
         return;
       }
 
-      activeJob.current?.cancel();
-      const service = createRpcClient(MCAuthService, transport);
-      const job = watchDeviceCodeLogin(
-        (signal) =>
-          service.loginDeviceCode({ instanceId, service: type }, { signal }),
-        setCode,
-      );
+      cancelJob(activeJob.current);
+      const job = Deferred.makeUnsafe<undefined>();
       activeJob.current = job;
       const toastId = toast.loading(
         t("account.deviceCodeImportToast.loading"),
         {
-          cancel: { label: t("common:cancel"), onClick: job.cancel },
+          cancel: {
+            label: t("common:cancel"),
+            onClick: () => {
+              cancelJob(job);
+            },
+          },
         },
       );
-
-      void job.result.then(async (result) => {
-        if (activeJob.current === job) {
-          activeJob.current = null;
-          setCode(null);
-        }
-        switch (result.outcome) {
-          case "cancelled": {
-            toast.dismiss(toastId);
-            break;
+      login({
+        instanceId,
+        type,
+        onCode: setCode,
+        onEnded: () => {
+          if (activeJob.current === job) {
+            activeJob.current = null;
+            setCode(null);
           }
-          case "error": {
-            console.error(result.error);
-            toast.error(t("account.deviceCodeImportToast.error"), {
-              id: toastId,
-              cancel: undefined,
-              description: t(
-                `account.listImportToast.errorReason.${getConnectionErrorKind(result.error)}`,
-              ),
-            });
-            break;
-          }
-          case "account": {
-            await save(result.account, toastId);
-            break;
-          }
-        }
+        },
+        toastId,
+        cancelled: job,
+        saveAccount,
+        successToast,
       });
     },
-    [instanceId, save, t, transport],
+    [instanceId, login, saveAccount, successToast, t, transport],
   );
 
   return { code, start, cancel };

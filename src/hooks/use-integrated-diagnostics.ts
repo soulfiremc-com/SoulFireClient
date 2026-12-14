@@ -15,15 +15,12 @@ const queryKey = ["integrated-server-diagnostics"];
 export const integratedDiagnosticsQueryOptions = queryOptions({
   queryKey,
   // Poll only new log lines. The full buffer can be about 1 MB.
-  queryFn: async ({ client }) => {
+  queryFn: ({ client }) => {
     const previous =
       client.getQueryData<DesktopIntegratedServerDiagnostics>(queryKey);
-    return mergeIntegratedDiagnostics(
-      previous,
-      await desktop.integratedServer.getDiagnostics(
-        lastIntegratedLogId(previous),
-      ),
-    );
+    return desktop.integratedServer
+      .getDiagnostics(lastIntegratedLogId(previous))
+      .then((next) => mergeIntegratedDiagnostics(previous, next));
   },
   staleTime: 0,
   retry: false,
@@ -45,10 +42,8 @@ export function readCachedIntegratedDiagnostics(queryClient: QueryClient) {
 }
 
 /** Reads the newest output, so a failure category sees the final crash. */
-export async function fetchIntegratedDiagnostics(queryClient: QueryClient) {
-  try {
-    return await queryClient.fetchQuery(integratedDiagnosticsQueryOptions);
-  } catch {
-    return readCachedIntegratedDiagnostics(queryClient);
-  }
+export function fetchIntegratedDiagnostics(queryClient: QueryClient) {
+  return queryClient
+    .fetchQuery(integratedDiagnosticsQueryOptions)
+    .catch(() => readCachedIntegratedDiagnostics(queryClient));
 }

@@ -1,4 +1,7 @@
+import { useAtomSet } from "@effect/atom-react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { Cause, Exit, Option, Schema } from "effect";
+import { Atom } from "effect/reactivity";
 import { pollingInterval } from "@/lib/polling-interval";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -15,10 +18,15 @@ import {
 } from "@/components/launcher/integrated-settings.ts";
 import { LauncherFooter } from "@/components/launcher/launcher-footer.tsx";
 import {
+  stopWelcomeStartupAtom,
+  welcomeSetupAtom,
+} from "@/components/welcome/welcome-atoms.ts";
+import {
   type WelcomeFinishState,
   WelcomeFlow,
   type WelcomeServerState,
 } from "@/components/welcome/welcome-flow.tsx";
+import { useDelayedCall } from "@/hooks/use-delayed-call.ts";
 import {
   fetchIntegratedDiagnostics,
   readCachedIntegratedDiagnostics,
@@ -28,6 +36,7 @@ import { getFailureFix } from "@/components/instance-overview/fleet-status-meta.
 import type { BotListEntry } from "@/generated/soulfire/bot_pb";
 import { getBotDisplayState, groupBotFailures } from "@/lib/bot-fleet.ts";
 import { botStatusQueryOptions } from "@/lib/bot-status-query.ts";
+import { nowMillis } from "@/lib/clock.ts";
 import { isDesktopApp } from "@/lib/desktop.ts";
 import i18n from "@/lib/i18n";
 import {
@@ -45,20 +54,16 @@ import {
   welcomeDestination,
 } from "@/lib/welcome.ts";
 import {
-  applyWelcomePlan,
   EMPTY_WELCOME_PROGRESS,
   WelcomeSetupError,
   type WelcomeSetupProgress,
 } from "@/lib/welcome-setup.ts";
-import {
-  createTransport,
-  isAuthenticated,
-  setAuthentication,
-} from "@/lib/web-rpc.ts";
+import { isAuthenticated, setAuthentication } from "@/lib/web-rpc.ts";
 
-import { Schema } from "effect";
+const isWelcomeSetupError = Schema.is(WelcomeSetupError);
+
 /** After this long without a join or a failure, the project opens anyway. */
-const FIRST_BOT_TIMEOUT_MS = 60_000;
+const FIRST_BOT_TIMEOUT = "1 minute";
 
 /** The first bot that joined, or the most important failure so far. */
 function summarizeFirstBot(bots: readonly BotListEntry[]) {
@@ -118,7 +123,7 @@ function WelcomePage() {
       }
       setFailed(false);
       integratedStartup.start({
-        onReady: async (credentials) => {
+        onReady: (credentials) => {
           localServerStartTracker.succeed(
             readCachedIntegratedDiagnostics(queryClient),
           );
@@ -129,7 +134,7 @@ function WelcomePage() {
             credentials.token.trim(),
           );
           setReady(true);
-          await Promise.resolve();
+          return Promise.resolve();
         },
         onError: () => {
           setFailed(true);
@@ -148,7 +153,7 @@ function WelcomePage() {
   useEffect(() => {
     if (launched.current) return;
     launched.current = true;
-    startedAt.current = Date.now();
+    startedAt.current = nowMillis();
     captureEvent("welcome_viewed");
     launch("welcome");
   }, [launch]);
@@ -167,24 +172,24 @@ function WelcomePage() {
   }, [queryClient, ready]);
 
   const openProject = useCallback(
-    async (plan: WelcomePlan | null, instanceId: string) => {
+    (plan: WelcomePlan | null, instanceId: string) => {
       const destination = plan ? welcomeDestination(plan) : "overview";
       // A full load gives the dashboard a fresh session with these credentials.
       if (destination === "accounts") {
-        await navigate({
+        void navigate({
           to: "/instance/$instance/accounts",
           params: { instance: instanceId },
           search: { guide: "setup" },
           reloadDocument: true,
         });
       } else if (destination === "sdk") {
-        await navigate({
+        void navigate({
           to: "/instance/$instance/sdk",
           params: { instance: instanceId },
           reloadDocument: true,
         });
       } else {
-        await navigate({
+        void navigate({
           to: "/instance/$instance",
           params: { instance: instanceId },
           reloadDocument: true,
@@ -194,62 +199,62 @@ function WelcomePage() {
     [navigate],
   );
 
+  const applyPlan = useAtomSet(welcomeSetupAtom, { mode: "promiseExit" });
   const runSetup = useCallback(
-    async (plan: WelcomePlan) => {
-      const transport = createTransport();
-      if (transport === null) return;
-      try {
-        const result = await applyWelcomePlan({
-          transport,
-          plan,
-          projectName: t("common:firstProject.name"),
-          progress: progress.current,
-          onStage: (stage) => {
-            setFinish({ status: "running", stage });
-          },
-        });
+    (plan: WelcomePlan) => {
+      void applyPlan({
+        plan,
+        projectName: t("common:firstProject.name"),
+        progress: progress.current,
+        onStage: (stage) => {
+          setFinish({ status: "running", stage });
+        },
+      }).then((exit) => {
+        if (Exit.isFailure(exit)) {
+          const error = Cause.findErrorOption(exit.cause);
+          if (Option.isSome(error) && isWelcomeSetupError(error.value)) {
+            const { stage } = error.value;
+            progress.current = error.value.progress;
+            setFinish({
+              status: "failed",
+              stage,
+              canOpenProject: error.value.progress.instanceId !== null,
+            });
+            captureEvent("welcome_setup_failed", { goal: plan.goal, stage });
+          } else {
+            setFinish({
+              status: "failed",
+              stage: "project",
+              canOpenProject: false,
+            });
+          }
+          return;
+        }
+        const result = exit.value;
+        if (result === undefined) return;
         markWelcomeCompleted(localStorage, "finished");
         // The next launch starts the same local server without asking.
         localStorage.setItem(AUTO_START_KEY, "true");
         captureEvent("instance_created", { source: "welcome" });
         reportBotStart(result.instanceId, result.startedBots, "welcome");
+        const finishedAt = nowMillis();
         captureEvent("welcome_completed", {
           goal: plan.goal,
           accounts: plan.accounts,
           bot_count: plan.botCount,
-          duration_ms: Date.now() - (startedAt.current ?? Date.now()),
+          duration_ms: finishedAt - (startedAt.current ?? finishedAt),
         });
         if (result.startedBots > 0) {
           // Stay here until the first bot joins or fails, then show it.
-          connectingSince.current = Date.now();
+          connectingSince.current = finishedAt;
           setConnectingInstance(result.instanceId);
           setFinish({ status: "connecting" });
           return;
         }
-        await openProject(plan, result.instanceId);
-      } catch (error) {
-        console.error(error);
-        if (Schema.is(WelcomeSetupError)(error)) {
-          progress.current = error.progress;
-          setFinish({
-            status: "failed",
-            stage: error.stage,
-            canOpenProject: error.progress.instanceId !== null,
-          });
-          captureEvent("welcome_setup_failed", {
-            goal: plan.goal,
-            stage: error.stage,
-          });
-        } else {
-          setFinish({
-            status: "failed",
-            stage: "project",
-            canOpenProject: false,
-          });
-        }
-      }
+        openProject(plan, result.instanceId);
+      });
     },
-    [openProject, t],
+    [applyPlan, openProject, t],
   );
 
   // Runs the setup that waited for the server.
@@ -257,14 +262,18 @@ function WelcomePage() {
     const plan = queuedPlan.current;
     if (!ready || plan === null) return;
     queuedPlan.current = null;
-    void runSetup(plan);
+    runSetup(plan);
   }, [ready, runSetup]);
 
   // Opens the first bot's live view as soon as it joins. A failure stays on
   // this page with its explanation, and a slow join opens the project.
+  const openSlowProject = useDelayedCall();
   useEffect(() => {
     if (connectingInstance === null) return undefined;
-    const waited = () => Date.now() - (connectingSince.current ?? Date.now());
+    const waited = () => {
+      const now = nowMillis();
+      return now - (connectingSince.current ?? now);
+    };
     if (firstBot.connectedBotId !== null) {
       if (!reportedConnect.current) {
         reportedConnect.current = true;
@@ -290,12 +299,15 @@ function WelcomePage() {
       }
       return undefined;
     }
-    const timer = setTimeout(() => {
-      captureEvent("welcome_first_bot_slow", { wait_ms: waited() });
-      void openProject(null, connectingInstance);
-    }, FIRST_BOT_TIMEOUT_MS);
+    openSlowProject({
+      delay: FIRST_BOT_TIMEOUT,
+      run: () => {
+        captureEvent("welcome_first_bot_slow", { wait_ms: waited() });
+        openProject(null, connectingInstance);
+      },
+    });
     return () => {
-      clearTimeout(timer);
+      openSlowProject(Atom.Interrupt);
     };
   }, [
     connectingInstance,
@@ -303,6 +315,7 @@ function WelcomePage() {
     firstBot.failure,
     navigate,
     openProject,
+    openSlowProject,
   ]);
 
   const fix =
@@ -325,22 +338,20 @@ function WelcomePage() {
       ? { status: "ready" }
       : { status: "starting", stage: getLauncherStartupStage(diagnostics) };
 
-  const leave = async (step: WelcomeStep | "server_failed") => {
+  const stopStartup = useAtomSet(stopWelcomeStartupAtom);
+  const leave = (step: WelcomeStep | "server_failed") => {
     markWelcomeCompleted(localStorage, "skipped");
     captureEvent("welcome_skipped", { step, server_ready: ready });
     if (ready) {
-      await navigate({ to: "/user", reloadDocument: true });
+      void navigate({ to: "/user", reloadDocument: true });
       return;
     }
-    try {
-      await integratedStartup.cancel();
-      localServerStartTracker.cancel(
-        readCachedIntegratedDiagnostics(queryClient),
-      );
-    } catch (error) {
-      console.error(error);
-    }
-    await navigate({ to: "/", search: { configure: "true" } });
+    stopStartup({
+      queryClient,
+      onStopped: () => {
+        void navigate({ to: "/", search: { configure: "true" } });
+      },
+    });
   };
 
   return (
@@ -367,7 +378,7 @@ function WelcomePage() {
             }}
             onFinish={(plan) => {
               if (ready) {
-                void runSetup(plan);
+                runSetup(plan);
                 return;
               }
               queuedPlan.current = plan;
@@ -377,10 +388,10 @@ function WelcomePage() {
               launch("retry");
             }}
             onUseOtherServer={() => {
-              void leave("server_failed");
+              leave("server_failed");
             }}
             onSkip={(step) => {
-              void leave(step);
+              leave(step);
             }}
             onFixFailure={() => {
               if (fix === null) return;
@@ -391,7 +402,7 @@ function WelcomePage() {
                 connectingInstance ?? progress.current.instanceId;
               if (instanceId === null) return;
               markWelcomeCompleted(localStorage, "finished");
-              void openProject(null, instanceId);
+              openProject(null, instanceId);
             }}
           />
           <LauncherFooter />

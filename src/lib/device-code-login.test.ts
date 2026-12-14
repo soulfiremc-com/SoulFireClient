@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { Stream } from "effect";
+import { Deferred, Effect, Stream } from "effect";
 import { MinecraftAccountProtoSchema } from "@/generated/soulfire/common_pb";
 import {
   type DeviceCodeAuthResponse,
@@ -9,8 +9,15 @@ import {
 } from "@/generated/soulfire/mc-auth_pb";
 import {
   type DeviceCodeData,
+  isDeviceCodeLoginEndedError,
   watchDeviceCodeLogin,
 } from "@/lib/device-code-login.ts";
+
+const run = (
+  stream: Stream.Stream<DeviceCodeAuthResponse, ConnectError>,
+  onCode: (code: DeviceCodeData) => void = () => {},
+  cancelled = Deferred.makeUnsafe<undefined>(),
+) => Effect.runPromise(watchDeviceCodeLogin(stream, onCode, cancelled));
 
 const code = create(DeviceCodeAuthResponseSchema, {
   data: {
@@ -35,47 +42,50 @@ function account(profileId: string): DeviceCodeAuthResponse {
 describe("watchDeviceCodeLogin", () => {
   test("shows the code, then resolves with the account", async () => {
     const codes: DeviceCodeData[] = [];
-    const job = watchDeviceCodeLogin(
-      () => Stream.fromIterable([code, account("a")]),
+    const result = await run(
+      Stream.fromIterable([code, account("a")]),
       (entry) => {
         codes.push(entry);
       },
     );
 
-    const result = await job.result;
     expect(codes.map((entry) => entry.userCode)).toEqual(["ABCD"]);
     expect(result.outcome).toBe("account");
     expect(result.outcome === "account" && result.account.profileId).toBe("a");
   });
 
   test("reports an error when the stream ends without an account", async () => {
-    const job = watchDeviceCodeLogin(
-      () => Stream.fromIterable([code]),
-      () => {},
-    );
-    expect((await job.result).outcome).toBe("error");
+    const result = await run(Stream.fromIterable([code]));
+    expect(
+      result.outcome === "error" && isDeviceCodeLoginEndedError(result.error),
+    ).toBe(true);
   });
 
   test("reports stream failures", async () => {
     const cause = new ConnectError("down", Code.Unavailable);
-    const job = watchDeviceCodeLogin(
-      () => Stream.fail(cause),
-      () => {},
-    );
-    expect(await job.result).toEqual({ outcome: "error", error: cause });
+    expect(await run(Stream.fail(cause))).toEqual({
+      outcome: "error",
+      error: cause,
+    });
   });
 
-  test("cancel aborts the stream and settles as cancelled", async () => {
-    let signal: AbortSignal | undefined;
-    const job = watchDeviceCodeLogin(
-      (abortSignal) => {
-        signal = abortSignal;
-        return Stream.concat(Stream.fromIterable([code]), Stream.never);
+  test("cancel stops the stream and settles as cancelled", async () => {
+    const cancelled = Deferred.makeUnsafe<undefined>();
+    let stopped = false;
+    const result = await run(
+      Stream.concat(Stream.fromIterable([code]), Stream.never).pipe(
+        Stream.ensuring(
+          Effect.sync(() => {
+            stopped = true;
+          }),
+        ),
+      ),
+      () => {
+        Deferred.doneUnsafe(cancelled, Effect.undefined);
       },
-      () => {},
+      cancelled,
     );
-    job.cancel();
-    expect(await job.result).toEqual({ outcome: "cancelled" });
-    expect(signal?.aborted).toBe(true);
+    expect(result).toEqual({ outcome: "cancelled" });
+    expect(stopped).toBe(true);
   });
 });

@@ -9,10 +9,14 @@ import {
   SlidersHorizontalIcon,
   XIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { IntegratedServerProcessOutput } from "@/components/IntegratedServerDiagnostics";
+import {
+  cancelIntegratedStartupAtom,
+  resetIntegratedDataAtom,
+} from "@/components/launcher/integrated-atoms.ts";
 import { IntegratedConfigureMenu } from "@/components/launcher/integrated-configure-menu.tsx";
 import type { LoginType } from "@/components/launcher/launcher-types.ts";
 import {
@@ -52,7 +56,6 @@ import {
   useIntegratedDiagnostics,
 } from "@/hooks/use-integrated-diagnostics.ts";
 import type { DesktopIntegratedServerCredentials } from "@/lib/desktop-api.ts";
-import { desktop } from "@/lib/desktop.ts";
 import type { IntegratedStartup } from "@/lib/integrated-startup.ts";
 import {
   diagnoseLauncherFailure,
@@ -87,6 +90,8 @@ export function IntegratedMenu({
   const [integratedState, setIntegratedState] = useState<IntegratedState>(
     autoStart ? "loading" : "configure",
   );
+  const cancelStartup = useAtomSet(cancelIntegratedStartupAtom);
+  const cancelling = useAtomValue(cancelIntegratedStartupAtom).waiting;
   // Counts failures in a row, so a retry that fails again still gives feedback.
   const [failedAttempts, setFailedAttempts] = useState(0);
   // Only sets state from the startup callbacks, so the auto-start effect can
@@ -98,9 +103,9 @@ export function IntegratedMenu({
         tracker.begin(trigger, getLocalServerStartContext(localStorage));
       }
       startup.start({
-        onReady: async (credentials) => {
+        onReady: (credentials) => {
           tracker.succeed(readCachedIntegratedDiagnostics(queryClient));
-          await onReady(credentials);
+          return onReady(credentials);
         },
         onError: () => {
           setFailedAttempts(Num.increment);
@@ -149,11 +154,16 @@ export function IntegratedMenu({
     case "loading": {
       return (
         <IntegratedLoadingMenu
-          cancelStartup={async () => {
-            await startup.cancel();
-            tracker.cancel(readCachedIntegratedDiagnostics(queryClient));
-            setIntegratedState("configure");
+          cancelStartup={() => {
+            cancelStartup({
+              cancel: () => startup.cancel(),
+              onCancelled: () => {
+                tracker.cancel(readCachedIntegratedDiagnostics(queryClient));
+                setIntegratedState("configure");
+              },
+            });
           }}
+          cancelling={cancelling}
         />
       );
     }
@@ -208,11 +218,12 @@ function ProcessDetails({ defaultOpen }: { defaultOpen?: boolean }) {
 
 function IntegratedLoadingMenu({
   cancelStartup,
+  cancelling,
 }: {
-  cancelStartup: () => Promise<void>;
+  cancelStartup: () => void;
+  cancelling: boolean;
 }) {
   const { t } = useTranslation("login");
-  const [cancelling, startTransition] = useTransition();
   const { data } = useIntegratedDiagnostics();
   return (
     <Card>
@@ -231,21 +242,7 @@ function IntegratedLoadingMenu({
         <ProcessDetails />
       </CardContent>
       <CardFooter>
-        <Button
-          variant="outline"
-          disabled={cancelling}
-          onClick={() => {
-            startTransition(async () => {
-              try {
-                await cancelStartup();
-              } catch (error) {
-                toast.error(t("integrated.cancelError"), {
-                  description: String(error),
-                });
-              }
-            });
-          }}
-        >
+        <Button variant="outline" disabled={cancelling} onClick={cancelStartup}>
           <XIcon data-icon="inline-start" />
           {t(cancelling ? "integrated.cancelling" : "integrated.cancel")}
         </Button>
@@ -266,25 +263,11 @@ function IntegratedErrorMenu({
   onRetry: () => void;
 }) {
   const { t } = useTranslation("login");
-  const [resetting, setResetting] = useState(false);
+  const resetData = useAtomSet(resetIntegratedDataAtom);
+  const resetting = useAtomValue(resetIntegratedDataAtom).waiting;
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const { data } = useIntegratedDiagnostics();
   const failure = diagnoseLauncherFailure(data);
-  const resetData = () => {
-    setResetting(true);
-    toast.promise(desktop.integratedServer.resetData(), {
-      loading: t("integrated.reset.loading"),
-      success: () => {
-        setResetting(false);
-        return t("integrated.reset.success");
-      },
-      error: (e) => {
-        setResetting(false);
-        console.error(e);
-        return t("integrated.reset.error");
-      },
-    });
-  };
 
   return (
     <Card>

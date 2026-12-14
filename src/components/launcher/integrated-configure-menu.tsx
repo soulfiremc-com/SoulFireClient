@@ -10,11 +10,17 @@ import {
   TriangleAlertIcon,
   UploadIcon,
 } from "lucide-react";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { Exit } from "effect";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { TextInfoButton } from "@/components/info-buttons.tsx";
 import { IntegratedServerSupportActions } from "@/components/IntegratedServerDiagnostics";
+import {
+  importCustomJarAtom,
+  loadCustomJarsAtom,
+  removeCustomJarAtom,
+} from "@/components/launcher/integrated-atoms.ts";
 import {
   AUTO_START_KEY,
   CUSTOM_JAR_ID_KEY,
@@ -50,7 +56,6 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
 import { Textarea } from "@/components/ui/textarea.tsx";
 import type { DesktopCustomSoulFireServerJar } from "@/lib/desktop-api.ts";
-import { desktop } from "@/lib/desktop.ts";
 import { formatBytes } from "@/lib/format.ts";
 
 type JarSource = "official" | "custom";
@@ -92,7 +97,6 @@ export function IntegratedConfigureMenu({
   const [autoStart, setAutoStart] = useState(
     () => localStorage.getItem(AUTO_START_KEY) === "true",
   );
-  const [importingCustomJar, setImportingCustomJar] = useState(false);
   const autoStartId = useId();
   const softwareRenderingId = useId();
   const jvmArgsId = useId();
@@ -115,10 +119,10 @@ export function IntegratedConfigureMenu({
 
   // Load the jar list once. Selecting a jar does not change it, and import
   // and remove update it themselves.
+  const loadJars = useAtomSet(loadCustomJarsAtom);
   const loadCustomJars = useCallback(() => {
-    void desktop.integratedServer
-      .listCustomJars()
-      .then((jars) => {
+    loadJars({
+      onLoaded: (jars) => {
         setCustomJars(jars);
         setCustomJarsStatus("ready");
         // A jar deleted outside the app cannot start.
@@ -127,59 +131,37 @@ export function IntegratedConfigureMenu({
           setCustomJarId("");
           persist(CUSTOM_JAR_ID_KEY, null);
         }
-      })
-      .catch((error: unknown) => {
-        console.error(error);
+      },
+      onFailed: () => {
         setCustomJarsStatus("error");
-      });
-  }, []);
+      },
+    });
+  }, [loadJars]);
   useEffect(() => {
     loadCustomJars();
   }, [loadCustomJars]);
 
-  const importCustomJar = async () => {
-    const selectedPath = await desktop.dialog.open({
-      filters: [
-        {
-          extensions: ["jar"],
-          name: t("integrated.form.jar.dialog.filter"),
-        },
-      ],
-      title: t("integrated.form.jar.dialog.title"),
-    });
-    if (typeof selectedPath !== "string") return;
-
-    setImportingCustomJar(true);
-    try {
-      const jar = await desktop.integratedServer.importCustomJar(selectedPath);
-      setCustomJars(await desktop.integratedServer.listCustomJars());
+  const importJar = useAtomSet(importCustomJarAtom, { mode: "promiseExit" });
+  const importingCustomJar = useAtomValue(importCustomJarAtom).waiting;
+  const importCustomJar = () =>
+    importJar().then((exit) => {
+      if (Exit.isFailure(exit) || exit.value === undefined) return false;
+      setCustomJars(exit.value.jars);
       setCustomJarsStatus("ready");
-      selectCustomJar(jar.id);
-      toast.success(
-        t("integrated.form.jar.importSuccess", { name: jar.originalName }),
-      );
-    } catch (error) {
-      // The desktop error is English IPC text, so keep it out of the UI.
-      console.error(error);
-      toast.error(t("integrated.form.jar.importError"));
-    } finally {
-      setImportingCustomJar(false);
-    }
-  };
+      selectCustomJar(exit.value.jar.id);
+      return true;
+    });
 
-  const removeCustomJar = async (jarId: string) => {
-    try {
-      await desktop.integratedServer.removeCustomJar(jarId);
-    } catch (error) {
-      console.error(error);
-      toast.error(t("integrated.form.jar.removeError"));
-      return;
-    }
-    setCustomJars((jars) => jars.filter((jar) => jar.id !== jarId));
-    // Keep the custom choice, so the launcher asks for another jar instead
-    // of quietly starting the official server.
-    if (customJarId === jarId) selectCustomJar("");
-  };
+  const removeJar = useAtomSet(removeCustomJarAtom, { mode: "promiseExit" });
+  const removeCustomJar = (jarId: string) =>
+    removeJar(jarId).then((exit) => {
+      if (Exit.isFailure(exit)) return false;
+      setCustomJars((jars) => jars.filter((jar) => jar.id !== jarId));
+      // Keep the custom choice, so the launcher asks for another jar instead
+      // of quietly starting the official server.
+      if (customJarId === jarId) selectCustomJar("");
+      return true;
+    });
 
   // Matches getIntegratedJarSource: a custom choice needs a jar, and the
   // official jar is never used in its place.

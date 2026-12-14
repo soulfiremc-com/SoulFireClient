@@ -1,24 +1,17 @@
-import { ConnectError } from "@connectrpc/connect";
-import {
-  type QueryKey,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useAtomSet } from "@effect/atom-react";
+import { type QueryKey, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Effect } from "effect";
-import { use, useEffect, useRef } from "react";
+import { Exit } from "effect";
+import { use, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
+import { createFirstProjectAtom } from "@/components/instance-action-atoms.ts";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
-import { InstanceService } from "@/generated/soulfire/instance_pb";
 import {
   firstProjectStorageKey,
   hasCreatedFirstProject,
   markFirstProjectCreated,
   shouldCreateFirstProject,
 } from "@/lib/first-project.ts";
-import { captureEvent } from "@/lib/posthog.ts";
-import { createRpcClient } from "@/lib/rpc";
 import { getServerType } from "@/lib/web-rpc.ts";
 
 /**
@@ -51,43 +44,42 @@ export function useFirstProject({
     alreadyCreated: hasCreatedFirstProject(localStorage, storageKey),
   });
 
-  const { mutate, isError } = useMutation({
-    mutationKey: ["instance", "create", "first-run"],
-    mutationFn: async () => {
-      if (transport === null)
-        throw new Error("Demo mode cannot create projects");
-      return Effect.runPromise(
-        createRpcClient(InstanceService, transport).createInstance({
-          friendlyName: t("firstProject.name"),
-        }),
-      );
-    },
-    onSuccess: async (created) => {
-      markFirstProjectCreated(localStorage, storageKey);
-      captureEvent("instance_created", { source: "first_run" });
-      await queryClient.invalidateQueries({ queryKey: instanceListQueryKey });
-      await navigate({
-        to: "/instance/$instance",
-        params: { instance: created.id },
-      });
-    },
-    onError: (error) => {
-      // Try once only. The empty page still offers the create button.
-      markFirstProjectCreated(localStorage, storageKey);
-      console.error(error);
-      toast.error(t("firstProject.error"), {
-        description: ConnectError.from(error).rawMessage,
-      });
-    },
+  const createFirstProject = useAtomSet(createFirstProjectAtom, {
+    mode: "promiseExit",
   });
+  const [failed, setFailed] = useState(false);
 
   // Strict Mode runs effects twice, and one server should get one project.
   const requested = useRef(false);
   useEffect(() => {
     if (!shouldCreate || requested.current) return;
     requested.current = true;
-    mutate();
-  }, [shouldCreate, mutate]);
+    // Try once only. On failure the empty page still offers the create button.
+    markFirstProjectCreated(localStorage, storageKey);
+    void createFirstProject({
+      queryClient,
+      instanceListQueryKey,
+      friendlyName: t("firstProject.name"),
+    }).then((exit) => {
+      if (Exit.isFailure(exit)) {
+        setFailed(true);
+        return;
+      }
+      if (exit.value !== undefined)
+        void navigate({
+          to: "/instance/$instance",
+          params: { instance: exit.value.id },
+        });
+    });
+  }, [
+    createFirstProject,
+    instanceListQueryKey,
+    navigate,
+    queryClient,
+    shouldCreate,
+    storageKey,
+    t,
+  ]);
 
-  return shouldCreate && !isError;
+  return shouldCreate && !failed;
 }

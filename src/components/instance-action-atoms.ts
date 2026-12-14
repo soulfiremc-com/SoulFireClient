@@ -283,6 +283,43 @@ export const createInstanceAtom = appRuntime
   )
   .pipe(Atom.keepAlive);
 
+/**
+ * Creates the first project on a new local server. It succeeds with
+ * `undefined` in demo mode. A failure is logged and shown.
+ */
+export const createFirstProjectAtom = appRuntime
+  .fn(
+    Effect.fn("createFirstProject")(function* ({
+      queryClient,
+      instanceListQueryKey,
+      friendlyName,
+    }: InstanceListUpdate & { readonly friendlyName: string }) {
+      const transport = yield* currentTransport;
+      if (transport === null) return undefined;
+      const created = yield* createRpcClient(InstanceService, transport)
+        .createInstance({ friendlyName })
+        .pipe(
+          Effect.tapError((error) =>
+            Console.error(error).pipe(
+              Effect.andThen(
+                Effect.sync(() => {
+                  toast.error(i18n.t("common:firstProject.error"), {
+                    description: ConnectError.from(error).rawMessage,
+                  });
+                }),
+              ),
+            ),
+          ),
+        );
+      yield* Effect.sync(() => {
+        captureEvent("instance_created", { source: "first_run" });
+      });
+      yield* invalidate(queryClient, instanceListQueryKey);
+      return created;
+    }),
+  )
+  .pipe(Atom.keepAlive);
+
 interface InstanceInfoUpdate extends InstanceListUpdate {
   readonly instanceInfoQueryKey: QueryKey;
 }

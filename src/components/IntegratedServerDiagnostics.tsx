@@ -7,10 +7,20 @@ import {
   LoaderCircleIcon,
   SearchIcon,
 } from "lucide-react";
-import { useEffect, useState, useTransition } from "react";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { Cause, Effect, Exit, Option } from "effect";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { useStickToBottom } from "use-stick-to-bottom";
+import {
+  captureThreadDump,
+  copyDiagnosticsReport,
+  diagnosticsActionAtom,
+  openIntegratedDataDirectoryAtom,
+  openThreadDump,
+  saveDiagnosticsReport,
+  selectJcmd,
+} from "@/components/integrated-diagnostics-atoms.ts";
 import { TerminalMessage } from "@/components/terminal-message";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -29,7 +39,9 @@ import {
 import { Scroller } from "@/components/ui/scroller";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIntegratedDiagnostics } from "@/hooks/use-integrated-diagnostics";
-import { desktop, isDesktopApp } from "@/lib/desktop";
+import { useNow } from "@/hooks/use-now.ts";
+import { isDesktopApp } from "@/lib/desktop";
+import type { ExternalCallError } from "@/lib/external-call.ts";
 import type {
   DesktopIntegratedServerDiagnostics,
   DesktopIntegratedServerLog,
@@ -37,7 +49,8 @@ import type {
 
 export function OpenIntegratedDataDirectoryButton() {
   const { t } = useTranslation("common");
-  const [pending, startTransition] = useTransition();
+  const openDataDirectory = useAtomSet(openIntegratedDataDirectoryAtom);
+  const pending = useAtomValue(openIntegratedDataDirectoryAtom).waiting;
   if (!isDesktopApp()) return null;
   return (
     <Button
@@ -46,15 +59,7 @@ export function OpenIntegratedDataDirectoryButton() {
       size="sm"
       disabled={pending}
       onClick={() => {
-        startTransition(async () => {
-          try {
-            await desktop.integratedServer.openDataDirectory();
-          } catch (error) {
-            toast.error(t("integratedDiagnostics.openDirectoryError"), {
-              description: String(error),
-            });
-          }
-        });
+        openDataDirectory();
       }}
     >
       <FolderOpenIcon data-icon="inline-start" />
@@ -115,21 +120,12 @@ function ProcessSummary({
   data: DesktopIntegratedServerDiagnostics | undefined;
 }) {
   const { t } = useTranslation("common");
-  const [now, setNow] = useState(Date.now);
   const active =
     data?.status === "preparing" ||
     data?.status === "starting" ||
     data?.status === "running" ||
     data?.status === "stopping";
-  useEffect(() => {
-    if (!active) return undefined;
-    const interval = setInterval(() => {
-      setNow(Date.now());
-    }, 1000);
-    return () => {
-      clearInterval(interval);
-    };
-  }, [active]);
+  const now = useNow("1 second", active);
   if (!data) return <Skeleton className="h-5 w-48" />;
   const lastOutputAt = data.logs.at(-1)?.timestamp ?? data.startedAt;
   const elapsed = data.startedAt
@@ -232,22 +228,6 @@ export function IntegratedServerProcessOutput() {
   );
 }
 
-function createReport(data: DesktopIntegratedServerDiagnostics): string {
-  const { logs, ...details } = data;
-  return [
-    "SoulFire integrated server diagnostics",
-    `Client: ${APP_VERSION}`,
-    `Captured: ${new Date().toISOString()}`,
-    JSON.stringify(details, null, 2),
-    "",
-    "Recent output (review for personal information before sharing):",
-    ...logs.map(
-      (log) =>
-        `${new Date(log.timestamp).toISOString()} [${log.source}] ${log.message}`,
-    ),
-  ].join("\n");
-}
-
 function DiagnosticsDetails() {
   const { t } = useTranslation("common");
   const query = useIntegratedDiagnostics();
@@ -262,18 +242,28 @@ function DiagnosticsDetails() {
 
   const dumpPath = dump?.startedAt === data?.startedAt ? dump?.path : null;
 
-  async function runAction(name: string, operation: () => Promise<unknown>) {
+  const run = useAtomSet(diagnosticsActionAtom, { mode: "promiseExit" });
+  const runAction = (
+    name: string,
+    operation: Effect.Effect<void, ExternalCallError>,
+  ) => {
     setAction(name);
     setActionError(null);
-    try {
-      await operation();
-      await query.refetch();
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : String(error));
-    } finally {
+    void run({ action: operation, refetch: query.refetch }).then((exit) => {
+      if (Exit.isFailure(exit)) {
+        setActionError(
+          exit.cause.pipe(
+            Cause.findErrorOption,
+            Option.match({
+              onNone: () => Cause.pretty(exit.cause),
+              onSome: (error) => error.message,
+            }),
+          ),
+        );
+      }
       setAction(null);
-    }
-  }
+    });
+  };
 
   const processRunning = !!data?.pid && data.exitedAt === null;
   const fields = data
@@ -314,14 +304,9 @@ function DiagnosticsDetails() {
           variant="outline"
           size="sm"
           disabled={!data || action !== null}
-          onClick={() =>
-            void runAction("copy", async () => {
-              await navigator.clipboard.writeText(
-                createReport(await desktop.integratedServer.getDiagnostics()),
-              );
-              toast.success(t("integratedDiagnostics.copied"));
-            })
-          }
+          onClick={() => {
+            runAction("copy", copyDiagnosticsReport);
+          }}
         >
           <ClipboardIcon data-icon="inline-start" />
           {t("integratedDiagnostics.copy")}
@@ -330,20 +315,9 @@ function DiagnosticsDetails() {
           variant="outline"
           size="sm"
           disabled={!data || action !== null}
-          onClick={() =>
-            void runAction("save", async () => {
-              const selected = await desktop.dialog.save({
-                defaultPath: "soulfire-diagnostics.txt",
-                filters: [{ name: "Text", extensions: ["txt"] }],
-              });
-              if (!selected) return;
-              await desktop.fs.writeTextFile(
-                selected,
-                createReport(await desktop.integratedServer.getDiagnostics()),
-              );
-              toast.success(t("integratedDiagnostics.saved"));
-            })
-          }
+          onClick={() => {
+            runAction("save", saveDiagnosticsReport);
+          }}
         >
           <DownloadIcon data-icon="inline-start" />
           {t("integratedDiagnostics.save")}
@@ -355,14 +329,19 @@ function DiagnosticsDetails() {
             variant="outline"
             size="sm"
             disabled={!processRunning || !data.jcmdPath || action !== null}
-            onClick={() =>
-              void runAction("dump", async () => {
-                setDump({
-                  path: await desktop.integratedServer.captureThreadDump(),
-                  startedAt: data?.startedAt ?? null,
-                });
-              })
-            }
+            onClick={() => {
+              const startedAt = data?.startedAt ?? null;
+              runAction(
+                "dump",
+                captureThreadDump.pipe(
+                  Effect.andThen((path) =>
+                    Effect.sync(() => {
+                      setDump({ path, startedAt });
+                    }),
+                  ),
+                ),
+              );
+            }}
           >
             {action === "dump" ? (
               <LoaderCircleIcon
@@ -378,11 +357,9 @@ function DiagnosticsDetails() {
             variant="ghost"
             size="sm"
             disabled={action !== null}
-            onClick={() =>
-              void runAction("jcmd", () =>
-                desktop.integratedServer.selectJcmd(),
-              )
-            }
+            onClick={() => {
+              runAction("jcmd", selectJcmd);
+            }}
           >
             {t("integratedDiagnostics.chooseJcmd")}
           </Button>
@@ -402,12 +379,9 @@ function DiagnosticsDetails() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() =>
-                void runAction("openDump", async () => {
-                  const error = await desktop.shell.openPath(dumpPath);
-                  if (error) throw new Error(error);
-                })
-              }
+              onClick={() => {
+                runAction("openDump", openThreadDump(dumpPath));
+              }}
             >
               {t("integratedDiagnostics.openDump")}
             </Button>

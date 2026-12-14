@@ -1,5 +1,5 @@
 import type { Transport } from "@connectrpc/connect";
-import { Cause, Effect, Schema } from "effect";
+import { Cause, Deferred, Effect, Schema } from "effect";
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import { BotDesiredState, BotService } from "@/generated/soulfire/bot_pb";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
@@ -54,20 +54,10 @@ export function getWelcomeSetupStages(plan: WelcomePlan): WelcomeSetupStage[] {
 
 /**
  * Creates the first project from the welcome answers: the project, its target
- * server, offline accounts, and running bots. A failed stage rejects with a
+ * server, offline accounts, and running bots. A failed stage fails with a
  * WelcomeSetupError with the progress so far, which a retry passes back.
  */
-export function applyWelcomePlan(options: {
-  transport: Transport;
-  plan: WelcomePlan;
-  projectName: string;
-  progress?: WelcomeSetupProgress;
-  onStage?: (stage: WelcomeSetupStage) => void;
-}): Promise<{ instanceId: string; startedBots: number }> {
-  return Effect.runPromise(welcomePlan(options));
-}
-
-const welcomePlan = Effect.fn("welcomePlan")(function* ({
+export const applyWelcomePlan = Effect.fn("applyWelcomePlan")(function* ({
   transport,
   plan,
   projectName,
@@ -160,20 +150,18 @@ const addOfflineAccounts = Effect.fn("addOfflineAccounts")(function* (
     formatAccountName(WELCOME_BOT_NAME_FORMAT, index + 1),
   );
   const auth = createRpcClient(MCAuthService, transport);
-  const { result } = collectCredentialLogins(
-    (signal) =>
-      auth.loginCredentials(
-        {
-          instanceId,
-          service: AccountTypeCredentials.OFFLINE,
-          payload: usernames,
-        },
-        { signal },
-      ),
+  // Nothing cancels the welcome setup sign-in.
+  const cancelled = yield* Deferred.make<undefined>();
+  const { outcome, accounts, error } = yield* collectCredentialLogins(
+    auth.loginCredentials({
+      instanceId,
+      service: AccountTypeCredentials.OFFLINE,
+      payload: usernames,
+    }),
     usernames.length,
     () => {},
+    cancelled,
   );
-  const { outcome, accounts, error } = yield* Effect.promise(() => result);
   if (accounts.length === 0) {
     throw error instanceof Error
       ? error
