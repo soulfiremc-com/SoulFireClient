@@ -273,7 +273,6 @@ function ProfileField({
         }
         const error = exit.cause.pipe(Cause.squash);
         const conflict = ConnectError.from(error).code === Code.AlreadyExists;
-        if (!conflict) console.error(error);
         const message = conflict
           ? t("userSettings.conflict", { field: label })
           : t("userSettings.saveError", { field: label });

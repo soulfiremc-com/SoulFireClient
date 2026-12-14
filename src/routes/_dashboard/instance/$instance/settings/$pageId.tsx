@@ -64,27 +64,26 @@ export const Route = createFileRoute(
         };
       },
     }),
-  loader: async (props) => {
-    const instanceInfo = await props.context.queryClient.ensureQueryData(
-      props.context.instanceInfoQueryOptions,
-    );
-    const settingsEntry = instanceInfo.instanceSettings.find(
-      (setting) => setting.id === props.params.pageId,
-    );
-
-    return settingsEntry
-      ? {
-          title: settingsEntry.pageName,
-          pluginId: settingsEntry.owningPluginId ?? null,
-          iconName:
-            settingsEntry.iconId ||
-            getSettingsPageFallbackIcon(props.params.pageId),
-        }
-      : {
-          title: null,
-          iconName: getSettingsPageFallbackIcon(props.params.pageId),
-        };
-  },
+  loader: (props) =>
+    props.context.queryClient
+      .ensureQueryData(props.context.instanceInfoQueryOptions)
+      .then((instanceInfo) => {
+        const settingsEntry = instanceInfo.instanceSettings.find(
+          (setting) => setting.id === props.params.pageId,
+        );
+        return settingsEntry
+          ? {
+              title: settingsEntry.pageName,
+              pluginId: settingsEntry.owningPluginId ?? null,
+              iconName:
+                settingsEntry.iconId ||
+                getSettingsPageFallbackIcon(props.params.pageId),
+            }
+          : {
+              title: null,
+              iconName: getSettingsPageFallbackIcon(props.params.pageId),
+            };
+      }),
   component: SettingsPage,
 });
 

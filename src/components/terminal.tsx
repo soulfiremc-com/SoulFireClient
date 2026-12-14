@@ -37,6 +37,11 @@ import {
   type TerminalInteractionRun,
 } from "@/lib/terminal-interaction-cells";
 import { useContextMenu } from "@/hooks/use-context-menu";
+import { useDelayedCall } from "@/hooks/use-delayed-call.ts";
+import { useLatestEffect } from "@/hooks/use-latest-effect.ts";
+import { millisToIso, nowMillis } from "@/lib/clock.ts";
+import { externalCall } from "@/lib/external-call.ts";
+import { Console, Effect } from "effect";
 import { useTerminalLogs } from "@/hooks/use-terminal-logs";
 import { contrastRatio, readableTerminalColor } from "@/lib/terminal-colors";
 import { toIntlLocale } from "@/lib/intl-locale.ts";
@@ -82,6 +87,7 @@ export function TerminalView({
   const hostRef = useRef<HTMLDivElement>(null);
   const themeKey = useRef("");
   const terminalRef = useRef<WTerm | null>(null);
+  const { run: runInit } = useLatestEffect();
   const outputRef = useRef<ReturnType<typeof createTerminalOutput> | null>(
     null,
   );
@@ -255,30 +261,39 @@ export function TerminalView({
     });
     terminalRef.current = terminal;
     applyTheme();
-    void terminal.init().then(
-      () => {
-        if (disposed) return;
-        const input = host.querySelector("textarea");
-        if (input) {
-          input.readOnly = true;
-          // WTerm focuses its input during init. Opening a log view should keep
-          // focus on the command field or navigation that opened it.
-          if (document.activeElement === input) {
-            input.blur();
-            if (previouslyFocused instanceof HTMLElement)
-              previouslyFocused.focus({ preventScroll: true });
-          }
-        }
-        outputRef.current = createTerminalOutput(terminal);
-        syncOutput();
-      },
-      (error: unknown) => {
-        if (disposed) return;
-        console.error("Could not initialize terminal", error);
-        terminal.destroy();
-        terminalRef.current = null;
-        setFailed(true);
-      },
+    runInit(
+      externalCall(() => terminal.init()).pipe(
+        Effect.matchEffect({
+          onSuccess: () =>
+            Effect.sync(() => {
+              if (disposed) return;
+              const input = host.querySelector("textarea");
+              if (input) {
+                input.readOnly = true;
+                // WTerm focuses its input during init. Opening a log view should keep
+                // focus on the command field or navigation that opened it.
+                if (document.activeElement === input) {
+                  input.blur();
+                  if (previouslyFocused instanceof HTMLElement)
+                    previouslyFocused.focus({ preventScroll: true });
+                }
+              }
+              outputRef.current = createTerminalOutput(terminal);
+              syncOutput();
+            }),
+          onFailure: (error) =>
+            Console.error("Could not initialize terminal", error.cause).pipe(
+              Effect.andThen(
+                Effect.sync(() => {
+                  if (disposed) return;
+                  terminal.destroy();
+                  terminalRef.current = null;
+                  setFailed(true);
+                }),
+              ),
+            ),
+        }),
+      ),
     );
     return () => {
       disposed = true;
@@ -290,7 +305,7 @@ export function TerminalView({
       themeKey.current = "";
       terminal.destroy();
     };
-  }, []);
+  }, [runInit]);
 
   useEffect(() => {
     syncOutput();
@@ -592,7 +607,11 @@ export function TerminalView({
 
 const noCleared: ReadonlySet<string> = new Set();
 
-function downloadText(text: string, filename: string) {
+function downloadText(
+  text: string,
+  filename: string,
+  later: (run: () => void) => void,
+) {
   const url = URL.createObjectURL(
     new Blob([text], { type: "text/plain;charset=utf-8" }),
   );
@@ -601,9 +620,9 @@ function downloadText(text: string, filename: string) {
   link.download = filename;
   link.click();
   // Some browsers start the download after click returns.
-  setTimeout(() => {
+  later(() => {
     URL.revokeObjectURL(url);
-  }, 0);
+  });
 }
 
 function lineTime(line: TerminalLine | undefined): number | undefined {
@@ -625,6 +644,7 @@ export function TerminalComponent({
   const { t, i18n } = useTranslation("common");
   const transport = use(TransportContext);
   const demo = isDemo();
+  const revokeLater = useDelayedCall();
   // Read-only views, such as the logs page, have no command prompt.
   const readOnly = !children;
   const {
@@ -724,10 +744,13 @@ export function TerminalComponent({
       }}
       canDownload={visible.length > 0}
       onDownload={() => {
-        const stamp = new Date().toISOString().replaceAll(/[:.]/gu, "-");
+        const stamp = millisToIso(nowMillis()).replaceAll(/[:.]/gu, "-");
         downloadText(
           terminalLinesToText(visible, toIntlLocale(i18n.resolvedLanguage)),
           `soulfire-logs-${stamp}.txt`,
+          (revoke) => {
+            revokeLater({ delay: 0, run: revoke });
+          },
         );
       }}
     />

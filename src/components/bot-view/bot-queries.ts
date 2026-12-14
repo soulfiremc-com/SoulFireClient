@@ -1,6 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { pollingInterval } from "@/lib/polling-interval";
-import { ConnectError } from "@connectrpc/connect";
+import { ConnectError, type Transport } from "@connectrpc/connect";
 import { queryOptions } from "@tanstack/react-query";
 import { Effect } from "effect";
 import { toast } from "sonner";
@@ -17,29 +17,42 @@ import { toastError as sharedToastError } from "@/lib/error-toast.ts";
 import { createRpcClient } from "@/lib/rpc";
 import { createTransport } from "@/lib/web-rpc.ts";
 
+/**
+ * Runs a bot query on the signed-in server, or returns the demo value in demo
+ * mode. A bot that is not in a world yet answers with `notReady`. This is the
+ * TanStack Query boundary, so the effect runs here.
+ */
+function runBotQuery<A>(
+  request: (transport: Transport) => Effect.Effect<A, ConnectError>,
+  demo: () => A,
+  notReady: () => A,
+  signal: AbortSignal,
+): Promise<A> {
+  return Effect.runPromise(
+    Effect.suspend(() => {
+      const transport = createTransport();
+      return transport === null ? Effect.sync(demo) : request(transport);
+    }).pipe(Effect.catchIf(isBotNotReadyError, () => Effect.sync(notReady))),
+    { signal },
+  );
+}
+
 export function botInfoQueryOptions(instanceId: string, botId: string) {
   return queryOptions({
     queryKey: ["bot-info", instanceId, botId],
-    queryFn: async ({ client, queryKey, signal }): Promise<BotInfoResponse> => {
-      const transport = createTransport();
-      if (transport === null) return demoBotInfo;
-      try {
-        return await Effect.runPromise(
-          createRpcClient(BotService, transport).getBotInfo(
-            { instanceId, botId },
-            { signal },
-          ),
-        );
-      } catch (error) {
+    queryFn: ({ client, queryKey, signal }): Promise<BotInfoResponse> =>
+      runBotQuery(
+        (transport) =>
+          createRpcClient(BotService, transport).getBotInfo({
+            instanceId,
+            botId,
+          }),
+        () => demoBotInfo,
         // A bot that is joining or leaving has no world yet. Show it as not
         // connected, so the page does not open its error screen.
-        if (isBotNotReadyError(error))
-          return withoutLiveState(
-            client.getQueryData<BotInfoResponse>(queryKey),
-          );
-        throw error;
-      }
-    },
+        () => withoutLiveState(client.getQueryData<BotInfoResponse>(queryKey)),
+        signal,
+      ),
     refetchInterval: pollingInterval(1000),
   });
 }
@@ -52,22 +65,18 @@ export function botInfoQueryOptions(instanceId: string, botId: string) {
 export function inventoryStateQueryOptions(instanceId: string, botId: string) {
   return queryOptions({
     queryKey: ["inventory-state", instanceId, botId],
-    queryFn: async ({ signal }): Promise<BotInventoryStateResponse | null> => {
-      const transport = createTransport();
-      if (transport === null) return null;
-      try {
-        return await Effect.runPromise(
-          createRpcClient(BotService, transport).getInventoryState(
-            { instanceId, botId },
-            { signal },
-          ),
-        );
-      } catch (error) {
+    queryFn: ({ signal }): Promise<BotInventoryStateResponse | null> =>
+      runBotQuery<BotInventoryStateResponse | null>(
+        (transport) =>
+          createRpcClient(BotService, transport).getInventoryState({
+            instanceId,
+            botId,
+          }),
+        () => null,
         // The bot can go offline or leave its world between status polls.
-        if (isBotNotReadyError(error)) return null;
-        throw error;
-      }
-    },
+        () => null,
+        signal,
+      ),
   });
 }
 
@@ -75,22 +84,17 @@ export function inventoryStateQueryOptions(instanceId: string, botId: string) {
 export function botDialogQueryOptions(instanceId: string, botId: string) {
   return queryOptions({
     queryKey: ["bot-dialog", instanceId, botId],
-    queryFn: async ({ signal }): Promise<BotGetDialogResponse> => {
-      const transport = createTransport();
-      if (transport === null) return create(BotGetDialogResponseSchema);
-      try {
-        return await Effect.runPromise(
-          createRpcClient(BotService, transport).getDialog(
-            { instanceId, botId },
-            { signal },
-          ),
-        );
-      } catch (error) {
-        if (isBotNotReadyError(error))
-          return create(BotGetDialogResponseSchema);
-        throw error;
-      }
-    },
+    queryFn: ({ signal }): Promise<BotGetDialogResponse> =>
+      runBotQuery(
+        (transport) =>
+          createRpcClient(BotService, transport).getDialog({
+            instanceId,
+            botId,
+          }),
+        () => create(BotGetDialogResponseSchema),
+        () => create(BotGetDialogResponseSchema),
+        signal,
+      ),
   });
 }
 

@@ -15,6 +15,8 @@ import {
   RouterProvider,
   useSearch,
 } from "@tanstack/react-router";
+import { RegistryProvider } from "@effect/atom-react";
+import { Effect, Layer } from "effect";
 import { useState } from "react";
 import { expect, fn, waitFor, within } from "storybook/test";
 import { CommandPaletteProvider } from "@/components/command-palette";
@@ -71,6 +73,7 @@ import { PAGE_HIDDEN_SETTINGS } from "@/lib/settings-discovery";
 import { parseSettingFocusSearch } from "@/lib/settings-focus";
 import type { InstanceInfoQueryData } from "@/lib/types";
 import { assertDefined } from "@/lib/assert-defined";
+import { appRuntime, ServerTransport } from "@/lib/atom-runtime";
 
 function InstanceSettingsStoryPage({ data }: { data: SettingsPage }) {
   const search = useSearch({
@@ -386,54 +389,71 @@ type StoryTransport = ReturnType<typeof createStoryTransport>;
 function Shell({ transport }: { transport: StoryTransport }) {
   const [aboutOpen, setAboutOpen] = useState(false);
   return (
-    <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
-      <TransportContext value={transport}>
-        <AboutContext
-          value={{
-            openAbout: () => {
-              setAboutOpen(true);
-            },
-          }}
-        >
-          <CreateInstanceContext value={{ openCreateInstance: createProject }}>
-            <CommandPaletteProvider>
-              <SidebarProvider defaultOpen={false}>
-                <Sidebar collapsible="icon">
-                  <SidebarContent />
-                </Sidebar>
-                <SidebarInset>
-                  <UserPageLayout
-                    showUserCrumb={false}
-                    pageName="A page with a long name that must give way to search"
-                  >
-                    <div className="flex flex-col gap-4">
-                      <h1>Command menu test</h1>
-                      <Input aria-label="Editor" placeholder="Type here" />
-                      <Button
-                        onClick={() => {
-                          setAboutOpen(true);
-                        }}
-                      >
-                        Open another dialog
-                      </Button>
-                      <Outlet />
-                    </div>
-                  </UserPageLayout>
-                </SidebarInset>
-              </SidebarProvider>
-            </CommandPaletteProvider>
-          </CreateInstanceContext>
-          <Dialog open={aboutOpen} onOpenChange={setAboutOpen}>
-            <DialogContent>
-              <DialogTitle>About SoulFire</DialogTitle>
-              <DialogDescription>
-                Another dialog for testing focus and shortcuts.
-              </DialogDescription>
-            </DialogContent>
-          </Dialog>
-        </AboutContext>
-      </TransportContext>
-    </ThemeProvider>
+    <RegistryProvider
+      initialValues={[
+        [
+          appRuntime.layer,
+          Layer.succeed(ServerTransport, {
+            current: Effect.succeed(transport),
+          }),
+        ],
+      ]}
+    >
+      <ThemeProvider
+        attribute="class"
+        defaultTheme="light"
+        enableSystem={false}
+      >
+        <TransportContext value={transport}>
+          <AboutContext
+            value={{
+              openAbout: () => {
+                setAboutOpen(true);
+              },
+            }}
+          >
+            <CreateInstanceContext
+              value={{ openCreateInstance: createProject }}
+            >
+              <CommandPaletteProvider>
+                <SidebarProvider defaultOpen={false}>
+                  <Sidebar collapsible="icon">
+                    <SidebarContent />
+                  </Sidebar>
+                  <SidebarInset>
+                    <UserPageLayout
+                      showUserCrumb={false}
+                      pageName="A page with a long name that must give way to search"
+                    >
+                      <div className="flex flex-col gap-4">
+                        <h1>Command menu test</h1>
+                        <Input aria-label="Editor" placeholder="Type here" />
+                        <Button
+                          onClick={() => {
+                            setAboutOpen(true);
+                          }}
+                        >
+                          Open another dialog
+                        </Button>
+                        <Outlet />
+                      </div>
+                    </UserPageLayout>
+                  </SidebarInset>
+                </SidebarProvider>
+              </CommandPaletteProvider>
+            </CreateInstanceContext>
+            <Dialog open={aboutOpen} onOpenChange={setAboutOpen}>
+              <DialogContent>
+                <DialogTitle>About SoulFire</DialogTitle>
+                <DialogDescription>
+                  Another dialog for testing focus and shortcuts.
+                </DialogDescription>
+              </DialogContent>
+            </Dialog>
+          </AboutContext>
+        </TransportContext>
+      </ThemeProvider>
+    </RegistryProvider>
   );
 }
 

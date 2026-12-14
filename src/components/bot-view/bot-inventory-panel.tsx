@@ -57,6 +57,7 @@ import {
   syncServerInputDraft,
 } from "@/lib/server-input-draft";
 import { cn } from "@/lib/utils.tsx";
+import { stringifyJson } from "@/lib/json.ts";
 
 const CLICK_TYPES = {
   left: ClickType.LEFT_CLICK,
@@ -278,7 +279,7 @@ export function BotInventoryPanel({
 
         {layout.textInputs.length > 0 && (
           <ContainerTextInputPanel
-            key={JSON.stringify([
+            key={stringifyJson([
               menuId,
               layout.containerType,
               anvilInputItem?.itemId,

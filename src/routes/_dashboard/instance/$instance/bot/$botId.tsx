@@ -124,20 +124,19 @@ export const Route = createFileRoute(
       }),
     }),
   }),
-  loader: async (props) => {
+  loader: (props) => {
     void props.context.queryClient.prefetchQuery(
       botInfoQueryOptions(props.params.instance, props.params.botId),
     );
 
-    const instanceInfo = await props.context.queryClient.ensureQueryData(
-      props.context.instanceInfoQueryOptions,
-    );
-
-    return (
-      instanceInfo.profile.accounts.find(
-        (account) => account.profileId === props.params.botId,
-      )?.lastKnownName ?? null
-    );
+    return props.context.queryClient
+      .ensureQueryData(props.context.instanceInfoQueryOptions)
+      .then(
+        (instanceInfo) =>
+          instanceInfo.profile.accounts.find(
+            (account) => account.profileId === props.params.botId,
+          )?.lastKnownName ?? null,
+      );
   },
   component: BotDetail,
 });

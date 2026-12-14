@@ -39,31 +39,31 @@ export const Route = createFileRoute("/_dashboard/user/admin/settings/$pageId")(
           };
         },
       }),
-    loader: async (props) => {
-      const serverInfo = await props.context.queryClient.ensureQueryData(
-        props.context.serverInfoQueryOptions,
-      );
-      const settingsEntry = serverInfo.serverSettings.find(
-        (setting) => setting.id === props.params.pageId,
-      );
-      const fallbackIconName =
-        props.params.pageId === "server"
-          ? "server"
-          : props.params.pageId === "dev"
-            ? "bug"
-            : "settings-2";
+    loader: (props) =>
+      props.context.queryClient
+        .ensureQueryData(props.context.serverInfoQueryOptions)
+        .then((serverInfo) => {
+          const settingsEntry = serverInfo.serverSettings.find(
+            (setting) => setting.id === props.params.pageId,
+          );
+          const fallbackIconName =
+            props.params.pageId === "server"
+              ? "server"
+              : props.params.pageId === "dev"
+                ? "bug"
+                : "settings-2";
 
-      return settingsEntry
-        ? {
-            title: settingsEntry.pageName,
-            pluginId: settingsEntry.owningPluginId ?? null,
-            iconName: settingsEntry.iconId || fallbackIconName,
-          }
-        : {
-            title: null,
-            iconName: fallbackIconName,
-          };
-    },
+          return settingsEntry
+            ? {
+                title: settingsEntry.pageName,
+                pluginId: settingsEntry.owningPluginId ?? null,
+                iconName: settingsEntry.iconId || fallbackIconName,
+              }
+            : {
+                title: null,
+                iconName: fallbackIconName,
+              };
+        }),
     component: SettingsPage,
   },
 );

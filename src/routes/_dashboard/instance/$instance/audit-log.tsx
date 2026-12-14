@@ -91,6 +91,8 @@ import {
 } from "@/lib/parsers.ts";
 import { staticRouteChrome } from "@/lib/route-title.ts";
 import { cn, hasInstancePermission } from "@/lib/utils.tsx";
+import { millisToDate, nowDate } from "@/lib/clock.ts";
+import { stringifyJson } from "@/lib/json.ts";
 
 /// The log arrives whole. Render it in pages so long logs stay responsive.
 const PAGE_SIZE = 50;
@@ -557,7 +559,7 @@ const TimelineContainer = memo(function TimelineContainer({
   return (
     <Timeline
       // A new filter starts again at the first page.
-      key={JSON.stringify(filter)}
+      key={stringifyJson(filter)}
       days={days}
       selectedId={selectedId}
       onSelect={onSelect}
@@ -577,8 +579,8 @@ function Timeline({
   const { t } = useTranslation("common");
   const [limit, setLimit] = useState(PAGE_SIZE);
   // Checked every minute, so "Today" moves on at midnight.
-  const todayKey = useChangingData(() => formatLocalDay(new Date()), 60_000);
-  const now = parseLocalDay(todayKey) ?? new Date(0);
+  const todayKey = useChangingData(() => formatLocalDay(nowDate()), 60_000);
+  const now = parseLocalDay(todayKey) ?? millisToDate(0);
   const total = days.reduce((sum, day) => sum + day.entries.length, 0);
 
   // Cut the days down to the first `limit` entries.
@@ -673,7 +675,7 @@ const TimelineRow = memo(function TimelineRow({
   const details = parseAuditLogDetails(entry);
   const summary = auditLogSummary(details);
   const failedStatus = failedPluginCallStatus(details);
-  const time = new Date(auditLogEntryTime(entry));
+  const time = millisToDate(auditLogEntryTime(entry));
   const username = entry.user?.username || t("auditLog.unknownUser");
 
   return (

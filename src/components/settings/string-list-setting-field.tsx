@@ -70,7 +70,7 @@ function StringListInput(props: {
     cleared: ReadonlySet<string>;
   }>();
 
-  const saveEntries = async (
+  const saveEntries = (
     entries: StringListEntry[],
     cleared: ReadonlySet<string> = list.cleared,
   ) => {
@@ -84,27 +84,33 @@ function StringListInput(props: {
       edited: false,
       cleared: kept,
     }));
-    try {
-      await props.changeCallback(getSavedStringListValues(entries, kept));
-      return true;
-    } catch {
-      // The setting mutation reports the failure.
-      return false;
-    } finally {
-      setList((current) => ({ ...current, pending: current.pending - 1 }));
-    }
+    return (
+      Promise.resolve()
+        .then(() =>
+          props.changeCallback(getSavedStringListValues(entries, kept)),
+        )
+        // The setting mutation reports the failure.
+        .then(
+          () => true,
+          () => false,
+        )
+        .finally(() => {
+          setList((current) => ({ ...current, pending: current.pending - 1 }));
+        })
+    );
   };
-  const insertValue = async (value: string) => {
+  const insertValue = (value: string) => {
     if (value.trim() === "") return;
     const revision = ++draftRevision.current;
     setNewEntryInput("");
-    const saved = await saveEntries([
-      ...list.entries,
-      createStringListEntry(value),
-    ]);
-    if (!saved && draftRevision.current === revision) {
-      setNewEntryInput(value);
-    }
+    void saveEntries([...list.entries, createStringListEntry(value)]).then(
+      (saved) => {
+        if (!saved && draftRevision.current === revision) {
+          setNewEntryInput(value);
+        }
+        return saved;
+      },
+    );
   };
   const updateId = (id: string, value: string) => {
     const entries = list.entries.map((entry) =>
@@ -126,11 +132,16 @@ function StringListInput(props: {
   const deleteId = (id: string) => {
     void saveEntries(list.entries.filter((entry) => entry.id !== id));
   };
-  const removeAll = async () => {
+  const removeAll = () => {
     const previous = list.entries.filter(
       (entry) => !list.cleared.has(entry.id),
     );
-    if (!(await saveEntries([]))) return;
+    void saveEntries([]).then((saved) => {
+      if (saved) showRemovedAll(previous);
+      return saved;
+    });
+  };
+  const showRemovedAll = (previous: StringListEntry[]) => {
     toast.success(
       t("settingsPage.stringList.removedAll", {
         name: props.setting.uiName,
@@ -166,14 +177,14 @@ function StringListInput(props: {
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                 e.preventDefault();
-                void insertValue(newEntryInput);
+                insertValue(newEntryInput);
               }
             }}
           />
           <InputGroupAddon align="inline-end">
             <InputGroupButton
               onClick={() => {
-                void insertValue(newEntryInput);
+                insertValue(newEntryInput);
               }}
               disabled={props.setting.disabled || newEntryInput.trim() === ""}
             >
@@ -195,7 +206,7 @@ function StringListInput(props: {
               size="xs"
               disabled={props.setting.disabled}
               onClick={() => {
-                void removeAll();
+                removeAll();
               }}
             >
               <TrashIcon data-icon="inline-start" />

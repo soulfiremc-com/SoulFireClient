@@ -1,5 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
-import { Effect } from "effect";
+import { DateTime, Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 
@@ -19,35 +19,40 @@ import { serverMetricsQueryOptions } from "@/lib/server-metrics-query.ts";
 import { serverInfoQueryOptions } from "@/lib/server-info-query.ts";
 import { createTransport } from "@/lib/web-rpc.ts";
 
+const demoUsers = () => {
+  const createdAt = DateTime.makeUnsafe("2025-01-01T00:00:00Z").pipe(
+    DateTime.toDateUtc,
+    timestampFromDate,
+  );
+  return create(UserListResponseSchema, {
+    users: [
+      create(UserListResponse_UserSchema, {
+        id: "root",
+        username: "root",
+        email: "root@soulfiremc.com",
+        role: UserRole.ADMIN,
+        createdAt,
+        minIssuedAt: createdAt,
+      }),
+    ],
+  });
+};
+
 export const Route = createFileRoute("/_dashboard/user/admin")({
   beforeLoad: (props) => {
     const serverInfoOptions = serverInfoQueryOptions(createTransport());
     const usersQueryOptions = queryOptions({
       queryKey: queryKeys.users(),
-      queryFn: async (context): Promise<UserListResponse> => {
-        const transport = createTransport();
-        if (transport === null) {
-          return create(UserListResponseSchema, {
-            users: [
-              create(UserListResponse_UserSchema, {
-                id: "root",
-                username: "root",
-                email: "root@soulfiremc.com",
-                role: UserRole.ADMIN,
-                createdAt: timestampFromDate(new Date("2025-01-01T00:00:00Z")),
-                minIssuedAt: timestampFromDate(
-                  new Date("2025-01-01T00:00:00Z"),
-                ),
-              }),
-            ],
-          });
-        }
-
-        const userService = createRpcClient(UserService, transport);
-        return Effect.runPromise(
-          userService.listUsers({}, { signal: context.signal }),
-        );
-      },
+      queryFn: (context): Promise<UserListResponse> =>
+        Effect.runPromise(
+          Effect.suspend(() => {
+            const transport = createTransport();
+            return transport === null
+              ? Effect.succeed(demoUsers())
+              : createRpcClient(UserService, transport).listUsers({});
+          }),
+          { signal: context.signal },
+        ),
       // Users change rarely, and this page's own edits refetch the list.
       refetchInterval: 30_000,
     });

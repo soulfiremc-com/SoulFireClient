@@ -9,6 +9,8 @@ import { demoFeed } from "@/demo-data.ts";
 import { createRpcClient } from "@/lib/rpc";
 import { timestampToDate } from "@/lib/utils.tsx";
 import { addFeedEntry, type FeedEntry } from "./live-feed-buffer.ts";
+import { nowDate, nowMillis } from "@/lib/clock.ts";
+import { stringifyJson } from "@/lib/json.ts";
 
 const MAX_FEED_ENTRIES = 200;
 const RETRY_AFTER_ERROR_MS = 3000;
@@ -68,7 +70,7 @@ function feedEntry(event: InstanceEvent, id: number): FeedEntry | undefined {
       botNames: [event.botName],
       timestamp: value.value.receivedAt
         ? timestampToDate(value.value.receivedAt)
-        : new Date(),
+        : nowDate(),
       kind: "chat",
       senderName: value.value.senderName,
       text: value.value.plainText,
@@ -77,7 +79,7 @@ function feedEntry(event: InstanceEvent, id: number): FeedEntry | undefined {
     return {
       id,
       botNames: [event.botName],
-      timestamp: new Date(),
+      timestamp: nowDate(),
       kind: "lifecycle",
       lifecycleKind: value.value.kind,
       message: value.value.message,
@@ -159,7 +161,7 @@ const decodeFeedKey = Schema.decodeUnknownSync(
 );
 export const demoFeedAtom = Atom.family((botName: string | undefined) =>
   Atom.make((): LiveFeedState => ({
-    entries: demoFeed(Date.now(), botName),
+    entries: demoFeed(nowMillis(), botName),
     reconnecting: false,
   })),
 );
@@ -197,5 +199,5 @@ export function liveFeedAtom(
     });
     feedFamilies.set(transport, family);
   }
-  return family(JSON.stringify({ instanceId, botName }));
+  return family(stringifyJson({ instanceId, botName }));
 }

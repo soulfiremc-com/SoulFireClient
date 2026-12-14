@@ -27,6 +27,7 @@ import { cn, timestampToDate } from "@/lib/utils.tsx";
 import { BOT_STATE_META } from "./fleet-status-meta.ts";
 
 import { Number as Num, Option } from "effect";
+import { millisToIso } from "@/lib/clock.ts";
 
 const MAX_ROWS = 8;
 /** Columns of the connected bots chart, 30 seconds each. */
@@ -367,7 +368,7 @@ export function FleetTimeline({
                 {ticks.map(({ minutesAgo, time }) => (
                   <time
                     key={minutesAgo}
-                    dateTime={new Date(time).toISOString()}
+                    dateTime={millisToIso(time)}
                     className={cn(
                       "absolute top-0",
                       minutesAgo === 30 && "left-0",

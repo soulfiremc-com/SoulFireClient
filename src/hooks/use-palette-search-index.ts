@@ -26,6 +26,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { scriptListQueryOptions } from "@/lib/script-service";
 import { serverInfoQueryOptions } from "@/lib/server-info-query";
 import type { InstanceInfoQueryData, ServerInfoQueryData } from "@/lib/types";
+import { stringifyJson } from "@/lib/json.ts";
 
 const INDEXED_KEYS = [
   queryKeys.instanceInfo("")[0],
@@ -186,7 +187,7 @@ export function usePaletteSearchIndex({
   const queryClient = useQueryClient();
   const revision = useAtomValue(cacheRevisionAtom(queryClient));
   // A new array with the same IDs must not restart the index.
-  const key = JSON.stringify({ projectIds, includeServer });
+  const key = stringifyJson({ projectIds, includeServer });
   // Projects need the RPC transport. Demo mode reads only cached projects.
   const indexAtom =
     active && ((transport && projectIds.length > 0) || includeServer)

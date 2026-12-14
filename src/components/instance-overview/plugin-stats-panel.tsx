@@ -5,9 +5,13 @@ import type { PluginRuntimeStat } from "@/generated/soulfire/plugin_stats_pb";
 import { formatCompactNumber } from "@/lib/format.ts";
 import { pluginStatsQueryOptions } from "@/lib/plugin-stats-query.ts";
 import { timestampToDate } from "@/lib/utils.tsx";
+import { nowMillis } from "@/lib/clock.ts";
 
 function formatUptime(from: Date): string {
-  const seconds = Math.max(0, Math.floor((Date.now() - from.getTime()) / 1000));
+  const seconds = Math.max(
+    0,
+    Math.floor((nowMillis() - from.getTime()) / 1000),
+  );
   const days = Math.floor(seconds / 86_400);
   const hours = Math.floor((seconds % 86_400) / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);

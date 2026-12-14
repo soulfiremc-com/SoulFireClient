@@ -92,6 +92,7 @@ import { isPaletteIndexComplete } from "@/lib/command-palette-index";
 import {
   isPaletteOperationAvailable,
   needsPaletteConfirmation,
+  paletteActionAtom,
   paletteOperationAtom,
   paletteOperationPendingAtom,
 } from "@/lib/command-palette-operations";
@@ -114,7 +115,9 @@ import { createSettingFocusState } from "@/lib/settings-focus";
 import { cn, hasGlobalPermission, hasInstancePermission } from "@/lib/utils";
 import { getServerAddress } from "@/lib/web-rpc";
 
-import { Number as Num } from "effect";
+import { Effect, Number as Num } from "effect";
+import { externalCall } from "@/lib/external-call";
+import { stringifyJson } from "@/lib/json";
 
 const DEFAULT_GROUP_ORDER: PaletteGroup[] = [
   "navigation",
@@ -364,6 +367,7 @@ function CommandPaletteContent({
   const queryClient = useQueryClient();
   const registry = use(RegistryContext);
   const startOperation = useAtomSet(paletteOperationAtom);
+  const runAction = useAtomSet(paletteActionAtom);
   const { setTheme } = useTheme();
   const { openAbout } = useAboutContext();
   const { openCreateInstance } = useCreateInstanceContext();
@@ -527,7 +531,7 @@ function CommandPaletteContent({
     ],
   );
 
-  const recentKey = `sf-palette-recents:${JSON.stringify([getServerAddress(), client.data?.id])}`;
+  const recentKey = `sf-palette-recents:${stringifyJson([getServerAddress(), client.data?.id])}`;
   // Recents change only when a destination opens, which also closes the menu.
   const recentIds = useMemo(
     () => recentCache.get(recentKey) ?? readRecents(recentKey),
@@ -664,7 +668,7 @@ function CommandPaletteContent({
     recentCache.set(recentKey, ids);
     if (!client.data) return;
     try {
-      localStorage.setItem(recentKey, JSON.stringify(ids));
+      localStorage.setItem(recentKey, stringifyJson(ids));
     } catch {
       // Keep this session's history when browser storage is unavailable.
     }
@@ -674,7 +678,7 @@ function CommandPaletteContent({
     setPinRevision(Num.increment);
     if (!client.data) return;
     try {
-      localStorage.setItem(pinKey, JSON.stringify(next));
+      localStorage.setItem(pinKey, stringifyJson(next));
     } catch {
       // Keep this session's pins when browser storage is unavailable.
     }
@@ -750,7 +754,7 @@ function CommandPaletteContent({
     onClose();
     startOperation({ queryClient, operation });
   };
-  const execute = async (command: PaletteCommand) => {
+  const execute = (command: PaletteCommand) => {
     if (command.action === "browse-project" && command.projectId) {
       browseProject(command.projectId);
       return;
@@ -769,83 +773,90 @@ function CommandPaletteContent({
       return;
     }
     onClose(!command.destination);
-    try {
-      if (command.destination) {
-        saveRecents(rememberPaletteCommand(recentIds, command.id));
-        const destinationSearch = command.destination.search;
-        // A new request focuses the field again, even when the URL already
-        // names it.
-        const destination =
-          destinationSearch &&
-          typeof destinationSearch === "object" &&
-          "focusKey" in destinationSearch
-            ? { ...command.destination, state: createSettingFocusState() }
-            : command.destination;
-        // Jumping to a field on this page must not reset its table filters.
-        if (
+    if (command.destination) {
+      saveRecents(rememberPaletteCommand(recentIds, command.id));
+      const destinationSearch = command.destination.search;
+      // A new request focuses the field again, even when the URL already
+      // names it.
+      const destination =
+        destinationSearch &&
+        typeof destinationSearch === "object" &&
+        "focusKey" in destinationSearch
+          ? { ...command.destination, state: createSettingFocusState() }
+          : command.destination;
+      // Jumping to a field on this page must not reset its table filters.
+      runAction(
+        externalCall(() =>
           destinationSearch &&
           typeof destinationSearch === "object" &&
           router.buildLocation(destination).pathname ===
             router.state.location.pathname
-        )
-          await navigate({
-            ...destination,
-            search: (previous) => ({ ...previous, ...destinationSearch }),
-          });
-        else await navigate(destination);
-        return;
+            ? navigate({
+                ...destination,
+                search: (previous) => ({ ...previous, ...destinationSearch }),
+              })
+            : navigate(destination),
+        ),
+      );
+      return;
+    }
+    switch (command.action) {
+      case "create-project": {
+        openCreateInstance();
+        break;
       }
-      switch (command.action) {
-        case "create-project": {
-          openCreateInstance();
-          break;
-        }
-        case "about": {
-          openAbout();
-          break;
-        }
-        case "theme-light": {
-          setTheme("light");
-          break;
-        }
-        case "theme-dark": {
-          setTheme("dark");
-          break;
-        }
-        case "theme-system": {
-          setTheme("system");
-          break;
-        }
-        case "clear-recents": {
-          saveRecents([]);
-          break;
-        }
-        case "refresh": {
-          await queryClient.invalidateQueries(
-            { type: "active" },
-            { throwOnError: true },
-          );
-          await router.invalidate();
-          break;
-        }
-        case "copy-url":
-        case "copy-project-id": {
-          const value =
-            command.action === "copy-url"
-              ? globalThis.location.href
-              : command.projectId;
-          if (!value) return;
-          await navigator.clipboard.writeText(value);
-          toast.success(t("commandPalette.copied"));
-          break;
-        }
-        case "browse-project": {
-          break;
-        }
+      case "about": {
+        openAbout();
+        break;
       }
-    } catch (error) {
-      console.error(error);
-      toast.error(t("commandPalette.actionError"));
+      case "theme-light": {
+        setTheme("light");
+        break;
+      }
+      case "theme-dark": {
+        setTheme("dark");
+        break;
+      }
+      case "theme-system": {
+        setTheme("system");
+        break;
+      }
+      case "clear-recents": {
+        saveRecents([]);
+        break;
+      }
+      case "refresh": {
+        runAction(
+          externalCall(() =>
+            queryClient.invalidateQueries(
+              { type: "active" },
+              { throwOnError: true },
+            ),
+          ).pipe(Effect.andThen(externalCall(() => router.invalidate()))),
+        );
+        break;
+      }
+      case "copy-url":
+      case "copy-project-id": {
+        const value =
+          command.action === "copy-url"
+            ? globalThis.location.href
+            : command.projectId;
+        if (!value) return;
+        runAction(
+          externalCall(() => navigator.clipboard.writeText(value)).pipe(
+            Effect.andThen(
+              Effect.sync(() => {
+                toast.success(t("commandPalette.copied"));
+              }),
+            ),
+          ),
+        );
+        break;
+      }
+      case "browse-project": {
+        break;
+      }
     }
   };
 
@@ -1114,7 +1125,7 @@ function CommandPaletteContent({
                       : Boolean(command.context))
                   }
                   onSelect={() => {
-                    void execute(command);
+                    execute(command);
                   }}
                 />
               ))}

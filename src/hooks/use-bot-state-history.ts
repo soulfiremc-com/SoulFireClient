@@ -5,6 +5,7 @@ import {
   type BotStateHistory,
   EMPTY_BOT_HISTORY,
 } from "@/lib/bot-state-history.ts";
+import { nowMillis } from "@/lib/clock.ts";
 
 // Kept per project for the whole app session, so leaving the overview and
 // coming back keeps the state changes seen so far.
@@ -30,7 +31,7 @@ export function useBotStateHistory(
       advanceBotHistory(
         histories.get(instanceId) ?? EMPTY_BOT_HISTORY,
         bots,
-        Date.now(),
+        nowMillis(),
       ),
     );
     for (const listener of listeners) listener();

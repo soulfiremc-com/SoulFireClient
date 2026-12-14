@@ -33,7 +33,10 @@ import { getCommandTokenRange } from "@/lib/command-token";
 import { getConnectionErrorKind } from "@/lib/connection-errors";
 import { isExpectedError } from "@/lib/error-reporting";
 import { getCommandSuggestionsPosition } from "@/lib/command-suggestions-position";
-import { makeCommandCompletionAtom } from "@/lib/command-completion-request";
+import {
+  executeCommandAtom,
+  makeCommandCompletionAtom,
+} from "@/lib/command-completion-request";
 import { cn } from "@/lib/utils";
 import {
   appendCommandHistory,
@@ -223,11 +226,11 @@ export default function CommandInput(props: { scope: CommandScope }) {
             replacementRange: getCommandTokenRange(text, cursor),
           });
         },
-        onFailure: (error) => {
-          // A dropped connection or a bot that is not in a world yet is not a
-          // client defect. Show an inline hint instead of reporting it.
-          if (!isExpectedError(error) && !isBotNotReadyError(error))
-            console.error("Could not load command completions", error);
+        // A dropped connection or a bot that is not in a world yet is not a
+        // client defect. Show an inline hint instead of reporting it.
+        isUnexpected: (error) =>
+          !isExpectedError(error) && !isBotNotReadyError(error),
+        onFailure: () => {
           if (!isCurrent()) return;
           setCompletionState({
             baseText: text,
@@ -553,7 +556,11 @@ export default function CommandInput(props: { scope: CommandScope }) {
       return t("commandInput.connectionLost");
     return ConnectError.from(error).rawMessage;
   };
-  const executeCommand = (value: string) => {
+  const sendCommand = useAtomSet(executeCommandAtom);
+  const executeCommand = (
+    value: string,
+    onFailure: (error: ConnectError) => void,
+  ) => {
     // Another prompt may have saved commands since this one loaded. Without
     // browser storage, the history stays in memory.
     const stored = readCommandHistory(historyKey);
@@ -562,13 +569,8 @@ export default function CommandInput(props: { scope: CommandScope }) {
     if (nextHistory !== savedHistory)
       saveCommandHistory(historyKey, nextHistory);
     setStoredHistory({ key: historyKey, entries: nextHistory });
-    if (!transport) return Promise.resolve();
-    return Effect.runPromise(
-      createRpcClient(CommandService, transport).executeCommand({
-        scope: props.scope,
-        command: value,
-      }),
-    );
+    if (!transport) return;
+    sendCommand({ transport, scope: props.scope, command: value, onFailure });
   };
 
   useLayoutEffect(() => {
@@ -579,9 +581,9 @@ export default function CommandInput(props: { scope: CommandScope }) {
     ) => {
       if (action === "run_command") {
         if (!transport || !value.trim()) return;
-        void executeCommand(value.trim()).catch((error: unknown) =>
-          toast.error(commandErrorMessage(error)),
-        );
+        executeCommand(value.trim(), (error) => {
+          toast.error(commandErrorMessage(error));
+        });
         return;
       }
       inputRef.current?.focus({ preventScroll: true });
@@ -679,7 +681,7 @@ export default function CommandInput(props: { scope: CommandScope }) {
       }
 
       setHistoryPosition({ index: -1, draft: "" });
-      void executeCommand(currentVal).catch((error: unknown) => {
+      executeCommand(currentVal, (error) => {
         toast.error(commandErrorMessage(error));
         // A failed request must not replace a newer draft or another view.
         if (

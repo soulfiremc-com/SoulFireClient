@@ -50,6 +50,13 @@ const selfProfileAtom = (
           const transport = yield* currentTransport;
           yield* write(value, transport, queryClient, clientDataQueryKey).pipe(
             reportDemoWrite,
+            // A taken name or email is expected, so only other failures are
+            // logged.
+            Effect.tapError((error) =>
+              ConnectError.from(error).code === Code.AlreadyExists
+                ? Effect.void
+                : Console.error(error),
+            ),
           );
         },
         (effect, { queryClient, clientDataQueryKey }) =>
@@ -63,13 +70,19 @@ const selfProfileAtom = (
     .pipe(Atom.keepAlive);
 };
 
-/** Saves the signed-in user's username. The caller shows the result. */
+/**
+ * Saves the signed-in user's username. The caller shows the result. A failure
+ * other than a conflict is logged.
+ */
 export const selfUsernameAtom = selfProfileAtom(
   "setSelfUsername",
   setSelfUsername,
 );
 
-/** Saves the signed-in user's email. The caller shows the result. */
+/**
+ * Saves the signed-in user's email. The caller shows the result. A failure
+ * other than a conflict is logged.
+ */
 export const selfEmailAtom = selfProfileAtom("setSelfEmail", setSelfEmail);
 
 export type AccessTokenKind = "api" | "webdav";

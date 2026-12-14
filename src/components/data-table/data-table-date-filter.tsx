@@ -17,6 +17,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import type { dataTableFeatures } from "@/lib/data-table-features";
 import { formatDate } from "@/lib/format";
+import { DateTime, Option } from "effect";
 
 type DateSelection = Date[] | DateRange;
 
@@ -28,8 +29,10 @@ function parseAsDate(timestamp: number | string | undefined): Date | undefined {
   if (!timestamp) return undefined;
   const numericTimestamp =
     typeof timestamp === "string" ? Number(timestamp) : timestamp;
-  const date = new Date(numericTimestamp);
-  return !Number.isNaN(date.getTime()) ? date : undefined;
+  return DateTime.make(numericTimestamp).pipe(
+    Option.map(DateTime.toDateUtc),
+    Option.getOrUndefined,
+  );
 }
 
 function parseColumnFilterValue(value: unknown) {

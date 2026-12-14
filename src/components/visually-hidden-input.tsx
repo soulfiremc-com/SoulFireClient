@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { stringifyJson } from "@/lib/json.ts";
 
 type InputValue = string[] | string;
 
@@ -121,7 +122,7 @@ function VisuallyHiddenInput<T = InputValue>(
     const serializedCurrentValue = isCheckInput
       ? checked
       : typeof value === "object" && value !== null
-        ? JSON.stringify(value)
+        ? stringifyJson(value)
         : value;
 
     const descriptor = Object.getOwnPropertyDescriptor(inputProto, propertyKey);

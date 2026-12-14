@@ -43,16 +43,16 @@ export function useSettingDraft<Draft, Value>(options: {
   });
   const saver = useDebouncedSave<Value>();
 
-  const save = async (value: Value) => {
+  const save = (value: Value) => {
     setScheduled(false);
     setPendingWrites(Num.increment);
-    try {
-      await options.commit(value);
-    } catch {
+    void Promise.resolve()
+      .then(() => options.commit(value))
       // The mutation reports the failure and reloads the stored value.
-    } finally {
-      setPendingWrites(Num.decrement);
-    }
+      .catch(() => undefined)
+      .finally(() => {
+        setPendingWrites(Num.decrement);
+      });
   };
 
   return {
@@ -71,7 +71,7 @@ export function useSettingDraft<Draft, Value>(options: {
         return;
       }
       setScheduled(true);
-      saver.schedule(value, (next) => void save(next));
+      saver.schedule(value, save);
     },
     onFocus: () => {
       setIsFocused(true);

@@ -22,7 +22,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover.tsx";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useScriptEditor } from "@/components/script-editor/script-editor-context";
@@ -45,7 +45,9 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip.tsx";
 import { useIsMobile } from "@/hooks/use-mobile.ts";
-import { ImportReadSession, readImportFile } from "@/lib/import-read";
+import { useLatestEffect } from "@/hooks/use-latest-effect.ts";
+import { ImportReadError, readImportText } from "@/lib/import-read";
+import { Effect } from "effect";
 import { parseScriptFile, serializeScriptFile } from "@/lib/script-file";
 import { cn } from "@/lib/utils.tsx";
 import { ComplexityScore } from "./ComplexityScore";
@@ -149,14 +151,8 @@ export function ScriptToolbar({
   const [isEditingName, setIsEditingName] = useState(false);
   const [editedName, setEditedName] = useState(scriptName);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  // oxlint-disable-next-line react/hook-use-state -- Keep the lazily initialized value for the lifetime of the component.
-  const [readSession] = useState(() => new ImportReadSession());
-  useEffect(
-    () => () => {
-      readSession.cancel();
-    },
-    [readSession],
-  );
+  // Unmounting stops a running import.
+  const { run: runImport } = useLatestEffect();
 
   const handleExport = () => {
     const blob = new Blob(
@@ -177,33 +173,43 @@ export function ScriptToolbar({
     toast.success(t("scripts.editor.toolbar.exportSuccess"));
   };
 
-  const handleImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
     event.currentTarget.value = "";
 
-    try {
-      await readSession.run(
-        async (signal) => [await readImportFile(file, signal)],
-        ([content]) => {
-          if (content === undefined) return;
-          const importData = parseScriptFile(content);
-          const current = editor.document.get();
-          loadScriptData({
-            nodes: importData.nodes,
-            edges: importData.edges,
-            name: importData.name ?? current.scriptName,
-            description: importData.description ?? current.scriptDescription,
-            // A file without a run state keeps this script's current one.
-            paused: importData.paused ?? current.paused,
-            quotas: importData.quotas,
-          });
-          toast.success(t("scripts.editor.toolbar.importSuccess"));
-        },
-      );
-    } catch {
-      toast.error(t("scripts.editor.toolbar.importError"));
-    }
+    runImport(
+      readImportText(file).pipe(
+        Effect.flatMap((content) =>
+          Effect.try({
+            try: () => parseScriptFile(content),
+            catch: (cause) =>
+              ImportReadError.make({ message: "Invalid script file", cause }),
+          }),
+        ),
+        Effect.matchEffect({
+          onSuccess: (importData) =>
+            Effect.sync(() => {
+              const current = editor.document.get();
+              loadScriptData({
+                nodes: importData.nodes,
+                edges: importData.edges,
+                name: importData.name ?? current.scriptName,
+                description:
+                  importData.description ?? current.scriptDescription,
+                // A file without a run state keeps this script's current one.
+                paused: importData.paused ?? current.paused,
+                quotas: importData.quotas,
+              });
+              toast.success(t("scripts.editor.toolbar.importSuccess"));
+            }),
+          onFailure: () =>
+            Effect.sync(() => {
+              toast.error(t("scripts.editor.toolbar.importError"));
+            }),
+        }),
+      ),
+    );
   };
 
   const handleNameSubmit = () => {
@@ -474,7 +480,7 @@ export function ScriptToolbar({
             ref={fileInputRef}
             type="file"
             accept=".json,.soulfire-script.json"
-            onChange={(event) => void handleImport(event)}
+            onChange={handleImport}
             className="hidden"
           />
         </>
@@ -521,7 +527,7 @@ export function ScriptToolbar({
               ref={fileInputRef}
               type="file"
               accept=".json,.soulfire-script.json"
-              onChange={(event) => void handleImport(event)}
+              onChange={handleImport}
               className="hidden"
             />
           </ButtonGroup>

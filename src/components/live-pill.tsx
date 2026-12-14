@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { formatTimeOfDay } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.tsx";
+import { millisToIso } from "@/lib/clock.ts";
 
 /** Shows that live data keeps updating, with the time of the last update. */
 export function LivePill({
@@ -37,10 +38,7 @@ export function LivePill({
       {updatedAt !== undefined && (
         <>
           <span aria-hidden="true">·</span>
-          <time
-            dateTime={new Date(updatedAt).toISOString()}
-            className="tabular-nums"
-          >
+          <time dateTime={millisToIso(updatedAt)} className="tabular-nums">
             {formatTimeOfDay(updatedAt)}
           </time>
         </>

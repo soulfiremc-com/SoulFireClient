@@ -1,6 +1,7 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import { createRpcClient } from "@/lib/rpc";
-import { Effect, Schema } from "effect";
+import { Console, Effect, Schema } from "effect";
+import { toast } from "sonner";
 import { Atom } from "effect/reactivity";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { BotDesiredState, BotService } from "@/generated/soulfire/bot_pb";
@@ -16,6 +17,7 @@ import {
 } from "@/lib/operation-scope.ts";
 import { activateScript } from "@/lib/resume-script";
 import type { InstanceInfoQueryData } from "@/lib/types";
+import type { ExternalCallError } from "@/lib/external-call.ts";
 
 const BULK_BOT_COMMAND = /^(start|stop|retry)-bots:/u;
 
@@ -191,3 +193,23 @@ export const paletteOperationAtom = appRuntime
     { concurrent: true },
   )
   .pipe(Atom.keepAlive);
+
+/**
+ * Runs a palette action that may fail, such as a navigation or a copy. A
+ * failure is logged and shown.
+ */
+export const paletteActionAtom = Atom.fn(
+  (action: Effect.Effect<void, ExternalCallError>) =>
+    action.pipe(
+      Effect.catchTag("ExternalCallError", (error) =>
+        Console.error(error.cause).pipe(
+          Effect.andThen(
+            Effect.sync(() => {
+              toast.error(i18n.t("common:commandPalette.actionError"));
+            }),
+          ),
+        ),
+      ),
+    ),
+  { concurrent: true },
+).pipe(Atom.keepAlive);
