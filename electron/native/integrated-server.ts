@@ -30,7 +30,7 @@ import {
   appendIntegratedLog,
   type IntegratedServerState,
   killIntegratedServerEffect,
-  runIntegratedServerEffect,
+  runMainProcessEffect,
   startIntegratedOperation,
   waitForIntegratedServerReady,
   IntegratedServerError,
@@ -198,7 +198,7 @@ export function getSoulFireServerVersion(
   app: App,
   fallbackVersion: string,
 ): Promise<string> {
-  return runIntegratedServerEffect(soulFireServerVersion(app, fallbackVersion));
+  return runMainProcessEffect(soulFireServerVersion(app, fallbackVersion));
 }
 
 /** Stops the integrated server, then deletes the downloaded JVM and jars. */
@@ -207,7 +207,7 @@ export function resetIntegratedData(
   state: IntegratedServerState,
 ): Promise<void> {
   const appLocalDataDir = getAppLocalDataDir(app);
-  return runIntegratedServerEffect(
+  return runMainProcessEffect(
     killIntegratedServerEffect(state).pipe(
       Effect.andThen(
         preparationStep(() =>
@@ -376,7 +376,7 @@ export function runIntegratedServer(
       forceSoftwareRendering,
       signal,
     );
-  return runIntegratedServerEffect(
+  return runMainProcessEffect(
     startIntegratedOperation(state, prepare).pipe(
       // oxlint-disable-next-line effecttsgo/strict-effect-provide -- This IPC entry point is the only startup path that makes HTTP requests.
       Effect.provide(FetchHttpClient.layer),
@@ -387,7 +387,7 @@ export function runIntegratedServer(
 export function listCustomSoulFireServerJars(
   app: App,
 ): Promise<CustomSoulFireServerJar[]> {
-  return runIntegratedServerEffect(
+  return runMainProcessEffect(
     updateCustomJarIndex(app, (jars) =>
       Effect.forEach(
         jars,
@@ -477,14 +477,14 @@ export function importCustomSoulFireServerJar(
   app: App,
   sourcePath: string,
 ): Promise<CustomSoulFireServerJar> {
-  return runIntegratedServerEffect(importCustomJar(app, sourcePath));
+  return runMainProcessEffect(importCustomJar(app, sourcePath));
 }
 
 export function removeCustomSoulFireServerJar(
   app: App,
   jarId: string,
 ): Promise<void> {
-  return runIntegratedServerEffect(
+  return runMainProcessEffect(
     updateCustomJarIndex(app, (jars) =>
       (CUSTOM_JAR_ID.test(jarId)
         ? preparationStep(() => rm(customJarPath(app, jarId), { force: true }))

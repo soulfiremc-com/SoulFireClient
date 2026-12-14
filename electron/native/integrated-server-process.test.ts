@@ -8,7 +8,7 @@ import {
   createIntegratedServerState,
   IntegratedServerPreparationError,
   killIntegratedServer,
-  runIntegratedServerEffect,
+  runMainProcessEffect,
   startIntegratedOperation,
   terminateIntegratedProcess,
   waitForIntegratedServerReady,
@@ -19,7 +19,7 @@ test("cancellation waits for preparation cleanup and prevents an overlapping ret
   const cleanup = new EventEmitter();
   const cleanupDone = once(cleanup, "done");
   const stepStarted = once(cleanup, "started");
-  const operation = runIntegratedServerEffect(
+  const operation = runMainProcessEffect(
     startIntegratedOperation(state, (signal) =>
       // Like a file write, this step finishes before cancellation applies.
       Effect.uninterruptible(
@@ -37,7 +37,7 @@ test("cancellation waits for preparation cleanup and prevents an overlapping ret
   const cancelling = killIntegratedServer(state);
   assert.equal(state.controller?.signal.aborted, true);
   await assert.rejects(
-    runIntegratedServerEffect(
+    runMainProcessEffect(
       startIntegratedOperation(state, () => Effect.succeed("")),
     ),
   );
@@ -59,7 +59,7 @@ test(
     const spawned = new EventEmitter();
     const started = once(spawned, "child");
     const children: ChildProcessWithoutNullStreams[] = [];
-    const operation = runIntegratedServerEffect(
+    const operation = runMainProcessEffect(
       startIntegratedOperation(state, () =>
         waitForIntegratedServerReady(state, () => {
           const child = spawn(
@@ -92,7 +92,7 @@ test(
   async () => {
     const state = createIntegratedServerState();
     await assert.rejects(
-      runIntegratedServerEffect(
+      runMainProcessEffect(
         startIntegratedOperation(state, () =>
           waitForIntegratedServerReady(state, () =>
             spawn(
@@ -127,7 +127,7 @@ test(
       ],
       { stdio: "pipe" },
     );
-    const result = await runIntegratedServerEffect(
+    const result = await runMainProcessEffect(
       startIntegratedOperation(state, () =>
         waitForIntegratedServerReady(state, () => child).pipe(
           Effect.as("credentials"),
@@ -161,11 +161,11 @@ test(
       ],
       { stdio: "pipe" },
     );
-    await runIntegratedServerEffect(
+    await runMainProcessEffect(
       waitForIntegratedServerReady(state, () => child),
     );
     state.diagnostics.status = "stopping";
-    await runIntegratedServerEffect(terminateIntegratedProcess(state, 50));
+    await runMainProcessEffect(terminateIntegratedProcess(state, 50));
     assert.equal(child.signalCode, "SIGKILL");
     assert.equal(state.child, null);
   },
@@ -184,11 +184,11 @@ test(
       ],
       { stdio: "pipe" },
     );
-    await runIntegratedServerEffect(
+    await runMainProcessEffect(
       waitForIntegratedServerReady(state, () => child),
     );
     state.diagnostics.status = "stopping";
-    await runIntegratedServerEffect(
+    await runMainProcessEffect(
       terminateIntegratedProcess(state, 5000, "win32"),
     );
     assert.equal(child.exitCode, 0);
@@ -232,7 +232,7 @@ test("cancelling Effect preparation awaits scoped finalizers before allowing ano
   const cleanup = new EventEmitter();
   const cleanupDone = once(cleanup, "done");
   let releasing = false;
-  const operation = runIntegratedServerEffect(
+  const operation = runMainProcessEffect(
     startIntegratedOperation(state, () =>
       Effect.gen(function* () {
         yield* Effect.addFinalizer(() =>
@@ -249,7 +249,7 @@ test("cancelling Effect preparation awaits scoped finalizers before allowing ano
   await Effect.runPromise(Effect.yieldNow);
   const stopping = killIntegratedServer(state);
   await assert.rejects(
-    runIntegratedServerEffect(
+    runMainProcessEffect(
       startIntegratedOperation(state, () => Effect.succeed("")),
     ),
     {
@@ -271,7 +271,7 @@ test("failed Effect preparation releases its scope and preserves the original er
   const error = new Error("JVM extraction failed");
   let released = false;
   await assert.rejects(
-    runIntegratedServerEffect(
+    runMainProcessEffect(
       startIntegratedOperation(state, () =>
         Effect.gen(function* () {
           yield* Effect.addFinalizer(() =>
@@ -295,7 +295,7 @@ test("a failed preparation step reports and rethrows its original error", async 
   const state = createIntegratedServerState();
   const error = new Error("JVM download failed");
   await assert.rejects(
-    runIntegratedServerEffect(
+    runMainProcessEffect(
       startIntegratedOperation(state, () =>
         Effect.fail(IntegratedServerPreparationError.make({ cause: error })),
       ),
@@ -324,7 +324,7 @@ test(
     }) as unknown as NonNullable<typeof state.child>;
     state.diagnostics.status = "running";
 
-    const terminating = runIntegratedServerEffect(
+    const terminating = runMainProcessEffect(
       terminateIntegratedProcess(state, 10),
     );
     await assert.rejects(killIntegratedServer(state), /forced stop/u);

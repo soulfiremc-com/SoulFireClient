@@ -44,11 +44,12 @@ function startupFailure(cause: Cause.Cause<unknown>): unknown {
 }
 
 /**
- * Runs an integrated server Effect for an Electron IPC handler or an app
- * lifecycle callback. A failed preparation step rejects with its original
- * error, so the renderer and the logs see the same message as before.
+ * Runs a main process Effect for an Electron IPC handler, protocol handler, or
+ * app lifecycle callback. A failure rejects with the squashed error, and a
+ * failed integrated server preparation step rejects with its original error,
+ * so the renderer and the logs see the same message as before.
  */
-export function runIntegratedServerEffect<A, E>(
+export function runMainProcessEffect<A, E>(
   effect: Effect.Effect<A, E>,
 ): Promise<A> {
   return Effect.runPromiseExit(effect).then((exit) => {
@@ -285,7 +286,7 @@ export function killIntegratedServerEffect(
 export function killIntegratedServer(
   state: IntegratedServerState,
 ): Promise<void> {
-  return runIntegratedServerEffect(killIntegratedServerEffect(state));
+  return runMainProcessEffect(killIntegratedServerEffect(state));
 }
 
 // Windows has no SIGTERM: Node terminates the process at once, so Java shutdown

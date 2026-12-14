@@ -1,3 +1,4 @@
+import { TaggedError as TaggedFailure } from "effect/Schema";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -25,11 +26,12 @@ import Store from "electron-store";
 import { getAppConfigDir, getAppLocalDataDir } from "./native/app-paths";
 import { CastSessionManager } from "./cast/session-manager";
 import { DEFAULT_SETTINGS, DisplaySettings } from "@soulfiremc/cast-protocol";
-import { Option, Schema } from "effect";
+import { Cause, Effect, Option, Schema } from "effect";
 import { DiscordPresenceManager } from "./native/discord";
 import {
   createIntegratedServerState,
-  killIntegratedServer,
+  killIntegratedServerEffect,
+  runMainProcessEffect,
 } from "./native/integrated-server-process";
 import { PathAccess } from "./native/path-access";
 import { resolveAppProtocolPath } from "./app-protocol";
@@ -125,12 +127,17 @@ const secretStore = new SecretStore(
   {
     // Linux falls back to a hardcoded password without a keyring. That is no
     // better than plain text, so the renderer keeps its own storage instead.
-    available: async () =>
-      (await safeStorage.isAsyncEncryptionAvailable()) &&
-      !(
-        process.platform === "linux" &&
-        safeStorage.getSelectedStorageBackend() === "basic_text"
-      ),
+    available: () =>
+      safeStorage
+        .isAsyncEncryptionAvailable()
+        .then(
+          (available) =>
+            available &&
+            !(
+              process.platform === "linux" &&
+              safeStorage.getSelectedStorageBackend() === "basic_text"
+            ),
+        ),
     encrypt: (plainText) => safeStorage.encryptStringAsync(plainText),
     decrypt: (encrypted) =>
       safeStorage.decryptStringAsync(encrypted).catch((error: unknown) => {
@@ -152,7 +159,29 @@ const secretStore = new SecretStore(
   },
 );
 
+/** The main window failed to load the renderer. */
+class MainWindowLoadError extends TaggedFailure<
+  MainWindowLoadError,
+  { readonly brand: unique symbol }
+>()("MainWindowLoadError", {
+  cause: Schema.Unknown,
+}) {}
+
+/** Logs any failure or defect of `effect` instead of failing. */
+function logFailure(message: string) {
+  return <A, E>(effect: Effect.Effect<A, E>): Effect.Effect<void> =>
+    effect.pipe(
+      Effect.asVoid,
+      Effect.catchCause((cause) =>
+        Effect.logError(message, Cause.squash(cause)),
+      ),
+    );
+}
+
 const integratedServerState = createIntegratedServerState();
+const stopIntegratedServer = killIntegratedServerEffect(
+  integratedServerState,
+).pipe(logFailure("Could not stop the integrated server"));
 const discordPresence = new DiscordPresenceManager();
 const castManager = new CastSessionManager((state) => {
   sendToMainWindow("cast:state", state);
@@ -185,16 +214,18 @@ const quitFlow = createQuitFlow({
   getWindow: () => mainWindow,
   // Wait for Java too, so a server that ignores the stop request is still
   // forced to stop before the app exits.
-  cleanup: async () => {
-    const [cast, server] = await Promise.allSettled([
-      castManager.dispose(),
-      killIntegratedServer(integratedServerState),
-    ]);
-    if (cast.status === "rejected")
-      console.error("Could not finish Cast cleanup", cast.reason);
-    if (server.status === "rejected")
-      console.error("Could not stop the integrated server", server.reason);
-  },
+  cleanup: () =>
+    runMainProcessEffect(
+      Effect.all(
+        [
+          Effect.promise(() => castManager.dispose()).pipe(
+            logFailure("Could not finish Cast cleanup"),
+          ),
+          stopIntegratedServer,
+        ],
+        { concurrency: "unbounded", discard: true },
+      ),
+    ),
   quit: () => {
     app.quit();
   },
@@ -288,9 +319,11 @@ function focusMainWindow(): void {
     // On macOS the app keeps running after its window closes. Reopen it for
     // the tray, the Dock, and deep links.
     if (appStarted) {
-      createMainWindow().catch((error: unknown) => {
-        console.error("Could not reopen the SoulFire window", error);
-      });
+      void runMainProcessEffect(
+        createMainWindow().pipe(
+          logFailure("Could not reopen the SoulFire window"),
+        ),
+      );
     }
     return;
   }
@@ -327,18 +360,26 @@ function validateIpcSender(event: IpcMainInvokeEvent): BrowserWindow {
   return senderWindow;
 }
 
-function registerAppProtocol(): void {
-  protocol.handle(APP_PROTOCOL, async (request) => {
-    const filePath = await resolveAppProtocolPath(
-      request.url,
-      path.join(app.getAppPath(), "dist"),
-    );
-    if (filePath === null) {
-      return new Response("Not found", { status: 404 });
-    }
+const serveAppProtocol = Effect.fn("serveAppProtocol")(function* (
+  request: Request,
+) {
+  const filePath = yield* resolveAppProtocolPath(
+    request.url,
+    path.join(app.getAppPath(), "dist"),
+  );
+  if (filePath === null) {
+    return new Response("Not found", { status: 404 });
+  }
 
-    return net.fetch(pathToFileURL(filePath).toString());
-  });
+  return yield* Effect.promise(() =>
+    net.fetch(pathToFileURL(filePath).toString()),
+  );
+});
+
+function registerAppProtocol(): void {
+  protocol.handle(APP_PROTOCOL, (request) =>
+    runMainProcessEffect(serveAppProtocol(request)),
+  );
 }
 
 // Escape is reserved only while the focused window owns POV capture. Chromium
@@ -413,7 +454,7 @@ function registerSecurityHandlers(): void {
     const capture = povInputOwners.get(window.webContents.id);
     // Window managers can briefly blur a window while it enters fullscreen.
     // Drop the shortcut immediately; release gameplay if focus stays elsewhere.
-    setTimeout(() => {
+    const releaseIfStillBlurred = Effect.sync(() => {
       if (
         window.isDestroyed() ||
         window.isFocused() ||
@@ -424,7 +465,10 @@ function registerSecurityHandlers(): void {
       povInputOwners.delete(window.webContents.id);
       if (!capture.owner.isDestroyed())
         capture.owner.webContents.send("pov:released", capture.target);
-    }, 100);
+    });
+    void runMainProcessEffect(
+      Effect.sleep("100 millis").pipe(Effect.andThen(releaseIfStillBlurred)),
+    );
   });
   app.on("web-contents-created", (_event, contents) => {
     contents.on("destroyed", () => {
@@ -531,9 +575,11 @@ function showEditContextMenu(
           {
             label: "Copy link address",
             click: () => {
-              clipboard.writeText(linkURL).catch((error: unknown) => {
-                console.error("Could not copy the link", error);
-              });
+              void runMainProcessEffect(
+                Effect.promise(() => clipboard.writeText(linkURL)).pipe(
+                  logFailure("Could not copy the link"),
+                ),
+              );
             },
           },
         ]
@@ -578,7 +624,20 @@ function updateWindowBackgrounds(): void {
   }
 }
 
-async function createMainWindow(): Promise<BrowserWindow> {
+/** Opens the main window and loads the renderer into it. */
+const createMainWindow = Effect.fn("createMainWindow")(function* () {
+  const window = openMainWindow();
+  yield* loadRenderer(window);
+  return window;
+});
+
+const loadRenderer = (window: BrowserWindow) =>
+  Effect.tryPromise({
+    try: () => window.loadURL(rendererEntryUrl()),
+    catch: (cause) => MainWindowLoadError.make({ cause }),
+  });
+
+function openMainWindow(): BrowserWindow {
   const state = app.isPackaged
     ? loadStoredWindowState()
     : {
@@ -643,9 +702,7 @@ async function createMainWindow(): Promise<BrowserWindow> {
     if (mainWindow === window) {
       mainWindow = null;
     }
-    killIntegratedServer(integratedServerState).catch((error: unknown) => {
-      console.error("Could not stop the integrated server", error);
-    });
+    void runMainProcessEffect(stopIntegratedServer);
     quitFlow.windowClosed();
   });
 
@@ -669,8 +726,6 @@ async function createMainWindow(): Promise<BrowserWindow> {
   window.on("move", scheduleSave);
   window.on("maximize", scheduleSave);
   window.on("unmaximize", scheduleSave);
-
-  await window.loadURL(rendererEntryUrl());
 
   return window;
 }
@@ -814,7 +869,7 @@ function registerIpcHandlers(): void {
     restartToUpdate();
   });
 
-  handleIpc("cast:connect", CastConnectArgs, async (_window, options) =>
+  handleIpc("cast:connect", CastConnectArgs, (_window, options) =>
     castManager.connect(
       options.device,
       options.source,
@@ -825,12 +880,8 @@ function registerIpcHandlers(): void {
     castManager.discover();
   });
   handleIpc("cast:get-state", NoArgs, () => castManager.getState());
-  handleIpc("cast:stop", StringArg, async (_window, id) => {
-    await castManager.stop(id);
-  });
-  handleIpc("cast:stop-all", NoArgs, async () => {
-    await castManager.stopAll();
-  });
+  handleIpc("cast:stop", StringArg, (_window, id) => castManager.stop(id));
+  handleIpc("cast:stop-all", NoArgs, () => castManager.stopAll());
   handleIpc("cast:settings", CastSettingsArgs, (_window, settings) => {
     castSettingsStore.set("display", settings);
     castManager.setSettings(settings);
@@ -839,7 +890,7 @@ function registerIpcHandlers(): void {
   handleIpc(
     "discord:update-activity",
     DiscordActivityArgs,
-    async (_window, state, details) => discordPresence.update(state, details),
+    (_window, state, details) => discordPresence.update(state, details),
   );
 
   registerDialogIpc(handleIpc, pathAccess);
@@ -861,13 +912,13 @@ function registerIpcHandlers(): void {
     path.resolve(...pathsToResolve),
   );
 
-  handleIpc("shell:open-external", StringArg, async (_window, target) => {
+  handleIpc("shell:open-external", StringArg, (_window, target) => {
     if (!isSafeExternalUrl(target)) {
       throw new Error(`Blocked external URL: ${target}`);
     }
-    await shell.openExternal(target);
+    return shell.openExternal(target);
   });
-  handleIpc("shell:open-path", StringArg, async (_window, target) => {
+  handleIpc("shell:open-path", StringArg, (_window, target) => {
     const resolved = path.resolve(target);
     const openableDirectories = [getAppConfigDir(app), getAppLocalDataDir(app)];
     if (
@@ -932,7 +983,7 @@ function mapPlatformToType(platformName: string): string {
   }
 }
 
-async function bootstrap(): Promise<void> {
+const bootstrap = Effect.fn("bootstrap")(function* () {
   app.setAppUserModelId(APP_ID);
   applyApplicationIcon();
   restoreThemeSource();
@@ -952,9 +1003,9 @@ async function bootstrap(): Promise<void> {
     if (quitFlow.beforeQuit()) event.preventDefault();
   });
 
-  const firstWindow = createMainWindow();
+  const firstWindow = openMainWindow();
   appStarted = true;
-  await firstWindow;
+  yield* loadRenderer(firstWindow);
   createAppTray();
   startUpdater(
     () => mainWindow,
@@ -973,9 +1024,9 @@ async function bootstrap(): Promise<void> {
       app.quit();
     }
   });
-}
+});
 
 if (hasSingleInstanceLock) {
   // oxlint-disable-next-line unicorn/prefer-top-level-await -- the main process is bundled as CommonJS, which has no top-level await
-  void app.whenReady().then(bootstrap);
+  void app.whenReady().then(() => runMainProcessEffect(bootstrap()));
 }

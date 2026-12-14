@@ -3,7 +3,12 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { resolveAppProtocolPath } from "./app-protocol";
+import { Effect } from "effect";
+import { resolveAppProtocolPath as resolveAppProtocolPathEffect } from "./app-protocol";
+
+function resolveAppProtocolPath(url: string, distRoot: string) {
+  return Effect.runPromise(resolveAppProtocolPathEffect(url, distRoot));
+}
 
 async function setup(context: { after: (fn: () => Promise<void>) => void }) {
   const directory = await mkdtemp(path.join(os.tmpdir(), "soulfire-protocol-"));
