@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { Column, RowData } from "@tanstack/react-table";
 import { PlusCircle, XCircle } from "lucide-react";
 import * as React from "react";
+import { Number as Num } from "effect";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -111,8 +112,9 @@ export function DataTableSliderFilter<TData extends RowData>({
   const onFromInputChange = React.useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
       const numValue = Number(event.target.value);
-      // oxlint-disable-next-line effecttsgo/prefer-effect-number -- Number() maps a cleared input to 0, which Number.parse rejects.
-      if (!Number.isNaN(numValue) && numValue >= min && numValue <= range[1]) {
+      // Number orders NaN below every bound, so text that is not a number is
+      // ignored.
+      if (Num.between(numValue, { minimum: min, maximum: range[1] })) {
         column.setFilterValue([numValue, range[1]]);
       }
     },
@@ -122,8 +124,9 @@ export function DataTableSliderFilter<TData extends RowData>({
   const onToInputChange = React.useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
       const numValue = Number(event.target.value);
-      // oxlint-disable-next-line effecttsgo/prefer-effect-number -- Number() maps a cleared input to 0, which Number.parse rejects.
-      if (!Number.isNaN(numValue) && numValue <= max && numValue >= range[0]) {
+      // Number orders NaN below every bound, so text that is not a number is
+      // ignored.
+      if (Num.between(numValue, { minimum: range[0], maximum: max })) {
         column.setFilterValue([range[0], numValue]);
       }
     },

@@ -17,7 +17,7 @@ import { displayText } from "@/lib/display-text";
 import { useChangingData } from "@/hooks/use-changing-value";
 import { writeClipboard } from "@/lib/clipboard-atoms.ts";
 import { stringifyJson } from "@/lib/json.ts";
-import { Console, Effect } from "effect";
+import { Console, Effect, Predicate, Record as Rec } from "effect";
 import { Atom } from "effect/reactivity";
 import { useDateFnsLocale } from "@/hooks/use-date-fns-locale";
 
@@ -76,9 +76,8 @@ function formatValue(value: unknown): string {
     return `[${value.length} items]`;
   }
 
-  if (typeof value === "object") {
-    // oxlint-disable-next-line effecttsgo/prefer-effect-record -- The debug value is an untyped object, which Record.toEntries cannot type.
-    const entries = Object.entries(value);
+  if (Predicate.isObject(value)) {
+    const entries = Rec.toEntries(value);
     if (entries.length === 0) return "{}";
     if (entries.length <= 2) {
       return `{${entries.map(([k, entry]) => `${k}: ${formatValue(entry)}`).join(", ")}}`;

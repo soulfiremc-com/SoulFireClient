@@ -17,12 +17,15 @@
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
+  Array as Arr,
   Console,
   Effect,
   FileSystem,
   Option,
   Path,
   type PlatformError,
+  Predicate,
+  Record as Rec,
   Schema,
 } from "effect";
 
@@ -78,13 +81,17 @@ export interface TranslationKeyReport {
 
 /** Flatten a locale catalog into dotted leaf keys and their values. */
 function flatten(
-  value: Schema.Json,
+  value: unknown,
   prefix: string,
   result: Map<string, string>,
 ): Map<string, string> {
-  if (value === null || typeof value !== "object") return result;
-  // oxlint-disable-next-line effecttsgo/prefer-effect-record -- Locale catalogs can hold arrays, which Record.toEntries does not accept.
-  for (const [key, child] of Object.entries(value)) {
+  // Array items get their index as the key, as i18next reads them.
+  const children = Arr.isArray(value)
+    ? value.map((child, index) => [String(index), child] as const)
+    : Predicate.isObject(value)
+      ? Rec.toEntries(value)
+      : [];
+  for (const [key, child] of children) {
     const path = prefix ? `${prefix}.${key}` : key;
     if (child !== null && typeof child === "object") {
       flatten(child, path, result);

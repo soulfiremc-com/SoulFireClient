@@ -77,7 +77,7 @@ export function usePovCapture({
     navigator?.keyboard?.unlock();
   }, [toasterId, actions, sessionRef, textInputRef, canvasRef, rootRef]);
 
-  // oxlint-disable-next-line effecttsgo/async-function -- Pointer lock and keyboard lock must be requested in the click or key event that calls this.
+  // oxlint-disable-next-line effecttsgo/async-function -- Click and key handlers call this, and toggleFullscreen awaits it. It awaits the Promise APIs lockPovPointer and the desktop bridge, which must request the locks during that event.
   const capture = useCallback(async () => {
     if (!canvas || !connected || !canvas.ownerDocument.hasFocus()) return;
     const attempt = actions.beginCapture();
@@ -143,7 +143,7 @@ export function usePovCapture({
     t,
   ]);
 
-  // oxlint-disable-next-line effecttsgo/async-function -- The Fullscreen API only accepts a request made in the click that calls this.
+  // oxlint-disable-next-line effecttsgo/async-function -- The fullscreen button's click handler calls this. It awaits capture and then calls requestFullscreen, which the browser accepts only during that click.
   async function toggleFullscreen() {
     const root = rootRef.current;
     if (!root) return;

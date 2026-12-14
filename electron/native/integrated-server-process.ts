@@ -21,6 +21,7 @@ import {
   Scope,
   Stream,
 } from "effect";
+import { FetchHttpClient, type HttpClient } from "effect/http";
 import { type ChildProcess, ChildProcessSpawner } from "effect/process";
 import type {
   DesktopIntegratedServerDiagnostics,
@@ -89,14 +90,20 @@ function startupFailure(cause: Cause.Cause<unknown>): unknown {
 export type MainProcessServices =
   | ChildProcessSpawner.ChildProcessSpawner
   | FileSystem.FileSystem
+  | HttpClient.HttpClient
   | Mac.Mac
   | Path.Path;
 
-/** Node implementations of the main process platform services. */
+/** Node and fetch implementations of the main process platform services. */
 export const mainProcessLayer: Layer.Layer<MainProcessServices> =
   NodeChildProcessSpawner.layer.pipe(
     Layer.provideMerge(
-      Layer.mergeAll(NodeFileSystem.layer, NodePath.layer, NodeCrypto.layerMac),
+      Layer.mergeAll(
+        FetchHttpClient.layer,
+        NodeFileSystem.layer,
+        NodePath.layer,
+        NodeCrypto.layerMac,
+      ),
     ),
   );
 

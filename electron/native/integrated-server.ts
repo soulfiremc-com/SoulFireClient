@@ -16,7 +16,7 @@ import {
 } from "effect";
 import { Mac, SecureRandom } from "effect/crypto";
 import { ChildProcess } from "effect/process";
-import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
+import { HttpClient, HttpClientResponse } from "effect/http";
 import * as tar from "tar";
 import { getAppLocalDataDir } from "./app-paths";
 import { downloadToFileEffect } from "./integrated-server-download";
@@ -396,12 +396,7 @@ export function runIntegratedServer(
       forceSoftwareRendering,
       signal,
     );
-  return runMainProcessEffect(
-    startIntegratedOperation(state, prepare).pipe(
-      // oxlint-disable-next-line effecttsgo/strict-effect-provide -- This IPC entry point is the only startup path that makes HTTP requests.
-      Effect.provide(FetchHttpClient.layer),
-    ),
-  );
+  return runMainProcessEffect(startIntegratedOperation(state, prepare));
 }
 
 export function listCustomSoulFireServerJars(

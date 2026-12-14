@@ -137,3 +137,15 @@ test("a bot feed shows only that bot and renders a burst of events once", async 
     unmount();
   }
 });
+
+test("the same instance and bot share one feed, and another bot gets its own", () => {
+  const transport = createRouterTransport(() => {});
+  const feed = liveFeedAtom(transport, "instance", "a");
+  assert.equal(liveFeedAtom(transport, "instance", "a"), feed);
+  assert.notEqual(liveFeedAtom(transport, "instance", "b"), feed);
+  assert.notEqual(liveFeedAtom(transport, "instance", undefined), feed);
+  assert.equal(
+    liveFeedAtom(transport, "instance", undefined),
+    liveFeedAtom(transport, "instance", undefined),
+  );
+});

@@ -382,9 +382,9 @@ export default function CommandInput(props: { scope: CommandScope }) {
     );
     const textBeforeAnchor = inputValueCurrent.slice(0, anchorIndex);
     let textWidth = context.measureText(textBeforeAnchor).width;
-    const letterSpacing = Number.parseFloat(styles.letterSpacing);
-    // oxlint-disable-next-line effecttsgo/prefer-effect-number -- parseFloat reads CSS lengths such as "1.5px", which Number.parse rejects.
-    if (!Number.isNaN(letterSpacing) && letterSpacing !== 0) {
+    // "normal" parses as NaN, which counts as no extra spacing.
+    const letterSpacing = Number.parseFloat(styles.letterSpacing) || 0;
+    if (letterSpacing !== 0) {
       textWidth += letterSpacing * textBeforeAnchor.length;
     }
 

@@ -7,7 +7,6 @@ import {
   type QueryKey,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Schema } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useMemo } from "react";
 import type { IndexedProject } from "@/lib/command-palette";
@@ -26,22 +25,16 @@ import { queryKeys } from "@/lib/query-keys";
 import { scriptListQueryOptions } from "@/lib/script-service";
 import { serverInfoQueryOptions } from "@/lib/server-info-query";
 import type { InstanceInfoQueryData, ServerInfoQueryData } from "@/lib/types";
-import { stringifyJson } from "@/lib/json.ts";
 
 const INDEXED_KEYS = [
   queryKeys.instanceInfo("")[0],
   queryKeys.scripts("")[0],
   queryKeys.serverInfo()[0],
 ];
-// oxlint-disable-next-line effecttsgo/schema-sync -- Atom.family builds each atom synchronously from a key this module encodes.
-const decodeIndexKey = Schema.decodeUnknownSync(
-  Schema.fromJsonString(
-    Schema.Struct({
-      projectIds: Schema.Array(Schema.String),
-      includeServer: Schema.Boolean,
-    }),
-  ),
-);
+interface IndexKey {
+  readonly projectIds: readonly string[];
+  readonly includeServer: boolean;
+}
 
 function sourceQuery<TData, TKey extends QueryKey>(
   options: FetchQueryOptions<TData, Error, TData, TKey>,
@@ -129,23 +122,21 @@ function indexAtomFamily(
   queryClient: QueryClient,
   transport: Transport | null,
 ) {
-  // The key is a JSON string, so a new array with the same IDs reuses the
-  // running index.
-  return Atom.family((key: string) => {
-    const { projectIds, includeServer } = decodeIndexKey(key);
-    // Closing the index interrupts it right away instead of after the
-    // registry's idle delay.
-    return makePaletteIndexAtom(
+  // Atom.family compares keys by value, so a new array with the same IDs
+  // reuses the running index. Closing the index interrupts it right away
+  // instead of after the registry's idle delay.
+  return Atom.family(({ projectIds, includeServer }: IndexKey) =>
+    makePaletteIndexAtom(
       queryClient,
       indexSources(transport, projectIds, includeServer),
-    ).pipe(Atom.setIdleTTL(0));
-  });
+    ).pipe(Atom.setIdleTTL(0)),
+  );
 }
 
 function paletteIndexAtom(
   queryClient: QueryClient,
   transport: Transport | null,
-  key: string,
+  key: IndexKey,
 ) {
   let families = indexAtomFamilies.get(queryClient);
   if (!families) {
@@ -186,12 +177,14 @@ export function usePaletteSearchIndex({
 } {
   const queryClient = useQueryClient();
   const revision = useAtomValue(cacheRevisionAtom(queryClient));
-  // A new array with the same IDs must not restart the index.
-  const key = stringifyJson({ projectIds, includeServer });
   // Projects need the RPC transport. Demo mode reads only cached projects.
   const indexAtom =
     active && ((transport && projectIds.length > 0) || includeServer)
-      ? paletteIndexAtom(queryClient, transport, key)
+      ? // A copy keeps the key unchanged after Atom.family hashes it.
+        paletteIndexAtom(queryClient, transport, {
+          projectIds: [...projectIds],
+          includeServer,
+        })
       : idleIndexAtom;
   const indexResult = useAtomValue(indexAtom);
   const statuses = paletteIndexStatuses(indexResult);
@@ -200,8 +193,7 @@ export function usePaletteSearchIndex({
   return useMemo(() => {
     // oxlint-disable-next-line typescript/no-meaningless-void-operator -- Read the cache revision so the memo recomputes when the cache changes.
     void revision;
-    const { projectIds: ids } = decodeIndexKey(key);
-    const indexedIds = transport ? ids : [];
+    const indexedIds = transport ? projectIds : [];
     const projects: IndexedProject[] = indexedIds.flatMap((id) => {
       const project = queryClient.getQueryData<InstanceInfoQueryData>(
         queryKeys.instanceInfo(id),
@@ -223,7 +215,7 @@ export function usePaletteSearchIndex({
     });
     // Demo projects without a transport may still be cached by their own pages.
     if (!transport)
-      for (const id of ids) {
+      for (const id of projectIds) {
         const project = queryClient.getQueryData<InstanceInfoQueryData>(
           queryKeys.instanceInfo(id),
         );
@@ -246,5 +238,13 @@ export function usePaletteSearchIndex({
       },
       retry,
     };
-  }, [includeServer, key, queryClient, retry, revision, statuses, transport]);
+  }, [
+    includeServer,
+    projectIds,
+    queryClient,
+    retry,
+    revision,
+    statuses,
+    transport,
+  ]);
 }

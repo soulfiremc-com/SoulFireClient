@@ -1,5 +1,5 @@
 import { Code, ConnectError, type Transport } from "@connectrpc/connect";
-import { Effect, Queue, Schedule, Schema, Stream } from "effect";
+import { Effect, Queue, Schedule, Stream } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 import {
   type InstanceEvent,
@@ -10,7 +10,6 @@ import { createRpcClient } from "@/lib/rpc";
 import { timestampToDate } from "@/lib/utils.tsx";
 import { addFeedEntry, type FeedEntry } from "./live-feed-buffer.ts";
 import { nowDate, nowMillis } from "@/lib/clock.ts";
-import { stringifyJson } from "@/lib/json.ts";
 
 const MAX_FEED_ENTRIES = 200;
 const RETRY_AFTER_ERROR_MS = 3000;
@@ -150,15 +149,6 @@ function liveFeed(
   );
 }
 
-// oxlint-disable-next-line effecttsgo/schema-sync -- Atom.family builds each atom synchronously from a key this module encodes.
-const decodeFeedKey = Schema.decodeUnknownSync(
-  Schema.fromJsonString(
-    Schema.Struct({
-      instanceId: Schema.String,
-      botName: Schema.optional(Schema.String),
-    }),
-  ),
-);
 export const demoFeedAtom = Atom.family((botName: string | undefined) =>
   Atom.make((): LiveFeedState => ({
     entries: demoFeed(nowMillis(), botName),
@@ -169,8 +159,13 @@ export const demoFeedAtom = Atom.family((botName: string | undefined) =>
 const idleFeedAtom = Atom.make(emptyFeed);
 const feedFamilies = new WeakMap<
   Transport,
-  (key: string) => Atom.Atom<LiveFeedState>
+  (key: FeedKey) => Atom.Atom<LiveFeedState>
 >();
+
+interface FeedKey {
+  readonly instanceId: string;
+  readonly botName: string | undefined;
+}
 
 /**
  * Returns the live feed of an instance, or of one bot on it. The feed runs
@@ -184,9 +179,9 @@ export function liveFeedAtom(
   if (!transport) return idleFeedAtom;
   let family = feedFamilies.get(transport);
   if (!family) {
-    // The key is a JSON string, so the same feed reuses its running stream.
-    family = Atom.family((key: string) => {
-      const feed = decodeFeedKey(key);
+    // Atom.family compares keys by value, so the same feed reuses its running
+    // stream.
+    family = Atom.family((feed: FeedKey) => {
       const events = Atom.make(
         liveFeed(transport, feed.instanceId, feed.botName),
         {
@@ -199,5 +194,5 @@ export function liveFeedAtom(
     });
     feedFamilies.set(transport, family);
   }
-  return family(stringifyJson({ instanceId, botName }));
+  return family({ instanceId, botName });
 }

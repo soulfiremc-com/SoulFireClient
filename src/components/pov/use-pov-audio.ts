@@ -52,7 +52,7 @@ export function usePovAudio(sessionRef: RefObject<PovSession | null>) {
     [mute],
   );
 
-  // oxlint-disable-next-line effecttsgo/async-function -- The audio button's click handler calls this, and the AudioContext must be created and resumed in that click.
+  // oxlint-disable-next-line effecttsgo/async-function -- The audio button's click handler calls this. It awaits PovAudioPlayer.create, a Promise API that must create and resume the AudioContext during that click.
   async function toggle() {
     if (playerRef.current || starting) {
       mute();

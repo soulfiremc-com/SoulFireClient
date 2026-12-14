@@ -61,6 +61,7 @@ import { getNodeDisplayLabel } from "./node-label";
 import type { LogEntry, LogLevel } from "./types";
 import { isOneOf } from "@/lib/is-one-of";
 import { displayText } from "@/lib/display-text";
+import { stringifyJson } from "@/lib/json.ts";
 
 const LOG_LEVELS: readonly LogLevel[] = ["debug", "info", "warn", "error"];
 
@@ -68,11 +69,6 @@ interface RunResult {
   status: "idle" | "completed" | "failed" | "cancelled";
   error: string | null;
 }
-
-// oxlint-disable-next-line effecttsgo/schema-sync -- Formats node outputs inside the synchronous Effect.try body that handles one stream event.
-const encodeOutput = Schema.encodeSync(
-  Schema.fromJsonString(Schema.MutableJson),
-);
 
 /** The dry run stream ended before the script finished. */
 class DryRunIncompleteError extends TaggedFailure<
@@ -231,7 +227,7 @@ export function DryRunDialog({ instanceId }: { instanceId: string }) {
           ]),
         );
         const outputText =
-          Rec.keys(outputs).length > 0 ? encodeOutput(outputs) : "";
+          Rec.keys(outputs).length > 0 ? stringifyJson(outputs) : "";
         addLog(
           "debug",
           `${t("scripts.nodeCompleted", { nodeId: nodeName(event.value.nodeId) })}${outputText ? ` ${outputText}` : ""}`,

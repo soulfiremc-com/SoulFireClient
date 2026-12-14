@@ -367,3 +367,28 @@ test("flags translation placeholders and ICU syntax that en-US lacks", async (t)
     icuStrings: ["fr-FR common:rows_other"],
   });
 });
+
+test("checks array items in a catalog by their index", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "translation-locales-"));
+  t.after(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+  const files = {
+    "locales/en-US/common.json": {
+      tips: ["Invite {{name}}", { title: "Hello {{name}}" }],
+    },
+    "locales/de-DE/common.json": {
+      tips: ["Lade {{name}} ein", { title: "Hallo {{user}}" }],
+    },
+  };
+  for (const [path, contents] of Rec.toEntries(files)) {
+    const target = join(root, path);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, JSON.stringify(contents));
+  }
+
+  assert.deepEqual(await run(checkLocales({ rootDirectory: root })), {
+    placeholderMismatches: ["de-DE common:tips.1.title {{user}}"],
+    icuStrings: [],
+  });
+});
