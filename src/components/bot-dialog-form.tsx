@@ -226,6 +226,7 @@ export function BotDialogForm({
                 }
               >
                 <FieldLabel
+                  id={`${fieldId}-label`}
                   htmlFor={fieldId}
                   className={cn(
                     "labelVisible" in control &&
@@ -271,7 +272,10 @@ export function BotDialogForm({
                     <SelectTrigger id={fieldId} className="w-full">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent>
+                    {/* Base UI names the trigger but not the option list. */}
+                    <SelectContent
+                      listProps={{ "aria-labelledby": `${fieldId}-label` }}
+                    >
                       <SelectGroup>
                         {input.value.options.map((option) => (
                           <SelectItem key={option.id} value={option.id}>

@@ -143,6 +143,18 @@ export const SubmitEditedInputs: Story = {
   }),
 };
 
+export const OpenOptionList: Story = {
+  play: storyPlay(function* ({ canvas, canvasElement, userEvent }) {
+    yield* perform(() => userEvent.click(canvas.getByRole("combobox")));
+    // Select options render in a portal outside the story's canvas. The list
+    // stays open, so the accessibility check covers it.
+    const list = yield* perform(() =>
+      within(canvasElement.ownerDocument.body).findByRole("listbox"),
+    );
+    yield* perform(() => expect(list).toHaveAccessibleName("Game mode"));
+  }),
+};
+
 export const Pending: Story = {
   args: { pending: true },
   play: storyPlay(function* ({ args, canvas, userEvent }) {
