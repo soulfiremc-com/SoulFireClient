@@ -200,7 +200,7 @@ const fixture = Effect.fn(function* (
       Layer.succeed(Clock.Clock, clock),
     ),
   );
-  yield* Effect.addFinalizer(() => Effect.promise(() => manager.dispose()));
+  yield* Effect.addFinalizer(() => manager.dispose);
   return {
     manager,
     clock,

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Effect } from "effect";
 import { createQuitFlow } from "./quit-flow";
 
 function setup() {
@@ -15,9 +16,9 @@ function setup() {
             isDestroyed: () => false,
           }
         : null,
-    cleanup: async () => {
+    cleanup: Effect.sync(() => {
       calls.push("cleanup");
-    },
+    }),
     quit: () => {
       calls.push("quit");
       // Electron emits before-quit again for each quit call.

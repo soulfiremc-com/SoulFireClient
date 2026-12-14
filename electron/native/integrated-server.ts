@@ -1,3 +1,4 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- sha256FileHex hashes archives chunk by chunk, and Effect's Digest service only hashes a whole buffer at once.
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import net from "node:net";

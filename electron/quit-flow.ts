@@ -1,3 +1,9 @@
+import { Effect } from "effect";
+import {
+  type MainProcessServices,
+  runMainProcessEffect,
+} from "./native/integrated-server-process";
+
 interface ClosableWindow {
   close: () => void;
   isDestroyed: () => boolean;
@@ -14,11 +20,11 @@ export function createQuitFlow({
   quit,
 }: {
   getWindow: () => ClosableWindow | null;
-  cleanup: () => Promise<void>;
+  cleanup: Effect.Effect<void, never, MainProcessServices>;
   quit: () => void;
 }) {
   let quitAfterClose = false;
-  let cleanupPromise: Promise<void> | null = null;
+  let cleanupStarted = false;
   let ready = false;
   // Replaces the final quit, for example to install an update. Installers
   // start at once, so they must run only after the user confirmed the close
@@ -35,11 +41,19 @@ export function createQuitFlow({
         window.close();
         return true;
       }
-      cleanupPromise ??= (async () => {
-        await cleanup();
-        ready = true;
-        (finish ?? quit)();
-      })();
+      if (!cleanupStarted) {
+        cleanupStarted = true;
+        void runMainProcessEffect(
+          cleanup.pipe(
+            Effect.andThen(
+              Effect.sync(() => {
+                ready = true;
+                (finish ?? quit)();
+              }),
+            ),
+          ),
+        );
+      }
       return true;
     },
     /** Quits like `quit`, but calls `onReady` instead of the final quit. */
@@ -49,12 +63,12 @@ export function createQuitFlow({
     },
     /** True after the window closed for a quit and cleanup has started. */
     isQuitting(): boolean {
-      return cleanupPromise !== null;
+      return cleanupStarted;
     },
     /** The user chose to stay, so the pending quit is cancelled. */
     closeCancelled(): void {
       quitAfterClose = false;
-      if (cleanupPromise === null) finish = null;
+      if (!cleanupStarted) finish = null;
     },
     windowClosed(): void {
       if (!quitAfterClose) return;

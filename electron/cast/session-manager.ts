@@ -43,7 +43,7 @@ export class CastSessionManager {
   private settings: DisplaySettings = DEFAULT_SETTINGS;
   private disposed = false;
   private sourceEpoch = 0;
-  private disposal: Promise<void> | undefined;
+  private disposal: Deferred.Deferred<undefined> | undefined;
 
   private readonly publish: (state: CastState) => void;
 
@@ -171,26 +171,28 @@ export class CastSessionManager {
   }
 
   stopAll(): Promise<void> {
+    return this.runtime.runPromise(this.stopAllSessions());
+  }
+
+  private stopAllSessions(): Effect.Effect<void> {
     this.sourceEpoch++;
-    return this.runtime.runPromise(
-      this.lock.withPermit(
-        Effect.gen({ self: this }, function* () {
-          for (const active of this.sessions.values()) {
-            yield* Fiber.interrupt(active.fiber);
-          }
-          this.sessions.clear();
-          for (const device of this.devices.values())
-            this.patch(device.id, {
-              phase: "idle",
-              visibility: "unknown",
-              instanceId: null,
-              instanceName: null,
-              error: null,
-              metricsAt: 0,
-              receivedAt: 0,
-            });
-        }),
-      ),
+    return this.lock.withPermit(
+      Effect.gen({ self: this }, function* () {
+        for (const active of this.sessions.values()) {
+          yield* Fiber.interrupt(active.fiber);
+        }
+        this.sessions.clear();
+        for (const device of this.devices.values())
+          this.patch(device.id, {
+            phase: "idle",
+            visibility: "unknown",
+            instanceId: null,
+            instanceName: null,
+            error: null,
+            metricsAt: 0,
+            receivedAt: 0,
+          });
+      }),
     );
   }
 
@@ -199,18 +201,27 @@ export class CastSessionManager {
     this.changed();
   }
 
-  dispose(): Promise<void> {
-    this.disposal ??= this.shutdown();
-    return this.disposal;
-  }
-
-  private async shutdown(): Promise<void> {
+  /**
+   * Stops every session and the discovery, then releases the Cast services.
+   * Later runs wait for the first one to finish.
+   */
+  readonly dispose: Effect.Effect<undefined> = Effect.suspend(() => {
+    if (this.disposal) return Deferred.await(this.disposal);
+    const done = Deferred.makeUnsafe<undefined>();
+    this.disposal = done;
     this.disposed = true;
-    await this.stopAll();
-    if (this.discovery)
-      await this.runtime.runPromise(Fiber.interrupt(this.discovery));
-    await this.runtime.dispose();
-  }
+    return this.stopAllSessions().pipe(
+      Effect.andThen(
+        Effect.suspend(() =>
+          this.discovery ? Fiber.interrupt(this.discovery) : Effect.void,
+        ),
+      ),
+      Effect.andThen(this.runtime.disposeEffect),
+      Effect.as(undefined),
+      Deferred.into(done),
+      Effect.andThen(Deferred.await(done)),
+    );
+  });
 
   private workflow(
     device: CastDevice,

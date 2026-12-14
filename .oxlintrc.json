@@ -1461,13 +1461,6 @@
     {
       "files": [
         ".storybook/preview.tsx",
-        "electron/cast/session-manager.ts",
-        "electron/main.ts",
-        "electron/native/integrated-server-diagnostics.ts",
-        "electron/native/integrated-server-process.ts",
-        "electron/native/integrated-server.ts",
-        "electron/quit-flow.ts",
-        "electron/updater.ts",
         "src/components/BotDialogForm.stories.tsx",
         "src/components/CommandInput.stories.tsx",
         "src/components/CommandPalette.stories.tsx",

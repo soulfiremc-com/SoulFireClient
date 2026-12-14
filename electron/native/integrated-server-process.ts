@@ -110,6 +110,7 @@ export const mainProcessLayer: Layer.Layer<MainProcessServices> =
 export function runMainProcessEffect<A, E>(
   effect: Effect.Effect<A, E, MainProcessServices>,
 ): Promise<A> {
+  // oxlint-disable-next-line eslint/no-restricted-properties -- The main process entry point: Electron IPC, protocol and lifecycle callbacks must return Promises, and all of them run their Effects here.
   return Effect.runPromiseExit(
     effect.pipe(Effect.provide(mainProcessLayer)),
   ).then((exit) => {

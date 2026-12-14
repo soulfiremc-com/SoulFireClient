@@ -47,12 +47,13 @@ export const validateJcmd = Effect.fn("validateJcmd")(function* (
 // Read the environment directly: Windows names PATH "Path", and only
 // process.env looks names up without regard to case there.
 function jcmdSearchDirectories(path: Path.Path, javaPath: string | null) {
+  // oxlint-disable-next-line effecttsgo/process-env -- Config copies the environment into a case-sensitive record, but Windows may spell JAVA_HOME in any case.
+  const javaHome = process.env["JAVA_HOME"];
   return [
     javaPath ? path.dirname(javaPath) : null,
-    process.env["JAVA_HOME"]
-      ? path.join(process.env["JAVA_HOME"], "bin")
-      : null,
+    javaHome ? path.join(javaHome, "bin") : null,
     // Effect's Path has no delimiter. Node uses these PATH separators.
+    // oxlint-disable-next-line effecttsgo/process-env -- Config copies the environment into a case-sensitive record, but Windows names this variable "Path".
     ...(process.env["PATH"] ?? "")
       .split(process.platform === "win32" ? ";" : ":")
       .filter(Boolean),

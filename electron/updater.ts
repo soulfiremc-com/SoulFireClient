@@ -1,6 +1,11 @@
 import { app, type BrowserWindow, dialog } from "electron";
 import electronLog from "electron-log";
 import electronUpdater from "electron-updater";
+import { Config, ConfigProvider, Effect, Option } from "effect";
+import {
+  MainProcessCallError,
+  runMainProcessEffect,
+} from "./native/integrated-server-process";
 
 const { autoUpdater } = electronUpdater;
 
@@ -82,10 +87,10 @@ export function installUpdateNow(): boolean {
 
 // Fallback when no app window can show the translated prompt. Restarting stops
 // running bots and the integrated server, so ask first.
-async function promptToInstall(
+const promptToInstall = Effect.fn("promptToInstall")(function* (
   version: string,
   restartToUpdate: () => void,
-): Promise<void> {
+) {
   const options: Electron.MessageBoxOptions = {
     buttons: ["Restart now", "Later"],
     cancelId: 1,
@@ -96,9 +101,23 @@ async function promptToInstall(
     title: "Update ready",
     type: "info",
   };
-  const { response } = await dialog.showMessageBox(options);
+  const { response } = yield* Effect.tryPromise({
+    try: () => dialog.showMessageBox(options),
+    catch: (cause) => MainProcessCallError.make({ cause }),
+  });
   if (response === 0) restartToUpdate();
-}
+});
+
+const disableUpdater = Config.all([
+  Config.option(Config.String("SOULFIRE_DISABLE_UPDATER")),
+  Config.option(Config.String("SF_ELECTRON_DISABLE_UPDATER")),
+]).pipe(Config.map((values) => values.some((value) => Option.isSome(value))));
+
+// Setting either variable, to any value including an empty one, turns the
+// updater off.
+const updaterDisabled = disableUpdater.parse(
+  ConfigProvider.fromEnv({ preserveEmptyStrings: true }),
+);
 
 /**
  * Starts background updates. When an update finishes downloading, it installs
@@ -106,16 +125,12 @@ async function promptToInstall(
  * Without a window, a native dialog asks instead, and `restartToUpdate`
  * installs the update when the user agrees.
  */
-export function startUpdater(
+export const startUpdater = Effect.fn("startUpdater")(function* (
   getMainWindow: () => BrowserWindow | null,
   notifyReady: (version: string) => void,
   restartToUpdate: () => void,
-): void {
-  if (
-    !app.isPackaged ||
-    process.env["SOULFIRE_DISABLE_UPDATER"] !== undefined ||
-    process.env["SF_ELECTRON_DISABLE_UPDATER"] !== undefined
-  ) {
+) {
+  if (!app.isPackaged || (yield* updaterDisabled)) {
     return;
   }
 
@@ -164,9 +179,15 @@ export function startUpdater(
       notifyReady(info.version);
       return;
     }
-    promptToInstall(info.version, restartToUpdate).catch((error: unknown) => {
-      electronLog.error("Could not show the update prompt", error);
-    });
+    void runMainProcessEffect(
+      promptToInstall(info.version, restartToUpdate).pipe(
+        Effect.catch((error) =>
+          Effect.sync(() => {
+            electronLog.error("Could not show the update prompt", error.cause);
+          }),
+        ),
+      ),
+    );
   });
   autoUpdater.on("error", (error) => {
     electronLog.error("Auto-update failed", error);
@@ -177,4 +198,4 @@ export function startUpdater(
   // is offline. The promise still rejects, so catch it to avoid an unhandled
   // rejection in the main process.
   autoUpdater.checkForUpdates().catch(() => {});
-}
+});

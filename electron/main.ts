@@ -25,7 +25,7 @@ import Store from "electron-store";
 import { getAppConfigDir, getAppLocalDataDir } from "./native/app-paths";
 import { CastSessionManager } from "./cast/session-manager";
 import { DEFAULT_SETTINGS, DisplaySettings } from "@soulfiremc/cast-protocol";
-import { Cause, Effect, Option, Path, Schema } from "effect";
+import { Cause, Config, Effect, Option, Path, Schema } from "effect";
 import { DiscordPresenceManager } from "./native/discord";
 import {
   createIntegratedServerState,
@@ -190,10 +190,9 @@ const castManager = new CastSessionManager((state) => {
 
 // Packaged builds ignore this variable. Otherwise anyone who can set the
 // environment could load a remote page with the desktop API.
-const devServerUrl =
-  !app.isPackaged && process.env["VITE_DEV_SERVER_URL"]
-    ? new URL(process.env["VITE_DEV_SERVER_URL"])
-    : null;
+const devServerUrlConfig = Config.option(Config.URL("VITE_DEV_SERVER_URL"));
+// Read at the start of bootstrap, before any window or handler uses it.
+let devServerUrl: URL | null = null;
 const hasSingleInstanceLock =
   !app.isPackaged || app.requestSingleInstanceLock();
 
@@ -212,18 +211,13 @@ const quitFlow = createQuitFlow({
   getWindow: () => mainWindow,
   // Wait for Java too, so a server that ignores the stop request is still
   // forced to stop before the app exits.
-  cleanup: () =>
-    runMainProcessEffect(
-      Effect.all(
-        [
-          Effect.promise(() => castManager.dispose()).pipe(
-            logFailure("Could not finish Cast cleanup"),
-          ),
-          stopIntegratedServer,
-        ],
-        { concurrency: "unbounded", discard: true },
-      ),
-    ),
+  cleanup: Effect.all(
+    [
+      castManager.dispose.pipe(logFailure("Could not finish Cast cleanup")),
+      stopIntegratedServer,
+    ],
+    { concurrency: "unbounded", discard: true },
+  ),
   quit: () => {
     app.quit();
   },
@@ -717,6 +711,7 @@ function openMainWindow(path: Path.Path): BrowserWindow {
   let saveTimer: NodeJS.Timeout | undefined;
   const scheduleSave = () => {
     clearTimeout(saveTimer);
+    // oxlint-disable-next-line effecttsgo/global-timers -- Electron emits move and resize synchronously, and the close handler must cancel this timer synchronously before its final save.
     saveTimer = setTimeout(() => {
       persistWindowState(window);
     }, 500);
@@ -1000,6 +995,10 @@ function mapPlatformToType(platformName: string): string {
 }
 
 const bootstrap = Effect.fn("bootstrap")(function* () {
+  if (!app.isPackaged) {
+    const configuredUrl = yield* devServerUrlConfig;
+    devServerUrl = Option.getOrNull(configuredUrl);
+  }
   const path = yield* Path.Path;
   // The renderer may use the profile directory and files the user picked in a
   // native dialog.
@@ -1028,7 +1027,7 @@ const bootstrap = Effect.fn("bootstrap")(function* () {
   appStarted = true;
   yield* loadRenderer(firstWindow);
   createAppTray(path);
-  startUpdater(
+  yield* startUpdater(
     () => mainWindow,
     (version) => {
       sendToMainWindow("updates:ready", version);
