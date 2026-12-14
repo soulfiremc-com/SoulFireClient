@@ -1,19 +1,32 @@
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
-  copyFileSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import path from "node:path";
-import { Schema } from "effect";
+  Console,
+  Effect,
+  FileSystem,
+  Path,
+  type PlatformError,
+  Schema,
+} from "effect";
+import { TaggedError as TaggedFailure } from "effect/Schema";
 import { parse, stringify } from "yaml";
 
-const releaseArtifactsDir = path.resolve(
-  process.argv[2] ?? "release-artifacts",
-);
-const releaseUploadDir = path.resolve(process.argv[3] ?? "release-upload");
+/** A release step failed. The message says which input was wrong. */
+class ReleaseError extends TaggedFailure<
+  ReleaseError,
+  { readonly brand: unique symbol }
+>()("ReleaseError", { message: Schema.String }) {}
+
+/** Runs a synchronous check that throws, and keeps its message. */
+const check = <A>(evaluate: () => A) =>
+  Effect.try({
+    try: evaluate,
+    catch: (cause) =>
+      ReleaseError.make({
+        message: cause instanceof Error ? cause.message : String(cause),
+      }),
+  });
+
 const githubReleaseDownloadBaseUrl =
   "https://github.com/soulfiremc-com/SoulFireClient/releases/download";
 
@@ -40,24 +53,35 @@ const UpdateFileInfo = Schema.StructWithRest(
 );
 const isUpdateFileInfo = Schema.is(UpdateFileInfo);
 
-function listFilesRecursive(directory: string): string[] {
+/** Lists the files below a directory. Symbolic links are skipped. */
+const listFilesRecursive = Effect.fn("listFilesRecursive")(function* (
+  directory: string,
+): Effect.fn.Return<
+  string[],
+  PlatformError.PlatformError,
+  FileSystem.FileSystem | Path.Path
+> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   const entries: string[] = [];
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+  for (const entry of yield* fs.readDirectoryEntries(directory)) {
     const entryPath = path.join(directory, entry.name);
-    if (entry.isDirectory()) {
-      entries.push(...listFilesRecursive(entryPath));
-    } else if (entry.isFile()) {
+    if (entry.type === "Directory") {
+      entries.push(...(yield* listFilesRecursive(entryPath)));
+    } else if (entry.type === "File") {
       entries.push(entryPath);
     }
   }
   return entries;
-}
+});
 
 function findMetadataFiles(
+  path: Path.Path,
+  artifacts: readonly string[],
   metadataName: string,
   platformDirectoryPrefix: string,
 ): string[] {
-  const files = listFilesRecursive(releaseArtifactsDir)
+  const files = artifacts
     .filter((filePath) => path.basename(filePath) === metadataName)
     .filter((filePath) =>
       path.basename(path.dirname(filePath)).startsWith(platformDirectoryPrefix),
@@ -73,8 +97,11 @@ function findMetadataFiles(
   return files;
 }
 
-function findLinuxMetadataFiles(): string[] {
-  const files = listFilesRecursive(releaseArtifactsDir)
+function findLinuxMetadataFiles(
+  path: Path.Path,
+  artifacts: readonly string[],
+): string[] {
+  const files = artifacts
     .filter((filePath) =>
       /^latest-linux(?:-.+)?\.yml$/u.test(path.basename(filePath)),
     )
@@ -90,18 +117,23 @@ function findLinuxMetadataFiles(): string[] {
   return files;
 }
 
-function copyAsset(
+const copyAsset = Effect.fn("copyAsset")(function* (
+  releaseUploadDir: string,
   sourceFile: string,
-  assetName = path.basename(sourceFile),
-): void {
-  const targetFile = path.join(releaseUploadDir, assetName);
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const assetName = path.basename(sourceFile);
   if (assetNames.has(assetName)) {
-    throw new Error(`Duplicate release asset name: ${assetName}`);
+    return yield* ReleaseError.make({
+      message: `Duplicate release asset name: ${assetName}`,
+    });
   }
 
-  copyFileSync(sourceFile, targetFile);
+  yield* fs.copyFile(sourceFile, path.join(releaseUploadDir, assetName));
   assetNames.add(assetName);
-}
+  return undefined;
+});
 
 function isAbsoluteUrl(value: string): boolean {
   return URL.canParse(value);
@@ -115,18 +147,25 @@ function toGitHubReleaseAssetUrl(
     return assetPath;
   }
 
-  const assetName = path.posix.basename(assetPath);
+  // A relative URL path always uses "/" as its separator.
+  const assetName = assetPath.replace(/\/+$/u, "").split("/").at(-1) ?? "";
   return `${githubReleaseDownloadBaseUrl}/${encodeURIComponent(releaseVersion)}/${encodeURIComponent(assetName)}`;
 }
 
-function readUpdateInfo(sourceFile: string): UpdateInfo {
-  const updateInfo: unknown = parse(readFileSync(sourceFile, "utf8"));
+const readUpdateInfo = Effect.fn("readUpdateInfo")(function* (
+  sourceFile: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const text = yield* fs.readFileString(sourceFile);
+  const updateInfo: unknown = parse(text);
   if (!isUpdateInfo(updateInfo)) {
-    throw new Error(`Invalid electron-updater metadata in ${sourceFile}`);
+    return yield* ReleaseError.make({
+      message: `Invalid electron-updater metadata in ${sourceFile}`,
+    });
   }
 
   return updateInfo;
-}
+});
 
 function normalizeUpdateInfoUrls(
   updateInfo: UpdateInfo,
@@ -159,46 +198,66 @@ function normalizeUpdateInfoUrls(
   };
 }
 
-function writeUpdateInfoAsset(
+const writeUpdateInfoAsset = Effect.fn("writeUpdateInfoAsset")(function* (
+  releaseUploadDir: string,
   outputName: string,
   updateInfo: UpdateInfo,
   sourceFile: string,
-): void {
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   if (assetNames.has(outputName)) {
-    throw new Error(`Duplicate release asset name: ${outputName}`);
+    return yield* ReleaseError.make({
+      message: `Duplicate release asset name: ${outputName}`,
+    });
   }
 
-  writeFileSync(
+  const normalized = yield* check(() =>
+    normalizeUpdateInfoUrls(updateInfo, sourceFile),
+  );
+  yield* fs.writeFileString(
     path.join(releaseUploadDir, outputName),
-    stringify(normalizeUpdateInfoUrls(updateInfo, sourceFile), {
-      lineWidth: 0,
-    }),
+    stringify(normalized, { lineWidth: 0 }),
   );
   assetNames.add(outputName);
-}
+  return undefined;
+});
 
-function copyUpdateInfoAsset(
+const copyUpdateInfoAsset = Effect.fn("copyUpdateInfoAsset")(function* (
+  releaseUploadDir: string,
   sourceFile: string,
-  assetName = path.basename(sourceFile),
-): void {
-  writeUpdateInfoAsset(assetName, readUpdateInfo(sourceFile), sourceFile);
-}
-
-function mergeUpdateInfo(outputName: string, sourceFiles: string[]): void {
-  const updateInfos = sourceFiles.map((sourceFile) =>
-    readUpdateInfo(sourceFile),
+) {
+  const path = yield* Path.Path;
+  const updateInfo = yield* readUpdateInfo(sourceFile);
+  yield* writeUpdateInfoAsset(
+    releaseUploadDir,
+    path.basename(sourceFile),
+    updateInfo,
+    sourceFile,
   );
+});
+
+const mergeUpdateInfo = Effect.fn("mergeUpdateInfo")(function* (
+  releaseUploadDir: string,
+  outputName: string,
+  sourceFiles: string[],
+) {
+  const updateInfos = yield* Effect.forEach(sourceFiles, readUpdateInfo, {
+    concurrency: 1,
+  });
   const [baseUpdateInfo] = updateInfos;
   if (baseUpdateInfo === undefined) {
-    throw new Error(`No ${outputName} metadata to merge`);
+    return yield* ReleaseError.make({
+      message: `No ${outputName} metadata to merge`,
+    });
   }
   const version = baseUpdateInfo["version"];
 
   for (const updateInfo of updateInfos) {
     if (updateInfo["version"] !== version) {
-      throw new Error(
-        `Cannot merge ${outputName} metadata with mismatched versions`,
-      );
+      return yield* ReleaseError.make({
+        message: `Cannot merge ${outputName} metadata with mismatched versions`,
+      });
     }
   }
 
@@ -208,33 +267,56 @@ function mergeUpdateInfo(outputName: string, sourceFiles: string[]): void {
     files,
   };
 
-  writeUpdateInfoAsset(outputName, mergedUpdateInfo, outputName);
-}
+  return yield* writeUpdateInfoAsset(
+    releaseUploadDir,
+    outputName,
+    mergedUpdateInfo,
+    outputName,
+  );
+});
 
-rmSync(releaseUploadDir, { force: true, recursive: true });
-mkdirSync(releaseUploadDir, { recursive: true });
+const prepare = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const releaseArtifactsDir = path.resolve(
+    process.argv[2] ?? "release-artifacts",
+  );
+  const releaseUploadDir = path.resolve(process.argv[3] ?? "release-upload");
 
-for (const filePath of listFilesRecursive(releaseArtifactsDir)) {
-  if (electronUpdaterMetadataNames.has(path.basename(filePath))) {
-    continue;
+  yield* fs.remove(releaseUploadDir, { force: true, recursive: true });
+  yield* fs.makeDirectory(releaseUploadDir, { recursive: true });
+
+  const artifacts = yield* listFilesRecursive(releaseArtifactsDir);
+  for (const filePath of artifacts) {
+    if (electronUpdaterMetadataNames.has(path.basename(filePath))) {
+      continue;
+    }
+
+    yield* copyAsset(releaseUploadDir, filePath);
   }
 
-  copyAsset(filePath);
-}
+  const windowsMetadata = yield* check(() =>
+    findMetadataFiles(path, artifacts, "latest.yml", "windows-"),
+  );
+  yield* mergeUpdateInfo(releaseUploadDir, "latest.yml", windowsMetadata);
+  const macMetadata = yield* check(() =>
+    findMetadataFiles(path, artifacts, "latest-mac.yml", "macos-"),
+  );
+  yield* mergeUpdateInfo(releaseUploadDir, "latest-mac.yml", macMetadata);
+  const linuxMetadata = yield* check(() =>
+    findLinuxMetadataFiles(path, artifacts),
+  );
+  for (const linuxMetadataFile of linuxMetadata) {
+    yield* copyUpdateInfoAsset(releaseUploadDir, linuxMetadataFile);
+  }
 
-mergeUpdateInfo("latest.yml", findMetadataFiles("latest.yml", "windows-"));
-mergeUpdateInfo(
-  "latest-mac.yml",
-  findMetadataFiles("latest-mac.yml", "macos-"),
-);
-for (const linuxMetadataFile of findLinuxMetadataFiles()) {
-  copyUpdateInfoAsset(linuxMetadataFile);
-}
+  yield* Console.log("Prepared release assets:");
+  for (const assetName of [...assetNames].toSorted(compareStrings)) {
+    yield* Console.log(assetName);
+  }
+});
 
-process.stdout.write("Prepared release assets:\n");
-for (const assetName of [...assetNames].toSorted(compareStrings)) {
-  process.stdout.write(`${assetName}\n`);
-}
+NodeRuntime.runMain(prepare.pipe(Effect.provide(NodeServices.layer)));
 
 // Matches the default sort order, which compares UTF-16 code units.
 function compareStrings(a: string, b: string): number {

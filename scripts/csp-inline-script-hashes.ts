@@ -1,3 +1,4 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Vite's transformIndexHtml hook in vite.config.ts calls this without an Effect runtime, and Effect's Digest service is asynchronous.
 import { createHash } from "node:crypto";
 
 const INLINE_SCRIPT = /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/giu;

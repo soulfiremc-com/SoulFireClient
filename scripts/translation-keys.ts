@@ -14,10 +14,17 @@
 // problems: a plural key called without `count`, or `count` passed to a key
 // that has neither plural forms nor `{{count}}`.
 
-import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
-import { Schema } from "effect";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import {
+  Console,
+  Effect,
+  FileSystem,
+  Option,
+  Path,
+  type PlatformError,
+  Schema,
+} from "effect";
 
 const DEFAULT_NAMESPACE = "common";
 const PLURAL_SUFFIXES = ["_zero", "_one", "_two", "_few", "_many", "_other"];
@@ -99,15 +106,31 @@ function stripPlural(key: string): string {
   return key;
 }
 
-export function loadCatalogs(localeDirectory: string): Map<string, Catalog> {
+const sortedEntries = Effect.fn("sortedEntries")(function* (directory: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const entries = yield* fs.readDirectory(directory);
+  return entries.toSorted(compareStrings);
+});
+
+const loadValues = Effect.fn("loadValues")(function* (
+  directory: string,
+  file: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const text = yield* fs.readFileString(path.join(directory, file));
+  const json = yield* Schema.decodeEffect(CatalogJson)(text);
+  return flatten(json, "", new Map());
+});
+
+export const loadCatalogs = Effect.fn("loadCatalogs")(function* (
+  localeDirectory: string,
+) {
   const catalogs = new Map<string, Catalog>();
-  for (const file of readdirSync(localeDirectory).toSorted()) {
+  for (const file of yield* sortedEntries(localeDirectory)) {
     if (!file.endsWith(".json")) continue;
     const namespace = file.slice(0, -".json".length);
-    const json = Schema.decodeSync(CatalogJson)(
-      readFileSync(join(localeDirectory, file), "utf8"),
-    );
-    const values = flatten(json, "", new Map());
+    const values = yield* loadValues(localeDirectory, file);
     const leaves = new Set(values.keys());
     const bases = new Set([...leaves].map((key) => stripPlural(key)));
     const countWithoutPlural = new Set(
@@ -128,25 +151,34 @@ export function loadCatalogs(localeDirectory: string): Map<string, Catalog> {
     catalogs.set(namespace, { leaves, bases, countWithoutPlural, readsCount });
   }
   return catalogs;
-}
+});
 
-function listSourceFiles(directory: string): string[] {
+const listSourceFiles = Effect.fn("listSourceFiles")(function* (
+  directory: string,
+): Effect.fn.Return<
+  string[],
+  PlatformError.PlatformError,
+  FileSystem.FileSystem | Path.Path
+> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   const files: string[] = [];
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name === "generated") continue;
-      files.push(...listSourceFiles(path));
+  for (const { name, type } of yield* fs.readDirectoryEntries(directory)) {
+    const entry = path.join(directory, name);
+    if (type === "Directory") {
+      if (name === "generated") continue;
+      files.push(...(yield* listSourceFiles(entry)));
     } else if (
-      /\.(ts|tsx)$/u.test(entry.name) &&
-      !/\.(test|stories)\.tsx?$/u.test(entry.name) &&
-      !entry.name.endsWith(".d.ts")
+      type === "File" &&
+      /\.(ts|tsx)$/u.test(name) &&
+      !/\.(test|stories)\.tsx?$/u.test(name) &&
+      !name.endsWith(".d.ts")
     ) {
-      files.push(path);
+      files.push(entry);
     }
   }
   return files.toSorted(compareStrings);
-}
+});
 
 function lineOf(source: string, index: number): number {
   let line = 1;
@@ -296,18 +328,20 @@ function splitNamespace(
 }
 
 /** Collect every translation key reference in the given source files. */
-export function scanSources(
+export const scanSources = Effect.fn("scanSources")(function* (
   files: readonly string[],
   rootDirectory: string,
   namespaces: ReadonlySet<string>,
-): { references: Reference[]; strings: Set<string>; templates: string[] } {
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const paths = yield* Path.Path;
   const references: Reference[] = [];
   const strings = new Set<string>();
   const templates: string[] = [];
 
   for (const file of files) {
-    const source = readFileSync(file, "utf8");
-    const path = relative(rootDirectory, file);
+    const source = yield* fs.readFileString(file);
+    const path = paths.relative(rootDirectory, file);
     const bindings = translationBindings(source);
     // Source ranges already read as `t` arguments, so the literal scan below
     // does not count them twice.
@@ -458,156 +492,163 @@ export function scanSources(
   }
 
   return { references, strings, templates };
-}
+});
 
 /** Compare source references with the en-US catalogs. */
-export function checkTranslationKeys({
-  rootDirectory,
-  sourceDirectory = join(rootDirectory, "src"),
-  localeDirectory = join(rootDirectory, "locales/en-US"),
-  dynamicAllowlist = [],
-}: {
-  rootDirectory: string;
-  sourceDirectory?: string;
-  localeDirectory?: string;
-  dynamicAllowlist?: readonly string[];
-}): TranslationKeyReport {
-  const catalogs = loadCatalogs(localeDirectory);
-  const namespaces = new Set(catalogs.keys());
-  const files = listSourceFiles(sourceDirectory);
-  const { references, strings, templates } = scanSources(
-    files,
+export const checkTranslationKeys = Effect.fn("checkTranslationKeys")(
+  function* ({
     rootDirectory,
-    namespaces,
-  );
+    sourceDirectory,
+    localeDirectory,
+    dynamicAllowlist = [],
+  }: {
+    rootDirectory: string;
+    sourceDirectory?: string;
+    localeDirectory?: string;
+    dynamicAllowlist?: readonly string[];
+  }) {
+    const path = yield* Path.Path;
+    const catalogs = yield* loadCatalogs(
+      localeDirectory ?? path.join(rootDirectory, "locales/en-US"),
+    );
+    const namespaces = new Set(catalogs.keys());
+    const files = yield* listSourceFiles(
+      sourceDirectory ?? path.join(rootDirectory, "src"),
+    );
+    const { references, strings, templates } = yield* scanSources(
+      files,
+      rootDirectory,
+      namespaces,
+    );
 
-  const missing: Finding[] = [];
-  const missingPlurals: Finding[] = [];
-  const usedPatterns: { namespaces: string[]; pattern: RegExp }[] =
-    templates.map((template) => {
-      const resolved = splitNamespace(template, namespaces, [...namespaces]);
-      return {
-        namespaces: resolved.namespaces,
-        pattern: templatePattern(resolved.key),
-      };
-    });
-  const usedKeys = new Set<string>();
-  const dynamic: Finding[] = [];
-
-  for (const reference of references) {
-    if (reference.dynamic !== undefined) {
-      dynamic.push({
-        location: `${reference.path}:${reference.line}`,
-        key: `${reference.path} ${reference.dynamic}`,
+    const missing: Finding[] = [];
+    const missingPlurals: Finding[] = [];
+    const usedPatterns: { namespaces: string[]; pattern: RegExp }[] =
+      templates.map((template) => {
+        const resolved = splitNamespace(template, namespaces, [...namespaces]);
+        return {
+          namespaces: resolved.namespaces,
+          pattern: templatePattern(resolved.key),
+        };
       });
-      continue;
-    }
-    const location = `${reference.path}:${reference.line}`;
-    if (reference.template) {
-      const pattern = templatePattern(reference.key);
-      const found = reference.namespaces.some((namespace) =>
-        [...(catalogs.get(namespace)?.bases ?? [])].some((key) =>
-          pattern.test(key),
-        ),
+    const usedKeys = new Set<string>();
+    const dynamic: Finding[] = [];
+
+    for (const reference of references) {
+      if (reference.dynamic !== undefined) {
+        dynamic.push({
+          location: `${reference.path}:${reference.line}`,
+          key: `${reference.path} ${reference.dynamic}`,
+        });
+        continue;
+      }
+      const location = `${reference.path}:${reference.line}`;
+      if (reference.template) {
+        const pattern = templatePattern(reference.key);
+        const found = reference.namespaces.some((namespace) =>
+          [...(catalogs.get(namespace)?.bases ?? [])].some((key) =>
+            pattern.test(key),
+          ),
+        );
+        usedPatterns.push({ namespaces: reference.namespaces, pattern });
+        if (!found) {
+          missing.push({
+            location,
+            key: `${reference.namespaces.join("|")}:${reference.key}`,
+          });
+        }
+        continue;
+      }
+      const namespace = reference.namespaces.find((candidate) =>
+        catalogs.get(candidate)?.bases.has(reference.key),
       );
-      usedPatterns.push({ namespaces: reference.namespaces, pattern });
-      if (!found) {
+      const catalog =
+        namespace === undefined ? undefined : catalogs.get(namespace);
+      if (namespace === undefined || catalog === undefined) {
         missing.push({
           location,
           key: `${reference.namespaces.join("|")}:${reference.key}`,
         });
-      }
-      continue;
-    }
-    const namespace = reference.namespaces.find((candidate) =>
-      catalogs.get(candidate)?.bases.has(reference.key),
-    );
-    const catalog =
-      namespace === undefined ? undefined : catalogs.get(namespace);
-    if (namespace === undefined || catalog === undefined) {
-      missing.push({
-        location,
-        key: `${reference.namespaces.join("|")}:${reference.key}`,
-      });
-      continue;
-    }
-    usedKeys.add(`${namespace}:${reference.key}`);
-    const { leaves } = catalog;
-    if (!leaves.has(reference.key) && !leaves.has(`${reference.key}_other`)) {
-      // Only plural forms exist, so a call without `count` returns the key.
-      missingPlurals.push({
-        location,
-        key: `${namespace}:${reference.key}`,
-        reason: "no _other form",
-      });
-    } else if (!leaves.has(reference.key) && !reference.hasCount) {
-      missingPlurals.push({
-        location,
-        key: `${namespace}:${reference.key}`,
-        reason: "plural key used without count",
-      });
-    } else if (
-      reference.hasCount &&
-      reference.soleKey &&
-      !catalog.readsCount.has(reference.key)
-    ) {
-      // The text ignores the count, so "1 bot" and "5 bots" read the same.
-      // A ternary may pass the count for only one of its keys.
-      missingPlurals.push({
-        location,
-        key: `${namespace}:${reference.key}`,
-        reason: "count passed to a key without plural forms or {{count}}",
-      });
-    }
-  }
-
-  const unpairedPlurals: string[] = [];
-  for (const [namespace, { leaves }] of catalogs) {
-    for (const key of leaves) {
-      if (key.endsWith("_one") && !leaves.has(`${stripPlural(key)}_other`)) {
-        unpairedPlurals.push(`${namespace}:${key}`);
-      }
-    }
-  }
-
-  const countWithoutPlural: string[] = [];
-  for (const [namespace, catalog] of catalogs) {
-    for (const key of catalog.countWithoutPlural) {
-      countWithoutPlural.push(`${namespace}:${key}`);
-    }
-  }
-
-  const unused: string[] = [];
-  for (const [namespace, { bases }] of catalogs) {
-    for (const key of bases) {
-      if (usedKeys.has(`${namespace}:${key}`)) continue;
-      if (strings.has(key) || strings.has(`${namespace}:${key}`)) continue;
-      if (
-        usedPatterns.some(
-          (used) =>
-            used.namespaces.includes(namespace) && used.pattern.test(key),
-        )
-      ) {
         continue;
       }
-      unused.push(`${namespace}:${key}`);
+      usedKeys.add(`${namespace}:${reference.key}`);
+      const { leaves } = catalog;
+      if (!leaves.has(reference.key) && !leaves.has(`${reference.key}_other`)) {
+        // Only plural forms exist, so a call without `count` returns the key.
+        missingPlurals.push({
+          location,
+          key: `${namespace}:${reference.key}`,
+          reason: "no _other form",
+        });
+      } else if (!leaves.has(reference.key) && !reference.hasCount) {
+        missingPlurals.push({
+          location,
+          key: `${namespace}:${reference.key}`,
+          reason: "plural key used without count",
+        });
+      } else if (
+        reference.hasCount &&
+        reference.soleKey &&
+        !catalog.readsCount.has(reference.key)
+      ) {
+        // The text ignores the count, so "1 bot" and "5 bots" read the same.
+        // A ternary may pass the count for only one of its keys.
+        missingPlurals.push({
+          location,
+          key: `${namespace}:${reference.key}`,
+          reason: "count passed to a key without plural forms or {{count}}",
+        });
+      }
     }
-  }
 
-  const allowed = new Set(dynamicAllowlist);
-  return {
-    missing,
-    missingPlurals,
-    unpairedPlurals,
-    countWithoutPlural,
-    unused,
-    dynamic,
-    uncheckedDynamic: dynamic.filter(({ key }) => !allowed.has(key)),
-    staleAllowlist: dynamicAllowlist.filter(
-      (entry) => !dynamic.some(({ key }) => key === entry),
-    ),
-  };
-}
+    const unpairedPlurals: string[] = [];
+    for (const [namespace, { leaves }] of catalogs) {
+      for (const key of leaves) {
+        if (key.endsWith("_one") && !leaves.has(`${stripPlural(key)}_other`)) {
+          unpairedPlurals.push(`${namespace}:${key}`);
+        }
+      }
+    }
+
+    const countWithoutPlural: string[] = [];
+    for (const [namespace, catalog] of catalogs) {
+      for (const key of catalog.countWithoutPlural) {
+        countWithoutPlural.push(`${namespace}:${key}`);
+      }
+    }
+
+    const unused: string[] = [];
+    for (const [namespace, { bases }] of catalogs) {
+      for (const key of bases) {
+        if (usedKeys.has(`${namespace}:${key}`)) continue;
+        if (strings.has(key) || strings.has(`${namespace}:${key}`)) continue;
+        if (
+          usedPatterns.some(
+            (used) =>
+              used.namespaces.includes(namespace) && used.pattern.test(key),
+          )
+        ) {
+          continue;
+        }
+        unused.push(`${namespace}:${key}`);
+      }
+    }
+
+    const allowed = new Set(dynamicAllowlist);
+    return {
+      missing,
+      missingPlurals,
+      unpairedPlurals,
+      countWithoutPlural,
+      unused,
+      dynamic,
+      uncheckedDynamic: dynamic.filter(({ key }) => !allowed.has(key)),
+      staleAllowlist: dynamicAllowlist.filter(
+        (entry) => !dynamic.some(({ key }) => key === entry),
+      ),
+    } satisfies TranslationKeyReport;
+  },
+);
 
 const PLACEHOLDER = /\{\{\s*([^\s,}]+)[^}]*\}\}/gu;
 // i18next JSON does not read ICU MessageFormat. Such text shows as written.
@@ -617,13 +658,6 @@ function placeholders(text: string): Set<string> {
   return new Set(
     Array.from(text.matchAll(PLACEHOLDER), (match) => match[1] ?? ""),
   );
-}
-
-function loadValues(directory: string, file: string): Map<string, string> {
-  const json = Schema.decodeSync(CatalogJson)(
-    readFileSync(join(directory, file), "utf8"),
-  );
-  return flatten(json, "", new Map());
 }
 
 export interface LocaleReport {
@@ -641,22 +675,23 @@ export interface LocaleReport {
  * Compare every translated catalog with en-US. Keys that en-US no longer has
  * are skipped, because Crowdin removes them on the next sync.
  */
-export function checkLocales({
+export const checkLocales = Effect.fn("checkLocales")(function* ({
   rootDirectory,
   sourceLocale = "en-US",
 }: {
   rootDirectory: string;
   sourceLocale?: string;
-}): LocaleReport {
-  const localesDirectory = join(rootDirectory, "locales");
-  const sourceDirectory = join(localesDirectory, sourceLocale);
+}) {
+  const path = yield* Path.Path;
+  const localesDirectory = path.join(rootDirectory, "locales");
+  const sourceDirectory = path.join(localesDirectory, sourceLocale);
   const placeholderMismatches: string[] = [];
   const icuStrings: string[] = [];
 
-  for (const file of readdirSync(sourceDirectory).toSorted()) {
+  for (const file of yield* sortedEntries(sourceDirectory)) {
     if (!file.endsWith(".json")) continue;
     const namespace = file.slice(0, -".json".length);
-    const source = loadValues(sourceDirectory, file);
+    const source = yield* loadValues(sourceDirectory, file);
     // A translation can use any placeholder of the key's plural forms, and
     // `count` whenever the key has plural forms.
     const allowed = new Map<string, Set<string>>();
@@ -668,13 +703,13 @@ export function checkLocales({
       allowed.set(base, names);
     }
 
-    for (const locale of readdirSync(localesDirectory).toSorted()) {
-      let values: Map<string, string>;
-      try {
-        values = loadValues(join(localesDirectory, locale), file);
-      } catch {
-        continue;
-      }
+    for (const locale of yield* sortedEntries(localesDirectory)) {
+      // A locale without this catalog, or one that does not parse, is skipped.
+      const loaded = yield* Effect.option(
+        loadValues(path.join(localesDirectory, locale), file),
+      );
+      if (Option.isNone(loaded)) continue;
+      const values = loaded.value;
       for (const [key, text] of values) {
         if (ICU_SYNTAX.test(text)) {
           icuStrings.push(`${locale} ${namespace}:${key}`);
@@ -693,32 +728,43 @@ export function checkLocales({
     }
   }
 
-  return { placeholderMismatches, icuStrings };
-}
+  return { placeholderMismatches, icuStrings } satisfies LocaleReport;
+});
 
-function print(title: string, items: readonly (Finding | string)[]): void {
-  process.stdout.write(`${title}: ${items.length}\n`);
+const print = Effect.fn("print")(function* (
+  title: string,
+  items: readonly (Finding | string)[],
+) {
+  yield* Console.log(`${title}: ${items.length}`);
   for (const item of items) {
-    process.stdout.write(
+    yield* Console.log(
       typeof item === "string"
-        ? `  ${item}\n`
-        : `  ${item.location} ${item.key}${item.reason ? ` (${item.reason})` : ""}\n`,
+        ? `  ${item}`
+        : `  ${item.location} ${item.key}${item.reason ? ` (${item.reason})` : ""}`,
     );
   }
-}
+});
+
+const report = Effect.gen(function* () {
+  const path = yield* Path.Path;
+  const rootDirectory = path.join(import.meta.dirname, "..");
+  const result = yield* checkTranslationKeys({ rootDirectory });
+  yield* print("Missing keys", result.missing);
+  yield* print("Plural problems", result.missingPlurals);
+  yield* print("Unpaired plural forms", result.unpairedPlurals);
+  yield* print("Counts without plural forms", result.countWithoutPlural);
+  yield* print("Dynamic keys", result.dynamic);
+  yield* print("Unused keys", result.unused);
+  const locales = yield* checkLocales({ rootDirectory });
+  yield* print(
+    "Placeholders that en-US does not have",
+    locales.placeholderMismatches,
+  );
+  yield* print("ICU MessageFormat strings", locales.icuStrings);
+});
 
 if (process.argv[1] === import.meta.filename) {
-  const rootDirectory = fileURLToPath(new URL("..", import.meta.url));
-  const result = checkTranslationKeys({ rootDirectory });
-  print("Missing keys", result.missing);
-  print("Plural problems", result.missingPlurals);
-  print("Unpaired plural forms", result.unpairedPlurals);
-  print("Counts without plural forms", result.countWithoutPlural);
-  print("Dynamic keys", result.dynamic);
-  print("Unused keys", result.unused);
-  const locales = checkLocales({ rootDirectory });
-  print("Placeholders that en-US does not have", locales.placeholderMismatches);
-  print("ICU MessageFormat strings", locales.icuStrings);
+  NodeRuntime.runMain(report.pipe(Effect.provide(NodeServices.layer)));
 }
 
 // Matches the default sort order, which compares UTF-16 code units.

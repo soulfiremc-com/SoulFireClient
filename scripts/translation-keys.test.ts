@@ -11,7 +11,14 @@ import {
   type TranslationKeyReport,
 } from "./translation-keys.ts";
 
-import { Record as Rec } from "effect";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { Effect, Record as Rec } from "effect";
+
+// Each test is an entry point that runs the checker on the real file system.
+const run = <A, E>(
+  effect: Effect.Effect<A, E, NodeServices.NodeServices>,
+): Promise<A> =>
+  Effect.runPromise(effect.pipe(Effect.provide(NodeServices.layer)));
 
 const rootDirectory = fileURLToPath(new URL("..", import.meta.url));
 
@@ -57,8 +64,10 @@ function format(items: readonly Finding[]): string {
     .join("\n");
 }
 
-test("source translation keys exist in en-US", () => {
-  const result = checkTranslationKeys({ rootDirectory, dynamicAllowlist });
+test("source translation keys exist in en-US", async () => {
+  const result = await run(
+    checkTranslationKeys({ rootDirectory, dynamicAllowlist }),
+  );
 
   assert.deepEqual(
     result.missing,
@@ -128,10 +137,10 @@ const icuAllowlist = [
   "pt-BR instance:account.removeToast.success",
 ];
 
-test("translations use the placeholders and syntax of en-US", () => {
-  const { placeholderMismatches, icuStrings } = checkLocales({
-    rootDirectory,
-  });
+test("translations use the placeholders and syntax of en-US", async () => {
+  const { placeholderMismatches, icuStrings } = await run(
+    checkLocales({ rootDirectory }),
+  );
   const allowed = (entry: string) =>
     placeholderAllowlist.includes(entry) ||
     placeholderAllowlist.includes(entry.slice(entry.indexOf(" ") + 1));
@@ -163,7 +172,7 @@ test("translations use the placeholders and syntax of en-US", () => {
 function fixture(
   t: TestContext,
   files: Record<string, string>,
-): TranslationKeyReport {
+): Promise<TranslationKeyReport> {
   const root = mkdtempSync(join(tmpdir(), "translation-keys-"));
   t.after(() => {
     rmSync(root, { recursive: true, force: true });
@@ -173,7 +182,7 @@ function fixture(
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, contents);
   }
-  return checkTranslationKeys({ rootDirectory: root });
+  return run(checkTranslationKeys({ rootDirectory: root }));
 }
 
 const catalogs = {
@@ -191,8 +200,8 @@ const catalogs = {
   }),
 };
 
-test("resolves keys against the namespace bound to each translator", (t) => {
-  const result = fixture(t, {
+test("resolves keys against the namespace bound to each translator", async (t) => {
+  const result = await fixture(t, {
     ...catalogs,
     "src/page.tsx": `
       function Page() {
@@ -224,8 +233,8 @@ test("resolves keys against the namespace bound to each translator", (t) => {
   ]);
 });
 
-test("checks templates, ternaries, wrappers, and qualified literals", (t) => {
-  const result = fixture(t, {
+test("checks templates, ternaries, wrappers, and qualified literals", async (t) => {
+  const result = await fixture(t, {
     ...catalogs,
     "src/status.tsx": `
       function Status({ online, kind }) {
@@ -265,8 +274,8 @@ test("checks templates, ternaries, wrappers, and qualified literals", (t) => {
   );
 });
 
-test("requires count for keys that only have plural forms", (t) => {
-  const result = fixture(t, {
+test("requires count for keys that only have plural forms", async (t) => {
+  const result = await fixture(t, {
     ...catalogs,
     "src/bots.tsx": `
       function Bots({ count }) {
@@ -283,8 +292,8 @@ test("requires count for keys that only have plural forms", (t) => {
   );
 });
 
-test("flags count passed to a key that ignores it", (t) => {
-  const result = fixture(t, {
+test("flags count passed to a key that ignores it", async (t) => {
+  const result = await fixture(t, {
     ...catalogs,
     "src/count.tsx": `
       function Count({ count, online }) {
@@ -313,8 +322,8 @@ test("flags count passed to a key that ignores it", (t) => {
   );
 });
 
-test("flags counted words without plural forms", (t) => {
-  const result = fixture(t, {
+test("flags counted words without plural forms", async (t) => {
+  const result = await fixture(t, {
     "locales/en-US/common.json": JSON.stringify({
       removed: "Removed {{count}} proxies",
       limit: "Enter a number up to {{count}}.",
@@ -327,7 +336,7 @@ test("flags counted words without plural forms", (t) => {
   assert.deepEqual(result.countWithoutPlural, ["common:removed"]);
 });
 
-test("flags translation placeholders and ICU syntax that en-US lacks", (t) => {
+test("flags translation placeholders and ICU syntax that en-US lacks", async (t) => {
   const root = mkdtempSync(join(tmpdir(), "translation-locales-"));
   t.after(() => {
     rmSync(root, { recursive: true, force: true });
@@ -353,7 +362,7 @@ test("flags translation placeholders and ICU syntax that en-US lacks", (t) => {
     writeFileSync(target, JSON.stringify(contents));
   }
 
-  assert.deepEqual(checkLocales({ rootDirectory: root }), {
+  assert.deepEqual(await run(checkLocales({ rootDirectory: root })), {
     placeholderMismatches: ["de-DE common:rows {{amount}}"],
     icuStrings: ["fr-FR common:rows_other"],
   });

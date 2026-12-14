@@ -1,4 +1,6 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- The Crowdin workflow runs this with plain Node before any dependency is installed, so Effect's FileSystem is unavailable.
 import { cpSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- The Crowdin workflow runs this with plain Node before any dependency is installed, so Effect's Path is unavailable.
 import { basename, dirname, join, resolve } from "node:path";
 
 // The Crowdin upload workflow runs this file without installing dependencies,
@@ -32,6 +34,7 @@ if (
 const sourceDirectory = join(repository, "locales/en-US");
 const uploadDirectory = resolve(destination);
 // `gh api --paginate --slurp` returns one array per page.
+// oxlint-disable-next-line effecttsgo/global-json -- No dependencies are installed in the Crowdin workflow, so Effect Schema cannot parse this file.
 const pages: unknown = JSON.parse(readFileSync(filesPath, "utf8"));
 const files: unknown[] = Array.isArray(pages) ? pages.flat() : [];
 if (!Array.isArray(pages) || !files.every((file) => isPullRequestFile(file))) {
