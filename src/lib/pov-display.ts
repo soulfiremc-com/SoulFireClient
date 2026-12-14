@@ -51,29 +51,44 @@ const measureDisplayFps = (win: DisplayWindow) =>
     });
   });
 
+const displayFpsAtom = (win: DisplayWindow) =>
+  Atom.make(
+    Stream.fromEffectSchedule(
+      Effect.suspend(() =>
+        win.document.hidden
+          ? Effect.succeedNone
+          : measureDisplayFps(win).pipe(Effect.asSome),
+      ),
+      Schedule.fixed("5 seconds"),
+    ).pipe(
+      Stream.filter(Option.isSome),
+      Stream.map((fps) => fps.value),
+      Stream.changes,
+    ),
+  );
+
+const noDisplayFpsAtom = Atom.make(Stream.empty);
+// Keyed by identity. `Atom.family` hashes its keys by structure, and hashing a
+// browser window walks its whole object graph, which freezes the page.
+const displayFpsAtoms = new WeakMap<
+  DisplayWindow,
+  ReturnType<typeof displayFpsAtom>
+>();
+
 /**
  * The refresh rate of the display that shows a window. It is measured at once
  * and every 5 seconds while the page is visible, because the window can move
  * to another screen. Without a window it has no value.
  */
-export const povDisplayFpsAtom = Atom.family((win: DisplayWindow | null) =>
-  Atom.make(
-    win === null
-      ? Stream.empty
-      : Stream.fromEffectSchedule(
-          Effect.suspend(() =>
-            win.document.hidden
-              ? Effect.succeedNone
-              : measureDisplayFps(win).pipe(Effect.asSome),
-          ),
-          Schedule.fixed("5 seconds"),
-        ).pipe(
-          Stream.filter(Option.isSome),
-          Stream.map((fps) => fps.value),
-          Stream.changes,
-        ),
-  ),
-);
+export function povDisplayFpsAtom(win: DisplayWindow | null) {
+  if (win === null) return noDisplayFpsAtom;
+  let atom = displayFpsAtoms.get(win);
+  if (atom === undefined) {
+    atom = displayFpsAtom(win);
+    displayFpsAtoms.set(win, atom);
+  }
+  return atom;
+}
 
 const supported = (codec: string) =>
   Effect.tryPromise({

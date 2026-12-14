@@ -56,3 +56,21 @@ effectTest("a hidden page is not measured", () =>
     expect(AsyncResult.isSuccess(registry.get(atom))).toBe(false);
   }),
 );
+
+effectTest("a window is never inspected to find its atom", () =>
+  Effect.gen(function* () {
+    // Like a real browser window, this one must not be walked by structure:
+    // a structural hash reads all its keys, which freezes the page.
+    const win = new Proxy(fakeWindow(1000 / 60), {
+      ownKeys: () => {
+        throw new Error("the window was inspected");
+      },
+    });
+    const atom = povDisplayFpsAtom(win);
+    expect(povDisplayFpsAtom(win)).toBe(atom);
+    const registry = AtomRegistry.make();
+    registry.mount(atom);
+    yield* Effect.sleep("10 millis");
+    expect(AsyncResult.getOrElse(registry.get(atom), () => 0)).toBe(60);
+  }),
+);
