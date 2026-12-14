@@ -1,13 +1,8 @@
-import { create } from "@bufbuild/protobuf";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { pollingInterval } from "@/lib/polling-interval";
-import { Code, ConnectError } from "@connectrpc/connect";
-import {
-  useMutation,
-  useMutationState,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
-import { Effect, Number as Num } from "effect";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { Number as Num } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -23,12 +18,18 @@ import {
 import { use } from "react";
 import { useTranslation } from "react-i18next";
 import { BotDialogForm } from "@/components/bot-dialog-form";
+import {
+  botDialogSubmitAtom,
+  botMouseClickAtom,
+  botMovementResetAtom,
+  botMovementStateAtom,
+  botRotationAtom,
+  type MovementState,
+} from "@/components/bot-view/bot-control-atoms.ts";
 import { BotPanel, BotPanelEmpty } from "@/components/bot-view/bot-panel.tsx";
 import {
   botDialogQueryOptions,
   botInfoQueryOptions,
-  createBotClient,
-  toastError,
 } from "@/components/bot-view/bot-queries.ts";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
@@ -37,18 +38,9 @@ import { Toggle } from "@/components/ui/toggle.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import {
   type BotLiveState,
-  type BotMouseClickRequest,
-  BotMouseClickRequestSchema,
   DialogType,
   MouseButton,
 } from "@/generated/soulfire/bot_pb";
-import { useMutationScopePending } from "@/hooks/use-mutation-scope-pending";
-import { dialogMutationOptions } from "@/lib/dialog-mutation-options";
-import {
-  copyMinecraftText,
-  openMinecraftUrl,
-} from "@/lib/minecraft-client-actions";
-import { applyServerDialogRefresh } from "@/lib/server-dialog-query";
 
 /** Movement, mouse actions, and the server dialog for one bot. */
 export function BotControlsTab({
@@ -99,37 +91,6 @@ function BotActionsPanel({
   const { t } = useTranslation("instance");
   const demo = use(TransportContext) === null;
 
-  const mutationKey = ["bot", "mouse", "click", instanceId, botId];
-  // Each click is a separate, short server action. The shared scope queues
-  // fast repeated clicks in order instead of dropping them.
-  const pendingButtons = useMutationState({
-    filters: { mutationKey, status: "pending" },
-    select: (mutation) =>
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the click mutation always receives a BotMouseClickRequest
-      (mutation.state.variables as BotMouseClickRequest | undefined)?.button,
-  });
-
-  const { mutate: mutateClick } = useMutation({
-    mutationKey,
-    scope: { id: `bot-mouse-${instanceId}-${botId}` },
-    mutationFn: async (request: BotMouseClickRequest) => {
-      const client = createBotClient();
-      const response = await Effect.runPromise(client.mouseClick(request));
-      if (!response.success) throw new Error(response.error ?? "");
-    },
-    onError: (error) => {
-      toastError(t("bots.actionsPanel.clickError"), error, {
-        id: `bot-mouse-error-${instanceId}-${botId}`,
-      });
-    },
-  });
-
-  const clickButton = (button: MouseButton) => {
-    mutateClick(
-      create(BotMouseClickRequestSchema, { instanceId, botId, button }),
-    );
-  };
-
   return (
     <BotPanel icon={MousePointerClickIcon} title={t("bots.actionsPanel.title")}>
       {isOnline ? (
@@ -140,29 +101,16 @@ function BotActionsPanel({
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            {MOUSE_ACTIONS.map(({ button, key }) => {
-              const pending = pendingButtons.includes(button);
-              return (
-                <Button
-                  key={key}
-                  variant="outline"
-                  onClick={() => {
-                    clickButton(button);
-                  }}
-                  disabled={demo}
-                  aria-busy={pending}
-                  title={t(`bots.actionsPanel.${key}Description`)}
-                >
-                  {pending && (
-                    <LoaderIcon
-                      data-icon="inline-start"
-                      className="animate-spin"
-                    />
-                  )}
-                  {t(`bots.actionsPanel.${key}`)}
-                </Button>
-              );
-            })}
+            {MOUSE_ACTIONS.map(({ button, key }) => (
+              <MouseActionButton
+                key={key}
+                instanceId={instanceId}
+                botId={botId}
+                button={button}
+                actionKey={key}
+                disabled={demo}
+              />
+            ))}
           </div>
         </div>
       ) : (
@@ -172,12 +120,48 @@ function BotActionsPanel({
   );
 }
 
+function MouseActionButton({
+  instanceId,
+  botId,
+  button,
+  actionKey,
+  disabled,
+}: {
+  instanceId: string;
+  botId: string;
+  button: MouseButton;
+  actionKey: (typeof MOUSE_ACTIONS)[number]["key"];
+  disabled: boolean;
+}) {
+  const { t } = useTranslation("instance");
+  const clickAtom = botMouseClickAtom({ instanceId, botId, button });
+  const pending = AsyncResult.isWaiting(useAtomValue(clickAtom));
+  const click = useAtomSet(clickAtom);
+
+  return (
+    <Button
+      variant="outline"
+      onClick={() => {
+        click(undefined);
+      }}
+      disabled={disabled}
+      aria-busy={pending}
+      title={t(`bots.actionsPanel.${actionKey}Description`)}
+    >
+      {pending && (
+        <LoaderIcon data-icon="inline-start" className="animate-spin" />
+      )}
+      {t(`bots.actionsPanel.${actionKey}`)}
+    </Button>
+  );
+}
+
 const MOUSE_ACTIONS = [
   { button: MouseButton.LEFT_BUTTON, key: "leftClick" },
   { button: MouseButton.RIGHT_BUTTON, key: "rightClick" },
 ] as const;
 
-const EMPTY_MOVEMENT_STATE = {
+const EMPTY_MOVEMENT_STATE: MovementState = {
   forward: false,
   backward: false,
   left: false,
@@ -186,8 +170,6 @@ const EMPTY_MOVEMENT_STATE = {
   sneak: false,
   sprint: false,
 };
-
-type MovementState = typeof EMPTY_MOVEMENT_STATE;
 
 const MOVEMENT_MODIFIERS = ["jump", "sneak", "sprint"] as const;
 
@@ -206,55 +188,20 @@ function BotMovementPanel({
   const demo = use(TransportContext) === null;
   const queryClient = useQueryClient();
   const movementState = currentMovementState ?? EMPTY_MOVEMENT_STATE;
-  const mutationScopeId = `bot-movement-${instanceId}-${botId}`;
-  const isPending = useMutationScopePending(mutationScopeId);
-  const refreshBotInfo = () =>
-    queryClient.invalidateQueries({
-      queryKey: botInfoQueryOptions(instanceId, botId).queryKey,
-    });
-
-  const { mutate: mutateMovement } = useMutation({
-    mutationKey: ["bot", "movement", "state", instanceId, botId],
-    scope: { id: mutationScopeId },
-    mutationFn: async (state: Partial<MovementState>) => {
-      const client = createBotClient();
-      return Effect.runPromise(
-        client.setMovementState({ instanceId, botId, ...state }),
-      );
-    },
-    onError: (error) => {
-      toastError(t("bots.movementPanel.movementError"), error);
-    },
-    onSuccess: refreshBotInfo,
-  });
-
-  const resetMutation = useMutation({
-    mutationKey: ["bot", "movement", "reset", instanceId, botId],
-    scope: { id: mutationScopeId },
-    mutationFn: async () => {
-      const client = createBotClient();
-      return Effect.runPromise(client.resetMovement({ instanceId, botId }));
-    },
-    onError: (error) => {
-      toastError(t("bots.movementPanel.movementError"), error);
-    },
-    onSuccess: refreshBotInfo,
-  });
-
-  const { mutate: mutateRotation } = useMutation({
-    mutationKey: ["bot", "rotation", instanceId, botId],
-    scope: { id: mutationScopeId },
-    mutationFn: async (rotation: { yaw: number; pitch: number }) => {
-      const client = createBotClient();
-      return Effect.runPromise(
-        client.setRotation({ instanceId, botId, ...rotation }),
-      );
-    },
-    onError: (error) => {
-      toastError(t("bots.movementPanel.rotationError"), error);
-    },
-    onSuccess: refreshBotInfo,
-  });
+  const bot = { instanceId, botId };
+  const movementAtom = botMovementStateAtom(bot);
+  const resetAtom = botMovementResetAtom(bot);
+  const rotationAtom = botRotationAtom(bot);
+  // The three commands share one queue, so any of them blocks the controls.
+  const movementResult = useAtomValue(movementAtom);
+  const resetResult = useAtomValue(resetAtom);
+  const rotationResult = useAtomValue(rotationAtom);
+  const isPending = [movementResult, resetResult, rotationResult].some(
+    (result) => AsyncResult.isWaiting(result),
+  );
+  const setMovement = useAtomSet(movementAtom);
+  const resetMovement = useAtomSet(resetAtom);
+  const setRotation = useAtomSet(rotationAtom);
 
   if (!liveState) {
     return (
@@ -266,10 +213,11 @@ function BotMovementPanel({
 
   const movementDisabled = isPending || !currentMovementState;
   const toggleMovement = (key: keyof MovementState) => {
-    mutateMovement({ [key]: !movementState[key] });
+    setMovement({ queryClient, state: { [key]: !movementState[key] } });
   };
   const rotate = (deltaYaw: number, deltaPitch: number) => {
-    mutateRotation({
+    setRotation({
+      queryClient,
       yaw: liveState.yRot + deltaYaw,
       pitch: Num.clamp(liveState.xRot + deltaPitch, {
         minimum: -90,
@@ -391,7 +339,7 @@ function BotMovementPanel({
             variant="outline"
             size="sm"
             onClick={() => {
-              resetMutation.mutate();
+              resetMovement({ queryClient });
             }}
             disabled={isPending || demo}
           >
@@ -446,61 +394,13 @@ function BotDialogPanel({
   });
   const dialog = isOnline ? dialogData.dialog : undefined;
 
-  const mutationOptions = dialogMutationOptions(
+  const submitAtom = botDialogSubmitAtom({
     instanceId,
     botId,
-    dialog?.screenId,
-  );
-  const isPending = useMutationScopePending(mutationOptions.scope.id);
-
-  const submitMutation = useMutation({
-    ...mutationOptions,
-    mutationFn: async ({
-      buttonIndex,
-      inputValues,
-      expectedScreenId,
-    }: {
-      buttonIndex: number;
-      inputValues: Record<string, string>;
-      expectedScreenId: string;
-    }) => {
-      const service = createBotClient();
-      const result = await Effect.runPromise(
-        service.submitDialog({
-          instanceId,
-          botId,
-          buttonIndex,
-          inputValues,
-          expectedScreenId,
-        }),
-      );
-      if (!result.success)
-        // The toast title already says the action failed, so only the
-        // server's reason goes in the description.
-        throw new Error(result.error ?? "");
-      if (result.clipboard !== undefined)
-        void copyMinecraftText(result.clipboard);
-      if (result.openUrl !== undefined) openMinecraftUrl(result.openUrl);
-      // A failed refresh must not turn an accepted action into a retryable failure.
-      return Effect.runPromise(service.getDialog({ instanceId, botId })).catch(
-        () => undefined,
-      );
-    },
-    onSuccess: (state, { expectedScreenId }) =>
-      applyServerDialogRefresh(
-        queryClient,
-        dialogQueryOptions.queryKey,
-        expectedScreenId,
-        state,
-      ),
-    onError: (error) => {
-      toastError(t("bots.dialogPanel.submitError"), error);
-      if (error instanceof ConnectError && error.code === Code.Aborted)
-        void queryClient.invalidateQueries({
-          queryKey: dialogQueryOptions.queryKey,
-        });
-    },
+    screenId: dialog?.screenId,
   });
+  const isPending = AsyncResult.isWaiting(useAtomValue(submitAtom));
+  const submit = useAtomSet(submitAtom, { mode: "promise" });
 
   return (
     <BotPanel
@@ -534,14 +434,14 @@ function BotDialogPanel({
             key={`${instanceId}:${botId}:${dialog.screenId}`}
             dialog={dialog}
             pending={isPending}
-            onSubmit={async (buttonIndex, inputValues) => {
-              const state = await submitMutation.mutateAsync({
+            onSubmit={(buttonIndex, inputValues) =>
+              submit({
+                queryClient,
                 buttonIndex,
                 inputValues,
                 expectedScreenId: dialog.screenId,
-              });
-              return state?.dialog;
-            }}
+              }).then((state) => state?.dialog)
+            }
           />
         </div>
       ) : (
