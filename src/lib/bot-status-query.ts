@@ -1,12 +1,12 @@
 import { createRpcClient } from "@/lib/rpc";
-import { appManagedRuntime } from "@/lib/runtime.ts";
+import { runQueryEffect } from "@/lib/effect-query.ts";
+import { fromSignedInServer } from "@/lib/web-rpc.ts";
 import { pollingInterval } from "@/lib/polling-interval";
 import { Effect } from "effect";
 import type { Transport } from "@connectrpc/connect";
 import { queryOptions } from "@tanstack/react-query";
 import { demoBotList } from "@/demo-data.ts";
 import { type BotListResponse, BotService } from "@/generated/soulfire/bot_pb";
-import { createTransport } from "@/lib/web-rpc.ts";
 import { shareBotListData } from "./bot-status-cache.ts";
 
 /// Shared query options for the live bot status list of an instance.
@@ -16,18 +16,17 @@ export function botStatusQueryOptions(instanceId: string) {
   return queryOptions({
     queryKey: ["bot-status", instanceId],
     structuralSharing: shareBotListData,
-    queryFn: ({ signal }): Promise<BotListResponse> =>
-      // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
-      appManagedRuntime.runPromise(
-        Effect.suspend(() => {
-          const transport = createTransport();
-          return transport === null
-            ? Effect.succeed(demoBotList)
-            : createRpcClient(BotService, transport).getBotList(
-                { instanceId },
-                { signal },
-              );
-        }),
+    queryFn: ({ signal }) =>
+      runQueryEffect(
+        fromSignedInServer(
+          (transport) =>
+            createRpcClient(BotService, transport).getBotList(
+              { instanceId },
+              { signal },
+            ),
+          (): BotListResponse => demoBotList,
+        ),
+        signal,
       ),
     refetchInterval: pollingInterval(3000),
   });
@@ -44,14 +43,14 @@ export function botStatusRpcQueryOptions(
     queryKey: ["bot-status", instanceId],
     structuralSharing: shareBotListData,
     queryFn: ({ signal }): Promise<BotListResponse> =>
-      // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
-      appManagedRuntime.runPromise(
+      runQueryEffect(
         transport === null
           ? Effect.succeed(demoBotList)
           : createRpcClient(BotService, transport).getBotList(
               { instanceId },
               { signal },
             ),
+        signal,
       ),
   });
 }

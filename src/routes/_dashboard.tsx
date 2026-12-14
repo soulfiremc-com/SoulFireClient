@@ -1,9 +1,8 @@
 import { createRpcClient } from "@/lib/rpc";
 import { appManagedRuntime } from "@/lib/runtime.ts";
+import { runQueryEffect } from "@/lib/effect-query.ts";
 import { pollingInterval } from "@/lib/polling-interval";
-import { Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
-import type { Transport } from "@connectrpc/connect";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import {
   createFileRoute,
@@ -36,27 +35,11 @@ import { useSupportReminderUsage } from "@/hooks/use-support-reminder-usage";
 import { subscribeToQuerySession } from "@/lib/query-session.ts";
 import {
   createTransport,
+  fromSignedInServer,
   isAuthenticated,
   disconnectSession,
   isImpersonating,
 } from "@/lib/web-rpc.ts";
-
-/**
- * Runs a dashboard query against the signed-in server. Demo mode has no
- * server, so it returns the demo data instead.
- */
-function fetchFromServer<A, E>(
-  request: (transport: Transport) => Effect.Effect<A, E>,
-  demo: () => A,
-  signal: AbortSignal,
-): Promise<A> {
-  const transport = createTransport();
-  // oxlint-disable-next-line eslint/no-restricted-properties -- fetchFromServer is the queryFn of the dashboard queries, and TanStack Query needs its Promise.
-  return appManagedRuntime.runPromise(
-    transport === null ? Effect.sync(demo) : request(transport),
-    { signal },
-  );
-}
 
 export const Route = createFileRoute("/_dashboard")({
   beforeLoad: (props) => {
@@ -64,25 +47,27 @@ export const Route = createFileRoute("/_dashboard")({
       const instanceListQueryOptions = queryOptions({
         queryKey: ["instance-list"],
         queryFn: ({ signal }) =>
-          fetchFromServer(
-            (transport) =>
-              createRpcClient(InstanceService, transport).listInstances({}),
-            () =>
-              create(InstanceListResponseSchema, {
-                instances: [
-                  {
-                    id: "demo",
-                    friendlyName: "Demo",
-                    icon: "pickaxe",
-                    botSummary: create(BotFleetSummarySchema, {
-                      totalBots: 1,
-                      desiredBots: 1,
-                      onlineBots: 1,
-                    }),
-                    instancePermissions: demoInstancePermissions,
-                  },
-                ],
-              }),
+          runQueryEffect(
+            fromSignedInServer(
+              (transport) =>
+                createRpcClient(InstanceService, transport).listInstances({}),
+              () =>
+                create(InstanceListResponseSchema, {
+                  instances: [
+                    {
+                      id: "demo",
+                      friendlyName: "Demo",
+                      icon: "pickaxe",
+                      botSummary: create(BotFleetSummarySchema, {
+                        totalBots: 1,
+                        desiredBots: 1,
+                        onlineBots: 1,
+                      }),
+                      instancePermissions: demoInstancePermissions,
+                    },
+                  ],
+                }),
+            ),
             signal,
           ),
         refetchInterval: pollingInterval(3000),
@@ -90,10 +75,12 @@ export const Route = createFileRoute("/_dashboard")({
       const clientDataQueryOptions = queryOptions({
         queryKey: ["client-data"],
         queryFn: ({ signal }) =>
-          fetchFromServer(
-            (transport) =>
-              createRpcClient(ClientService, transport).getClientData({}),
-            () => demoClientData,
+          runQueryEffect(
+            fromSignedInServer(
+              (transport) =>
+                createRpcClient(ClientService, transport).getClientData({}),
+              () => demoClientData,
+            ),
             signal,
           ),
       });

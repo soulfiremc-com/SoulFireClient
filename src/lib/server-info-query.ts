@@ -1,5 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
-import { appManagedRuntime } from "@/lib/runtime.ts";
+import { runQueryEffect } from "@/lib/effect-query.ts";
 import { pollingInterval } from "@/lib/polling-interval";
 import { Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
@@ -30,9 +30,8 @@ export function serverInfoQueryOptions(transport: Transport | null) {
   // oxlint-disable-next-line tanstack-query/exhaustive-deps -- The query cache is scoped to the authentication session and cleared when its transport credentials change.
   return queryOptions({
     queryKey: queryKeys.serverInfo(),
-    queryFn: ({ signal }): Promise<ServerInfoQueryData> =>
-      // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
-      appManagedRuntime.runPromise(serverInfo(transport, signal)),
+    queryFn: ({ signal }) =>
+      runQueryEffect(serverInfo(transport, signal), signal),
     refetchInterval: pollingInterval(3000),
   });
 }

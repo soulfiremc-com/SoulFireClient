@@ -24,7 +24,7 @@ import {
 } from "@/generated/soulfire/instance_pb";
 import { queryKeys } from "@/lib/query-keys.ts";
 import { createRpcClient } from "@/lib/rpc.ts";
-import { appManagedRuntime } from "@/lib/runtime.ts";
+import { runQueryEffect } from "@/lib/effect-query.ts";
 import {
   convertFromInstanceProto,
   type InstanceInfoQueryData,
@@ -42,9 +42,12 @@ export function instanceInfoQueryOptions(
   return queryOptions({
     queryKey: queryKeys.instanceInfo(instanceId),
     queryFn: ({ client, signal }) =>
-      transport === null
-        ? demoInstanceInfo(instanceId)
-        : fetchInstanceInfo(transport, instanceId, client, signal),
+      runQueryEffect(
+        transport === null
+          ? Effect.sync(() => demoInstanceInfo(instanceId))
+          : fetchInstanceInfo(transport, instanceId, client, signal),
+        signal,
+      ),
     refetchInterval: pollingInterval(3000),
   });
 }
@@ -104,23 +107,15 @@ function demoInstanceInfo(instanceId: string): InstanceInfoQueryData {
   };
 }
 
-export function fetchInstanceInfo(
+/**
+ * Fetches instance info. When the cached entry is still valid, it sends a
+ * conditional request and keeps the cached profile.
+ */
+export const fetchInstanceInfo = Effect.fn("fetchInstanceInfo")(function* (
   transport: Transport,
   instance: string,
   client: QueryClient,
   signal?: AbortSignal,
-): Promise<InstanceInfoQueryData> {
-  // oxlint-disable-next-line eslint/no-restricted-properties -- fetchInstanceInfo is the queryFn of the instance info query, and TanStack Query needs its Promise.
-  return appManagedRuntime.runPromise(
-    instanceInfo(transport, instance, client, signal),
-  );
-}
-
-const instanceInfo = Effect.fn("instanceInfo")(function* (
-  transport: Transport,
-  instance: string,
-  client: QueryClient,
-  signal: AbortSignal | undefined,
 ) {
   const queryKey = queryKeys.instanceInfo(instance);
   const previousData = client.getQueryData<InstanceInfoQueryData>(queryKey);

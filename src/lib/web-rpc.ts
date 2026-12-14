@@ -183,6 +183,20 @@ export const createTransport = (): Transport | null => {
   return transport;
 };
 
+/**
+ * Sends a request through the transport of the signed-in session. Demo mode
+ * has no server, so it returns the demo value instead.
+ */
+export function fromSignedInServer<A, E>(
+  request: (transport: Transport) => Effect.Effect<A, E>,
+  demo: () => A,
+): Effect.Effect<A, E> {
+  return Effect.suspend(() => {
+    const transport = createTransport();
+    return transport === null ? Effect.sync(demo) : request(transport);
+  });
+}
+
 export const createAddressOnlyTransport = (address: string): Transport =>
   createGrpcWebTransport({
     baseUrl: address,

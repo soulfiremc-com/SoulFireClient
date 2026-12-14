@@ -67,6 +67,7 @@ import { ScriptService } from "@/generated/soulfire/script_pb";
 import { ServerService } from "@/generated/soulfire/server_pb";
 import { palettePinKey } from "@/lib/command-palette-pins";
 import { isMac } from "@/lib/desktop";
+import { runQueryEffect } from "@/lib/effect-query.ts";
 import { fetchInstanceInfo } from "@/lib/instance-info-query";
 import { guidedTableValidateSearch } from "@/lib/parsers";
 import { serverInfoQueryOptions } from "@/lib/server-info-query";
@@ -536,9 +537,12 @@ function Example({
       queryOptions({
         queryKey: ["instance-info", id],
         queryFn: ({ signal }) =>
-          id === "farm"
-            ? current
-            : fetchInstanceInfo(transport, id, queryClient, signal),
+          runQueryEffect(
+            id === "farm"
+              ? Effect.succeed(current)
+              : fetchInstanceInfo(transport, id, queryClient, signal),
+            signal,
+          ),
       });
     const root = createRootRoute();
     const dashboard = createRoute({

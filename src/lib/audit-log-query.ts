@@ -7,7 +7,7 @@ import {
 } from "@/generated/soulfire/instance_pb";
 import { queryKeys } from "@/lib/query-keys.ts";
 import { createRpcClient } from "@/lib/rpc";
-import { appManagedRuntime } from "@/lib/runtime.ts";
+import { runQueryEffect } from "@/lib/effect-query.ts";
 import { createTransport } from "@/lib/web-rpc.ts";
 
 /// Shared query options for the audit log of an instance. The audit log page
@@ -16,8 +16,7 @@ export function instanceAuditLogQueryOptions(instanceId: string) {
   return queryOptions({
     queryKey: queryKeys.instanceAuditLog(instanceId),
     queryFn: ({ signal }): Promise<InstanceAuditLogResponse> =>
-      // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
-      appManagedRuntime.runPromise(
+      runQueryEffect(
         Effect.suspend(() => {
           const transport = createTransport();
           return transport === null
@@ -27,6 +26,7 @@ export function instanceAuditLogQueryOptions(instanceId: string) {
                 { signal },
               );
         }),
+        signal,
       ),
   });
 }

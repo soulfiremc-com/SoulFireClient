@@ -4,6 +4,7 @@ import { create } from "@bufbuild/protobuf";
 import { TimestampSchema } from "@bufbuild/protobuf/wkt";
 import { createRouterTransport } from "@connectrpc/connect";
 import { QueryClient, queryOptions } from "@tanstack/react-query";
+import { Effect } from "effect";
 import {
   InstanceConfigSchema,
   InstanceInfoSchema,
@@ -19,6 +20,8 @@ import {
   fetchInstanceInfo,
   instanceInfoQueryOptions,
 } from "./instance-info-query.ts";
+import { runQueryEffect } from "@/lib/effect-query.ts";
+import { effectTest } from "@/tests/effect-test.ts";
 
 const id = "instance";
 const queryKey = ["instance-info", id];
@@ -49,7 +52,10 @@ function fixture() {
   const options = queryOptions({
     queryKey,
     queryFn: ({ client: queryClient, signal }) =>
-      fetchInstanceInfo(transport, id, queryClient, signal),
+      runQueryEffect(
+        fetchInstanceInfo(transport, id, queryClient, signal),
+        signal,
+      ),
   });
   return { client, options, conditionalRequests };
 }
@@ -98,50 +104,57 @@ test("an uncached instance fetch loads its profile", async () => {
   }
 });
 
-test("conditional polling refreshes permissions and bot counts while preserving the profile", async () => {
-  const client = new QueryClient();
-  const permission = InstancePermission.UPDATE_INSTANCE_META;
-  let granted = false;
-  let onlineBots = 1;
-  const transport = createRouterTransport((router) => {
-    router.service(InstanceService, {
-      getInstanceInfo(request) {
-        assert.deepEqual(request.ifModifiedSince, stamp);
-        return {
-          result: {
-            case: "notModified",
-            value: {
-              lastModified: stamp,
-              instancePermissions: [
-                { instancePermission: permission, granted },
-              ],
-              botSummary: { totalBots: 2, desiredBots: 2, onlineBots },
+effectTest(
+  "conditional polling refreshes permissions and bot counts while preserving the profile",
+  () => {
+    const client = new QueryClient();
+    const permission = InstancePermission.UPDATE_INSTANCE_META;
+    let granted = false;
+    let onlineBots = 1;
+    const transport = createRouterTransport((router) => {
+      router.service(InstanceService, {
+        getInstanceInfo(request) {
+          assert.deepEqual(request.ifModifiedSince, stamp);
+          return {
+            result: {
+              case: "notModified",
+              value: {
+                lastModified: stamp,
+                instancePermissions: [
+                  { instancePermission: permission, granted },
+                ],
+                botSummary: { totalBots: 2, desiredBots: 2, onlineBots },
+              },
             },
-          },
-        };
-      },
+          };
+        },
+      });
     });
-  });
-  client.setQueryData(queryKey, {
-    ...cached,
-    instancePermissions: [{ instancePermission: permission, granted: true }],
-  });
-  try {
-    for (const expected of [false, true]) {
-      granted = expected;
-      const result = await fetchInstanceInfo(transport, id, client);
-      assert.equal(result.instancePermissions[0]?.granted, expected);
-      assert.equal(result.botSummary?.onlineBots, onlineBots);
-      assert.equal(result.profile, cached.profile);
-      assert.equal(result.config, cached.config);
-      assert.deepEqual(result.lastModified, stamp);
-      client.setQueryData(queryKey, result);
-      onlineBots = 2;
-    }
-  } finally {
-    client.clear();
-  }
-});
+    client.setQueryData(queryKey, {
+      ...cached,
+      instancePermissions: [{ instancePermission: permission, granted: true }],
+    });
+    return Effect.gen(function* () {
+      for (const expected of [false, true]) {
+        granted = expected;
+        const result = yield* fetchInstanceInfo(transport, id, client);
+        assert.equal(result.instancePermissions[0]?.granted, expected);
+        assert.equal(result.botSummary?.onlineBots, onlineBots);
+        assert.equal(result.profile, cached.profile);
+        assert.equal(result.config, cached.config);
+        assert.deepEqual(result.lastModified, stamp);
+        client.setQueryData(queryKey, result);
+        onlineBots = 2;
+      }
+    }).pipe(
+      Effect.ensuring(
+        Effect.sync(() => {
+          client.clear();
+        }),
+      ),
+    );
+  },
+);
 
 test("without a transport the query loads the demo project for the route id", async () => {
   const client = new QueryClient();

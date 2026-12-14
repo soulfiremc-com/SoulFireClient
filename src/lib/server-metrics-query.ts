@@ -1,5 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
-import { appManagedRuntime } from "@/lib/runtime.ts";
+import { runQueryEffect } from "@/lib/effect-query.ts";
 import { pollingInterval } from "@/lib/polling-interval";
 import { Clock, Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
@@ -23,8 +23,7 @@ export function serverMetricsQueryOptions(transport: Transport | null) {
       queryKey,
       signal,
     }): Promise<GetServerMetricsResponse> =>
-      // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
-      appManagedRuntime.runPromise(
+      runQueryEffect(
         Effect.gen(function* () {
           if (!transport) {
             const now = yield* Clock.currentTimeMillis;
@@ -49,6 +48,7 @@ export function serverMetricsQueryOptions(transport: Transport | null) {
             snapshots: mergeSnapshots(previous.snapshots, response.snapshots),
           });
         }),
+        signal,
       ),
     refetchInterval: pollingInterval(3000),
   });

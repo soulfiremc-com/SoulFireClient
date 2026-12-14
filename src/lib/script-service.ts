@@ -1,5 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
-import { appManagedRuntime } from "@/lib/runtime.ts";
+import { runQueryEffect } from "@/lib/effect-query.ts";
 import { pollingInterval } from "@/lib/polling-interval";
 import { Effect, Record as Rec } from "effect";
 import { create } from "@bufbuild/protobuf";
@@ -49,14 +49,14 @@ export function scriptListQueryOptions(
   return queryOptions({
     queryKey: ["scripts", instanceId],
     queryFn: ({ signal }) =>
-      // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
-      appManagedRuntime.runPromise(
+      runQueryEffect(
         transport
           ? createRpcClient(ScriptService, transport).listScripts(
               { instanceId },
               { signal },
             )
           : Effect.succeed<{ scripts: ScriptInfo[] }>({ scripts: [] }),
+        signal,
       ),
     refetchInterval: pollingInterval(10_000),
   });
@@ -74,13 +74,13 @@ export function scriptQueryOptions(
   return queryOptions({
     queryKey: ["script", instanceId, scriptId],
     queryFn: ({ signal }) =>
-      // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
-      appManagedRuntime.runPromise(
+      runQueryEffect(
         transport
           ? createRpcClient(ScriptService, transport)
               .getScript({ instanceId, scriptId }, { signal })
               .pipe(Effect.map((result) => result.script))
           : Effect.succeed(null),
+        signal,
       ),
     enabled: scriptId !== "new",
   });
@@ -98,13 +98,13 @@ export function scriptStatusQueryOptions(
   return queryOptions({
     queryKey: ["script-status", instanceId, scriptId],
     queryFn: ({ signal }) =>
-      // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
-      appManagedRuntime.runPromise(
+      runQueryEffect(
         transport
           ? createRpcClient(ScriptService, transport)
               .getScriptStatus({ instanceId, scriptId }, { signal })
               .pipe(Effect.map((result) => result.status))
           : Effect.succeed(null),
+        signal,
       ),
     enabled: scriptId !== "new",
     refetchInterval: pollingInterval(2000),
@@ -130,8 +130,7 @@ export function nodeTypesQueryOptions(
       options?.includeDeprecated ?? false,
     ],
     queryFn: ({ signal }) =>
-      // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Query's queryFn must return a Promise, so the query runs its Effect here.
-      appManagedRuntime.runPromise(
+      runQueryEffect(
         transport
           ? createRpcClient(ScriptService, transport).getNodeTypes(
               {
@@ -141,6 +140,7 @@ export function nodeTypesQueryOptions(
               { signal },
             )
           : Effect.succeed(demoNodeTypes),
+        signal,
       ),
     // Node types rarely change, so use a long stale time
     staleTime: 1000 * 60 * 60, // 1 hour
