@@ -1,4 +1,5 @@
 /// <reference types="node" />
+/// <reference types="bun-types" />
 // The regular lint pass enforces the project rules. This pass tracks the remaining migration by file and rule.
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -69,6 +70,7 @@ for (const { filename, code, message, labels } of report.diagnostics) {
 }
 
 // Only lower existing limits. Never accept new debt, even when pruning.
+let remaining = Record.keys(limits);
 if (failed) process.exitCode = 1;
 else if (process.argv.includes("--prune")) {
   const reduced: Record<string, number> = {};
@@ -80,4 +82,55 @@ else if (process.argv.includes("--prune")) {
     baseline,
     `${Result.getOrThrow(Schema.encodeResult(limitsSchema)(reduced))}\n`,
   );
+  remaining = Record.keys(reduced);
 }
+
+// The regular lint turns the migration rules off for files that still have
+// baseline entries, in one override that turns every rule below off. Its file
+// list must match the baseline, so a cleared file is checked by both passes.
+const migrationRules = [
+  "effecttsgo/async-function",
+  "effecttsgo/global-console",
+  "effecttsgo/global-json",
+  "effecttsgo/global-timers",
+  "effecttsgo/new-promise",
+  "effecttsgo/node-builtin-import",
+  "effecttsgo/process-env",
+  "effecttsgo/schema-sync",
+  "eslint/no-restricted-properties",
+];
+const oxlintConfigSchema = Schema.Struct({
+  overrides: Schema.Array(
+    Schema.Struct({
+      files: Schema.Array(Schema.String),
+      rules: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
+    }),
+  ),
+});
+const oxlintConfig = Result.getOrThrow(
+  Schema.decodeUnknownResult(oxlintConfigSchema)(
+    Bun.JSONC.parse(readFileSync(".oxlintrc.json", "utf8")),
+  ),
+);
+const transitional = oxlintConfig.overrides.filter(({ rules }) =>
+  migrationRules.every((rule) => rules?.[rule] === "off"),
+);
+const baselineFiles = new Set(remaining.map((key) => key.split("#")[0] ?? ""));
+const listedFiles = new Set(transitional.flatMap(({ files }) => files));
+const problems = [
+  ...(transitional.length > 1
+    ? ["more than one override turns every migration rule off"]
+    : []),
+  ...[...baselineFiles]
+    .filter((file) => !listedFiles.has(file))
+    .map((file) => `${file} has baseline entries but is missing`),
+  ...[...listedFiles]
+    .filter((file) => !baselineFiles.has(file))
+    .map((file) => `${file} has no baseline entries and must be removed`),
+];
+for (const problem of problems) {
+  process.stderr.write(
+    `.oxlintrc.json transitional Effect override: ${problem}\n`,
+  );
+}
+if (problems.length > 0) process.exitCode = 1;

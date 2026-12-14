@@ -79,7 +79,6 @@
   "src/lib/minecraft-client-actions.ts#async-function": 1,
   "src/lib/numeric-range-editor.ts#async-function": 1,
   "src/lib/plugin-stats-query.ts#runtime-execution": 1,
-  "src/lib/pov-audio-player.ts#async-function": 1,
   "src/lib/pov-display.ts#runtime-execution": 2,
   "src/lib/pov-pointer-lock.ts#runtime-execution": 1,
   "src/lib/pov-session.ts#runtime-execution": 4,

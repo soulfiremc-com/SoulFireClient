@@ -969,42 +969,160 @@
         "effecttsgo/node-builtin-import": "error"
       }
     },
+    // Effect migration rules. These cover the same files as .oxlint-effect.json,
+    // so a line exception that the Effect lint needs is also used here.
     {
-      "files": [
-        "electron/native/integrated-server{,-download,-process}.ts",
-        "scripts/{prepare-electron-release-assets,refresh-electron-updater-metadata,translation-keys}.ts"
-      ],
+      "files": ["**/*.{ts,tsx,mts,cts}"],
       "rules": {
-        "effecttsgo/node-builtin-import": "off"
+        "effecttsgo/async-function": "error",
+        "effecttsgo/crypto-random-uuid": "error",
+        "effecttsgo/global-console": "error",
+        "effecttsgo/global-date": "error",
+        "effecttsgo/global-json": "error",
+        "effecttsgo/node-builtin-import": "error",
+        "effecttsgo/global-random": "error",
+        "effecttsgo/global-timers": "error",
+        "effecttsgo/process-env": "error",
+        "effecttsgo/schema-sync": "error",
+        "effecttsgo/new-promise": "error",
+        "eslint/no-restricted-properties": [
+          "error",
+          {
+            "object": "Effect",
+            "property": "runPromise",
+            "message": "Compose effects and run once at the runtime boundary."
+          },
+          {
+            "object": "Effect",
+            "property": "runPromiseExit",
+            "message": "Keep runtime execution at the application boundary."
+          },
+          {
+            "object": "Effect",
+            "property": "runPromiseWith",
+            "message": "Keep runtime execution at the application boundary."
+          },
+          {
+            "object": "Effect",
+            "property": "runSync",
+            "message": "Keep runtime execution at the application boundary."
+          },
+          {
+            "object": "Effect",
+            "property": "runFork",
+            "message": "Keep runtime execution at the application boundary."
+          },
+          {
+            "object": "Effect",
+            "property": "runSyncExit",
+            "message": "Keep runtime execution at the application boundary."
+          },
+          {
+            "object": "Effect",
+            "property": "runCallback",
+            "message": "Keep runtime execution at the application boundary."
+          },
+          {
+            "object": "Effect",
+            "property": "runForkWith"
+          },
+          {
+            "object": "Effect",
+            "property": "runSyncWith"
+          },
+          {
+            "object": "Effect",
+            "property": "runPromiseExitWith"
+          },
+          {
+            "object": "Effect",
+            "property": "runSyncExitWith"
+          },
+          {
+            "object": "Effect",
+            "property": "runCallbackWith"
+          },
+          {
+            "object": "appManagedRuntime",
+            "property": "runPromise",
+            "message": "Keep runtime execution at the application boundary."
+          },
+          {
+            "object": "appManagedRuntime",
+            "property": "runPromiseExit",
+            "message": "Keep runtime execution at the application boundary."
+          },
+          {
+            "object": "appManagedRuntime",
+            "property": "runFork",
+            "message": "Keep runtime execution at the application boundary."
+          },
+          {
+            "object": "appManagedRuntime",
+            "property": "runSync",
+            "message": "Keep runtime execution at the application boundary."
+          },
+          {
+            "object": "appManagedRuntime",
+            "property": "runSyncExit",
+            "message": "Keep runtime execution at the application boundary."
+          },
+          {
+            "object": "appManagedRuntime",
+            "property": "runCallback",
+            "message": "Keep runtime execution at the application boundary."
+          }
+        ]
       }
     },
-    // React components, hooks and browser helpers use DOM timers, UI randomness
-    // and bundler-inlined env values outside any Effect program.
-    // Stories stub timers to drive the UI.
+    // The Effect lint does not check these files. Keep the rules above off here.
     {
       "files": [
-        "src/components/**",
-        "src/hooks/**",
-        "src/routes/**",
-        "src/lib/{debounced-commit,pov-pointer-lock,ticker}.ts",
-        "src/lib/utils.tsx"
+        "**/*.d.ts",
+        "**/*.gen.ts",
+        "**/generated/**",
+        "**/vendor/**",
+        "**/*.test.*",
+        "**/*.spec.*",
+        "**/__tests__/**",
+        "**/tests/**",
+        "**/dist/**",
+        "**/build/**",
+        "**/node_modules/**",
+        "**/.repos/**",
+        "**/*.config.*",
+        "**/coverage/**",
+        "**/components/ui/**",
+        "**/fixtures/**",
+        "**/public/**",
+        "**/.agents/**",
+        "**/.github/**"
       ],
+      "rules": {
+        "effecttsgo/async-function": "off",
+        "effecttsgo/crypto-random-uuid": "off",
+        "effecttsgo/global-console": "off",
+        "effecttsgo/global-date": "off",
+        "effecttsgo/global-json": "off",
+        "effecttsgo/node-builtin-import": "off",
+        "eslint/no-restricted-properties": "off"
+      }
+    },
+    // Vendored shadcn/ui components use DOM timers and UI randomness, and the
+    // Effect lint does not check them.
+    {
+      "files": ["src/components/ui/**"],
       "rules": {
         "effecttsgo/global-random": "off",
         "effecttsgo/global-timers": "off",
         "effecttsgo/process-env": "off"
       }
     },
-    // The Electron main process is callback-based Node code, not an Effect program.
     {
-      "files": [
-        "electron/{main,updater}.ts",
-        "electron/ipc/**",
-        "electron/native/integrated-server-diagnostics.ts"
-      ],
+      "files": ["check-effect.ts"],
+      // The standalone lint command launches the local Oxlint binary and reads its baseline.
       "rules": {
-        "effecttsgo/global-timers": "off",
-        "effecttsgo/process-env": "off"
+        "effecttsgo/node-builtin-import": "off"
       }
     },
     // Promise-based tests wait on the real event loop and pass the environment to child processes.
@@ -1322,18 +1440,115 @@
       }
     },
     {
-      "files": ["**/*.test.{ts,tsx}", "**/*.stories.{ts,tsx}"],
+      "files": ["**/*.test.{ts,tsx}"],
       "rules": {
-        // Tests and stories build fixtures and await callbacks directly, outside Effect programs.
+        // Tests build fixtures and await callbacks directly, outside Effect programs.
         "effecttsgo/schema-sync": "off",
         "effecttsgo/new-promise": "off"
       }
     },
     {
-      "files": ["scripts/**", "*.config.ts", ".storybook/**"],
+      "files": ["*.config.ts"],
       "rules": {
-        // Build scripts and tool config run once at the edge and decode their inputs synchronously.
+        // Tool config runs once at the edge and decodes its inputs synchronously.
         "effecttsgo/schema-sync": "off"
+      }
+    },
+    // Transitional. check-effect.ts still counts these files. Remove each file
+    // once its baseline entries reach zero, and delete this override when the
+    // baseline is empty. check-effect.ts fails when this list and the files in
+    // .effect-baseline.json differ.
+    {
+      "files": [
+        ".storybook/preview.tsx",
+        "electron/cast/session-manager.ts",
+        "electron/main.ts",
+        "electron/native/integrated-server-diagnostics.ts",
+        "electron/native/integrated-server-process.ts",
+        "electron/native/integrated-server.ts",
+        "electron/quit-flow.ts",
+        "electron/updater.ts",
+        "scripts/csp-inline-script-hashes.ts",
+        "scripts/generate-legacy-updater-assets.ts",
+        "scripts/install-hooks.ts",
+        "scripts/prepare-crowdin-upload.ts",
+        "scripts/prepare-electron-release-assets.ts",
+        "scripts/refresh-electron-updater-metadata.ts",
+        "scripts/translation-keys.ts",
+        "src/components/BotDialogForm.stories.tsx",
+        "src/components/CommandInput.stories.tsx",
+        "src/components/CommandPalette.stories.tsx",
+        "src/components/CookieConsentBanner.stories.tsx",
+        "src/components/OverlayLayout.stories.tsx",
+        "src/components/ProcessOutput.stories.tsx",
+        "src/components/SettingsPage.stories.tsx",
+        "src/components/SupportReminder.stories.tsx",
+        "src/components/Terminal.stories.tsx",
+        "src/components/TerminalInteractions.stories.tsx",
+        "src/components/TerminalMessage.stories.tsx",
+        "src/components/UpdateReadyPrompt.stories.tsx",
+        "src/components/bot-view/BotChatBox.stories.tsx",
+        "src/components/bot-view/bot-queries.ts",
+        "src/components/data-table/DataTable.stories.tsx",
+        "src/components/developer/SdkQuickstart.stories.tsx",
+        "src/components/dialog/AccountProvidersDialog.stories.tsx",
+        "src/components/dialog/AltsmcDialog.stories.tsx",
+        "src/components/dialog/ConfirmDialog.stories.tsx",
+        "src/components/dialog/FernanDialog.stories.tsx",
+        "src/components/dialog/LocaltsDialog.stories.tsx",
+        "src/components/dialog/NicealtsDialog.stories.tsx",
+        "src/components/dialog/ProxyImportReview.stories.tsx",
+        "src/components/dialog/ProxyProvidersDialog.stories.tsx",
+        "src/components/dialog/provider-story-helpers.ts",
+        "src/components/instance-overview/FleetStatus.stories.tsx",
+        "src/components/launcher/Launcher.stories.tsx",
+        "src/components/nav/NavigationFeedback.stories.tsx",
+        "src/components/pov/use-pov-audio.ts",
+        "src/components/pov/use-pov-capture.ts",
+        "src/components/script-editor/ExecutionLogs.stories.tsx",
+        "src/components/script-editor/ScriptCanvas.stories.tsx",
+        "src/components/script-editor/ScriptMenuLayout.stories.tsx",
+        "src/components/script-editor/ScriptTemplatePicker.stories.tsx",
+        "src/components/welcome/Welcome.stories.tsx",
+        "src/components/window/WindowControls.stories.tsx",
+        "src/lib/audit-log-query.ts",
+        "src/lib/bot-status-query.ts",
+        "src/lib/cast-client.ts",
+        "src/lib/code-highlighter.ts",
+        "src/lib/debounced-commit.ts",
+        "src/lib/error-toast.ts",
+        "src/lib/instance-info-query.ts",
+        "src/lib/integrated-startup.ts",
+        "src/lib/local-server-analytics.ts",
+        "src/lib/metrics-query.ts",
+        "src/lib/minecraft-client-actions.ts",
+        "src/lib/numeric-range-editor.ts",
+        "src/lib/plugin-stats-query.ts",
+        "src/lib/pov-display.ts",
+        "src/lib/pov-pointer-lock.ts",
+        "src/lib/pov-session.ts",
+        "src/lib/pov-video-decoder.ts",
+        "src/lib/protobuf.ts",
+        "src/lib/script-logs.ts",
+        "src/lib/script-service.ts",
+        "src/lib/server-dialog-query.ts",
+        "src/lib/server-info-query.ts",
+        "src/lib/server-metrics-query.ts",
+        "src/lib/ticker.ts",
+        "src/lib/utils.tsx",
+        "src/routes/_dashboard.tsx",
+        "src/routes/_dashboard/user/admin.tsx"
+      ],
+      "rules": {
+        "effecttsgo/async-function": "off",
+        "effecttsgo/global-console": "off",
+        "effecttsgo/global-json": "off",
+        "effecttsgo/global-timers": "off",
+        "effecttsgo/new-promise": "off",
+        "effecttsgo/node-builtin-import": "off",
+        "effecttsgo/process-env": "off",
+        "effecttsgo/schema-sync": "off",
+        "eslint/no-restricted-properties": "off"
       }
     }
   ],

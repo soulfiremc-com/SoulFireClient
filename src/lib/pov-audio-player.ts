@@ -23,6 +23,7 @@ export class PovAudioPlayer {
   private lastTimestamp = -1;
   private closed = false;
 
+  // oxlint-disable-next-line effecttsgo/async-function -- The audio toggle's click handler awaits this, and the AudioContext must be created and resumed in that click before any other await.
   static async create(
     volume: number,
     onError: (error: Error) => void,
