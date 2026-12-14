@@ -15,6 +15,7 @@ import { createSupportReminder } from "@/lib/support-reminder";
 import { SupportReminder } from "./support-reminder";
 
 import { Number as Num } from "effect";
+import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
 let reminder: ReturnType<typeof createSupportReminder>;
 let now: number;
@@ -122,162 +123,218 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const NoticeAndSnooze: Story = {
-  play: async ({ canvas, userEvent }) => {
-    await waitFor(() =>
+  play: storyPlay(function* ({ canvas, userEvent }) {
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          canvas.getByRole("region", { name: "Support SoulFire" }),
+        ).toBeVisible(),
+      ),
+    );
+    yield* perform(() => expect(canvas.queryByRole("dialog")).toBeNull());
+    yield* perform(() => expect(reminder.getSnapshot().lastShownAt).toBe(now));
+    yield* perform(() =>
       expect(
-        canvas.getByRole("region", { name: "Support SoulFire" }),
-      ).toBeVisible(),
+        canvas.getByRole("button", { name: "Support SoulFire" }),
+      ).toHaveAttribute(
+        "href",
+        "https://soulfiremc.com/pricing?utm_source=soulfire-client&utm_medium=app&utm_campaign=support-dialog",
+      ),
     );
-    await expect(canvas.queryByRole("dialog")).toBeNull();
-    await expect(reminder.getSnapshot().lastShownAt).toBe(now);
-    await expect(
-      canvas.getByRole("button", { name: "Support SoulFire" }),
-    ).toHaveAttribute(
-      "href",
-      "https://soulfiremc.com/pricing?utm_source=soulfire-client&utm_medium=app&utm_campaign=support-dialog",
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Maybe later" })),
     );
-    await userEvent.click(canvas.getByRole("button", { name: "Maybe later" }));
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Revisit overview" }),
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Revisit overview" })),
     );
-    await expect(
-      canvas.queryByRole("region", { name: "Support SoulFire" }),
-    ).toBeNull();
-    await expect(reminder.getSnapshot().disabled).toBeNull();
-  },
+    yield* perform(() =>
+      expect(
+        canvas.queryByRole("region", { name: "Support SoulFire" }),
+      ).toBeNull(),
+    );
+    yield* perform(() => expect(reminder.getSnapshot().disabled).toBeNull());
+  }),
 };
 
 export const FirstUse: Story = {
   parameters: { firstUse: true },
-  play: async ({ canvas }) => {
-    await expect(
-      canvas.queryByRole("region", { name: "Support SoulFire" }),
-    ).toBeNull();
-    await expect(reminder.getSnapshot().lastShownAt).toBeNull();
-  },
+  play: storyPlay(function* ({ canvas }) {
+    yield* perform(() =>
+      expect(
+        canvas.queryByRole("region", { name: "Support SoulFire" }),
+      ).toBeNull(),
+    );
+    yield* perform(() => expect(reminder.getSnapshot().lastShownAt).toBeNull());
+  }),
 };
 
 export const WaitsForLaterVisit: Story = {
   parameters: { needsSpawn: true },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Observe first spawn" }),
+  play: storyPlay(function* ({ canvas, userEvent }) {
+    yield* perform(() =>
+      userEvent.click(
+        canvas.getByRole("button", { name: "Observe first spawn" }),
+      ),
     );
-    await expect(reminder.isEligible()).toBe(true);
-    await expect(
-      canvas.queryByRole("region", { name: "Support SoulFire" }),
-    ).toBeNull();
-    await expect(reminder.getSnapshot().lastShownAt).toBeNull();
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Revisit overview" }),
-    );
-    await waitFor(() =>
+    yield* perform(() => expect(reminder.isEligible()).toBe(true));
+    yield* perform(() =>
       expect(
-        canvas.getByRole("region", { name: "Support SoulFire" }),
-      ).toBeVisible(),
+        canvas.queryByRole("region", { name: "Support SoulFire" }),
+      ).toBeNull(),
     );
-  },
+    yield* perform(() => expect(reminder.getSnapshot().lastShownAt).toBeNull());
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Revisit overview" })),
+    );
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          canvas.getByRole("region", { name: "Support SoulFire" }),
+        ).toBeVisible(),
+      ),
+    );
+  }),
 };
 
 export const DefersUntilReady: Story = {
   args: { loading: true },
-  play: async ({ canvas, userEvent }) => {
-    await expect(
-      canvas.queryByRole("region", { name: "Support SoulFire" }),
-    ).toBeNull();
-    await expect(reminder.getSnapshot().lastShownAt).toBeNull();
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Finish loading" }),
-    );
-    await waitFor(() =>
+  play: storyPlay(function* ({ canvas, userEvent }) {
+    yield* perform(() =>
       expect(
-        canvas.getByRole("region", { name: "Support SoulFire" }),
-      ).toBeVisible(),
+        canvas.queryByRole("region", { name: "Support SoulFire" }),
+      ).toBeNull(),
     );
-  },
+    yield* perform(() => expect(reminder.getSnapshot().lastShownAt).toBeNull());
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Finish loading" })),
+    );
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          canvas.getByRole("region", { name: "Support SoulFire" }),
+        ).toBeVisible(),
+      ),
+    );
+  }),
 };
 
 export const DefersForCookieChoice: Story = {
   args: { cookies: true },
-  play: async ({ canvas, userEvent }) => {
-    await expect(
-      canvas.getByRole("region", { name: "Analytics cookies" }),
-    ).toBeVisible();
-    await expect(
-      canvas.queryByRole("region", { name: "Support SoulFire" }),
-    ).toBeNull();
-    await expect(reminder.getSnapshot().lastShownAt).toBeNull();
-    await userEvent.click(canvas.getByRole("button", { name: "Decline" }));
-    await waitFor(() =>
+  play: storyPlay(function* ({ canvas, userEvent }) {
+    yield* perform(() =>
       expect(
-        canvas.getByRole("region", { name: "Support SoulFire" }),
+        canvas.getByRole("region", { name: "Analytics cookies" }),
       ).toBeVisible(),
     );
-  },
+    yield* perform(() =>
+      expect(
+        canvas.queryByRole("region", { name: "Support SoulFire" }),
+      ).toBeNull(),
+    );
+    yield* perform(() => expect(reminder.getSnapshot().lastShownAt).toBeNull());
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Decline" })),
+    );
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          canvas.getByRole("region", { name: "Support SoulFire" }),
+        ).toBeVisible(),
+      ),
+    );
+  }),
 };
 
 export const DefersForOtherDialog: Story = {
   args: { dialog: true },
-  play: async ({ canvas, canvasElement, userEvent }) => {
+  play: storyPlay(function* ({ canvas, canvasElement, userEvent }) {
     const page = within(canvasElement.ownerDocument.body);
-    await waitFor(() =>
-      expect(page.getByRole("dialog", { name: "Another task" })).toBeVisible(),
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          page.getByRole("dialog", { name: "Another task" }),
+        ).toBeVisible(),
+      ),
     );
-    await expect(
-      canvas.queryByRole("region", { name: "Support SoulFire" }),
-    ).toBeNull();
-    await expect(reminder.getSnapshot().lastShownAt).toBeNull();
-    await userEvent.click(page.getByRole("button", { name: "Finish task" }));
-    await waitFor(() =>
+    yield* perform(() =>
       expect(
-        canvas.getByRole("region", { name: "Support SoulFire" }),
-      ).toBeVisible(),
+        canvas.queryByRole("region", { name: "Support SoulFire" }),
+      ).toBeNull(),
     );
-    await userEvent.click(canvas.getByRole("button", { name: "Open dialog" }));
-    await expect(
-      canvas.queryByRole("region", { name: "Support SoulFire" }),
-    ).toBeNull();
-  },
+    yield* perform(() => expect(reminder.getSnapshot().lastShownAt).toBeNull());
+    yield* perform(() =>
+      userEvent.click(page.getByRole("button", { name: "Finish task" })),
+    );
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          canvas.getByRole("region", { name: "Support SoulFire" }),
+        ).toBeVisible(),
+      ),
+    );
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Open dialog" })),
+    );
+    yield* perform(() =>
+      expect(
+        canvas.queryByRole("region", { name: "Support SoulFire" }),
+      ).toBeNull(),
+    );
+  }),
 };
 
 export const NeverRemind: Story = {
-  play: async ({ canvas, userEvent }) => {
-    await waitFor(() =>
-      expect(
-        canvas.getByRole("button", { name: "Don't remind me again" }),
-      ).toBeVisible(),
+  play: storyPlay(function* ({ canvas, userEvent }) {
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          canvas.getByRole("button", { name: "Don't remind me again" }),
+        ).toBeVisible(),
+      ),
     );
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Don't remind me again" }),
+    yield* perform(() =>
+      userEvent.click(
+        canvas.getByRole("button", { name: "Don't remind me again" }),
+      ),
     );
     now += 1000 * day;
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Revisit overview" }),
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Revisit overview" })),
     );
-    await expect(
-      canvas.queryByRole("region", { name: "Support SoulFire" }),
-    ).toBeNull();
-    await expect(reminder.getSnapshot().disabled).toBe("never");
-  },
+    yield* perform(() =>
+      expect(
+        canvas.queryByRole("region", { name: "Support SoulFire" }),
+      ).toBeNull(),
+    );
+    yield* perform(() => expect(reminder.getSnapshot().disabled).toBe("never"));
+  }),
 };
 
 export const ExistingSupporter: Story = {
-  play: async ({ canvas, userEvent }) => {
-    await waitFor(() =>
-      expect(
-        canvas.getByRole("button", { name: "I already support SoulFire" }),
-      ).toBeVisible(),
+  play: storyPlay(function* ({ canvas, userEvent }) {
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          canvas.getByRole("button", { name: "I already support SoulFire" }),
+        ).toBeVisible(),
+      ),
     );
-    await userEvent.click(
-      canvas.getByRole("button", { name: "I already support SoulFire" }),
+    yield* perform(() =>
+      userEvent.click(
+        canvas.getByRole("button", { name: "I already support SoulFire" }),
+      ),
     );
     now += 1000 * day;
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Revisit overview" }),
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Revisit overview" })),
     );
-    await expect(
-      canvas.queryByRole("region", { name: "Support SoulFire" }),
-    ).toBeNull();
-    await expect(reminder.getSnapshot().disabled).toBe("supporter");
-  },
+    yield* perform(() =>
+      expect(
+        canvas.queryByRole("region", { name: "Support SoulFire" }),
+      ).toBeNull(),
+    );
+    yield* perform(() =>
+      expect(reminder.getSnapshot().disabled).toBe("supporter"),
+    );
+  }),
 };

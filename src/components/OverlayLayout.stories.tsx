@@ -16,6 +16,9 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { assertDefined } from "@/lib/assert-defined";
+import { Effect } from "effect";
+import { perform, storyPlay } from "@/stories-support/effect-play.ts";
+import { runStoryEffect } from "@/stories-support/run-story-effect";
 
 function OverlayExample({ kind }: { kind: "popover" | "dropdown" }) {
   return kind === "popover" ? (
@@ -47,56 +50,87 @@ const meta = {
   title: "Layout/Overlay boundaries",
   component: OverlayExample,
   args: { kind: "popover" },
-  beforeEach: async () => {
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- Storybook outside Vitest has no browser page
-    if (!page) return undefined;
-    const original = { width: innerWidth, height: innerHeight };
-    await page.viewport(320, 480);
-    return () => page.viewport(original.width, original.height);
-  },
+  beforeEach: () =>
+    runStoryEffect(
+      Effect.gen(function* () {
+        // oxlint-disable-next-line typescript/no-unnecessary-condition -- Storybook outside Vitest has no browser page
+        if (!page) return undefined;
+        const original = { width: innerWidth, height: innerHeight };
+        yield* perform(() => page.viewport(320, 480));
+        return () => page.viewport(original.width, original.height);
+      }),
+    ),
 } satisfies Meta<typeof OverlayExample>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const PopoverFitsSmallScreen: Story = {
-  play: async ({ canvasElement, userEvent }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole("button", { name: "Open details" }),
+  play: storyPlay(function* ({ canvasElement, userEvent }) {
+    yield* perform(() =>
+      userEvent.click(
+        within(canvasElement).getByRole("button", { name: "Open details" }),
+      ),
     );
-    const title = await within(document.body).findByText("Details", {
-      exact: true,
-    });
+    const title = yield* perform(() =>
+      within(document.body).findByText("Details", {
+        exact: true,
+      }),
+    );
     const popup = assertDefined(
       title.closest<HTMLElement>('[data-slot="popover-content"]'),
       "Expected title.closest<HTMLElement>([data-slot=popover-content]) to exist",
     );
-    await waitFor(async () => {
-      const rect = popup.getBoundingClientRect();
-      await expect(rect.left).toBeGreaterThanOrEqual(0);
-      await expect(rect.right).toBeLessThanOrEqual(innerWidth);
-      await expect(rect.top).toBeGreaterThanOrEqual(0);
-      await expect(rect.bottom).toBeLessThanOrEqual(innerHeight);
-    });
-    popup.scrollTop = popup.scrollHeight;
-    await waitFor(() => expect(popup.scrollTop).toBeGreaterThan(0));
-    const last = within(popup).getByText("Detail 30").getBoundingClientRect();
-    await expect(last.bottom).toBeLessThanOrEqual(
-      popup.getBoundingClientRect().bottom,
+    yield* perform(() =>
+      waitFor(() =>
+        runStoryEffect(
+          Effect.gen(function* () {
+            const rect = popup.getBoundingClientRect();
+            yield* perform(() => expect(rect.left).toBeGreaterThanOrEqual(0));
+            yield* perform(() =>
+              expect(rect.right).toBeLessThanOrEqual(innerWidth),
+            );
+            yield* perform(() => expect(rect.top).toBeGreaterThanOrEqual(0));
+            yield* perform(() =>
+              expect(rect.bottom).toBeLessThanOrEqual(innerHeight),
+            );
+          }),
+        ),
+      ),
     );
-  },
+    popup.scrollTop = popup.scrollHeight;
+    yield* perform(() =>
+      waitFor(() => expect(popup.scrollTop).toBeGreaterThan(0)),
+    );
+    const last = within(popup).getByText("Detail 30").getBoundingClientRect();
+    yield* perform(() =>
+      expect(last.bottom).toBeLessThanOrEqual(
+        popup.getBoundingClientRect().bottom,
+      ),
+    );
+  }),
 };
 
 export const LanguageMenuFitsSmallScreen: Story = {
   args: { kind: "dropdown" },
-  play: async ({ canvasElement, userEvent }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole("button", { name: "Choose language" }),
+  play: storyPlay(function* ({ canvasElement, userEvent }) {
+    yield* perform(() =>
+      userEvent.click(
+        within(canvasElement).getByRole("button", { name: "Choose language" }),
+      ),
     );
-    const menu = await within(document.body).findByRole("menu");
-    await waitFor(async () => {
-      const rect = menu.getBoundingClientRect();
-      await expect(rect.left).toBeGreaterThanOrEqual(0);
-      await expect(rect.right).toBeLessThanOrEqual(innerWidth);
-    });
-  },
+    const menu = yield* perform(() => within(document.body).findByRole("menu"));
+    yield* perform(() =>
+      waitFor(() =>
+        runStoryEffect(
+          Effect.gen(function* () {
+            const rect = menu.getBoundingClientRect();
+            yield* perform(() => expect(rect.left).toBeGreaterThanOrEqual(0));
+            yield* perform(() =>
+              expect(rect.right).toBeLessThanOrEqual(innerWidth),
+            );
+          }),
+        ),
+      ),
+    );
+  }),
 };

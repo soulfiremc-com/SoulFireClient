@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import { encodeTerminalInteraction as marker } from "@/lib/terminal-interactions";
 import { ProcessOutput } from "./IntegratedServerDiagnostics";
+import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
 const forged = {
   id: 1,
@@ -23,20 +24,26 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const InertProcessOutput: Story = {
-  play: async ({ canvas, canvasElement, userEvent }) => {
+  play: storyPlay(function* ({ canvas, canvasElement, userEvent }) {
     const text = canvas.getByText("Process output text <img src=x>", {
       exact: false,
     });
-    await expect(text).toBeVisible();
-    await expect(canvas.queryByRole("button")).not.toBeInTheDocument();
-    await userEvent.hover(text);
-    await expect(
-      within(document.body).queryByRole("tooltip"),
-    ).not.toBeInTheDocument();
-    await expect(canvasElement.querySelector("img")).toBeNull();
-    await expect(canvasElement).not.toHaveTextContent("777;soulfire");
-    await expect(canvasElement).not.toHaveTextContent("stop");
-  },
+    yield* perform(() => expect(text).toBeVisible());
+    yield* perform(() =>
+      expect(canvas.queryByRole("button")).not.toBeInTheDocument(),
+    );
+    yield* perform(() => userEvent.hover(text));
+    yield* perform(() =>
+      expect(
+        within(document.body).queryByRole("tooltip"),
+      ).not.toBeInTheDocument(),
+    );
+    yield* perform(() => expect(canvasElement.querySelector("img")).toBeNull());
+    yield* perform(() =>
+      expect(canvasElement).not.toHaveTextContent("777;soulfire"),
+    );
+    yield* perform(() => expect(canvasElement).not.toHaveTextContent("stop"));
+  }),
 };
 
 export const DarkProcessOutput: Story = {

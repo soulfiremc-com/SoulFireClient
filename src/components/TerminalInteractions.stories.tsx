@@ -17,10 +17,13 @@ import { toTerminalLine } from "@/stores/terminal-log-store";
 import CommandInput from "./command-input";
 import { TerminalView } from "./terminal";
 import { assertDefined } from "@/lib/assert-defined";
+import { Effect } from "effect";
+import { perform, storyPlay } from "@/stories-support/effect-play.ts";
+import { runStoryEffect } from "@/stories-support/run-story-effect";
 
 const copyToken = "terminal-test-token-not-a-secret";
 const commands = fn<(request: CommandRequest) => void>();
-const copy = fn(async (_text: string) => {});
+const copy = fn((_text: string) => runStoryEffect(Effect.void));
 const open = fn();
 const scope = create(CommandScopeSchema, {
   scope: { case: "bot", value: { instanceId: "instance-1", botId: "bot-1" } },
@@ -195,57 +198,84 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const HoverAndKeyboardActions: Story = {
-  play: async ({ canvas, userEvent }) => {
-    const run = await canvas.findByRole("button", { name: /Run help/u });
-    await userEvent.type(canvas.getByRole("combobox"), "draft");
+  play: storyPlay(function* ({ canvas, userEvent }) {
+    const run = yield* perform(() =>
+      canvas.findByRole("button", { name: /Run help/u }),
+    );
+    yield* perform(() => userEvent.type(canvas.getByRole("combobox"), "draft"));
     run.focus();
-    await expect(
-      await within(document.body).findByRole("tooltip"),
-    ).toHaveTextContent("Show available commands");
-    await expect(commands).not.toHaveBeenCalled();
-    await userEvent.keyboard("{Enter}");
-    await waitFor(() => expect(commands).toHaveBeenCalledTimes(1));
-    await expect(commands.mock.calls[0]?.[0].scope).toEqual(scope);
-    await expect(commands.mock.calls[0]?.[0].command).toBe("help");
-    await expect(canvas.getByRole("combobox")).toHaveValue("draft");
-    await expect(run).toHaveFocus();
+    const tooltip = yield* perform(() =>
+      within(document.body).findByRole("tooltip"),
+    );
+    yield* perform(() =>
+      expect(tooltip).toHaveTextContent("Show available commands"),
+    );
+    yield* perform(() => expect(commands).not.toHaveBeenCalled());
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() =>
+      waitFor(() => expect(commands).toHaveBeenCalledTimes(1)),
+    );
+    yield* perform(() =>
+      expect(commands.mock.calls[0]?.[0].scope).toEqual(scope),
+    );
+    yield* perform(() =>
+      expect(commands.mock.calls[0]?.[0].command).toBe("help"),
+    );
+    yield* perform(() =>
+      expect(canvas.getByRole("combobox")).toHaveValue("draft"),
+    );
+    yield* perform(() => expect(run).toHaveFocus());
     canvas.getByRole("button", { name: /Insert status/u }).focus();
-    await userEvent.keyboard(" ");
-    await expect(canvas.getByRole("combobox")).toHaveFocus();
-    await expect(canvas.getByRole("combobox")).toHaveValue("status");
+    yield* perform(() => userEvent.keyboard(" "));
+    yield* perform(() => expect(canvas.getByRole("combobox")).toHaveFocus());
+    yield* perform(() =>
+      expect(canvas.getByRole("combobox")).toHaveValue("status"),
+    );
     canvas.getByRole("button", { name: /Copy text/u }).focus();
-    await userEvent.keyboard("{Enter}");
-    await expect(copy).toHaveBeenCalledWith("Héllo 🌍");
-    await expect(
-      canvas.getByRole("button", { name: /Copy text/u }),
-    ).toHaveFocus();
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() => expect(copy).toHaveBeenCalledWith("Héllo 🌍"));
+    yield* perform(() =>
+      expect(canvas.getByRole("button", { name: /Copy text/u })).toHaveFocus(),
+    );
     canvas.getByRole("button", { name: /Open website/u }).focus();
-    await userEvent.keyboard("{Enter}");
-    await expect(open).toHaveBeenCalledWith(
-      "https://soulfiremc.com",
-      "_blank",
-      "noopener,noreferrer",
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() =>
+      expect(open).toHaveBeenCalledWith(
+        "https://soulfiremc.com",
+        "_blank",
+        "noopener,noreferrer",
+      ),
     );
-    await expect(
-      canvas.getByRole("button", { name: /Open website/u }),
-    ).toHaveFocus();
-    canvas.getByRole("button", { name: /Run failure/u }).focus();
-    await userEvent.keyboard("{Enter}");
-    await waitFor(() =>
+    yield* perform(() =>
       expect(
-        within(document.body).getByText(/Command rejected/u),
-      ).toBeVisible(),
+        canvas.getByRole("button", { name: /Open website/u }),
+      ).toHaveFocus(),
     );
-    await expect(canvas.getByRole("combobox")).toHaveValue("status");
-    await expect(
-      canvas.queryByRole("button", { name: /Untrusted chat/u }),
-    ).not.toBeInTheDocument();
-  },
+    canvas.getByRole("button", { name: /Run failure/u }).focus();
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          within(document.body).getByText(/Command rejected/u),
+        ).toBeVisible(),
+      ),
+    );
+    yield* perform(() =>
+      expect(canvas.getByRole("combobox")).toHaveValue("status"),
+    );
+    yield* perform(() =>
+      expect(
+        canvas.queryByRole("button", { name: /Untrusted chat/u }),
+      ).not.toBeInTheDocument(),
+    );
+  }),
 };
 
 export const PointerActionsAndSelection: Story = {
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    const run = await canvas.findByRole("button", { name: /Run help/u });
+  play: storyPlay(function* ({ canvas, canvasElement, userEvent }) {
+    const run = yield* perform(() =>
+      canvas.findByRole("button", { name: /Run help/u }),
+    );
     const host = assertDefined(
       canvasElement.querySelector<HTMLElement>("[data-terminal-viewport]"),
       "Expected canvasElement.querySelector<HTMLElement>([data-terminal-v... to exist",
@@ -255,16 +285,23 @@ export const PointerActionsAndSelection: Story = {
       clientX: rect.left + rect.width / 2,
       clientY: rect.top + rect.height / 2,
     };
-    await userEvent.pointer({ target: host, coords });
-    await expect(
-      await within(document.body).findByRole("tooltip"),
-    ).toHaveTextContent("Show available commands");
-    await expect(commands).not.toHaveBeenCalled();
+    yield* perform(() => userEvent.pointer({ target: host, coords }));
+    const tooltip = yield* perform(() =>
+      within(document.body).findByRole("tooltip"),
+    );
+    yield* perform(() =>
+      expect(tooltip).toHaveTextContent("Show available commands"),
+    );
+    yield* perform(() => expect(commands).not.toHaveBeenCalled());
     // The hover cursor must not replace the classes that wterm styles with.
-    await expect(getComputedStyle(host).cursor).toBe("pointer");
-    await expect(host).toHaveClass("wterm");
-    await userEvent.pointer({ target: host, coords, keys: "[MouseLeft]" });
-    await waitFor(() => expect(commands).toHaveBeenCalledTimes(1));
+    yield* perform(() => expect(getComputedStyle(host).cursor).toBe("pointer"));
+    yield* perform(() => expect(host).toHaveClass("wterm"));
+    yield* perform(() =>
+      userEvent.pointer({ target: host, coords, keys: "[MouseLeft]" }),
+    );
+    yield* perform(() =>
+      waitFor(() => expect(commands).toHaveBeenCalledTimes(1)),
+    );
     // Selecting log text must prevent command activation, even over the same span.
     const text = assertDefined(
       Array.from(host.querySelectorAll(".term-row")).find((row) =>
@@ -282,38 +319,47 @@ export const PointerActionsAndSelection: Story = {
     host.dispatchEvent(
       new MouseEvent("click", { bubbles: true, detail: 1, ...coords }),
     );
-    await expect(commands).toHaveBeenCalledTimes(1);
+    yield* perform(() => expect(commands).toHaveBeenCalledTimes(1));
     globalThis.getSelection()?.removeAllRanges();
-    await userEvent.keyboard("{Control>}");
-    await userEvent.pointer({ target: host, coords, keys: "[MouseLeft]" });
-    await userEvent.keyboard("{/Control}");
-    await expect(commands).toHaveBeenCalledTimes(1);
-  },
+    yield* perform(() => userEvent.keyboard("{Control>}"));
+    yield* perform(() =>
+      userEvent.pointer({ target: host, coords, keys: "[MouseLeft]" }),
+    );
+    yield* perform(() => userEvent.keyboard("{/Control}"));
+    yield* perform(() => expect(commands).toHaveBeenCalledTimes(1));
+  }),
 };
 
 export const ReadOnlyTerminal: Story = {
   args: { readOnly: true },
-  play: async ({ canvas, userEvent }) => {
-    const run = await canvas.findByRole("button", { name: /Run help/u });
+  play: storyPlay(function* ({ canvas, userEvent }) {
+    const run = yield* perform(() =>
+      canvas.findByRole("button", { name: /Run help/u }),
+    );
     run.focus();
-    await expect(run).toHaveAttribute("aria-disabled", "true");
-    await expect(
-      await within(document.body).findByRole("tooltip"),
-    ).toHaveTextContent("Command input is unavailable");
-    await userEvent.keyboard("{Enter}");
-    await expect(commands).not.toHaveBeenCalled();
-  },
+    yield* perform(() => expect(run).toHaveAttribute("aria-disabled", "true"));
+    const tooltip = yield* perform(() =>
+      within(document.body).findByRole("tooltip"),
+    );
+    yield* perform(() =>
+      expect(tooltip).toHaveTextContent("Command input is unavailable"),
+    );
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() => expect(commands).not.toHaveBeenCalled());
+  }),
 };
 
 export const HistoryWrapAndResize: Story = {
   args: { history: true },
-  play: async ({ canvas, canvasElement, userEvent }) => {
+  play: storyPlay(function* ({ canvas, canvasElement, userEvent }) {
     const host = assertDefined(
       canvasElement.querySelector<HTMLElement>("[data-terminal-viewport]"),
       "Expected canvasElement.querySelector<HTMLElement>([data-terminal-v... to exist",
     );
-    await waitFor(() =>
-      expect(host.scrollHeight).toBeGreaterThan(host.clientHeight),
+    yield* perform(() =>
+      waitFor(() =>
+        expect(host.scrollHeight).toBeGreaterThan(host.clientHeight),
+      ),
     );
     const reveal = () => {
       const height = Number.parseFloat(
@@ -323,58 +369,79 @@ export const HistoryWrapAndResize: Story = {
       host.dispatchEvent(new Event("scroll"));
     };
     reveal();
-    const wrapped = await canvas.findAllByRole("button", {
-      name: /Run command: wrapped/u,
-    });
-    await expect(wrapped.length).toBeGreaterThan(1);
+    const wrapped = yield* perform(() =>
+      canvas.findAllByRole("button", {
+        name: /Run command: wrapped/u,
+      }),
+    );
+    yield* perform(() => expect(wrapped.length).toBeGreaterThan(1));
     const [, secondPart] = wrapped;
     if (!secondPart) throw new Error("The wrapped command has no second part");
     secondPart.focus();
-    await userEvent.keyboard("{Enter}");
-    await waitFor(() => expect(commands).toHaveBeenCalledTimes(1));
-    await expect(commands.mock.calls[0]?.[0].command).toBe("wrapped");
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Resize terminal" }),
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() =>
+      waitFor(() => expect(commands).toHaveBeenCalledTimes(1)),
     );
-    await waitFor(() => expect(host.clientWidth).toBeLessThan(400));
+    yield* perform(() =>
+      expect(commands.mock.calls[0]?.[0].command).toBe("wrapped"),
+    );
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Resize terminal" })),
+    );
+    yield* perform(() =>
+      waitFor(() => expect(host.clientWidth).toBeLessThan(400)),
+    );
     reveal();
-    await waitFor(() =>
-      expect(
-        canvas.getAllByRole("button", { name: /Run command: wrapped/u }).length,
-      ).toBeGreaterThan(wrapped.length),
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          canvas.getAllByRole("button", { name: /Run command: wrapped/u })
+            .length,
+        ).toBeGreaterThan(wrapped.length),
+      ),
     );
     const [, next] = canvas.getAllByRole("button", {
       name: /Run command: wrapped/u,
     });
     if (!next) throw new Error("The resized command has no second part");
     const rect = next.getBoundingClientRect();
-    await userEvent.pointer({
-      target: host,
-      coords: {
-        clientX: rect.left + rect.width / 2,
-        clientY: rect.top + rect.height / 2,
-      },
-      keys: "[MouseLeft]",
-    });
-    await waitFor(() => expect(commands).toHaveBeenCalledTimes(2));
-    await expect(commands.mock.calls[1]?.[0].command).toBe("wrapped");
+    yield* perform(() =>
+      userEvent.pointer({
+        target: host,
+        coords: {
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height / 2,
+        },
+        keys: "[MouseLeft]",
+      }),
+    );
+    yield* perform(() =>
+      waitFor(() => expect(commands).toHaveBeenCalledTimes(2)),
+    );
+    yield* perform(() =>
+      expect(commands.mock.calls[1]?.[0].command).toBe("wrapped"),
+    );
     host.scrollTop = host.scrollHeight;
     host.dispatchEvent(new Event("scroll"));
-    await waitFor(() =>
-      expect(
-        canvas.queryByRole("button", { name: /Run command: wrapped/u }),
-      ).not.toBeInTheDocument(),
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          canvas.queryByRole("button", { name: /Run command: wrapped/u }),
+        ).not.toBeInTheDocument(),
+      ),
     );
-  },
+  }),
 };
 
 export const SuggestionsFromBlurredDraft: Story = {
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    const suggest = await canvas.findByRole("button", {
-      name: /Insert status/u,
-    });
+  play: storyPlay(function* ({ canvas, canvasElement, userEvent }) {
+    const suggest = yield* perform(() =>
+      canvas.findByRole("button", {
+        name: /Insert status/u,
+      }),
+    );
     const input = canvas.getByRole<HTMLInputElement>("combobox");
-    await userEvent.type(input, "older draft");
+    yield* perform(() => userEvent.type(input, "older draft"));
     input.setSelectionRange(1, 1);
     suggest.focus();
     const host = assertDefined(
@@ -382,57 +449,84 @@ export const SuggestionsFromBlurredDraft: Story = {
       "Expected canvasElement.querySelector<HTMLElement>([data-terminal-v... to exist",
     );
     const rect = suggest.getBoundingClientRect();
-    await userEvent.pointer({
-      target: host,
-      coords: {
-        clientX: rect.left + rect.width / 2,
-        clientY: rect.top + rect.height / 2,
-      },
-      keys: "[MouseLeft]",
-    });
-    await expect(input).toHaveFocus();
-    await expect(input).toHaveValue("status");
-    await expect(input.selectionStart).toBe(6);
-    await expect(input.selectionEnd).toBe(6);
-    await expect(
-      await canvas.findByRole("option", { name: /status-detail/u }),
-    ).toBeVisible();
-    await expect(commands).not.toHaveBeenCalled();
-  },
+    yield* perform(() =>
+      userEvent.pointer({
+        target: host,
+        coords: {
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height / 2,
+        },
+        keys: "[MouseLeft]",
+      }),
+    );
+    yield* perform(() => expect(input).toHaveFocus());
+    yield* perform(() => expect(input).toHaveValue("status"));
+    yield* perform(() => expect(input.selectionStart).toBe(6));
+    yield* perform(() => expect(input.selectionEnd).toBe(6));
+    const statusDetail = yield* perform(() =>
+      canvas.findByRole("option", { name: /status-detail/u }),
+    );
+    yield* perform(() => expect(statusDetail).toBeVisible());
+    yield* perform(() => expect(commands).not.toHaveBeenCalled());
+  }),
 };
 
 export const IsolatedUrlWindow: Story = {
-  play: async ({ canvas, userEvent }) => {
-    const link = await canvas.findByRole("button", { name: /Open website/u });
-    link.focus();
-    await userEvent.keyboard("{Enter}");
-    await expect(open).toHaveBeenCalledWith(
-      "https://soulfiremc.com",
-      "_blank",
-      "noopener,noreferrer",
+  play: storyPlay(function* ({ canvas, userEvent }) {
+    const link = yield* perform(() =>
+      canvas.findByRole("button", { name: /Open website/u }),
     );
-    await expect(link).toHaveFocus();
-  },
+    link.focus();
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() =>
+      expect(open).toHaveBeenCalledWith(
+        "https://soulfiremc.com",
+        "_blank",
+        "noopener,noreferrer",
+      ),
+    );
+    yield* perform(() => expect(link).toHaveFocus());
+  }),
 };
 
 export const SensitiveCopyValue: Story = {
-  play: async ({ canvas, userEvent }) => {
-    const button = await canvas.findByRole("button", { name: /^Copy token/u });
-    await expect(button).toHaveAccessibleName("Copy token. Copy to clipboard");
-    button.focus();
-    const tooltip = await within(document.body).findByRole("tooltip");
-    await expect(tooltip).toHaveTextContent("Copy to clipboard");
-    await expect(tooltip).not.toHaveTextContent(copyToken);
-    await expect(document.body).not.toHaveTextContent(copyToken);
-    await expect(copy).not.toHaveBeenCalled();
-    await userEvent.keyboard("{Enter}");
-    await waitFor(() => expect(copy).toHaveBeenCalledWith(copyToken));
-    await waitFor(() =>
-      expect(
-        within(document.body).getByText("Copied to clipboard", { exact: true }),
-      ).toBeVisible(),
+  play: storyPlay(function* ({ canvas, userEvent }) {
+    const button = yield* perform(() =>
+      canvas.findByRole("button", { name: /^Copy token/u }),
     );
-    await expect(document.body).not.toHaveTextContent(copyToken);
-    await expect(button).toHaveAccessibleName("Copy token. Copy to clipboard");
-  },
+    yield* perform(() =>
+      expect(button).toHaveAccessibleName("Copy token. Copy to clipboard"),
+    );
+    button.focus();
+    const tooltip = yield* perform(() =>
+      within(document.body).findByRole("tooltip"),
+    );
+    yield* perform(() =>
+      expect(tooltip).toHaveTextContent("Copy to clipboard"),
+    );
+    yield* perform(() => expect(tooltip).not.toHaveTextContent(copyToken));
+    yield* perform(() =>
+      expect(document.body).not.toHaveTextContent(copyToken),
+    );
+    yield* perform(() => expect(copy).not.toHaveBeenCalled());
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() =>
+      waitFor(() => expect(copy).toHaveBeenCalledWith(copyToken)),
+    );
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          within(document.body).getByText("Copied to clipboard", {
+            exact: true,
+          }),
+        ).toBeVisible(),
+      ),
+    );
+    yield* perform(() =>
+      expect(document.body).not.toHaveTextContent(copyToken),
+    );
+    yield* perform(() =>
+      expect(button).toHaveAccessibleName("Copy token. Copy to clipboard"),
+    );
+  }),
 };

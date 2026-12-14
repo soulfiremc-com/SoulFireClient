@@ -8,6 +8,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
+import { Deferred } from "effect";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { NavigationFeedback } from "@/components/nav/navigation-feedback.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -16,8 +17,11 @@ import {
   SidebarProvider,
   useSidebar,
 } from "@/components/ui/sidebar.tsx";
+import { runStoryEffect } from "@/stories-support/run-story-effect";
+import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
-let releaseSlowPage: () => void = () => {};
+/** Holds the slow page loader until the story releases it. */
+let slowPage = Deferred.makeUnsafe<undefined>();
 
 function MobileSheetProbe() {
   const { openMobile, setOpenMobile } = useSidebar();
@@ -60,10 +64,10 @@ function renderShell() {
     createRoute({
       getParentRoute: () => rootRoute,
       path: "/slow",
-      loader: () =>
-        new Promise<void>((resolve) => {
-          releaseSlowPage = resolve;
-        }),
+      loader: () => {
+        slowPage = Deferred.makeUnsafe<undefined>();
+        return slowPage.pipe(Deferred.await, runStoryEffect);
+      },
       component: () => <p>Slow page content</p>,
     }),
   ]);
@@ -84,37 +88,48 @@ type Story = StoryObj<typeof meta>;
 
 export const PendingNavigation: Story = {
   render: () => renderShell(),
-  play: async ({ canvasElement }) => {
+  play: storyPlay(function* ({ canvasElement }) {
     const canvas = within(canvasElement);
-    await canvas.findByText("Home page");
-    await expect(canvas.queryByText("Loading page")).toBeNull();
+    yield* perform(() => canvas.findByText("Home page"));
+    yield* perform(() => expect(canvas.queryByText("Loading page")).toBeNull());
 
     // A link in the open mobile sheet starts a navigation.
-    await userEvent.click(canvas.getByRole("button", { name: "Sheet closed" }));
-    await canvas.findByRole("button", { name: "Sheet open" });
-    await userEvent.click(canvas.getByRole("link", { name: "Slow page" }));
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Sheet closed" })),
+    );
+    yield* perform(() => canvas.findByRole("button", { name: "Sheet open" }));
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("link", { name: "Slow page" })),
+    );
 
     // The sheet closes and the loading status shows while the old page stays.
-    await canvas.findByRole("button", { name: "Sheet closed" });
-    await expect(await canvas.findByText("Loading page")).toBeInTheDocument();
-    await expect(canvas.getByText("Home page")).toBeVisible();
+    yield* perform(() => canvas.findByRole("button", { name: "Sheet closed" }));
+    const loading = yield* perform(() => canvas.findByText("Loading page"));
+    yield* perform(() => expect(loading).toBeInTheDocument());
+    yield* perform(() => expect(canvas.getByText("Home page")).toBeVisible());
 
-    releaseSlowPage();
-    await canvas.findByText("Slow page content");
-    await waitFor(() => expect(canvas.queryByText("Loading page")).toBeNull());
-  },
+    yield* Deferred.succeed(slowPage, undefined);
+    yield* perform(() => canvas.findByText("Slow page content"));
+    yield* perform(() =>
+      waitFor(() => expect(canvas.queryByText("Loading page")).toBeNull()),
+    );
+  }),
 };
 
 export const SamePageLinkClosesMobileSheet: Story = {
   render: () => renderShell(),
-  play: async ({ canvasElement }) => {
+  play: storyPlay(function* ({ canvasElement }) {
     const canvas = within(canvasElement);
-    await canvas.findByText("Home page");
-    await userEvent.click(canvas.getByRole("button", { name: "Sheet closed" }));
-    await canvas.findByRole("button", { name: "Sheet open" });
+    yield* perform(() => canvas.findByText("Home page"));
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Sheet closed" })),
+    );
+    yield* perform(() => canvas.findByRole("button", { name: "Sheet open" }));
 
     // Picking the page that is already open still dismisses the sheet.
-    await userEvent.click(canvas.getByRole("link", { name: "Home" }));
-    await canvas.findByRole("button", { name: "Sheet closed" });
-  },
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("link", { name: "Home" })),
+    );
+    yield* perform(() => canvas.findByRole("button", { name: "Sheet closed" }));
+  }),
 };

@@ -4,8 +4,11 @@ import { millisToDate } from "@/lib/clock";
 import { encodeTerminalInteraction as marker } from "@/lib/terminal-interactions";
 import { ExecutionLogs } from "./ExecutionLogs";
 import type { LogEntry } from "./types";
+import { Effect } from "effect";
+import { perform, storyPlay } from "@/stories-support/effect-play.ts";
+import { runStoryEffect } from "@/stories-support/run-story-effect";
 
-const copy = fn(async (_text: string) => {});
+const copy = fn((_text: string) => runStoryEffect(Effect.void));
 const secret = "script-fixture-token-not-a-secret";
 const logs: LogEntry[] = [
   {
@@ -68,36 +71,47 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const TrustedAndUntrustedLogs: Story = {
-  play: async ({ canvas, canvasElement, userEvent }) => {
+  play: storyPlay(function* ({ canvas, canvasElement, userEvent }) {
     const button = canvas.getByRole("button", {
       name: "Copy token. Copy to clipboard",
     });
     button.focus();
-    await expect(
-      await within(document.body).findByRole("tooltip"),
-    ).toHaveTextContent("Copy a token");
-    await expect(document.body).not.toHaveTextContent(secret);
-    await userEvent.keyboard("{Enter}");
-    await waitFor(() => expect(copy).toHaveBeenCalledWith(secret));
-    await expect(document.body).not.toHaveTextContent(secret);
+    const tooltip = yield* perform(() =>
+      within(document.body).findByRole("tooltip"),
+    );
+    yield* perform(() => expect(tooltip).toHaveTextContent("Copy a token"));
+    yield* perform(() => expect(document.body).not.toHaveTextContent(secret));
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() =>
+      waitFor(() => expect(copy).toHaveBeenCalledWith(secret)),
+    );
+    yield* perform(() => expect(document.body).not.toHaveTextContent(secret));
     const command = canvas.getByRole("button", {
       name: "Help. Run command: help",
     });
-    await expect(command).toHaveAttribute("aria-disabled", "true");
+    yield* perform(() =>
+      expect(command).toHaveAttribute("aria-disabled", "true"),
+    );
     command.focus();
-    await waitFor(() =>
-      expect(within(document.body).getByRole("tooltip")).toHaveTextContent(
-        "Command input is unavailable",
+    yield* perform(() =>
+      waitFor(() =>
+        expect(within(document.body).getByRole("tooltip")).toHaveTextContent(
+          "Command input is unavailable",
+        ),
       ),
     );
-    await userEvent.keyboard("{Enter}");
-    await expect(copy).toHaveBeenCalledTimes(1);
-    await expect(
-      canvas.queryByRole("button", { name: /Script output/u }),
-    ).not.toBeInTheDocument();
-    await expect(canvas.getByText("Script output<b>literal</b>")).toBeVisible();
-    await expect(canvasElement.querySelector("b")).toBeNull();
-  },
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() => expect(copy).toHaveBeenCalledTimes(1));
+    yield* perform(() =>
+      expect(
+        canvas.queryByRole("button", { name: /Script output/u }),
+      ).not.toBeInTheDocument(),
+    );
+    yield* perform(() =>
+      expect(canvas.getByText("Script output<b>literal</b>")).toBeVisible(),
+    );
+    yield* perform(() => expect(canvasElement.querySelector("b")).toBeNull());
+  }),
 };
 
 export const DarkLogs: Story = {

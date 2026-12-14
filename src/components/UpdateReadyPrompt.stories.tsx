@@ -2,8 +2,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, waitFor, within } from "storybook/test";
 import type { SoulFireDesktopApi } from "@/lib/desktop-api";
 import { UpdateReadyPrompt } from "./update-ready-prompt";
+import { Effect } from "effect";
+import { perform, storyPlay } from "@/stories-support/effect-play.ts";
+import { runStoryEffect } from "@/stories-support/run-story-effect";
 
-const installNow = fn(async () => {});
+const installNow = fn(() => runStoryEffect(Effect.void));
 let readyVersion: string | null = null;
 // Each subscription gets its own listener, like Electron IPC listeners.
 const listeners = new Set<(version: string) => void>();
@@ -22,13 +25,16 @@ const meta = {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the story builds its own fixtures and route tree
     globalThis.soulfireElectron = {
       updates: {
-        getReady: async () => readyVersion,
-        onReady: async (callback: (version: string) => void) => {
-          listeners.add(callback);
-          return () => {
-            listeners.delete(callback);
-          };
-        },
+        getReady: () => runStoryEffect(Effect.sync(() => readyVersion)),
+        onReady: (callback: (version: string) => void) =>
+          runStoryEffect(
+            Effect.sync(() => {
+              listeners.add(callback);
+              return () => {
+                listeners.delete(callback);
+              };
+            }),
+          ),
         installNow,
       },
     } as unknown as SoulFireDesktopApi;
@@ -45,39 +51,57 @@ export const ReadyOnStart: Story = {
   beforeEach: () => {
     readyVersion = "2.11.0";
   },
-  play: async ({ userEvent }) => {
+  play: storyPlay(function* ({ userEvent }) {
     const body = within(document.body);
     // The toast animates in, so wait until it is visible.
-    await waitFor(() =>
-      expect(
-        body.getByText("SoulFire 2.11.0 is ready to install"),
-      ).toBeVisible(),
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          body.getByText("SoulFire 2.11.0 is ready to install"),
+        ).toBeVisible(),
+      ),
     );
-    await expect(
-      body.getByText(/Restarting stops running bots/u),
-    ).toBeVisible();
-    await userEvent.click(body.getByRole("button", { name: "Restart now" }));
-    await waitFor(() => expect(installNow).toHaveBeenCalledTimes(1));
-  },
+    yield* perform(() =>
+      expect(body.getByText(/Restarting stops running bots/u)).toBeVisible(),
+    );
+    yield* perform(() =>
+      userEvent.click(body.getByRole("button", { name: "Restart now" })),
+    );
+    yield* perform(() =>
+      waitFor(() => expect(installNow).toHaveBeenCalledTimes(1)),
+    );
+  }),
 };
 
 export const ReadyLaterKeepsBotsRunning: Story = {
-  play: async ({ userEvent }) => {
+  play: storyPlay(function* ({ userEvent }) {
     const body = within(document.body);
     // Announce until the toast shows: an announcement can arrive before the
     // prompt or the toaster subscribes. The fixed toast ID keeps one toast.
-    await waitFor(async () => {
-      announce("2.11.1");
-      await expect(
-        body.getByText("SoulFire 2.11.1 is ready to install"),
-      ).toBeVisible();
-    });
-    await userEvent.click(body.getByRole("button", { name: "Later" }));
-    await waitFor(() =>
-      expect(
-        body.queryByText("SoulFire 2.11.1 is ready to install"),
-      ).not.toBeInTheDocument(),
+    yield* perform(() =>
+      waitFor(() =>
+        runStoryEffect(
+          Effect.gen(function* () {
+            announce("2.11.1");
+            yield* perform(() =>
+              expect(
+                body.getByText("SoulFire 2.11.1 is ready to install"),
+              ).toBeVisible(),
+            );
+          }),
+        ),
+      ),
     );
-    await expect(installNow).not.toHaveBeenCalled();
-  },
+    yield* perform(() =>
+      userEvent.click(body.getByRole("button", { name: "Later" })),
+    );
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          body.queryByText("SoulFire 2.11.1 is ready to install"),
+        ).not.toBeInTheDocument(),
+      ),
+    );
+    yield* perform(() => expect(installNow).not.toHaveBeenCalled());
+  }),
 };

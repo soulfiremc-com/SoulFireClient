@@ -2,6 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactFlowProvider } from "@xyflow/react";
+import { Effect } from "effect";
 import { useState } from "react";
 import { expect, waitFor, within } from "storybook/test";
 import { cdp, userEvent as browserUser } from "vitest/browser";
@@ -24,6 +25,8 @@ import { ScriptEditorProvider } from "./ScriptEditorProvider";
 import { initNodeDefinitions, protoNodeTypeToLocal } from "./nodes/types";
 import "@/components/script-editor/react-flow.css";
 import { assertDefined } from "@/lib/assert-defined";
+import { perform, storyPlay } from "@/stories-support/effect-play.ts";
+import { runStoryEffect } from "@/stories-support/run-story-effect";
 
 const port = (
   id: string,
@@ -118,8 +121,18 @@ function center(element: Element) {
   };
 }
 
+/** Waits for the next animation frame, so React Flow can handle each move. */
+const nextFrame = Effect.callback<number>((resume) => {
+  const frame = requestAnimationFrame((time) => {
+    resume(Effect.succeed(time));
+  });
+  return Effect.sync(() => {
+    cancelAnimationFrame(frame);
+  });
+});
+
 /** Drags a wire with mouse events, the way React Flow listens for them. */
-async function dragWire(
+const dragWire = Effect.fn("dragWire")(function* (
   from: HTMLElement,
   to: { clientX: number; clientY: number },
 ) {
@@ -134,30 +147,32 @@ async function dragWire(
         clientY: start.clientY + (to.clientY - start.clientY) * step,
       }),
     );
-    await new Promise<void>((resolve) => {
-      requestAnimationFrame(() => {
-        resolve();
-      });
-    });
+    yield* nextFrame;
   }
   document.dispatchEvent(new MouseEvent("mouseup", { ...init, ...to }));
-}
+});
 
 const viewport = () =>
   document.querySelector<HTMLElement>(".react-flow__viewport")?.style.transform;
 
 /** Waits until the first fit has moved the nodes into view. */
-async function canvasReady() {
+const canvasReady = Effect.fn("canvasReady")(function* () {
   let last: string | undefined;
-  await waitFor(async () => {
-    await expect(handle(sinkId, "amount")).toBeTruthy();
-    const current = viewport();
-    const settled =
-      current === last && current !== "translate(0px, 0px) scale(1)";
-    last = current;
-    await expect(settled).toBe(true);
-  });
-}
+  yield* perform(() =>
+    waitFor(() =>
+      runStoryEffect(
+        Effect.gen(function* () {
+          yield* perform(() => expect(handle(sinkId, "amount")).toBeTruthy());
+          const current = viewport();
+          const settled =
+            current === last && current !== "translate(0px, 0px) scale(1)";
+          last = current;
+          yield* perform(() => expect(settled).toBe(true));
+        }),
+      ),
+    ),
+  );
+});
 
 const meta = {
   title: "Scripts/Canvas",
@@ -176,85 +191,103 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const DragConnectsMatchingPorts: Story = {
-  play: async () => {
-    await canvasReady();
+  play: storyPlay(function* () {
+    yield* canvasReady();
     // Playwright moves the real mouse, so this covers native pointer handling.
-    await browserUser.dragAndDrop(
-      handle(sourceId, "value"),
-      handle(sinkId, "amount"),
+    yield* perform(() =>
+      browserUser.dragAndDrop(
+        handle(sourceId, "value"),
+        handle(sinkId, "amount"),
+      ),
     );
-    await waitFor(() =>
-      expect(session.document.get().edges).toEqual([
-        expect.objectContaining({
-          source: sourceId,
-          sourceHandle: "value",
-          target: sinkId,
-          targetHandle: "amount",
-        }),
-      ]),
+    yield* perform(() =>
+      waitFor(() =>
+        expect(session.document.get().edges).toEqual([
+          expect.objectContaining({
+            source: sourceId,
+            sourceHandle: "value",
+            target: sinkId,
+            targetHandle: "amount",
+          }),
+        ]),
+      ),
     );
     // A connected input hides its inline field.
-    await expect(
-      within(document.body).queryByRole("spinbutton", { name: "Amount" }),
-    ).toBeNull();
-  },
+    yield* perform(() =>
+      expect(
+        within(document.body).queryByRole("spinbutton", { name: "Amount" }),
+      ).toBeNull(),
+    );
+  }),
 };
 
 export const DragExplainsWrongPortType: Story = {
-  play: async () => {
-    await canvasReady();
-    await dragWire(
+  play: storyPlay(function* () {
+    yield* canvasReady();
+    yield* dragWire(
       handle(sourceId, "entity"),
       center(handle(sinkId, "amount")),
     );
-    await within(document.body).findByText(
-      "You cannot connect entity outputs to number inputs.",
+    yield* perform(() =>
+      within(document.body).findByText(
+        "You cannot connect entity outputs to number inputs.",
+      ),
     );
-    await expect(session.document.get().edges).toEqual([]);
-  },
+    yield* perform(() => expect(session.document.get().edges).toEqual([]));
+  }),
 };
 
 export const DragToEmptyCanvasOpensQuickAdd: Story = {
-  play: async () => {
-    await canvasReady();
+  play: storyPlay(function* () {
+    yield* canvasReady();
     const from = center(handle(sourceId, "value"));
-    await dragWire(handle(sourceId, "value"), {
+    yield* dragWire(handle(sourceId, "value"), {
       clientX: from.clientX + 120,
       clientY: from.clientY + 260,
     });
-    await within(document.body).findByRole("dialog", {
-      name: "Quick add node menu",
-    });
-  },
+    yield* perform(() =>
+      within(document.body).findByRole("dialog", {
+        name: "Quick add node menu",
+      }),
+    );
+  }),
 };
 
 export const Vector3DefaultsAreEditable: Story = {
-  play: async ({ userEvent }) => {
-    await canvasReady();
+  play: storyPlay(function* ({ userEvent }) {
+    yield* canvasReady();
     const body = within(document.body);
-    const y = await body.findByRole("spinbutton", { name: "Position Y" });
-    await expect(
-      body.getByRole("spinbutton", { name: "Position X" }),
-    ).toHaveValue(1);
-    await expect(y).toHaveValue(2);
-    await expect(
-      body.getByRole("spinbutton", { name: "Position Z" }),
-    ).toHaveValue(3);
-    await userEvent.clear(y);
-    await userEvent.type(y, "7");
-    await waitFor(() =>
-      expect(
-        session.document.get().nodes.find((node) => node.id === sinkId)?.data[
-          "position"
-        ],
-      ).toEqual({ x: 1, y: 7, z: 3 }),
+    const y = yield* perform(() =>
+      body.findByRole("spinbutton", { name: "Position Y" }),
     );
-  },
+    yield* perform(() =>
+      expect(body.getByRole("spinbutton", { name: "Position X" })).toHaveValue(
+        1,
+      ),
+    );
+    yield* perform(() => expect(y).toHaveValue(2));
+    yield* perform(() =>
+      expect(body.getByRole("spinbutton", { name: "Position Z" })).toHaveValue(
+        3,
+      ),
+    );
+    yield* perform(() => userEvent.clear(y));
+    yield* perform(() => userEvent.type(y, "7"));
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          session.document.get().nodes.find((node) => node.id === sinkId)?.data[
+            "position"
+          ],
+        ).toEqual({ x: 1, y: 7, z: 3 }),
+      ),
+    );
+  }),
 };
 
 export const NodeBadgesOpenOnTap: Story = {
-  play: async ({ userEvent }) => {
-    await canvasReady();
+  play: storyPlay(function* ({ userEvent }) {
+    yield* canvasReady();
     session.actions.setValidationDiagnostics([
       {
         nodeId: sinkId,
@@ -271,25 +304,34 @@ export const NodeBadgesOpenOnTap: Story = {
     ]);
     session.actions.addNodeExecutionTime(sinkId, 12.4);
     const body = within(document.body);
-    await userEvent.click(
-      await body.findByRole("button", { name: "1 error, 1 warning" }),
+    const badges = yield* perform(() =>
+      body.findByRole("button", { name: "1 error, 1 warning" }),
     );
-    await body.findByText("Amount must be positive.");
-    await body.findByText("Position is far away.");
-    await userEvent.keyboard("{Escape}");
-    await userEvent.click(
-      body.getByRole("button", { name: "12 ms average run time" }),
+    yield* perform(() => userEvent.click(badges));
+    yield* perform(() => body.findByText("Amount must be positive."));
+    yield* perform(() => body.findByText("Position is far away."));
+    yield* perform(() => userEvent.keyboard("{Escape}"));
+    yield* perform(() =>
+      userEvent.click(
+        body.getByRole("button", { name: "12 ms average run time" }),
+      ),
     );
-    await waitFor(() =>
-      expect(
-        document.querySelector('[data-slot="popover-content"]'),
-      ).toHaveTextContent("Average run time: 12.4 ms (last 1 run)"),
+    yield* perform(() =>
+      waitFor(() =>
+        expect(
+          document.querySelector('[data-slot="popover-content"]'),
+        ).toHaveTextContent("Average run time: 12.4 ms (last 1 run)"),
+      ),
     );
-  },
+  }),
 };
 
 /** Drags a wire with touch events and drops it near, not on, the port dot. */
-async function touchWire(from: HTMLElement, to: HTMLElement, offset: number) {
+const touchWire = Effect.fn("touchWire")(function* (
+  from: HTMLElement,
+  to: HTMLElement,
+  offset: number,
+) {
   const point = (element: HTMLElement) => {
     const { clientX, clientY } = center(element);
     return { clientX: clientX + offset, clientY: clientY + offset };
@@ -323,11 +365,7 @@ async function touchWire(from: HTMLElement, to: HTMLElement, offset: number) {
         changedTouches: [touch(at)],
       }),
     );
-    await new Promise<void>((resolve) => {
-      requestAnimationFrame(() => {
-        resolve();
-      });
-    });
+    yield* nextFrame;
   }
   document.dispatchEvent(
     new TouchEvent("touchend", {
@@ -337,35 +375,47 @@ async function touchWire(from: HTMLElement, to: HTMLElement, offset: number) {
       changedTouches: [touch(end)],
     }),
   );
-}
+});
 
 export const TouchConnectsWithLargerTargets: Story = {
-  beforeEach: async () => {
-    // Touch emulation makes the primary pointer coarse.
-    await cdp().send("Emulation.setTouchEmulationEnabled", {
-      enabled: true,
-      maxTouchPoints: 1,
-    });
-    return async () => {
-      await cdp().send("Emulation.setTouchEmulationEnabled", {
-        enabled: false,
-      });
-    };
-  },
-  play: async () => {
-    await canvasReady();
-    await expect(matchMedia("(pointer: coarse)").matches).toBe(true);
-    // 8 px from the center lands outside the 8 px dot but inside its touch area.
-    await touchWire(handle(sourceId, "value"), handle(sinkId, "amount"), 8);
-    await waitFor(() =>
-      expect(session.document.get().edges).toEqual([
-        expect.objectContaining({
-          source: sourceId,
-          sourceHandle: "value",
-          target: sinkId,
-          targetHandle: "amount",
-        }),
-      ]),
+  beforeEach: () =>
+    runStoryEffect(
+      Effect.gen(function* () {
+        // Touch emulation makes the primary pointer coarse.
+        yield* perform(() =>
+          cdp().send("Emulation.setTouchEmulationEnabled", {
+            enabled: true,
+            maxTouchPoints: 1,
+          }),
+        );
+        return () =>
+          runStoryEffect(
+            perform(() =>
+              cdp().send("Emulation.setTouchEmulationEnabled", {
+                enabled: false,
+              }),
+            ),
+          );
+      }),
+    ),
+  play: storyPlay(function* () {
+    yield* canvasReady();
+    yield* perform(() =>
+      expect(matchMedia("(pointer: coarse)").matches).toBe(true),
     );
-  },
+    // 8 px from the center lands outside the 8 px dot but inside its touch area.
+    yield* touchWire(handle(sourceId, "value"), handle(sinkId, "amount"), 8);
+    yield* perform(() =>
+      waitFor(() =>
+        expect(session.document.get().edges).toEqual([
+          expect.objectContaining({
+            source: sourceId,
+            sourceHandle: "value",
+            target: sinkId,
+            targetHandle: "amount",
+          }),
+        ]),
+      ),
+    );
+  }),
 };

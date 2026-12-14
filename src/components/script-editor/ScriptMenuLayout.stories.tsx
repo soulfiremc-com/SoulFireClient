@@ -18,6 +18,9 @@ import { QuickAddMenu } from "./QuickAddMenu";
 import { ScriptEditorProvider } from "./ScriptEditorProvider";
 import { initNodeDefinitions, protoNodeTypeToLocal } from "./nodes/types";
 import { assertDefined } from "@/lib/assert-defined";
+import { Effect } from "effect";
+import { perform, storyPlay } from "@/stories-support/effect-play.ts";
+import { runStoryEffect } from "@/stories-support/run-story-effect";
 
 const definitions = Array.from({ length: 40 }, (_, id) =>
   create(NodeTypeDefinitionSchema, {
@@ -98,39 +101,59 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const QuickAddStaysOnScreen: Story = {
-  play: async ({ canvasElement, userEvent }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole("button", {
-        name: "Open Quick Add at edge",
+  play: storyPlay(function* ({ canvasElement, userEvent }) {
+    yield* perform(() =>
+      userEvent.click(
+        within(canvasElement).getByRole("button", {
+          name: "Open Quick Add at edge",
+        }),
+      ),
+    );
+    const menu = yield* perform(() =>
+      within(document.body).findByRole("dialog", {
+        name: "Quick add node menu",
       }),
     );
-    const menu = await within(document.body).findByRole("dialog", {
-      name: "Quick add node menu",
-    });
-    await waitFor(async () => {
-      const rect = menu.getBoundingClientRect();
-      await expect(rect.right).toBeLessThanOrEqual(innerWidth - 4);
-      await expect(rect.bottom).toBeLessThanOrEqual(innerHeight - 4);
-    });
-  },
+    yield* perform(() =>
+      waitFor(() =>
+        runStoryEffect(
+          Effect.gen(function* () {
+            const rect = menu.getBoundingClientRect();
+            yield* perform(() =>
+              expect(rect.right).toBeLessThanOrEqual(innerWidth - 4),
+            );
+            yield* perform(() =>
+              expect(rect.bottom).toBeLessThanOrEqual(innerHeight - 4),
+            );
+          }),
+        ),
+      ),
+    );
+  }),
 };
 
 export const QuickAddRevealsKeyboardSelection: Story = {
-  play: async ({ canvasElement, userEvent }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole("button", {
-        name: "Open Quick Add at edge",
+  play: storyPlay(function* ({ canvasElement, userEvent }) {
+    yield* perform(() =>
+      userEvent.click(
+        within(canvasElement).getByRole("button", {
+          name: "Open Quick Add at edge",
+        }),
+      ),
+    );
+    const menu = yield* perform(() =>
+      within(document.body).findByRole("dialog", {
+        name: "Quick add node menu",
       }),
     );
-    const menu = await within(document.body).findByRole("dialog", {
-      name: "Quick add node menu",
-    });
-    await userEvent.type(
-      within(menu).getByPlaceholderText("Search nodes..."),
-      "Test node",
+    yield* perform(() =>
+      userEvent.type(
+        within(menu).getByPlaceholderText("Search nodes..."),
+        "Test node",
+      ),
     );
     for (let step = 0; step < 25; step++)
-      await userEvent.keyboard("{ArrowDown}");
+      yield* perform(() => userEvent.keyboard("{ArrowDown}"));
     const row = within(menu).getByRole("button", {
       name: "Test node 24",
     });
@@ -138,52 +161,87 @@ export const QuickAddRevealsKeyboardSelection: Story = {
       menu.querySelector('[data-slot="scroll-area-viewport"]'),
       "Expected menu.querySelector([data-slot=scroll-area-viewport]) to exist",
     );
-    await waitFor(async () => {
-      const bounds = viewport.getBoundingClientRect();
-      const selected = row.getBoundingClientRect();
-      await expect(selected.top).toBeGreaterThanOrEqual(bounds.top);
-      await expect(selected.bottom).toBeLessThanOrEqual(bounds.bottom);
-    });
-  },
+    yield* perform(() =>
+      waitFor(() =>
+        runStoryEffect(
+          Effect.gen(function* () {
+            const bounds = viewport.getBoundingClientRect();
+            const selected = row.getBoundingClientRect();
+            yield* perform(() =>
+              expect(selected.top).toBeGreaterThanOrEqual(bounds.top),
+            );
+            yield* perform(() =>
+              expect(selected.bottom).toBeLessThanOrEqual(bounds.bottom),
+            );
+          }),
+        ),
+      ),
+    );
+  }),
 };
 
 export const QuickAddFitsSmallScreen: Story = {
-  beforeEach: async () => {
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- Storybook outside Vitest has no browser page
-    if (!page) return undefined;
-    const original = { width: innerWidth, height: innerHeight };
-    await page.viewport(320, 320);
-    return () => page.viewport(original.width, original.height);
-  },
-  play: async ({ canvasElement, userEvent }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole("button", {
-        name: "Open Quick Add at edge",
+  beforeEach: () =>
+    runStoryEffect(
+      Effect.gen(function* () {
+        // oxlint-disable-next-line typescript/no-unnecessary-condition -- Storybook outside Vitest has no browser page
+        if (!page) return undefined;
+        const original = { width: innerWidth, height: innerHeight };
+        yield* perform(() => page.viewport(320, 320));
+        return () => page.viewport(original.width, original.height);
+      }),
+    ),
+  play: storyPlay(function* ({ canvasElement, userEvent }) {
+    yield* perform(() =>
+      userEvent.click(
+        within(canvasElement).getByRole("button", {
+          name: "Open Quick Add at edge",
+        }),
+      ),
+    );
+    const menu = yield* perform(() =>
+      within(document.body).findByRole("dialog", {
+        name: "Quick add node menu",
       }),
     );
-    const menu = await within(document.body).findByRole("dialog", {
-      name: "Quick add node menu",
-    });
-    await userEvent.type(
-      within(menu).getByRole("textbox", { name: "Search nodes..." }),
-      "Test node",
+    yield* perform(() =>
+      userEvent.type(
+        within(menu).getByRole("textbox", { name: "Search nodes..." }),
+        "Test node",
+      ),
     );
     const viewport = assertDefined(
       menu.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]'),
       "Expected menu.querySelector<HTMLElement>([data-slot=scroll-area-vi... to exist",
     );
-    await waitFor(async () => {
-      const rect = menu.getBoundingClientRect();
-      await expect(rect.left).toBeGreaterThanOrEqual(16);
-      await expect(rect.right).toBeLessThanOrEqual(innerWidth - 16);
-      await expect(rect.bottom).toBeLessThanOrEqual(innerHeight - 16);
-      await expect(rect.height).toBeLessThanOrEqual(innerHeight / 2);
-      await expect(viewport.clientHeight).toBeGreaterThan(0);
-      await expect(viewport.scrollHeight).toBeGreaterThan(
-        viewport.clientHeight,
-      );
-    });
-  },
+    yield* perform(() =>
+      waitFor(() =>
+        runStoryEffect(
+          Effect.gen(function* () {
+            const rect = menu.getBoundingClientRect();
+            yield* perform(() => expect(rect.left).toBeGreaterThanOrEqual(16));
+            yield* perform(() =>
+              expect(rect.right).toBeLessThanOrEqual(innerWidth - 16),
+            );
+            yield* perform(() =>
+              expect(rect.bottom).toBeLessThanOrEqual(innerHeight - 16),
+            );
+            yield* perform(() =>
+              expect(rect.height).toBeLessThanOrEqual(innerHeight / 2),
+            );
+            yield* perform(() =>
+              expect(viewport.clientHeight).toBeGreaterThan(0),
+            );
+            yield* perform(() =>
+              expect(viewport.scrollHeight).toBeGreaterThan(
+                viewport.clientHeight,
+              ),
+            );
+          }),
+        ),
+      ),
+    );
+  }),
 };
 
 export const QuickAddDarkTheme: Story = {
@@ -193,27 +251,40 @@ export const QuickAddDarkTheme: Story = {
 
 export const DryRunOptionsHaveInset: Story = {
   args: { kind: "dry-run" },
-  play: async ({ canvasElement, userEvent }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole("button", {
+  play: storyPlay(function* ({ canvasElement, userEvent }) {
+    yield* perform(() =>
+      userEvent.click(
+        within(canvasElement).getByRole("button", {
+          name: "Test run",
+        }),
+      ),
+    );
+    const dialog = yield* perform(() =>
+      within(document.body).findByRole("dialog", {
         name: "Test run",
       }),
     );
-    const dialog = await within(document.body).findByRole("dialog", {
-      name: "Test run",
-    });
-    await userEvent.click(within(dialog).getByRole("combobox"));
-    const first = await within(document.body).findByRole("option", {
-      name: "First trigger",
-    });
+    yield* perform(() => userEvent.click(within(dialog).getByRole("combobox")));
+    const first = yield* perform(() =>
+      within(document.body).findByRole("option", {
+        name: "First trigger",
+      }),
+    );
     const popup = assertDefined(
       first.closest('[data-slot="select-content"]'),
       "Expected first.closest([data-slot=select-content]) to exist",
     );
-    await waitFor(async () => {
-      const inset =
-        first.getBoundingClientRect().left - popup.getBoundingClientRect().left;
-      await expect(inset).toBeGreaterThanOrEqual(4);
-    });
-  },
+    yield* perform(() =>
+      waitFor(() =>
+        runStoryEffect(
+          Effect.gen(function* () {
+            const inset =
+              first.getBoundingClientRect().left -
+              popup.getBoundingClientRect().left;
+            yield* perform(() => expect(inset).toBeGreaterThanOrEqual(4));
+          }),
+        ),
+      ),
+    );
+  }),
 };

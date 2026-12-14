@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { useEffect, useState } from "react";
+import { useAtomValue } from "@effect/atom-react";
+import { Duration, Effect, Stream } from "effect";
+import { AsyncResult, Atom } from "effect/reactivity";
+import { useState } from "react";
 import type { WelcomePlan, WelcomeStep } from "@/lib/welcome.ts";
 import { getWelcomeSetupStages } from "@/lib/welcome-setup.ts";
 import {
@@ -8,6 +11,7 @@ import {
   WelcomeFlow,
   type WelcomeServerState,
 } from "./welcome-flow.tsx";
+import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
 const meta = {
   title: "Welcome/Flow",
@@ -31,61 +35,89 @@ type Story = StoryObj<typeof meta>;
 export const ChooseGoal: Story = {};
 
 export const StressTest: Story = {
-  play: async ({ args, canvasElement }) => {
+  play: storyPlay(function* ({ args, canvasElement }) {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      canvas.getByRole("radio", { name: /Stress test my server/u }),
+    yield* perform(() =>
+      userEvent.click(
+        canvas.getByRole("radio", { name: /Stress test my server/u }),
+      ),
     );
-    await userEvent.click(canvas.getByRole("button", { name: "Continue" }));
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Continue" })),
+    );
 
     // An empty address explains the expected format.
-    await userEvent.click(canvas.getByRole("button", { name: "Continue" }));
-    await expect(canvas.getByText(/Enter a server address/u)).toBeVisible();
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Use a server on this computer" }),
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Continue" })),
     );
-    await expect(
-      canvas.getByText(/servers you own or have permission to test/u),
-    ).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Continue" }));
+    yield* perform(() =>
+      expect(canvas.getByText(/Enter a server address/u)).toBeVisible(),
+    );
+    yield* perform(() =>
+      userEvent.click(
+        canvas.getByRole("button", { name: "Use a server on this computer" }),
+      ),
+    );
+    yield* perform(() =>
+      expect(
+        canvas.getByText(/servers you own or have permission to test/u),
+      ).toBeVisible(),
+    );
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Continue" })),
+    );
 
     // Stress tests default to ten offline bots.
-    await expect(
-      canvas.getByRole("radio", { name: /Offline accounts/u }),
-    ).toBeChecked();
-    await expect(canvas.getByLabelText("Number of bots")).toHaveValue(10);
-    await userEvent.click(canvas.getByRole("button", { name: "Continue" }));
-
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Start 10 bots" }),
+    yield* perform(() =>
+      expect(
+        canvas.getByRole("radio", { name: /Offline accounts/u }),
+      ).toBeChecked(),
     );
-    await expect(args.onFinish).toHaveBeenCalledWith({
-      goal: "test",
-      address: "127.0.0.1:25565",
-      accounts: "offline",
-      botCount: 10,
-    });
-  },
+    yield* perform(() =>
+      expect(canvas.getByLabelText("Number of bots")).toHaveValue(10),
+    );
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Continue" })),
+    );
+
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Start 10 bots" })),
+    );
+    yield* perform(() =>
+      expect(args.onFinish).toHaveBeenCalledWith({
+        goal: "test",
+        address: "127.0.0.1:25565",
+        accounts: "offline",
+        botCount: 10,
+      }),
+    );
+  }),
 };
 
 export const Developer: Story = {
-  play: async ({ args, canvasElement }) => {
+  play: storyPlay(function* ({ args, canvasElement }) {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      canvas.getByRole("radio", { name: /Build with the SDK/u }),
+    yield* perform(() =>
+      userEvent.click(
+        canvas.getByRole("radio", { name: /Build with the SDK/u }),
+      ),
     );
-    await userEvent.click(canvas.getByRole("button", { name: "Continue" }));
-    await expect(canvas.getByText("Step 2 of 2")).toBeVisible();
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Create project" }),
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Continue" })),
     );
-    await expect(args.onFinish).toHaveBeenCalledWith({
-      goal: "build",
-      address: null,
-      accounts: null,
-      botCount: 0,
-    });
-  },
+    yield* perform(() => expect(canvas.getByText("Step 2 of 2")).toBeVisible());
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Create project" })),
+    );
+    yield* perform(() =>
+      expect(args.onFinish).toHaveBeenCalledWith({
+        goal: "build",
+        address: null,
+        accounts: null,
+        botCount: 0,
+      }),
+    );
+  }),
 };
 
 export const ServerReady: Story = {
@@ -94,54 +126,72 @@ export const ServerReady: Story = {
 
 export const ServerFailed: Story = {
   args: { server: { status: "failed", failure: "download" } },
-  play: async ({ args, canvasElement }) => {
+  play: storyPlay(function* ({ args, canvasElement }) {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("alert")).toHaveTextContent(
-      "SoulFire could not download a required file",
+    yield* perform(() =>
+      expect(canvas.getByRole("alert")).toHaveTextContent(
+        "SoulFire could not download a required file",
+      ),
     );
-    await userEvent.click(canvas.getByRole("button", { name: "Try again" }));
-    await expect(args.onRetryServer).toHaveBeenCalled();
-  },
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Try again" })),
+    );
+    yield* perform(() => expect(args.onRetryServer).toHaveBeenCalled());
+  }),
 };
+
+/** Emits each value after its delay, measured from the previous value. */
+function playSteps<A>(steps: readonly (readonly [Duration.Input, A])[]) {
+  return Stream.fromIterable(steps).pipe(
+    Stream.mapEffect(([delay, value]) => Effect.as(Effect.sleep(delay), value)),
+  );
+}
+
+const startingServer: WelcomeServerState = {
+  status: "starting",
+  stage: "prepare",
+};
+
+/** The server starts, connects and is ready 9, 14 and 17 seconds after mount. */
+const simulatedServerAtom = Atom.make(
+  playSteps<WelcomeServerState>([
+    ["9 seconds", { status: "starting", stage: "start" }],
+    ["5 seconds", { status: "starting", stage: "connect" }],
+    ["3 seconds", { status: "ready" }],
+  ]),
+);
+
+/** Runs each setup stage of a plan 1.2 seconds after the previous one. */
+const simulatedSetupAtom = Atom.family((plan: WelcomePlan) =>
+  Atom.make(
+    playSteps<WelcomeFinishState>(
+      getWelcomeSetupStages(plan).map((stage, index) => [
+        index === 0 ? Duration.zero : "1200 millis",
+        { status: "running", stage },
+      ]),
+    ),
+  ),
+);
+
+/** Setup waits in the queue until the server is ready. */
+const queuedSetupAtom = Atom.make(AsyncResult.initial<WelcomeFinishState>());
 
 /** Plays the server startup and setup on timers, for demos and reviews. */
 function SimulatedFirstRun() {
-  const [server, setServer] = useState<WelcomeServerState>({
-    status: "starting",
-    stage: "prepare",
-  });
-  const [finish, setFinish] = useState<WelcomeFinishState>({ status: "idle" });
+  const server = AsyncResult.getOrElse(
+    useAtomValue(simulatedServerAtom),
+    () => startingServer,
+  );
   const [plan, setPlan] = useState<WelcomePlan | null>(null);
-
-  useEffect(() => {
-    const timers = [
-      setTimeout(() => {
-        setServer({ status: "starting", stage: "start" });
-      }, 9000),
-      setTimeout(() => {
-        setServer({ status: "starting", stage: "connect" });
-      }, 14_000),
-      setTimeout(() => {
-        setServer({ status: "ready" });
-      }, 17_000),
-    ];
-    return () => {
-      for (const timer of timers) clearTimeout(timer);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (plan === null || server.status !== "ready") return undefined;
-    const stages = getWelcomeSetupStages(plan);
-    const timers = stages.map((stage, index) =>
-      setTimeout(() => {
-        setFinish({ status: "running", stage });
-      }, index * 1200),
-    );
-    return () => {
-      for (const timer of timers) clearTimeout(timer);
-    };
-  }, [plan, server.status]);
+  const setup = useAtomValue(
+    plan !== null && server.status === "ready"
+      ? simulatedSetupAtom(plan)
+      : queuedSetupAtom,
+  );
+  const finish: WelcomeFinishState =
+    plan === null
+      ? { status: "idle" }
+      : AsyncResult.getOrElse(setup, () => ({ status: "queued" }));
 
   return (
     <WelcomeFlow
@@ -149,7 +199,6 @@ function SimulatedFirstRun() {
       finish={finish}
       onFinish={(next) => {
         setPlan(next);
-        setFinish({ status: "queued" });
       }}
       onRetryServer={() => {}}
       onUseOtherServer={() => {}}
@@ -174,28 +223,40 @@ export const FirstBotFailed: Story = {
       fixLabelKey: "fleet.fix.accounts",
     },
   },
-  play: async ({ args, canvasElement }) => {
+  play: storyPlay(function* ({ args, canvasElement }) {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      canvas.getByRole("radio", { name: /Stress test my server/u }),
+    yield* perform(() =>
+      userEvent.click(
+        canvas.getByRole("radio", { name: /Stress test my server/u }),
+      ),
     );
-    await userEvent.click(canvas.getByRole("button", { name: "Continue" }));
-    await userEvent.type(
-      canvas.getByRole("textbox", { name: "Server address" }),
-      "play.example.com",
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Continue" })),
     );
-    await userEvent.click(canvas.getByRole("button", { name: "Continue" }));
-    await userEvent.click(canvas.getByRole("button", { name: "Continue" }));
-    await expect(
-      canvas.getByText("The server requires Microsoft accounts"),
-    ).toBeVisible();
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Open accounts" }),
+    yield* perform(() =>
+      userEvent.type(
+        canvas.getByRole("textbox", { name: "Server address" }),
+        "play.example.com",
+      ),
     );
-    await expect(args.onFixFailure).toHaveBeenCalled();
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Open the project" }),
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Continue" })),
     );
-    await expect(args.onOpenProject).toHaveBeenCalled();
-  },
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Continue" })),
+    );
+    yield* perform(() =>
+      expect(
+        canvas.getByText("The server requires Microsoft accounts"),
+      ).toBeVisible(),
+    );
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Open accounts" })),
+    );
+    yield* perform(() => expect(args.onFixFailure).toHaveBeenCalled());
+    yield* perform(() =>
+      userEvent.click(canvas.getByRole("button", { name: "Open the project" })),
+    );
+    yield* perform(() => expect(args.onOpenProject).toHaveBeenCalled());
+  }),
 };
