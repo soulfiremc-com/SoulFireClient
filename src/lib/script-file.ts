@@ -36,7 +36,7 @@ export function serializeScriptFile(data: ScriptDocumentData): string {
 }
 
 export function parseScriptFile(content: string): ImportedScript {
-  // oxlint-disable-next-line effecttsgo/schema-sync -- File import parses synchronously, and its caller turns the thrown error into an import failure.
+  // oxlint-disable-next-line effecttsgo/schema-sync -- parseScriptFile is a synchronous parser that the script editor store tests call inline. ScriptToolbar wraps it in Effect.try and reports the thrown error as an import failure.
   const data = Schema.decodeSync(Schema.fromJsonString(scriptFileSchema), {
     errors: "all",
   })(content);

@@ -1,5 +1,5 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
-import { Effect, Schema } from "effect";
+import { Effect, Record as Rec, Schema } from "effect";
 import { Base64 } from "effect/encoding";
 
 export class ProviderRequestError extends TaggedFailure<
@@ -195,6 +195,9 @@ const isProviderRequestShape = Schema.is(
   }),
 );
 
+// Header values are checked one by one below.
+const isHeaderObject = Schema.is(Schema.Record(Schema.String, Schema.Unknown));
+
 export function validateProviderRequest(
   value: unknown,
 ): asserts value is ProviderRequest {
@@ -233,16 +236,11 @@ export function validateProviderRequest(
     "x-api-key",
     "idempotency-key",
   ]);
-  if (
-    value.headers !== undefined &&
-    (typeof value.headers !== "object" ||
-      value.headers === null ||
-      Array.isArray(value.headers))
-  ) {
+  const headers = value.headers === undefined ? {} : value.headers;
+  if (!isHeaderObject(headers)) {
     throw new Error("Invalid provider request headers");
   }
-  // oxlint-disable-next-line effecttsgo/prefer-effect-record -- The headers are an unvalidated object, which Record.toEntries cannot type.
-  for (const [key, header] of Object.entries(value.headers ?? {})) {
+  for (const [key, header] of Rec.toEntries(headers)) {
     if (
       !allowedHeaders.has(key.toLowerCase()) ||
       typeof header !== "string" ||

@@ -93,14 +93,13 @@ const makeDryRunAtom = () =>
         readonly instanceId: string;
         readonly scriptId: string;
         readonly triggerNodeId: string;
-        readonly mockInputs: () => ReturnType<typeof parseMockInputs>;
+        readonly mockInputs: ReturnType<typeof parseMockInputs>;
       };
       readonly onEvent: (event: ScriptEvent) => void;
     }) {
-      const mockInputs = yield* Effect.try({
-        try: request.mockInputs,
-        catch: (cause) => StreamHandlerError.make({ cause }),
-      });
+      const mockInputs = yield* request.mockInputs.pipe(
+        Effect.mapError((cause) => StreamHandlerError.make({ cause })),
+      );
       let success: boolean | undefined;
       yield* createRpcClient(ScriptService, transport)
         .dryRunScript({ ...request, mockInputs })
@@ -289,7 +288,7 @@ export function DryRunDialog({ instanceId }: { instanceId: string }) {
         instanceId,
         scriptId: saved.scriptId,
         triggerNodeId: selectedNode.id,
-        mockInputs: () => parseMockInputs(triggerOutputs, inputs),
+        mockInputs: parseMockInputs(triggerOutputs, inputs),
       },
       onEvent: showEvent,
     }).then((exit) => {

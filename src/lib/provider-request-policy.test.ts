@@ -49,6 +49,11 @@ test("provider requests reject arbitrary destinations, redirects and unexpected 
       headers: { Authorization: "Token key\r\nHost: evil.test" },
     });
   });
+  for (const headers of [null, ["Token private-key"], "Authorization"])
+    assert.throws(() => {
+      validateProviderRequest({ ...request, headers });
+    });
+  validateProviderRequest({ ...request, headers: undefined });
 });
 
 test("provider requests allow only documented purchase endpoints", () => {

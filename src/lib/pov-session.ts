@@ -240,7 +240,7 @@ export function startPovSession(
       const connect = Effect.gen(function* () {
         const current = yield* Effect.acquireRelease(
           Effect.sync(() => ({
-            // oxlint-disable-next-line effecttsgo/crypto-random-uuid-in-effect -- Use the stable browser API for secure session IDs.
+            // oxlint-disable-next-line effecttsgo/crypto-random-uuid-in-effect -- The POV session ID must be unguessable, and Effect's Random service is not a cryptographic source.
             id: crypto.randomUUID(),
             abort: new AbortController(),
             socket: null as WebSocket | null,
