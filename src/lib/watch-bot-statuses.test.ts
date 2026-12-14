@@ -41,6 +41,19 @@ function update(profileId: string) {
   };
 }
 
+/**
+ * Moves fake time forward in 10 ms steps and lets each step's work run,
+ * until `done` holds or `ms` have passed.
+ */
+async function advance(ms: number, done = () => false) {
+  for (let elapsed = 0; elapsed < ms && !done(); elapsed += 10) {
+    jest.advanceTimersByTime(10);
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve);
+    });
+  }
+}
+
 test("a deleted instance refreshes its profile without reopening the status stream", async () => {
   const client = new QueryClient();
   const key = ["instance-info", instanceId];
@@ -137,20 +150,12 @@ test("stream reconnects after EOF, refreshes details, and stops on cleanup", asy
     router.service(BotService, {
       async *watchBotStatuses() {
         subscriptions++;
-        yield {
-          event: {
-            case: "update",
-            value: {
-              profileId: "bot",
-              runtimeState: BotRuntimeState.RUNNING,
-            },
-          },
-        };
+        yield update("bot");
       },
     });
   });
   const cache = new QueryClient();
-  const botKey = ["bot-status", "instance"];
+  const botKey = ["bot-status", instanceId];
   cache.setQueryData(
     botKey,
     create(BotListResponseSchema, {
@@ -158,20 +163,25 @@ test("stream reconnects after EOF, refreshes details, and stops on cleanup", asy
     }),
   );
   cache.setQueryData(["instance-list"], { instances: [] });
-  const stop = watchBotStatuses(transport, cache, "instance");
+  jest.useFakeTimers();
+  const stop = watchBotStatuses(transport, cache, instanceId);
   try {
-    await delay(1300);
+    await advance(2000, () => subscriptions === 2);
     assert.equal(subscriptions, 2);
+    // The second stream's update replaces the cached list, and the
+    // coalesced refresh marks it stale again 250 ms later.
+    await advance(250);
     const bots = cache.getQueryData<BotListResponse>(botKey);
     assert.equal(bots?.bots[0]?.status?.runtimeState, BotRuntimeState.RUNNING);
     assert.equal(bots.bots[0].isOnline, false);
     assert.equal(cache.getQueryState(botKey)?.isInvalidated, true);
     assert.equal(cache.getQueryState(["instance-list"])?.isInvalidated, true);
     stop();
-    await delay(1100);
+    await advance(5000);
     assert.equal(subscriptions, 2);
   } finally {
     stop();
+    jest.useRealTimers();
     cache.clear();
   }
 });
@@ -324,16 +334,7 @@ test("reconnects back off from one second and reset after a status event", async
   jest.useFakeTimers();
   const stop = watchBotStatuses(transport, cache, instanceId);
   try {
-    for (
-      let elapsed = 0;
-      elapsed < 7000 && attempts.length < 5;
-      elapsed += 50
-    ) {
-      jest.advanceTimersByTime(50);
-      await new Promise<void>((resolve) => {
-        setImmediate(resolve);
-      });
-    }
+    await advance(7000, () => attempts.length >= 5);
     const waits = attempts.slice(1).map((time, index) => {
       const previous = attempts[index] ?? time;
       return Math.round((time - previous) / 500) * 500;
