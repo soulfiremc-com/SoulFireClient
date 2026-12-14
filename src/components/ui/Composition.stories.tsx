@@ -9,6 +9,13 @@ import {
 } from "./editable";
 import { QRCode, QRCodeImage } from "./qr-code";
 import { Scroller } from "./scroller";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./select";
 
 const meta = {
   title: "UI/Base composition",
@@ -105,5 +112,57 @@ export const ScrollContainers: Story = {
     await expect(
       canvas.getByRole("region", { name: "History" }),
     ).toHaveTextContent("Previous run");
+  },
+};
+
+const sortItems = [
+  { value: "name", label: "Name" },
+  { value: "date", label: "Date" },
+];
+
+export const SelectListName: Story = {
+  render: () => (
+    <>
+      <span id="sort-label">Sort by</span>
+      <Select items={sortItems} defaultValue="name">
+        <SelectTrigger aria-labelledby="sort-label">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {sortItems.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Select items={sortItems} defaultValue="date">
+        <SelectTrigger aria-label="Group by">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {sortItems.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </>
+  ),
+  play: async ({ canvasElement, userEvent }) => {
+    const canvas = within(canvasElement);
+    // Options render in a portal outside the story's canvas.
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole("combobox", { name: "Sort by" }));
+    await expect(await page.findByRole("listbox")).toHaveAccessibleName(
+      "Sort by",
+    );
+    await userEvent.keyboard("{Escape}");
+    // The second list stays open, so the accessibility check covers it.
+    await userEvent.click(canvas.getByRole("combobox", { name: "Group by" }));
+    await expect(
+      await page.findByRole("listbox", { name: "Group by" }),
+    ).toBeVisible();
   },
 };

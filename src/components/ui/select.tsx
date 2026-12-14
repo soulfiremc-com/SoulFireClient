@@ -1,9 +1,56 @@
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import * as React from "react";
+import { useComposedRefs } from "@/lib/compose-refs";
 import { cn } from "@/lib/utils";
 
-const Select = SelectPrimitive.Root;
+// Base UI names the trigger but leaves the option list unnamed. The trigger
+// shares its element so the list can take the same name.
+const SelectTriggerContext = React.createContext<{
+  triggerElement: HTMLElement | null;
+  setTriggerElement: (element: HTMLElement | null) => void;
+}>({ triggerElement: null, setTriggerElement: () => {} });
+
+function Select<Value, Multiple extends boolean | undefined = false>(
+  props: SelectPrimitive.Root.Props<Value, Multiple>,
+) {
+  const [triggerElement, setTriggerElement] =
+    React.useState<HTMLElement | null>(null);
+  const context = React.useMemo(
+    () => ({ triggerElement, setTriggerElement }),
+    [triggerElement],
+  );
+  return (
+    <SelectTriggerContext value={context}>
+      <SelectPrimitive.Root {...props} />
+    </SelectTriggerContext>
+  );
+}
+
+// Gives the list the trigger's name: its aria-labelledby, its aria-label, or
+// the <label> elements that point at it.
+function listNameFromTrigger(
+  trigger: HTMLElement | null,
+): Pick<React.AriaAttributes, "aria-label" | "aria-labelledby"> {
+  if (!trigger) return {};
+  const labelledBy = trigger.getAttribute("aria-labelledby");
+  if (labelledBy) return { "aria-labelledby": labelledBy };
+  const label = trigger.getAttribute("aria-label");
+  if (label) return { "aria-label": label };
+  const labels =
+    trigger instanceof HTMLButtonElement ? Array.from(trigger.labels) : [];
+  if (labels.length === 0) return {};
+  if (labels.every((element) => element.id)) {
+    return {
+      "aria-labelledby": labels.map((element) => element.id).join(" "),
+    };
+  }
+  const text = labels
+    .map((element) => element.textContent.trim())
+    .filter(Boolean)
+    .join(" ");
+  return text ? { "aria-label": text } : {};
+}
 
 function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
   return (
@@ -29,12 +76,16 @@ function SelectTrigger({
   className,
   size = "default",
   children,
+  ref,
   ...props
 }: SelectPrimitive.Trigger.Props & {
   size?: "sm" | "default";
 }) {
+  const { setTriggerElement } = React.use(SelectTriggerContext);
+  const composedRef = useComposedRefs(ref, setTriggerElement);
   return (
     <SelectPrimitive.Trigger
+      ref={composedRef}
       data-slot="select-trigger"
       data-size={size}
       className={cn(
@@ -68,6 +119,7 @@ function SelectContent({
     SelectPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
   > & { listProps?: React.ComponentProps<typeof SelectPrimitive.List> }) {
+  const { triggerElement } = React.use(SelectTriggerContext);
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Positioner
@@ -88,7 +140,10 @@ function SelectContent({
           {...props}
         >
           <SelectScrollUpButton />
-          <SelectPrimitive.List {...listProps}>{children}</SelectPrimitive.List>
+          <SelectPrimitive.List
+            {...listNameFromTrigger(triggerElement)}
+            {...listProps}
+          >{children}</SelectPrimitive.List>
           <SelectScrollDownButton />
         </SelectPrimitive.Popup>
       </SelectPrimitive.Positioner>

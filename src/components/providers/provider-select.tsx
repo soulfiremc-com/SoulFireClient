@@ -25,9 +25,7 @@ export function ProviderSelect({
   const id = useId();
   return (
     <Field>
-      <FieldLabel id={`${id}-label`} htmlFor={id}>
-        {label}
-      </FieldLabel>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select
         items={items}
         value={value}
@@ -39,7 +37,7 @@ export function ProviderSelect({
         <SelectTrigger id={id} className="w-full">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent listProps={{ "aria-labelledby": `${id}-label` }}>
+        <SelectContent>
           <SelectGroup>
             {items.map((item) => (
               <SelectItem key={item.value} value={item.value}>

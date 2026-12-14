@@ -264,9 +264,7 @@ export function SdkQuickstart({
                     <SelectTrigger id={`${id}-instance`} className="w-full">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent
-                      listProps={{ "aria-label": t("sdk.targetTitle") }}
-                    >
+                    <SelectContent>
                       <SelectGroup>
                         {availableInstances.map((entry) => (
                           <SelectItem key={entry.id} value={entry.id}>
@@ -445,7 +443,7 @@ export function SdkQuickstart({
                 <SelectTrigger id={`${id}-bot`} className="w-full sm:max-w-sm">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent listProps={{ "aria-label": t("sdk.bot") }}>
+                <SelectContent>
                   <SelectGroup>
                     {bots.map((entry) => (
                       <SelectItem key={entry.id} value={entry.id}>
@@ -544,7 +542,7 @@ export function SdkQuickstart({
                   >
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent listProps={{ "aria-label": t("sdk.shell") }}>
+                  <SelectContent>
                     <SelectGroup>
                       <SelectItem value="posix">macOS / Linux</SelectItem>
                       <SelectItem value="powershell">
