@@ -28,12 +28,6 @@ import { getPseudoLocale, toIntlLocale } from "@/lib/intl-locale.ts";
 import { getLanguageFlag } from "@/lib/language-flags.ts";
 import type { BaseSettings } from "@/lib/types.ts";
 
-export {
-  updateBotConfigEntry,
-  updateInstanceConfigEntry,
-  updateServerConfigEntry,
-} from "@/lib/instance-mutations.ts";
-
 export const ROOT_USER_ID = "00000000-0000-0000-0000-000000000000";
 const LOCAL_STORAGE_TERMINAL_THEME_KEY = "terminal-theme";
 const LOCAL_STORAGE_DEMO_MODE_KEY = "demo-mode";

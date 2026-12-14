@@ -1,6 +1,6 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useRouteContext } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import {
   ArrowRightIcon,
   BlocksIcon,
@@ -58,12 +58,7 @@ import {
   type FirstBotSetupStep,
 } from "@/lib/first-bot-setup.ts";
 import type { InstanceInfoQueryData } from "@/lib/types.ts";
-import {
-  cn,
-  getSettingValue,
-  hasInstancePermission,
-  updateInstanceConfigEntry,
-} from "@/lib/utils.tsx";
+import { cn, getSettingValue, hasInstancePermission } from "@/lib/utils.tsx";
 import { displayText } from "@/lib/display-text";
 
 const STEPS: readonly { id: FirstBotSetupStep; icon: LucideIcon }[] = [
@@ -217,10 +212,6 @@ export function FirstBotSetup({
   const transport = use(TransportContext);
   // The demo cannot save, so the guide previews each step instead.
   const demo = transport === null;
-  const instanceInfoQueryOptions = useRouteContext({
-    from: "/_dashboard/instance/$instance",
-    select: (context) => context.instanceInfoQueryOptions,
-  });
   const [generateOpen, setGenerateOpen] = useState(false);
   const [starting, setStarting] = useState(false);
   const [startCount, setStartCount] = useState("1");
@@ -273,10 +264,6 @@ export function FirstBotSetup({
     [accounts],
   );
   const instanceParams = { instance: instanceInfo.id };
-  const invalidate = () =>
-    queryClient.invalidateQueries({
-      queryKey: instanceInfoQueryOptions.queryKey,
-    });
 
   const generateAtom = generateSetupAccountsAtom(instanceInfo.id);
   const generateAccounts = useAtomSet(generateAtom, { mode: "promise" });
@@ -413,19 +400,6 @@ export function FirstBotSetup({
                                   key={settingKey}
                                   namespace="bot"
                                   settingKey={settingKey}
-                                  config={instanceInfo.profile}
-                                  invalidateQuery={invalidate}
-                                  updateConfigEntry={(namespace, key, value) =>
-                                    updateInstanceConfigEntry(
-                                      namespace,
-                                      key,
-                                      value,
-                                      instanceInfo,
-                                      transport,
-                                      queryClient,
-                                      instanceInfoQueryOptions.queryKey,
-                                    )
-                                  }
                                 />
                               ),
                             )}

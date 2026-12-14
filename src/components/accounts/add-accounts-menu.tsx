@@ -55,7 +55,6 @@ import { useDeviceCodeLogin } from "@/hooks/use-device-code-login.ts";
 import { splitAccountCredentialPayloads } from "@/lib/account-credential-payloads.ts";
 import { ACCOUNT_PROVIDERS } from "@/lib/resource-providers.ts";
 import { getEnumKeyByValue } from "@/lib/types.ts";
-import { updateInstanceConfigEntry } from "@/lib/utils.tsx";
 
 const CREDENTIAL_FORMAT_KEYS = {
   [AccountTypeCredentials.OFFLINE]: "offline",
@@ -205,29 +204,8 @@ function useInstanceInfo() {
 
 /** One account import setting, saved to the project config. */
 function AccountSettingField({ settingKey }: { settingKey: string }) {
-  const queryClient = useQueryClient();
-  const transport = use(TransportContext);
-  const { instanceInfo, queryKey } = useInstanceInfo();
   return (
-    <InstanceSettingFieldByKey
-      namespace="account"
-      settingKey={settingKey}
-      invalidateQuery={async () => {
-        await queryClient.invalidateQueries({ queryKey });
-      }}
-      updateConfigEntry={async (namespace, key, value) => {
-        await updateInstanceConfigEntry(
-          namespace,
-          key,
-          value,
-          instanceInfo,
-          transport,
-          queryClient,
-          queryKey,
-        );
-      }}
-      config={instanceInfo.profile}
-    />
+    <InstanceSettingFieldByKey namespace="account" settingKey={settingKey} />
   );
 }
 

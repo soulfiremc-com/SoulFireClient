@@ -1,9 +1,5 @@
-import type { JsonValue } from "@bufbuild/protobuf";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useAtomSet } from "@effect/atom-react";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
   Link,
   useNavigate,
@@ -18,7 +14,7 @@ import {
   SlidersHorizontalIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { use, useId, useMemo } from "react";
+import { useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ContextMenuPortal } from "@/components/context-menu-portal.tsx";
 import {
@@ -26,7 +22,6 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu.tsx";
 import { ExternalLink } from "@/components/external-link.tsx";
-import { TransportContext } from "@/components/providers/transport-context.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
   Card,
@@ -47,17 +42,14 @@ import type {
 } from "@/generated/soulfire/common_pb";
 import { useContextMenu } from "@/hooks/use-context-menu.ts";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard.ts";
-import { useSettingSaveError } from "@/hooks/use-setting-save-error.ts";
-import { DemoReadOnlyError } from "@/lib/instance-mutations.ts";
-import { settingMutationOptions } from "@/lib/setting-mutation-options.ts";
-import type { BaseSettings } from "@/lib/types.ts";
 import {
-  getSettingValue,
-  openExternalUrl,
-  updateBotConfigEntry,
-  updateInstanceConfigEntry,
-  updateServerConfigEntry,
-} from "@/lib/utils.tsx";
+  saveSetting,
+  settingDisplayName,
+  settingWriteAtom,
+} from "@/components/setting-atoms.ts";
+import type { SettingTarget } from "@/lib/operation-scope.ts";
+import type { BaseSettings } from "@/lib/types.ts";
+import { getSettingValue, openExternalUrl } from "@/lib/utils.tsx";
 import DynamicIcon from "./dynamic-icon";
 
 function PluginInfoCardContent(props: {
@@ -272,11 +264,17 @@ function PluginCardTitle(props: { settingsEntry: SettingsPage }) {
   );
 }
 
+/**
+ * Reads whether a plugin is enabled for a target and returns the switch
+ * handler that saves a change.
+ */
 function usePluginEnabledState(
+  target: SettingTarget,
   settingsEntry: SettingsPage,
   profile: BaseSettings,
   settingsDefinitions: SettingsDefinition[],
 ) {
+  const queryClient = useQueryClient();
   const enabledIdentifier = settingsEntry.enabledIdentifier;
   const enabledDefinition = useMemo(
     () =>
@@ -291,13 +289,27 @@ function usePluginEnabledState(
     () => getSettingValue(profile, enabledDefinition) === true,
     [profile, enabledDefinition],
   );
-  const onSaveError = useSettingSaveError(
-    enabledDefinition,
-    enabledIdentifier
-      ? `${enabledIdentifier.namespace}:${enabledIdentifier.key}`
-      : settingsEntry.id,
+  const namespace = enabledIdentifier?.namespace ?? settingsEntry.id;
+  const key = enabledIdentifier?.key ?? "enabled";
+  const toggle = useAtomSet(
+    settingWriteAtom({ target, namespace, key, action: "toggle" }),
   );
-  return { enabledIdentifier, enabledValue, onSaveError };
+  const onEnabledChange = (value: boolean) => {
+    if (!enabledIdentifier) return;
+    toggle({
+      queryClient,
+      name: settingDisplayName(
+        enabledDefinition,
+        `${enabledIdentifier.namespace}:${enabledIdentifier.key}`,
+      ),
+      write: saveSetting(queryClient, target)(
+        enabledIdentifier.namespace,
+        enabledIdentifier.key,
+        value,
+      ),
+    });
+  };
+  return { enabledValue, onEnabledChange };
 }
 
 export function InstancePluginInfoCard(props: {
@@ -311,52 +323,19 @@ export function InstancePluginInfoCard(props: {
     select: (context) => context.instanceInfoQueryOptions,
   });
   const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
-  const profile = instanceInfo.profile;
-  const transport = use(TransportContext);
-  const queryClient = useQueryClient();
-
-  const { enabledIdentifier, enabledValue, onSaveError } =
-    usePluginEnabledState(
-      props.settingsEntry,
-      profile,
-      instanceInfo.settingsDefinitions,
-    );
-
-  const setEnabledMutation = useMutation({
-    ...settingMutationOptions(
-      { type: "instance", instanceId: instanceInfo.id },
-      enabledIdentifier?.namespace ?? props.settingsEntry.id,
-      enabledIdentifier?.key ?? "enabled",
-      "toggle",
-    ),
-    mutationFn: async (value: JsonValue) => {
-      if (!enabledIdentifier) return;
-      // The shared mutation handler explains that the demo does not save.
-      if (!transport) throw DemoReadOnlyError.make({});
-      await updateInstanceConfigEntry(
-        enabledIdentifier.namespace,
-        enabledIdentifier.key,
-        value,
-        instanceInfo,
-        transport,
-        queryClient,
-        instanceInfoQueryOptions.queryKey,
-      );
-    },
-    onError: onSaveError,
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: instanceInfoQueryOptions.queryKey,
-      });
-    },
-  });
+  const { enabledValue, onEnabledChange } = usePluginEnabledState(
+    { type: "instance", instanceId: instanceInfo.id },
+    props.settingsEntry,
+    instanceInfo.profile,
+    instanceInfo.settingsDefinitions,
+  );
 
   return (
     <PluginInfoCardContent
       settingsEntry={props.settingsEntry}
       plugin={props.plugin}
       enabledValue={enabledValue}
-      onEnabledChange={setEnabledMutation.mutate}
+      onEnabledChange={onEnabledChange}
       note={props.note}
       settingsUrl={`/instance/${instanceInfo.id}/settings/${props.settingsEntry.id}`}
       link={
@@ -382,48 +361,14 @@ export function BotPluginInfoCard(props: {
   instanceId: string;
   botId: string;
   cardSize?: "default" | "sm" | undefined;
-  instanceInfoQueryKey: readonly unknown[];
   settingsDefinitions: SettingsDefinition[];
 }) {
-  const transport = use(TransportContext);
-  const queryClient = useQueryClient();
-
-  const { enabledIdentifier, enabledValue, onSaveError } =
-    usePluginEnabledState(
-      props.settingsEntry,
-      props.botConfig,
-      props.settingsDefinitions,
-    );
-
-  const setEnabledMutation = useMutation({
-    ...settingMutationOptions(
-      { type: "bot", instanceId: props.instanceId, botId: props.botId },
-      enabledIdentifier?.namespace ?? props.settingsEntry.id,
-      enabledIdentifier?.key ?? "enabled",
-      "toggle",
-    ),
-    mutationFn: async (value: JsonValue) => {
-      if (!enabledIdentifier) return;
-      // The shared mutation handler explains that the demo does not save.
-      if (!transport) throw DemoReadOnlyError.make({});
-      await updateBotConfigEntry(
-        enabledIdentifier.namespace,
-        enabledIdentifier.key,
-        value,
-        props.instanceId,
-        props.botId,
-        transport,
-        queryClient,
-        props.instanceInfoQueryKey,
-      );
-    },
-    onError: onSaveError,
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: props.instanceInfoQueryKey,
-      });
-    },
-  });
+  const { enabledValue, onEnabledChange } = usePluginEnabledState(
+    { type: "bot", instanceId: props.instanceId, botId: props.botId },
+    props.settingsEntry,
+    props.botConfig,
+    props.settingsDefinitions,
+  );
 
   return (
     <PluginInfoCardContent
@@ -431,7 +376,7 @@ export function BotPluginInfoCard(props: {
       plugin={props.plugin}
       cardSize={props.cardSize}
       enabledValue={enabledValue}
-      onEnabledChange={setEnabledMutation.mutate}
+      onEnabledChange={onEnabledChange}
       link={<PluginCardTitle settingsEntry={props.settingsEntry} />}
     />
   );
@@ -446,51 +391,19 @@ export function ServerPluginInfoCard(props: {
     select: (context) => context.serverInfoQueryOptions,
   });
   const { data: serverInfo } = useSuspenseQuery(serverInfoQueryOptions);
-  const profile = serverInfo.profile;
-  const transport = use(TransportContext);
-  const queryClient = useQueryClient();
-
-  const { enabledIdentifier, enabledValue, onSaveError } =
-    usePluginEnabledState(
-      props.settingsEntry,
-      profile,
-      serverInfo.settingsDefinitions,
-    );
-
-  const setEnabledMutation = useMutation({
-    ...settingMutationOptions(
-      { type: "server" },
-      enabledIdentifier?.namespace ?? props.settingsEntry.id,
-      enabledIdentifier?.key ?? "enabled",
-      "toggle",
-    ),
-    mutationFn: async (value: JsonValue) => {
-      if (!enabledIdentifier) return;
-      // The shared mutation handler explains that the demo does not save.
-      if (!transport) throw DemoReadOnlyError.make({});
-      await updateServerConfigEntry(
-        enabledIdentifier.namespace,
-        enabledIdentifier.key,
-        value,
-        transport,
-        queryClient,
-        serverInfoQueryOptions.queryKey,
-      );
-    },
-    onError: onSaveError,
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: serverInfoQueryOptions.queryKey,
-      });
-    },
-  });
+  const { enabledValue, onEnabledChange } = usePluginEnabledState(
+    { type: "server" },
+    props.settingsEntry,
+    serverInfo.profile,
+    serverInfo.settingsDefinitions,
+  );
 
   return (
     <PluginInfoCardContent
       settingsEntry={props.settingsEntry}
       plugin={props.plugin}
       enabledValue={enabledValue}
-      onEnabledChange={setEnabledMutation.mutate}
+      onEnabledChange={onEnabledChange}
       settingsUrl={`/user/admin/settings/${props.settingsEntry.id}`}
       link={
         <Link

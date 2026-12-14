@@ -1,13 +1,28 @@
 import type { JsonValue } from "@bufbuild/protobuf";
-import { useMutation } from "@tanstack/react-query";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { AsyncResult } from "effect/reactivity";
 import { useState } from "react";
 import type { SettingsDefinition } from "@/generated/soulfire/common_pb";
-import { useSettingSaveError } from "@/hooks/use-setting-save-error.ts";
-import { isDemoReadOnlyError } from "@/lib/instance-mutations.ts";
 import {
-  settingMutationOptions,
-  type SettingMutationTarget,
-} from "@/lib/setting-mutation-options.ts";
+  type SettingSave,
+  settingDisplayName,
+  settingWriteAtom,
+} from "@/components/setting-atoms.ts";
+import type { SettingTarget } from "@/lib/operation-scope.ts";
+
+export type SettingWriteStatus = "idle" | "pending" | "success" | "error";
+
+/** The state of the writes this field started. */
+export function settingWriteStatus(
+  started: boolean,
+  result: AsyncResult.AsyncResult<unknown, unknown>,
+): SettingWriteStatus {
+  if (!started) return "idle";
+  if (result.waiting) return "pending";
+  if (AsyncResult.isInitial(result)) return "idle";
+  return AsyncResult.isSuccess(result) ? "success" : "error";
+}
 
 /**
  * Picks the value a setting shows. Toggles and option pickers have no draft
@@ -17,17 +32,13 @@ import {
 function getShownSettingValue(
   definition: SettingsDefinition | undefined,
   storedValue: JsonValue,
-  mutation: { isPending: boolean; variables: JsonValue | undefined },
+  pending: { value: JsonValue } | undefined,
   unsaved: { value: JsonValue } | undefined,
 ): JsonValue {
   if (unsaved) return unsaved.value;
   const type = definition?.type.case;
-  if (
-    mutation.isPending &&
-    mutation.variables !== undefined &&
-    (type === "bool" || type === "combo")
-  ) {
-    return mutation.variables;
+  if (pending !== undefined && (type === "bool" || type === "combo")) {
+    return pending.value;
   }
   return storedValue;
 }
@@ -35,58 +46,56 @@ function getShownSettingValue(
 /** Saves one setting value and reports what the field should show. */
 export function useSettingValueMutation(options: {
   definition: SettingsDefinition | undefined;
-  target: SettingMutationTarget;
+  target: SettingTarget;
   namespace: string;
   settingKey: string;
   storedValue: JsonValue;
   persisted: boolean;
-  save: (value: JsonValue) => Promise<void>;
-  invalidate: () => Promise<void>;
+  save: SettingSave;
 }) {
   const { definition, namespace, settingKey } = options;
   const type = definition?.type.case;
-  const onSaveError = useSettingSaveError(
-    definition,
-    `${namespace}:${settingKey}`,
-  );
-  const [unsavedValue, setUnsavedValue] = useState<{ value: JsonValue }>();
-  const mutation = useMutation({
-    ...settingMutationOptions(options.target, namespace, settingKey, "value"),
-    onMutate: (value: JsonValue) => {
-      if (!options.persisted) setUnsavedValue({ value });
-    },
-    mutationFn: async (value: JsonValue) => {
-      try {
-        await options.save(value);
-      } catch (error) {
-        // The demo keeps the value for this session and already says that it
-        // does not save, so a refused write is not reported as a failure.
-        if (!options.persisted && isDemoReadOnlyError(error)) return;
-        throw error;
-      }
-    },
-    onError: onSaveError,
-    onSettled: options.invalidate,
+  const queryClient = useQueryClient();
+  const atom = settingWriteAtom({
+    target: options.target,
+    namespace,
+    key: settingKey,
+    action: "value",
   });
+  const result = useAtomValue(atom);
+  const write = useAtomSet(atom);
+  const writeAsync = useAtomSet(atom, { mode: "promise" });
+  const [unsavedValue, setUnsavedValue] = useState<{ value: JsonValue }>();
+  const [lastValue, setLastValue] = useState<{ value: JsonValue }>();
+  const status = settingWriteStatus(lastValue !== undefined, result);
+  const name = settingDisplayName(definition, `${namespace}:${settingKey}`);
+  const start = (value: JsonValue) => {
+    if (!options.persisted) setUnsavedValue({ value });
+    setLastValue({ value });
+    return {
+      queryClient,
+      name,
+      write: options.save(namespace, settingKey, value),
+    };
+  };
+  const saveNow = (value: JsonValue) => {
+    write(start(value));
+  };
   return {
     value: getShownSettingValue(
       definition,
       options.storedValue,
-      mutation,
+      status === "pending" ? lastValue : undefined,
       unsavedValue,
     ),
-    pending: mutation.isPending,
-    status: mutation.status,
+    pending: status === "pending",
+    status,
     // Toggles and option pickers save at once. Fields with drafts await the
     // save, so they can keep the draft and handle the failure themselves.
     changeCallback:
       type === "bool" || type === "combo" || type === undefined
-        ? (value: JsonValue) => {
-            mutation.mutate(value);
-          }
-        : mutation.mutateAsync,
-    reset: (value: JsonValue) => {
-      mutation.mutate(value);
-    },
+        ? saveNow
+        : (value: JsonValue) => writeAsync(start(value)),
+    reset: saveNow,
   };
 }

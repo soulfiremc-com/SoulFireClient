@@ -1,11 +1,7 @@
 import type { TFunction } from "i18next";
 import type { JsonValue } from "@bufbuild/protobuf";
-import type { Transport } from "@connectrpc/connect";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
 import { RotateCcwIcon, SearchIcon } from "lucide-react";
 import { Suspense, use, useEffect, useMemo, useState } from "react";
@@ -53,17 +49,18 @@ import {
   SettingsPageEntryScopeType,
 } from "@/generated/soulfire/common_pb";
 import { useIsMobile } from "@/hooks/use-mobile.ts";
-import { useSettingSaveError } from "@/hooks/use-setting-save-error.ts";
 import { useSettingValueMutation } from "@/hooks/use-setting-value-mutation.ts";
-import { settingMutationOptions } from "@/lib/setting-mutation-options.ts";
+import {
+  resetBotSetting,
+  saveSetting,
+  settingDisplayName,
+  settingWriteAtom,
+} from "@/components/setting-atoms.ts";
 import { valueToJson } from "@/lib/protobuf.ts";
 import type { BaseSettings, ProfileAccount } from "@/lib/types.ts";
-import {
-  removeBotConfigEntry,
-  updateBotConfigEntry,
-} from "@/lib/instance-mutations.ts";
 import { cn, getSettingIdentifierKey, getSettingValue } from "@/lib/utils.tsx";
 import { isOneOf } from "@/lib/is-one-of";
+import { stringifyJson } from "@/lib/json.ts";
 import { requireField } from "@/lib/require-field";
 import { displayText } from "@/lib/display-text";
 import { generateN } from "@/lib/generate-n.ts";
@@ -189,7 +186,7 @@ function getSettingDescription(definition: SettingsDefinition): string {
 }
 
 function areJsonValuesEqual(left: JsonValue, right: JsonValue): boolean {
-  return JSON.stringify(left) === JSON.stringify(right);
+  return stringifyJson(left) === stringifyJson(right);
 }
 
 function formatSettingValue(
@@ -299,65 +296,35 @@ function sourceLabel(
 function BotSettingRow(props: {
   botId: string;
   instanceId: string;
-  instanceInfoQueryKey: readonly unknown[];
   row: ResolvedBotSetting;
   showPage: boolean;
-  transport: Transport | null;
+  persisted: boolean;
 }) {
   const { t } = useTranslation("instance");
   const queryClient = useQueryClient();
-  const onSaveError = useSettingSaveError(
-    props.row.definition,
-    `${props.row.identifier.namespace}:${props.row.identifier.key}`,
-  );
+  const { namespace, key } = props.row.identifier;
+  const target = {
+    type: "bot",
+    instanceId: props.instanceId,
+    botId: props.botId,
+  } as const;
   const setting = useSettingValueMutation({
     definition: props.row.definition,
-    target: { type: "bot", instanceId: props.instanceId, botId: props.botId },
-    namespace: props.row.identifier.namespace,
-    settingKey: props.row.identifier.key,
+    target,
+    namespace,
+    settingKey: key,
     storedValue: props.row.effectiveValue,
-    persisted: props.transport !== null,
-    save: async (value: JsonValue) =>
-      updateBotConfigEntry(
-        props.row.identifier.namespace,
-        props.row.identifier.key,
-        value,
-        props.instanceId,
-        props.botId,
-        props.transport,
-        queryClient,
-        props.instanceInfoQueryKey,
-      ),
-    invalidate: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: props.instanceInfoQueryKey,
-      });
-    },
+    persisted: props.persisted,
+    save: saveSetting(queryClient, target),
   });
-  const resetMutation = useMutation({
-    ...settingMutationOptions(
-      { type: "bot", instanceId: props.instanceId, botId: props.botId },
-      props.row.identifier.namespace,
-      props.row.identifier.key,
-      "reset",
-    ),
-    mutationFn: async () =>
-      removeBotConfigEntry(
-        props.row.identifier.namespace,
-        props.row.identifier.key,
-        props.instanceId,
-        props.botId,
-        props.transport,
-        queryClient,
-        props.instanceInfoQueryKey,
-      ),
-    onError: onSaveError,
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: props.instanceInfoQueryKey,
-      });
-    },
+  const resetAtom = settingWriteAtom({
+    target,
+    namespace,
+    key,
+    action: "reset",
   });
+  const resetPending = useAtomValue(resetAtom).waiting;
+  const reset = useAtomSet(resetAtom);
 
   return (
     <section className="border-b px-4 py-3 last:border-b-0">
@@ -442,9 +409,16 @@ function BotSettingRow(props: {
             variant="ghost"
             size="xs"
             onClick={() => {
-              resetMutation.mutate();
+              reset({
+                queryClient,
+                name: settingDisplayName(
+                  props.row.definition,
+                  `${namespace}:${key}`,
+                ),
+                write: resetBotSetting(queryClient, target, namespace, key),
+              });
             }}
-            disabled={resetMutation.isPending}
+            disabled={resetPending}
           >
             <RotateCcwIcon data-icon="inline-start" />
             {t("account.config.resetOverride")}
@@ -811,10 +785,9 @@ function DialogContentInner({
                   key={getSettingIdentifierKey(row.identifier)}
                   botId={account.profileId}
                   instanceId={instanceInfo.id}
-                  instanceInfoQueryKey={instanceInfoQueryOptions.queryKey}
                   row={row}
                   showPage
-                  transport={transport}
+                  persisted={transport !== null}
                 />
               ))}
             </div>
@@ -937,7 +910,6 @@ function DialogContentInner({
                         cardSize="sm"
                         instanceId={instanceInfo.id}
                         botId={account.profileId}
-                        instanceInfoQueryKey={instanceInfoQueryOptions.queryKey}
                         settingsDefinitions={instanceInfo.settingsDefinitions}
                       />
                     </div>
@@ -956,10 +928,9 @@ function DialogContentInner({
                         key={getSettingIdentifierKey(identifier)}
                         botId={account.profileId}
                         instanceId={instanceInfo.id}
-                        instanceInfoQueryKey={instanceInfoQueryOptions.queryKey}
                         row={row}
                         showPage={false}
-                        transport={transport}
+                        persisted={transport !== null}
                       />
                     );
                   })}

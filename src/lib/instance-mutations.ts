@@ -81,7 +81,7 @@ export function cacheEdit<T>(
  * it marks the edited queries as invalid, so the next fetch loads full server
  * state. Callers still invalidate on settle to refetch at once.
  */
-function optimisticWriteEffect(
+function optimisticWrite(
   transport: Transport | null,
   queryClient: QueryClient,
   edits: readonly CacheEdit[],
@@ -112,18 +112,6 @@ function optimisticWriteEffect(
       ),
     );
   });
-}
-
-/** `optimisticWriteEffect` for callers outside the Effect Atom runtime. */
-export function optimisticWrite(
-  transport: Transport | null,
-  queryClient: QueryClient,
-  edits: readonly CacheEdit[],
-  write: (transport: Transport) => Effect.Effect<unknown, ConnectError>,
-): Promise<void> {
-  return optimisticWriteEffect(transport, queryClient, edits, write).pipe(
-    Effect.runPromise,
-  );
 }
 
 function updateEntry<T extends BaseSettings>(
@@ -402,7 +390,7 @@ export function addInstanceAccountsBatch(
   queryClient: QueryClient,
   instanceInfoQueryKey: QueryKey,
 ) {
-  return optimisticWriteEffect(
+  return optimisticWrite(
     transport,
     queryClient,
     [
@@ -427,7 +415,7 @@ export function removeInstanceAccountsBatch(
   instanceInfoQueryKey: QueryKey,
 ) {
   const removed = new Set(profileIds);
-  return optimisticWriteEffect(
+  return optimisticWrite(
     transport,
     queryClient,
     [
@@ -462,7 +450,7 @@ export function applyGeneratedAccounts(
     );
   }
 
-  return optimisticWriteEffect(
+  return optimisticWrite(
     transport,
     queryClient,
     [
@@ -486,7 +474,7 @@ export function addInstanceProxiesBatch(
   queryClient: QueryClient,
   instanceInfoQueryKey: QueryKey,
 ) {
-  return optimisticWriteEffect(
+  return optimisticWrite(
     transport,
     queryClient,
     [
@@ -510,7 +498,7 @@ export function removeInstanceProxyEntries(
   queryClient: QueryClient,
   instanceInfoQueryKey: QueryKey,
 ) {
-  return optimisticWriteEffect(
+  return optimisticWrite(
     transport,
     queryClient,
     [

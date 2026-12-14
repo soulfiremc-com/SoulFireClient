@@ -1,11 +1,15 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { Effect } from "effect";
+import { Console, Effect } from "effect";
+import { saveAs } from "file-saver";
 import { Atom } from "effect/reactivity";
 import { toast } from "sonner";
 import { ProxyProto_Type } from "@/generated/soulfire/common_pb";
 import { proxyBatchType } from "@/lib/analytics-events.ts";
 import { appRuntime, ServerTransport } from "@/lib/atom-runtime.ts";
 import { reportDemoWrite, withMutationToast } from "@/lib/atom-toast.ts";
+import { desktop, isDesktopApp } from "@/lib/desktop.ts";
+import { desktopCall } from "@/lib/desktop-call.ts";
+import { createTextBlob } from "@/lib/download.ts";
 import { toastError } from "@/lib/error-toast.ts";
 import i18n from "@/lib/i18n";
 import {
@@ -274,3 +278,38 @@ export const removeProxyAtom = Atom.family((instanceId: string) =>
     )
     .pipe(Atom.keepAlive),
 );
+
+/**
+ * Saves exported proxies as a text file. The desktop app asks where to save
+ * it. A failed desktop save is logged.
+ */
+export const exportProxyFileAtom = appRuntime
+  .fn(
+    Effect.fn("exportProxyFile")(function* ({
+      content,
+      filename,
+    }: {
+      readonly content: string;
+      readonly filename: string;
+    }) {
+      if (!isDesktopApp()) {
+        yield* Effect.sync(() => {
+          saveAs(createTextBlob(content), filename);
+        });
+        return;
+      }
+      yield* Effect.gen(function* () {
+        const selected = yield* desktopCall(() =>
+          desktop.dialog.save({
+            title: filename,
+            filters: [{ name: i18n.t("common:textFile"), extensions: ["txt"] }],
+          }),
+        );
+        // The desktop app adds a missing .txt extension itself.
+        if (selected)
+          yield* desktopCall(() => desktop.fs.writeTextFile(selected, content));
+      }).pipe(Effect.catch(Console.error));
+    }),
+    { concurrent: true },
+  )
+  .pipe(Atom.keepAlive);

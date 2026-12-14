@@ -80,3 +80,35 @@ export const containerScopeKey = (
 
 export const hotbarScopeKey = (instanceId: string, botId: string) =>
   stringifyJson(["bot-hotbar", instanceId, botId]);
+
+/**
+ * Writes to one setting, keyed by `settingScopeKey`. Value edits, resets and
+ * plugin toggles of the same setting share one queue, so a reset runs after
+ * the edits before it.
+ */
+export const settingScope = makeOperationScope();
+
+export type SettingTarget =
+  | { readonly type: "server" }
+  | { readonly type: "instance"; readonly instanceId: string }
+  | {
+      readonly type: "bot";
+      readonly instanceId: string;
+      readonly botId: string;
+    };
+
+export const settingScopeKey = (
+  target: SettingTarget,
+  namespace: string,
+  key: string,
+) =>
+  stringifyJson([
+    "setting",
+    ...(target.type === "server"
+      ? [target.type]
+      : target.type === "instance"
+        ? [target.type, target.instanceId]
+        : [target.type, target.instanceId, target.botId]),
+    namespace,
+    key,
+  ]);

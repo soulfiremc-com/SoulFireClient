@@ -12,11 +12,7 @@ import {
 import { appRuntime, ServerTransport } from "@/lib/atom-runtime.ts";
 import { reportDemoWrite, withProgressToast } from "@/lib/atom-toast.ts";
 import i18n from "@/lib/i18n";
-import {
-  isDemoReadOnlyError,
-  setSelfEmail,
-  setSelfUsername,
-} from "@/lib/instance-mutations.ts";
+import { setSelfEmail, setSelfUsername } from "@/lib/instance-mutations.ts";
 import { createRpcClient } from "@/lib/rpc";
 import { startImpersonation } from "@/lib/web-rpc.ts";
 
@@ -52,11 +48,9 @@ const selfProfileAtom = (
           value,
         }: SelfProfileUpdate) {
           const transport = yield* currentTransport;
-          yield* Effect.tryPromise({
-            try: () => write(value, transport, queryClient, clientDataQueryKey),
-            catch: (error) =>
-              isDemoReadOnlyError(error) ? error : ConnectError.from(error),
-          }).pipe(reportDemoWrite);
+          yield* write(value, transport, queryClient, clientDataQueryKey).pipe(
+            reportDemoWrite,
+          );
         },
         (effect, { queryClient, clientDataQueryKey }) =>
           effect.pipe(

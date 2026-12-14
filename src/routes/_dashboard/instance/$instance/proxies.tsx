@@ -2,7 +2,6 @@ import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ColumnDef, ReactTable } from "@tanstack/react-table";
-import { saveAs } from "file-saver";
 import {
   ArrowLeftIcon,
   CircleQuestionMarkIcon,
@@ -42,6 +41,7 @@ import ImportDialog from "@/components/dialog/import-dialog.tsx";
 import { ProxyImportReview } from "@/components/dialog/proxy-import-review";
 import ProxyProvidersDialog from "@/components/dialog/proxy-providers-dialog.tsx";
 import {
+  exportProxyFileAtom,
   importProxiesAtom,
   removeFailedProxiesAtom,
   removeProxiesAtom,
@@ -86,8 +86,6 @@ import { useContextMenu } from "@/hooks/use-context-menu.ts";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard.ts";
 import { useDataTable } from "@/hooks/use-data-table.ts";
 import type { dataTableFeatures } from "@/lib/data-table-features";
-import { desktop, isDesktopApp } from "@/lib/desktop.ts";
-import { createTextBlob } from "@/lib/download.ts";
 import i18n from "@/lib/i18n.ts";
 import { guidedTableValidateSearch } from "@/lib/parsers.ts";
 import { PAGE_HIDDEN_SETTINGS } from "@/lib/settings-discovery.ts";
@@ -105,8 +103,6 @@ import {
 } from "@/lib/types.ts";
 import { StatTile, StatTileGrid } from "@/components/stat-tile.tsx";
 import { formatNumber } from "@/lib/format.ts";
-import { updateInstanceConfigEntry } from "@/lib/instance-mutations.ts";
-import { runAsync } from "@/lib/utils.tsx";
 import { requireField } from "@/lib/require-field";
 
 const PROXY_CHECK_SETTING_KEYS = [
@@ -128,11 +124,6 @@ function ProxyCheckDialog({
 }) {
   const { t } = useTranslation("instance");
   const [removeFailed, setRemoveFailed] = useState(true);
-  const queryClient = useQueryClient();
-  const { instanceInfoQueryOptions } = Route.useRouteContext();
-  const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
-  const profile = instanceInfo.profile;
-  const transport = use(TransportContext);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -149,23 +140,6 @@ function ProxyCheckDialog({
               key={key}
               namespace="proxy"
               settingKey={key}
-              invalidateQuery={async () => {
-                await queryClient.invalidateQueries({
-                  queryKey: instanceInfoQueryOptions.queryKey,
-                });
-              }}
-              updateConfigEntry={async (namespace, settingKey, value) => {
-                await updateInstanceConfigEntry(
-                  namespace,
-                  settingKey,
-                  value,
-                  instanceInfo,
-                  transport,
-                  queryClient,
-                  instanceInfoQueryOptions.queryKey,
-                );
-              }}
-              config={profile}
             />
           ))}
           <Field orientation="horizontal">
@@ -259,29 +233,6 @@ function uiProxyTypeToProto(type: SimpleProxyType): ProxyProto_Type {
     default: {
       return type satisfies never;
     }
-  }
-}
-
-function saveProxyFile(content: string, filename: string) {
-  if (isDesktopApp()) {
-    runAsync(async () => {
-      const selected = await desktop.dialog.save({
-        title: filename,
-        filters: [
-          {
-            name: i18n.t("common:textFile"),
-            extensions: ["txt"],
-          },
-        ],
-      });
-
-      // The desktop app adds a missing .txt extension itself.
-      if (selected) {
-        await desktop.fs.writeTextFile(selected, content);
-      }
-    });
-  } else {
-    saveAs(createTextBlob(content), filename);
   }
 }
 
@@ -680,6 +631,7 @@ function ExtraHeader(props: {
   const selectedProxyCount =
     props.table.getFilteredSelectedRowModel().rows.length;
 
+  const exportProxyFile = useAtomSet(exportProxyFileAtom);
   const exportSelectedProxies = useCallback(
     (mode: "uri" | "http" | "socks4" | "socks5") => {
       const selectedRows = props.table
@@ -688,7 +640,7 @@ function ExtraHeader(props: {
 
       if (mode === "uri") {
         const lines = selectedRows.map((proxy) => formatProxyAsURI(proxy));
-        saveProxyFile(lines.join("\n"), "proxies.txt");
+        exportProxyFile({ content: lines.join("\n"), filename: "proxies.txt" });
       } else {
         const typeMap = {
           http: ProxyProto_Type.HTTP,
@@ -701,10 +653,13 @@ function ExtraHeader(props: {
           return;
         }
         const lines = filtered.map((proxy) => formatProxyAsFlat(proxy));
-        saveProxyFile(lines.join("\n"), `${mode}-proxies.txt`);
+        exportProxyFile({
+          content: lines.join("\n"),
+          filename: `${mode}-proxies.txt`,
+        });
       }
     },
-    [props.table, t],
+    [exportProxyFile, props.table, t],
   );
 
   const { table, checkProxies, removeProxies } = props;

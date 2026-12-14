@@ -98,13 +98,15 @@ test("a poll that started before the write cannot replace the optimistic edit", 
       })
       .catch(() => undefined);
 
-    await setInstanceFriendlyName(
-      "After",
-      { id: instanceId },
-      instanceTransport(() => {}),
-      client,
-      infoKey,
-      listKey,
+    await Effect.runPromise(
+      setInstanceFriendlyName(
+        "After",
+        { id: instanceId },
+        instanceTransport(() => {}),
+        client,
+        infoKey,
+        listKey,
+      ),
     );
     releasePoll();
     await poll;
@@ -132,15 +134,17 @@ test("renaming updates the project in the cached project list", async () => {
       }),
     );
     let calls = 0;
-    await setInstanceFriendlyName(
-      "After",
-      { id: instanceId },
-      instanceTransport(() => {
-        calls++;
-      }),
-      client,
-      infoKey,
-      listKey,
+    await Effect.runPromise(
+      setInstanceFriendlyName(
+        "After",
+        { id: instanceId },
+        instanceTransport(() => {
+          calls++;
+        }),
+        client,
+        infoKey,
+        listKey,
+      ),
     );
     assert.equal(calls, 1);
     assert.deepEqual(
@@ -225,15 +229,29 @@ test("bot settings are added, replaced, and removed on the bot's account only", 
         persistentMetadata: [],
       }).settings;
     const save = (key: string, value: number) =>
-      updateBotConfigEntry(
-        "bot",
-        key,
-        value,
-        instanceId,
-        botId,
-        transport,
-        client,
-        infoKey,
+      Effect.runPromise(
+        updateBotConfigEntry(
+          "bot",
+          key,
+          value,
+          instanceId,
+          botId,
+          transport,
+          client,
+          infoKey,
+        ),
+      );
+    const remove = (key: string) =>
+      Effect.runPromise(
+        removeBotConfigEntry(
+          "bot",
+          key,
+          instanceId,
+          botId,
+          transport,
+          client,
+          infoKey,
+        ),
       );
 
     await save("join-delay", 1);
@@ -241,24 +259,8 @@ test("bot settings are added, replaced, and removed on the bot's account only", 
     await save("max-bots", 5);
     assert.deepEqual(botConfig(), { bot: { "join-delay": 2, "max-bots": 5 } });
 
-    await removeBotConfigEntry(
-      "bot",
-      "join-delay",
-      instanceId,
-      botId,
-      transport,
-      client,
-      infoKey,
-    );
-    await removeBotConfigEntry(
-      "bot",
-      "max-bots",
-      instanceId,
-      botId,
-      transport,
-      client,
-      infoKey,
-    );
+    await remove("join-delay");
+    await remove("max-bots");
     assert.deepEqual(botConfig(), {});
     assert.deepEqual(
       client
@@ -280,15 +282,17 @@ test("a bot setting joins an existing namespace", async () => {
       config: [toSettingsNamespace("bot", { "join-delay": 1 })],
     };
     client.setQueryData(infoKey, info);
-    await updateBotConfigEntry(
-      "bot",
-      "max-bots",
-      5,
-      instanceId,
-      botId,
-      instanceTransport(() => {}),
-      client,
-      infoKey,
+    await Effect.runPromise(
+      updateBotConfigEntry(
+        "bot",
+        "max-bots",
+        5,
+        instanceId,
+        botId,
+        instanceTransport(() => {}),
+        client,
+        infoKey,
+      ),
     );
     const config =
       client.getQueryData<InstanceInfoQueryData>(infoKey)?.profile.accounts[0]

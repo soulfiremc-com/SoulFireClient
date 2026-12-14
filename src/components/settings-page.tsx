@@ -1,4 +1,3 @@
-import type { JsonValue } from "@bufbuild/protobuf";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useLocation, useRouteContext } from "@tanstack/react-router";
 import {
@@ -57,10 +56,8 @@ import {
   isFocusedSetting,
   type SettingFocus,
 } from "@/lib/settings-focus";
-import {
-  settingMutationOptions,
-  type SettingMutationTarget,
-} from "@/lib/setting-mutation-options.ts";
+import { settingScopeKey, type SettingTarget } from "@/lib/operation-scope.ts";
+import { type SettingSave, saveSetting } from "@/components/setting-atoms.ts";
 import { settingDestination } from "@/lib/command-palette.ts";
 import {
   filterSettingsEntries,
@@ -69,11 +66,8 @@ import {
   groupSettingsEntries,
 } from "@/lib/settings-discovery.ts";
 import type { BaseSettings } from "@/lib/types.ts";
-import {
-  updateInstanceConfigEntry,
-  updateServerConfigEntry,
-} from "@/lib/instance-mutations.ts";
 import { isChangedFromDefault } from "@/lib/setting-default-value.ts";
+import { stringifyJson } from "@/lib/json.ts";
 import { cn, getSettingValue } from "@/lib/utils.tsx";
 
 /** True when the setting's control needs the full content width. */
@@ -87,15 +81,10 @@ function isWideSetting(type: SettingsDefinition["type"]): boolean {
 }
 
 /** Settings pages edit project or server settings. Bot overrides use the account dialog. */
-type SettingsPageTarget = Exclude<SettingMutationTarget, { type: "bot" }>;
+type SettingsPageTarget = Exclude<SettingTarget, { type: "bot" }>;
 
 interface SettingFieldProps {
-  invalidateQuery: () => Promise<void>;
-  updateConfigEntry: (
-    namespace: string,
-    key: string,
-    value: JsonValue,
-  ) => Promise<void>;
+  updateConfigEntry: SettingSave;
   config: BaseSettings;
   mutationTarget: SettingsPageTarget;
   persisted: boolean;
@@ -149,9 +138,7 @@ function SettingField(
     settingKey: props.settingKey,
     storedValue,
     persisted: props.persisted,
-    save: async (value) =>
-      props.updateConfigEntry(props.namespace, props.settingKey, value),
-    invalidate: props.invalidateQuery,
+    save: props.updateConfigEntry,
   });
 
   if (!definition) {
@@ -225,17 +212,12 @@ function SettingFieldByKey(
   return <SettingField {...props} definition={definition} />;
 }
 
+/** One project setting, saved to the project config. */
 export function InstanceSettingFieldByKey(props: {
   namespace: string;
   settingKey: string;
-  invalidateQuery: () => Promise<void>;
-  updateConfigEntry: (
-    namespace: string,
-    key: string,
-    value: JsonValue,
-  ) => Promise<void>;
-  config: BaseSettings;
 }) {
+  const queryClient = useQueryClient();
   const instanceInfoQueryOptions = useRouteContext({
     from: "/_dashboard/instance/$instance",
     select: (context) => context.instanceInfoQueryOptions,
@@ -246,21 +228,17 @@ export function InstanceSettingFieldByKey(props: {
     () => createSettingsRegistry(instanceInfo.settingsDefinitions),
     [instanceInfo.settingsDefinitions],
   );
+  const target = { type: "instance", instanceId: instanceInfo.id } as const;
 
   return (
     <SettingsRegistryContext.Provider value={settingsRegistry}>
       <SettingFieldByKey
-        key={
-          settingMutationOptions(
-            { type: "instance", instanceId: instanceInfo.id },
-            props.namespace,
-            props.settingKey,
-            "value",
-          ).scope.id
-        }
+        key={settingScopeKey(target, props.namespace, props.settingKey)}
         {...props}
+        config={instanceInfo.profile}
+        updateConfigEntry={saveSetting(queryClient, target)}
         persisted={persisted}
-        mutationTarget={{ type: "instance", instanceId: instanceInfo.id }}
+        mutationTarget={target}
       />
     </SettingsRegistryContext.Provider>
   );
@@ -275,7 +253,6 @@ const NO_DISABLED_IDS: readonly DisabledSettingId[] = [];
 
 export function ClientSettingsPageComponent({
   data,
-  invalidateQuery,
   updateConfigEntry,
   config,
   mutationTarget,
@@ -288,12 +265,7 @@ export function ClientSettingsPageComponent({
   focusRequest,
 }: {
   data: SettingsPage;
-  invalidateQuery: () => Promise<void>;
-  updateConfigEntry: (
-    namespace: string,
-    key: string,
-    value: JsonValue,
-  ) => Promise<void>;
+  updateConfigEntry: SettingSave;
   config: BaseSettings;
   mutationTarget: SettingsPageTarget;
   disabledIds?: readonly DisabledSettingId[] | undefined;
@@ -355,18 +327,10 @@ export function ClientSettingsPageComponent({
   const anchorPrefix = `settings-${pageId.replaceAll(/[^\w-]/gu, "")}`;
   const renderEntry = (entryId: SettingsEntryIdentifier) => (
     <SettingFieldById
-      key={
-        settingMutationOptions(
-          mutationTarget,
-          entryId.namespace,
-          entryId.key,
-          "value",
-        ).scope.id
-      }
+      key={settingScopeKey(mutationTarget, entryId.namespace, entryId.key)}
       settingId={entryId}
       mutationTarget={mutationTarget}
       updateConfigEntry={updateConfigEntry}
-      invalidateQuery={invalidateQuery}
       config={config}
       persisted={persisted}
       focused={isFocusedSetting(entryId, focusSetting)}
@@ -580,27 +544,15 @@ export function InstanceSettingsPageComponent({
   return (
     <SettingsRegistryContext.Provider value={settingsRegistry}>
       <ClientSettingsPageComponent
-        key={JSON.stringify([instanceInfo.id, data.id])}
+        key={stringifyJson([instanceInfo.id, data.id])}
         data={data}
         focusSetting={focusSetting}
         focusRequest={focusRequest}
         mutationTarget={{ type: "instance", instanceId: instanceInfo.id }}
-        updateConfigEntry={async (namespace, key, value) =>
-          updateInstanceConfigEntry(
-            namespace,
-            key,
-            value,
-            instanceInfo,
-            transport,
-            queryClient,
-            instanceInfoQueryOptions.queryKey,
-          )
-        }
-        invalidateQuery={async () => {
-          await queryClient.invalidateQueries({
-            queryKey: instanceInfoQueryOptions.queryKey,
-          });
-        }}
+        updateConfigEntry={saveSetting(queryClient, {
+          type: "instance",
+          instanceId: instanceInfo.id,
+        })}
         config={profile}
         disabledIds={disabledIds}
         definitions={instanceInfo.settingsDefinitions}
@@ -652,21 +604,7 @@ export function AdminSettingsPageComponent({
         focusSetting={focusSetting}
         focusRequest={focusRequest}
         mutationTarget={{ type: "server" }}
-        updateConfigEntry={async (namespace, key, value) =>
-          updateServerConfigEntry(
-            namespace,
-            key,
-            value,
-            transport,
-            queryClient,
-            serverInfoQueryOptions.queryKey,
-          )
-        }
-        invalidateQuery={async () => {
-          await queryClient.invalidateQueries({
-            queryKey: serverInfoQueryOptions.queryKey,
-          });
-        }}
+        updateConfigEntry={saveSetting(queryClient, { type: "server" })}
         config={serverConfig}
         definitions={serverInfo.settingsDefinitions}
         allPages={serverInfo.serverSettings}

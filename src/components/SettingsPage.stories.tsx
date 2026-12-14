@@ -1,6 +1,8 @@
 import { create, type JsonValue } from "@bufbuild/protobuf";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Effect } from "effect";
 import { useMemo, useState } from "react";
 import { expect, fn, waitFor, within } from "storybook/test";
 import {
@@ -18,6 +20,8 @@ import {
   SettingsPageEntryScopeType,
   StringSetting_InputType,
 } from "@/generated/soulfire/common_pb";
+import type { SettingWriteError } from "@/components/setting-atoms";
+import { DemoReadOnlyError } from "@/lib/instance-mutations";
 import type { BaseSettings } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { assertDefined } from "@/lib/assert-defined";
@@ -121,19 +125,30 @@ function SettingsFormExample({
             focusSetting={
               focusKey ? { namespace: pageId, key: focusKey } : undefined
             }
-            invalidateQuery={async () => {}}
-            updateConfigEntry={async (namespace, key, value) => {
-              onSave(namespace, key, value);
-              // Like the app without a server, the demo stores nothing.
-              if (!persisted) return;
-              if (failSave) throw new Error("The server is unavailable");
-              setConfig((current) => ({
-                settings: {
-                  ...current.settings,
-                  [namespace]: { ...current.settings[namespace], [key]: value },
-                },
-              }));
-            }}
+            updateConfigEntry={(namespace, key, value) =>
+              Effect.suspend((): Effect.Effect<void, SettingWriteError> => {
+                onSave(namespace, key, value);
+                // Like the app without a server, the demo stores nothing.
+                if (!persisted) return Effect.fail(DemoReadOnlyError.make({}));
+                if (failSave)
+                  return Effect.fail(
+                    new ConnectError(
+                      "The server is unavailable",
+                      Code.Unavailable,
+                    ),
+                  );
+                setConfig((current) => ({
+                  settings: {
+                    ...current.settings,
+                    [namespace]: {
+                      ...current.settings[namespace],
+                      [key]: value,
+                    },
+                  },
+                }));
+                return Effect.void;
+              })
+            }
             linkToPage={(target, label) => (
               <a href={`#${target.id}`}>{label}</a>
             )}

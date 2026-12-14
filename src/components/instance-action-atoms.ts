@@ -16,7 +16,6 @@ import { toastDemoReadOnly, toastError } from "@/lib/error-toast.ts";
 import i18n from "@/lib/i18n";
 import {
   DemoReadOnlyError,
-  isDemoReadOnlyError,
   setInstanceConfigFull,
   setInstanceFriendlyName,
   setInstanceIcon,
@@ -61,17 +60,6 @@ const profileFileError = (cause: unknown) =>
 
 const fromFileAccess = <A>(run: () => Promise<A>) =>
   Effect.tryPromise({ try: run, catch: profileFileError });
-
-/**
- * Runs a promise-based optimistic write. A demo rejection stays as it is, so
- * callers can show the demo notice. Server errors are Connect errors.
- */
-const fromOptimisticWrite = (run: () => Promise<void>) =>
-  Effect.tryPromise({
-    try: run,
-    catch: (error) =>
-      isDemoReadOnlyError(error) ? error : ConnectError.from(error),
-  });
 
 // The form already validated the name with localized messages, so this
 // decode only trims it.
@@ -321,15 +309,13 @@ export const instanceFriendlyNameAtom = Atom.family((instanceId: string) => {
         const name = yield* decodeInstanceName(friendlyName);
         if (name === current) return undefined;
         const transport = yield* currentTransport;
-        yield* fromOptimisticWrite(() =>
-          setInstanceFriendlyName(
-            name,
-            { id: instanceId },
-            transport,
-            queryClient,
-            instanceInfoQueryKey,
-            instanceListQueryKey,
-          ),
+        yield* setInstanceFriendlyName(
+          name,
+          { id: instanceId },
+          transport,
+          queryClient,
+          instanceInfoQueryKey,
+          instanceListQueryKey,
         ).pipe(
           reportDemoWrite,
           Effect.ensuring(
@@ -356,15 +342,13 @@ export const instanceIconAtom = Atom.family((instanceId: string) => {
           icon,
         }: InstanceInfoUpdate & { readonly icon: string }) {
           const transport = yield* currentTransport;
-          yield* fromOptimisticWrite(() =>
-            setInstanceIcon(
-              icon,
-              { id: instanceId },
-              transport,
-              queryClient,
-              instanceInfoQueryKey,
-              instanceListQueryKey,
-            ),
+          yield* setInstanceIcon(
+            icon,
+            { id: instanceId },
+            transport,
+            queryClient,
+            instanceInfoQueryKey,
+            instanceListQueryKey,
           ).pipe(
             reportDemoWrite,
             Effect.tapError((error) =>
@@ -407,14 +391,12 @@ export const importProfileAtom = Atom.family((instanceId: string) => {
           readonly profile: ProfileRoot;
         }) {
           const transport = yield* currentTransport;
-          yield* fromOptimisticWrite(() =>
-            setInstanceConfigFull(
-              profile,
-              { id: instanceId },
-              transport,
-              queryClient,
-              instanceInfoQueryKey,
-            ),
+          yield* setInstanceConfigFull(
+            profile,
+            { id: instanceId },
+            transport,
+            queryClient,
+            instanceInfoQueryKey,
           ).pipe(
             withMutationToast({
               loading: () =>
