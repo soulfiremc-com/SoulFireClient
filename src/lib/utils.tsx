@@ -18,7 +18,6 @@ import type {
   InstanceListResponse_Instance,
 } from "@/generated/soulfire/instance_pb";
 import { isDemoHostname } from "@/lib/app-deployment.ts";
-import { appManagedRuntime } from "@/lib/runtime.ts";
 import { desktop } from "@/lib/desktop.ts";
 import { getPseudoLocale, toIntlLocale } from "@/lib/intl-locale.ts";
 import { getLanguageFlag } from "@/lib/language-flags.ts";
@@ -160,15 +159,11 @@ const McLogsResponseSchema = Schema.Union([
     error: Schema.String,
   }),
 ]);
-type McLogsResponse = typeof McLogsResponseSchema.Type;
 
-export function uploadToMcLogs(content: string): Promise<McLogsResponse> {
-  // oxlint-disable-next-line eslint/no-restricted-properties -- The context menu passes the upload to sonner's toast.promise, which needs a Promise.
-  return appManagedRuntime.runPromise(
-    HttpClient.post("https://api.mclo.gs/1/log", {
-      body: HttpBody.urlParams({ content }),
-    }).pipe(
-      Effect.flatMap(HttpClientResponse.schemaBodyJson(McLogsResponseSchema)),
-    ),
+/** Uploads text to mclo.gs and returns the server's answer. */
+export const uploadToMcLogs = (content: string) =>
+  HttpClient.post("https://api.mclo.gs/1/log", {
+    body: HttpBody.urlParams({ content }),
+  }).pipe(
+    Effect.flatMap(HttpClientResponse.schemaBodyJson(McLogsResponseSchema)),
   );
-}

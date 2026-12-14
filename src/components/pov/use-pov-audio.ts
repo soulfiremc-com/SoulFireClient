@@ -1,4 +1,7 @@
-import { type RefObject, useCallback, useRef, useState } from "react";
+import { useAtomSet } from "@effect/atom-react";
+import { Cause, Exit } from "effect";
+import { Atom } from "effect/reactivity";
+import { type RefObject, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type { PovFrame } from "@/generated/soulfire/pov_pb";
@@ -11,7 +14,19 @@ export function usePovAudio(sessionRef: RefObject<PovSession | null>) {
   const { t } = useTranslation("instance");
   const playerRef = useRef<PovAudioPlayer | null>(null);
   const generation = useRef(0);
-  const startingAbort = useRef<AbortController | null>(null);
+  // Each player starts its own audio, so muting one never stops another.
+  const startAtom = useMemo(
+    () =>
+      Atom.fn(
+        (options: {
+          readonly volume: number;
+          readonly onError: (error: Error) => void;
+        }) => PovAudioPlayer.start(options.volume, options.onError),
+      ),
+    [],
+  );
+  const startAudio = useAtomSet(startAtom, { mode: "promiseExit" });
+  const cancelStart = useAtomSet(startAtom);
   const supportedRef = useRef<boolean | null>(null);
   const [supported, setSupported] = useState<boolean | null>(null);
   const [enabled, setEnabled] = useState(false);
@@ -20,14 +35,13 @@ export function usePovAudio(sessionRef: RefObject<PovSession | null>) {
 
   const mute = useCallback(() => {
     generation.current++;
-    startingAbort.current?.abort();
-    startingAbort.current = null;
+    cancelStart(Atom.Interrupt);
     playerRef.current?.close();
     playerRef.current = null;
     setEnabled(false);
     setStarting(false);
     sessionRef.current?.audio(false);
-  }, [sessionRef]);
+  }, [cancelStart, sessionRef]);
 
   // A new stream may come from a server without audio support.
   const reset = useCallback(() => {
@@ -60,38 +74,36 @@ export function usePovAudio(sessionRef: RefObject<PovSession | null>) {
     }
     const current = ++generation.current;
     setStarting(true);
-    const abort = new AbortController();
-    startingAbort.current = abort;
-    try {
-      const player = await PovAudioPlayer.create(
-        volume / 100,
-        (reason) => {
-          if (current !== generation.current) return;
-          mute();
-          toast.error(reason.message);
-        },
-        abort.signal,
-      );
-      if (current !== generation.current || !sessionRef.current) {
-        player.close();
-        return;
-      }
-      playerRef.current = player;
-      setEnabled(true);
-      sessionRef.current.audio(true);
-    } catch (error) {
-      if (current === generation.current)
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : t("instance:bots.pov.audioError"),
-        );
-    } finally {
-      if (current === generation.current) {
-        startingAbort.current = null;
-        setStarting(false);
-      }
+    const exit = await startAudio({
+      volume: volume / 100,
+      onError: (reason) => {
+        if (current !== generation.current) return;
+        mute();
+        toast.error(reason.message);
+      },
+    });
+    if (current !== generation.current) {
+      if (Exit.isSuccess(exit)) exit.value.close();
+      return;
     }
+    setStarting(false);
+    if (Exit.isFailure(exit)) {
+      if (Cause.hasInterruptsOnly(exit.cause)) return;
+      const error = Cause.squash(exit.cause);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : t("instance:bots.pov.audioError"),
+      );
+      return;
+    }
+    if (!sessionRef.current) {
+      exit.value.close();
+      return;
+    }
+    playerRef.current = exit.value;
+    setEnabled(true);
+    sessionRef.current.audio(true);
   }
 
   function changeVolume(next: number) {

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Effect, Exit, Fiber } from "effect";
+import { effectTest } from "@/tests/effect-test.ts";
 import { PovAudioPlayer } from "./pov-audio-player";
 
 const packet = (timestampUs: bigint) => ({
@@ -151,78 +153,94 @@ test("audio playback bounds latency and releases queued audio on reset and close
   }
 });
 
-test("cancelling unmute closes an audio context while browser resume is pending", async () => {
-  const originalContext = globalThis.AudioContext;
-  const originalDecoder = globalThis.AudioDecoder;
-  let closes = 0;
-  class PendingContext {
-    state = "suspended";
-    resume() {
-      return new Promise<void>(() => {});
+effectTest(
+  "cancelling unmute closes an audio context while browser resume is pending",
+  () => {
+    const originalContext = globalThis.AudioContext;
+    const originalDecoder = globalThis.AudioDecoder;
+    let closes = 0;
+    class PendingContext {
+      state = "suspended";
+      resume() {
+        return new Promise<void>(() => {});
+      }
+      close() {
+        closes++;
+        this.state = "closed";
+        return Promise.resolve();
+      }
     }
-    close() {
-      closes++;
-      this.state = "closed";
-      return Promise.resolve();
-    }
-  }
-  try {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
     globalThis.AudioContext = PendingContext as unknown as typeof AudioContext;
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-extraneous-class -- the fake class implements only the members this test uses
     globalThis.AudioDecoder = class {} as unknown as typeof AudioDecoder;
-    const abort = new AbortController();
-    const pending = PovAudioPlayer.create(0.8, () => {}, abort.signal);
-    abort.abort();
-    await assert.rejects(pending, (error) => error === abort.signal.reason);
-    assert.equal(closes, 1);
-  } finally {
-    globalThis.AudioContext = originalContext;
-    globalThis.AudioDecoder = originalDecoder;
-  }
-});
+    return Effect.gen(function* () {
+      const pending = yield* Effect.forkChild(
+        PovAudioPlayer.start(0.8, () => {}),
+        { startImmediately: true },
+      );
+      const exit = yield* Fiber.interrupt(pending).pipe(
+        Effect.andThen(Fiber.await(pending)),
+      );
+      assert.ok(Exit.hasInterrupts(exit));
+      assert.equal(closes, 1);
+    }).pipe(
+      Effect.ensuring(
+        Effect.sync(() => {
+          globalThis.AudioContext = originalContext;
+          globalThis.AudioDecoder = originalDecoder;
+        }),
+      ),
+    );
+  },
+);
 
-test("cancelling one pending unmute leaves another pending unmute running", async () => {
-  const originalContext = globalThis.AudioContext;
-  const originalDecoder = globalThis.AudioDecoder;
-  class PendingContext {
-    state = "suspended";
-    resume() {
-      return new Promise<void>(() => {});
+effectTest(
+  "cancelling one pending unmute leaves another pending unmute running",
+  () => {
+    const originalContext = globalThis.AudioContext;
+    const originalDecoder = globalThis.AudioDecoder;
+    const contexts: PendingContext[] = [];
+    class PendingContext {
+      state = "suspended";
+      constructor() {
+        contexts.push(this);
+      }
+      resume() {
+        return new Promise<void>(() => {});
+      }
+      close() {
+        this.state = "closed";
+        return Promise.resolve();
+      }
     }
-    close() {
-      this.state = "closed";
-      return Promise.resolve();
-    }
-  }
-  try {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
     globalThis.AudioContext = PendingContext as unknown as typeof AudioContext;
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-extraneous-class -- the fake class implements only the members this test uses
     globalThis.AudioDecoder = class {} as unknown as typeof AudioDecoder;
-    const first = new AbortController();
-    const second = new AbortController();
-    const firstStart = PovAudioPlayer.create(0.8, () => {}, first.signal);
-    let secondSettled = false;
-    const secondStart = PovAudioPlayer.create(0.8, () => {}, second.signal);
-    secondStart.then(
-      () => {
-        secondSettled = true;
-      },
-      () => {
-        secondSettled = true;
-      },
+    return Effect.gen(function* () {
+      const first = yield* Effect.forkChild(
+        PovAudioPlayer.start(0.8, () => {}),
+        { startImmediately: true },
+      );
+      const second = yield* Effect.forkChild(
+        PovAudioPlayer.start(0.8, () => {}),
+        { startImmediately: true },
+      );
+      yield* Fiber.interrupt(first);
+      assert.deepEqual(
+        contexts.map((context) => context.state),
+        ["closed", "suspended"],
+      );
+      yield* Fiber.interrupt(second);
+      assert.equal(contexts[1]?.state, "closed");
+    }).pipe(
+      Effect.ensuring(
+        Effect.sync(() => {
+          globalThis.AudioContext = originalContext;
+          globalThis.AudioDecoder = originalDecoder;
+        }),
+      ),
     );
-    first.abort();
-    await assert.rejects(firstStart, (error) => error === first.signal.reason);
-    assert.equal(secondSettled, false);
-    second.abort();
-    await assert.rejects(
-      secondStart,
-      (error) => error === second.signal.reason,
-    );
-  } finally {
-    globalThis.AudioContext = originalContext;
-    globalThis.AudioDecoder = originalDecoder;
-  }
-});
+  },
+);

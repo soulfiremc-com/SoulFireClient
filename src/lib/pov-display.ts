@@ -1,44 +1,79 @@
-import { Number as Num, Effect } from "effect";
-import { appManagedRuntime } from "@/lib/runtime.ts";
-// Measure the display cadence rather than assuming a high-DPI screen is 60 Hz.
-export function povDisplayFps(win: Window): Promise<number> {
-  // oxlint-disable-next-line eslint/no-restricted-properties -- use-pov-stream samples the display rate from a window timer in a React effect, outside any Effect runtime.
-  return appManagedRuntime.runPromise(
-    Effect.callback<number>((resume) => {
-      const intervals: number[] = [];
-      let last = 0;
-      let request = 0;
-      let done = false;
-      const finish = () => {
-        if (done) return;
-        done = true;
-        win.cancelAnimationFrame(request);
-        win.clearTimeout(timeout);
-        intervals.sort(Num.Order);
-        const interval = intervals[Math.floor(intervals.length / 2)] ?? 16.67;
-        const measured = Math.min(120, 1000 / interval);
-        resume(
-          Effect.succeed(
-            [30, 50, 60, 75, 90, 100, 120].reduce((closest, rate) =>
-              Math.abs(rate - measured) < Math.abs(closest - measured)
-                ? rate
-                : closest,
-            ),
-          ),
-        );
-      };
-      const timeout = win.setTimeout(finish, 500);
-      const sample = (now: number) => {
-        if (done) return;
-        if (last) intervals.push(now - last);
-        last = now;
-        if (intervals.length >= 12) finish();
-        else request = win.requestAnimationFrame(sample);
-      };
-      request = win.requestAnimationFrame(sample);
-    }),
-  );
+import { Number as Num, Effect, Option, Schedule, Stream } from "effect";
+import { Atom } from "effect/reactivity";
+
+/** The members of a browser window that the display rate needs. */
+interface DisplayWindow {
+  readonly document: { readonly hidden: boolean };
+  readonly requestAnimationFrame: (callback: FrameRequestCallback) => number;
+  readonly cancelAnimationFrame: (handle: number) => void;
+  readonly setTimeout: (handler: () => void, timeout: number) => number;
+  readonly clearTimeout: (id: number) => void;
 }
+
+// Measure the display cadence rather than assuming a high-DPI screen is 60 Hz.
+const measureDisplayFps = (win: DisplayWindow) =>
+  Effect.callback<number>((resume) => {
+    const intervals: number[] = [];
+    let last = 0;
+    let request = 0;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      win.cancelAnimationFrame(request);
+      win.clearTimeout(timeout);
+      intervals.sort(Num.Order);
+      const interval = intervals[Math.floor(intervals.length / 2)] ?? 16.67;
+      const measured = Math.min(120, 1000 / interval);
+      resume(
+        Effect.succeed(
+          [30, 50, 60, 75, 90, 100, 120].reduce((closest, rate) =>
+            Math.abs(rate - measured) < Math.abs(closest - measured)
+              ? rate
+              : closest,
+          ),
+        ),
+      );
+    };
+    const timeout = win.setTimeout(finish, 500);
+    const sample = (now: number) => {
+      if (done) return;
+      if (last) intervals.push(now - last);
+      last = now;
+      if (intervals.length >= 12) finish();
+      else request = win.requestAnimationFrame(sample);
+    };
+    request = win.requestAnimationFrame(sample);
+    return Effect.sync(() => {
+      done = true;
+      win.cancelAnimationFrame(request);
+      win.clearTimeout(timeout);
+    });
+  });
+
+/**
+ * The refresh rate of the display that shows a window. It is measured at once
+ * and every 5 seconds while the page is visible, because the window can move
+ * to another screen. Without a window it has no value.
+ */
+export const povDisplayFpsAtom = Atom.family((win: DisplayWindow | null) =>
+  Atom.make(
+    win === null
+      ? Stream.empty
+      : Stream.fromEffectSchedule(
+          Effect.suspend(() =>
+            win.document.hidden
+              ? Effect.succeedNone
+              : measureDisplayFps(win).pipe(Effect.asSome),
+          ),
+          Schedule.fixed("5 seconds"),
+        ).pipe(
+          Stream.filter(Option.isSome),
+          Stream.map((fps) => fps.value),
+          Stream.changes,
+        ),
+  ),
+);
 
 const supported = (codec: string) =>
   Effect.tryPromise({

@@ -1,6 +1,7 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import type { Transport } from "@connectrpc/connect";
 import { Context, Effect, Layer, Schema } from "effect";
+import { FetchHttpClient } from "effect/http";
 import { Atom } from "effect/reactivity";
 import { createTransport } from "@/lib/web-rpc.ts";
 
@@ -39,3 +40,9 @@ const serverTransportLayer = Layer.succeed(ServerTransport, {
  * Tests replace the layer with `initialValues: [[appRuntime.layer, layer]]`.
  */
 export const appRuntime = Atom.runtime(serverTransportLayer);
+
+/**
+ * The Effect Atom runtime for actions that call web services outside the
+ * SoulFire server through `HttpClient`, such as log uploads.
+ */
+export const httpRuntime = Atom.runtime(FetchHttpClient.layer);

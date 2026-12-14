@@ -79,7 +79,7 @@ export class PovVideoDecoder {
       if (acceleration === undefined) {
         this.reset();
         this.configuration = configuration;
-        // oxlint-disable-next-line eslint/no-restricted-properties -- accept() runs in each WebSocket frame callback, outside any Effect runtime.
+        // oxlint-disable-next-line eslint/no-restricted-properties -- accept() runs synchronously for each frame, and the async codec support check must not hold up later frames, so it runs on its own fiber.
         void appManagedRuntime.runFork(this.configure(chunk, this.generation));
         return;
       }

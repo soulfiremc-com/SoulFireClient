@@ -1,7 +1,6 @@
 import { Effect } from "effect";
 import { createHighlighterCore, type HighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
-import { appManagedRuntime } from "@/lib/runtime.ts";
 
 export type CodeLanguage =
   | "typescript"
@@ -28,7 +27,8 @@ function getHighlighter() {
   return highlighter;
 }
 
-const highlight = Effect.fn("highlightCode")(function* (
+/** Splits code into lines of tokens with light and dark theme colors. */
+export const highlightCode = Effect.fn("highlightCode")(function* (
   code: string,
   language: CodeLanguage,
 ) {
@@ -49,8 +49,3 @@ const highlight = Effect.fn("highlightCode")(function* (
     return { offset: start, tokens, newline };
   });
 });
-
-export function highlightCode(code: string, language: CodeLanguage) {
-  // oxlint-disable-next-line eslint/no-restricted-properties -- code-sample imports the highlighter lazily in a React effect and awaits this Promise.
-  return appManagedRuntime.runPromise(highlight(code, language));
-}

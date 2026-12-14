@@ -1,6 +1,20 @@
 import { t } from "i18next";
 
-import { Number as Num } from "effect";
+import { Effect, Exit, Number as Num, Schema } from "effect";
+import { TaggedError as TaggedFailure } from "effect/Schema";
+
+/** Audio could not start. The message explains why to the user. */
+export class PovAudioStartError extends TaggedFailure<
+  PovAudioStartError,
+  { readonly brand: unique symbol }
+>()("PovAudioStartError", {
+  message: Schema.String,
+}) {}
+
+const startFailure = (cause: unknown) =>
+  PovAudioStartError.make({
+    message: cause instanceof Error ? cause.message : String(cause),
+  });
 
 interface AudioPacket {
   data: Uint8Array;
@@ -23,52 +37,53 @@ export class PovAudioPlayer {
   private lastTimestamp = -1;
   private closed = false;
 
-  // oxlint-disable-next-line effecttsgo/async-function -- The audio toggle's click handler awaits this, and the AudioContext must be created and resumed in that click before any other await.
-  static async create(
-    volume: number,
-    onError: (error: Error) => void,
-    signal?: AbortSignal,
-  ) {
-    if (
-      typeof AudioDecoder === "undefined" ||
-      typeof AudioContext === "undefined"
-    )
-      throw new TypeError(t("instance:bots.pov.audioUnsupportedBrowser"));
-    // Resume inside the click handler, before awaiting codec support.
-    const context = new AudioContext({
-      latencyHint: "interactive",
-      sampleRate: 48_000,
-    });
-    // Each call owns its rejection, so aborting one start never cancels another.
-    let rejectAbort: ((reason: unknown) => void) | undefined;
-    // oxlint-disable-next-line effecttsgo/new-promise -- Promise.race with browser audio Promises needs a Promise that rejects with the abort reason.
-    const aborted = new Promise<never>((_resolve, reject) => {
-      rejectAbort = reject;
-    });
-    const cancelled = () => {
-      void context.close().catch(() => {});
-      rejectAbort?.(signal?.reason);
-    };
-    signal?.addEventListener("abort", cancelled, { once: true });
-    try {
-      signal?.throwIfAborted();
-      await Promise.race([context.resume(), aborted]);
-      signal?.throwIfAborted();
+  /**
+   * Starts audio playback. Run it in the click that turns audio on: it creates
+   * and resumes the AudioContext before its first wait, as browsers require.
+   * Interrupting it closes the AudioContext.
+   */
+  static start(volume: number, onError: (error: Error) => void) {
+    return Effect.suspend(() => {
       if (
-        !(await Promise.race([AudioDecoder.isConfigSupported(CONFIG), aborted]))
-          .supported
+        typeof AudioDecoder === "undefined" ||
+        typeof AudioContext === "undefined"
       )
-        throw new Error(t("instance:bots.pov.audioDecodeUnsupported"));
-      signal?.throwIfAborted();
-      if (context.state !== "running")
-        throw new Error(t("instance:bots.pov.audioBlocked"));
-      return new PovAudioPlayer(context, volume, onError);
-    } catch (error) {
-      if (context.state !== "closed") await context.close();
-      throw error;
-    } finally {
-      signal?.removeEventListener("abort", cancelled);
-    }
+        return Effect.fail(
+          PovAudioStartError.make({
+            message: t("instance:bots.pov.audioUnsupportedBrowser"),
+          }),
+        );
+      // Resume inside the click handler, before awaiting codec support.
+      const context = new AudioContext({
+        latencyHint: "interactive",
+        sampleRate: 48_000,
+      });
+      return Effect.gen(function* () {
+        yield* Effect.tryPromise({
+          try: () => context.resume(),
+          catch: startFailure,
+        });
+        const support = yield* Effect.tryPromise({
+          try: () => AudioDecoder.isConfigSupported(CONFIG),
+          catch: startFailure,
+        });
+        if (!support.supported)
+          return yield* PovAudioStartError.make({
+            message: t("instance:bots.pov.audioDecodeUnsupported"),
+          });
+        if (context.state !== "running")
+          return yield* PovAudioStartError.make({
+            message: t("instance:bots.pov.audioBlocked"),
+          });
+        return new PovAudioPlayer(context, volume, onError);
+      }).pipe(
+        Effect.onExit((exit) =>
+          Exit.isSuccess(exit) || context.state === "closed"
+            ? Effect.void
+            : Effect.promise(() => context.close()).pipe(Effect.ignore),
+        ),
+      );
+    });
   }
 
   private readonly context: AudioContext;

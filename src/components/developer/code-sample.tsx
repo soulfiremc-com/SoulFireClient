@@ -1,11 +1,12 @@
 import { CheckIcon, ClipboardIcon } from "lucide-react";
-import { Fragment, useEffect, useState } from "react";
+import { useAtomValue } from "@effect/atom-react";
+import { AsyncResult } from "effect/reactivity";
+import { Fragment } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { useCopyFeedback } from "@/hooks/use-copy-feedback.ts";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard.ts";
-import type { CodeLanguage, highlightCode } from "@/lib/code-highlighter.ts";
-
-type Highlighted = Awaited<ReturnType<typeof highlightCode>>;
+import type { CodeLanguage } from "@/lib/code-highlighter.ts";
+import { highlightedCodeAtom } from "./code-sample-atoms.ts";
 
 export function CodeSample({
   title,
@@ -23,31 +24,11 @@ export function CodeSample({
   const copy = useCopyToClipboard({ sensitive: true });
   const [copiedKey, markCopied] = useCopyFeedback();
   const copied = copiedKey === "code";
-  const [highlighted, setHighlighted] = useState<{
-    code: string;
-    language: CodeLanguage;
-    lines: Highlighted;
-  } | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    void import("@/lib/code-highlighter.ts")
-      .then(({ highlightCode }) => highlightCode(code, language))
-      .then((lines) => {
-        if (active) setHighlighted({ code, language, lines });
-      })
-      .catch(() => {
-        // Keep the readable, copyable plain-text sample if highlighting fails.
-      });
-    return () => {
-      active = false;
-    };
-  }, [code, language]);
-
-  const lines =
-    highlighted?.code === code && highlighted.language === language
-      ? highlighted.lines
-      : null;
+  // Until highlighting succeeds, the sample stays readable plain text.
+  const lines = AsyncResult.getOrElse(
+    useAtomValue(highlightedCodeAtom(language)(code)),
+    () => null,
+  );
 
   return (
     <figure

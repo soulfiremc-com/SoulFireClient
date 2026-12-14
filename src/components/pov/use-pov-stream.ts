@@ -1,8 +1,9 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
-import { useAtomSet } from "@effect/atom-react";
-import { type RefObject, useEffect, useRef } from "react";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { AsyncResult } from "effect/reactivity";
+import { type RefObject, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useAsRef } from "@/hooks/use-as-ref";
 import {
@@ -10,7 +11,7 @@ import {
   openMinecraftUrl,
 } from "@/lib/minecraft-client-actions";
 import { povCursor } from "@/lib/pov-cursor";
-import { povDisplayFps } from "@/lib/pov-display";
+import { povDisplayFpsAtom } from "@/lib/pov-display";
 import { lockPovPointer } from "@/lib/pov-pointer-lock";
 import { PovPresenter } from "@/lib/pov-presenter";
 import { povRenderSize } from "@/lib/pov-render-size";
@@ -64,7 +65,12 @@ export function usePovStream({
   const actions = playerStore.actions;
   const playing = useSelector(playerStore, (state) => state.playing);
   const retry = useSelector(playerStore, (state) => state.retry);
-  const displayFpsRef = useRef(60);
+  // Ask the server for the display refresh rate. It may change when the
+  // window moves to another screen.
+  const displayFps = useAtomValue(
+    povDisplayFpsAtom(canvas?.ownerDocument.defaultView ?? null),
+  );
+  const displayFpsRef = useAsRef(AsyncResult.getOrElse(displayFps, () => 60));
   const { mute: muteAudio, reset: resetAudio, accept: acceptAudio } = audio;
 
   useEffect(() => {
@@ -241,30 +247,11 @@ export function usePovStream({
     resetAudio,
     acceptAudio,
     tRef,
+    displayFpsRef,
     sessionRef,
     canvasRef,
     textInputRef,
     presenterRef,
     unlockingForScreenRef,
   ]);
-
-  // Ask the server for the display refresh rate. It may change when the
-  // window moves to another screen.
-  useEffect(() => {
-    const win = canvas?.ownerDocument.defaultView;
-    if (!win) return undefined;
-    let disposed = false;
-    const sample = () => {
-      if (canvas.ownerDocument.hidden) return;
-      void povDisplayFps(win).then((fps) => {
-        if (!disposed) displayFpsRef.current = fps;
-      });
-    };
-    sample();
-    const interval = win.setInterval(sample, 5000);
-    return () => {
-      disposed = true;
-      win.clearInterval(interval);
-    };
-  }, [canvas]);
 }

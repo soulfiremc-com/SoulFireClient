@@ -1,12 +1,13 @@
 import { ClipboardCopyIcon, CloudUploadIcon, SearchIcon } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { ContextMenuPortal } from "@/components/context-menu-portal.tsx";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu.tsx";
 import { useContextMenu } from "@/hooks/use-context-menu.ts";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard.ts";
-import { openExternalUrl, uploadToMcLogs } from "@/lib/utils.tsx";
+import { openExternalUrl } from "@/lib/utils.tsx";
+import { uploadSelectedTextAtom } from "@/components/selected-text-atoms.ts";
+import { useAtomSet } from "@effect/atom-react";
 
 function hasSelectTextAncestor(element: Element | null): boolean {
   let current = element;
@@ -104,6 +105,7 @@ export function SelectedTextActions({
   onClose: () => void;
 }) {
   const copyToClipboard = useCopyToClipboard();
+  const uploadText = useAtomSet(uploadSelectedTextAtom);
   const { t } = useTranslation("common");
 
   return (
@@ -119,20 +121,19 @@ export function SelectedTextActions({
       </DropdownMenuItem>
       <DropdownMenuItem
         onClick={() => {
-          toast.promise(
-            uploadToMcLogs(text).then((response) => {
-              if (response.success) {
-                void copyToClipboard(response.url);
-                return response.url;
-              }
-              throw new Error(`Upload failed: ${response.error}`);
-            }),
-            {
-              loading: t("mcLogsUpload.loading"),
-              success: (url) => t("mcLogsUpload.success", { url }),
-              error: t("mcLogsUpload.error"),
+          uploadText({
+            text,
+            copy: (url) => {
+              void copyToClipboard(url);
             },
-          );
+            messages: {
+              loading: () => t("mcLogsUpload.loading"),
+              success: (url) => t("mcLogsUpload.success", { url }),
+              error: () => t("mcLogsUpload.error"),
+              // The toast reports the failure, as toast.promise did.
+              logError: () => false,
+            },
+          });
           onClose();
         }}
       >
