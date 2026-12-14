@@ -1325,7 +1325,11 @@ export const ProjectAndOperationErrors: Story = {
         menu.queryByText("Some results could not load."),
       ).not.toBeInTheDocument(),
     );
-    yield* perform(() => userEvent.type(input, "stop bot alpha"));
+    // The Retry button that held focus is gone. Typing must still reach the
+    // search field without clicking it first.
+    yield* perform(() => expect(input).toHaveFocus());
+    yield* perform(() => userEvent.keyboard("stop bot alpha"));
+    yield* perform(() => expect(input).toHaveValue("stop bot alpha"));
     yield* perform(() =>
       menu.findByRole("option", {
         name: /^Stop bot Alpha/u,
@@ -1787,7 +1791,7 @@ export const BoundedIndexStopsOnClose: Story = {
 export const IndexFailureAndRetry: Story = {
   args: { projectFailure: true },
   play: storyPlay(function* (context) {
-    const { menu } = yield* searchGlobally(context, "read timeout");
+    const { menu, input } = yield* searchGlobally(context, "read timeout");
     const status = assertDefined(
       (yield* perform(() =>
         menu.findByText(
@@ -1817,6 +1821,11 @@ export const IndexFailureAndRetry: Story = {
       ),
     );
     yield* perform(() => expect(loadProjectInfo).toHaveBeenCalledTimes(2));
+    // The Retry button that held focus is gone. Typing still reaches the
+    // search field.
+    yield* perform(() => expect(input).toHaveFocus());
+    yield* perform(() => context.userEvent.keyboard(" ms"));
+    yield* perform(() => expect(input).toHaveValue("read timeout ms"));
     yield* perform(() => context.userEvent.keyboard("{Escape}"));
     yield* perform(() => closed());
   }),

@@ -1042,6 +1042,9 @@ function CommandPaletteContent({
             size="sm"
             onKeyDown={keepListKeys}
             onClick={() => {
+              // The button goes away once the sources load. Keep focus in the
+              // search field, so typing still reaches it.
+              focusInput();
               if (client.isError) void client.refetch();
               if (instances.isError) void instances.refetch();
               if (infoEnabled && info.isError) void info.refetch();
@@ -1080,7 +1083,10 @@ function CommandPaletteContent({
                 variant="outline"
                 size="sm"
                 onKeyDown={keepListKeys}
-                onClick={index.retry}
+                onClick={() => {
+                  focusInput();
+                  index.retry();
+                }}
               >
                 {t("commandPalette.retry")}
               </Button>
