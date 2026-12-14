@@ -1,6 +1,6 @@
-import { Cause, Console, Effect, Exit } from "effect";
+import { Cause, Console, Effect, Exit, Fiber } from "effect";
 import type { DesktopIntegratedServerCredentials } from "@/lib/desktop-api";
-import { appManagedRuntime } from "@/lib/runtime.ts";
+import { externalCall } from "@/lib/external-call.ts";
 
 export interface IntegratedStartupCallbacks {
   onReady: (credentials: DesktopIntegratedServerCredentials) => Promise<void>;
@@ -9,7 +9,7 @@ export interface IntegratedStartupCallbacks {
 
 interface Attempt extends IntegratedStartupCallbacks {
   cancelled: boolean;
-  done: Promise<void>;
+  fiber?: Fiber.Fiber<void>;
 }
 
 const call = <A>(operation: () => Promise<A>) =>
@@ -66,43 +66,37 @@ export function createIntegratedStartup(api: {
     );
 
   return {
-    /** Starts the server. A call while a startup runs does nothing. */
-    start(callbacks: IntegratedStartupCallbacks) {
-      if (current) return;
-      const attempt: Attempt = {
-        ...callbacks,
-        cancelled: false,
-        done: Promise.resolve(),
-      };
-      current = attempt;
-      // oxlint-disable-next-line eslint/no-restricted-properties -- start() is called from React event handlers and startup callbacks, which have no Effect runtime.
-      attempt.done = appManagedRuntime.runPromise(runAttempt(attempt));
-    },
+    /**
+     * Starts the server. A call while a startup runs does nothing. The startup
+     * runs on its own fiber, so it outlives the caller.
+     */
+    start: (callbacks: IntegratedStartupCallbacks) =>
+      Effect.gen(function* () {
+        if (current) return;
+        const attempt: Attempt = { ...callbacks, cancelled: false };
+        current = attempt;
+        attempt.fiber = yield* Effect.forkDetach(runAttempt(attempt));
+      }),
     /**
      * Stops the running startup and waits until it ends. If the process cannot
-     * be stopped, the startup keeps reporting its result and this rejects.
+     * be stopped, the startup keeps reporting its result and this fails.
      */
-    cancel(): Promise<void> {
+    cancel: Effect.gen(function* () {
       const attempt = current;
       if (attempt) attempt.cancelled = true;
-      // oxlint-disable-next-line eslint/no-restricted-properties -- cancel() returns a Promise to the launcher's Cancel button and to the welcome atom's externalCall.
-      return appManagedRuntime.runPromise(
-        Effect.gen(function* () {
-          const outcome = yield* Effect.exit(call(() => api.kill()));
-          if (Exit.isFailure(outcome)) {
-            if (attempt) {
-              attempt.cancelled = false;
-              // The attempt already ended and dropped its result, so report a
-              // failure instead of leaving the user on the loading screen.
-              if (current !== attempt) attempt.onError();
-            }
-            return yield* Effect.failCause(outcome.cause);
-          }
-          if (attempt) yield* Effect.promise(() => attempt.done);
-          return undefined;
-        }),
-      );
-    },
+      const outcome = yield* Effect.exit(externalCall(() => api.kill()));
+      if (Exit.isFailure(outcome)) {
+        if (attempt) {
+          attempt.cancelled = false;
+          // The attempt already ended and dropped its result, so report a
+          // failure instead of leaving the user on the loading screen.
+          if (current !== attempt) attempt.onError();
+        }
+        return yield* Effect.failCause(outcome.cause);
+      }
+      if (attempt?.fiber) yield* Fiber.await(attempt.fiber);
+      return undefined;
+    }),
   };
 }
 

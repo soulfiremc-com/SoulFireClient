@@ -7,7 +7,6 @@ import {
 } from "@/components/launcher/integrated-startup.ts";
 import { readCachedIntegratedDiagnostics } from "@/hooks/use-integrated-diagnostics.ts";
 import { appRuntime, ServerTransport } from "@/lib/atom-runtime.ts";
-import { externalCall } from "@/lib/external-call.ts";
 import type { WelcomePlan } from "@/lib/welcome.ts";
 import {
   applyWelcomePlan,
@@ -46,7 +45,7 @@ export const stopWelcomeStartupAtom = Atom.fn(
     readonly queryClient: QueryClient;
     readonly onStopped: () => void;
   }) =>
-    externalCall(() => integratedStartup.cancel()).pipe(
+    integratedStartup.cancel.pipe(
       Effect.andThen(
         Effect.sync(() => {
           localServerStartTracker.cancel(

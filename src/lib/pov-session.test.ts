@@ -1,3 +1,4 @@
+import { setImmediate as nextTurn } from "node:timers/promises";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { create, fromBinary } from "@bufbuild/protobuf";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
@@ -224,8 +225,16 @@ test("input is sent in one batch shortly after it is queued", async () => {
         action: 1,
       }),
     );
+  // The flush worker wakes on Effect's scheduler, which uses setImmediate.
+  // Fake timers leave setImmediate real, so wait for one turn.
+  await nextTurn();
+  await settle();
   expect(socket.sent).toHaveLength(sent);
-  jest.advanceTimersByTime(16);
+  jest.advanceTimersByTime(15);
+  await settle();
+  expect(socket.sent).toHaveLength(sent);
+  jest.advanceTimersByTime(1);
+  await settle();
   expect(socket.sent).toHaveLength(sent + 1);
   const request = fromBinary(
     PovInputRequestSchema,

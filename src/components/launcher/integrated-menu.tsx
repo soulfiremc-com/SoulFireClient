@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import { IntegratedServerProcessOutput } from "@/components/IntegratedServerDiagnostics";
 import {
   cancelIntegratedStartupAtom,
+  startIntegratedStartupAtom,
   resetIntegratedDataAtom,
 } from "@/components/launcher/integrated-atoms.ts";
 import { IntegratedConfigureMenu } from "@/components/launcher/integrated-configure-menu.tsx";
@@ -90,6 +91,7 @@ export function IntegratedMenu({
   const [integratedState, setIntegratedState] = useState<IntegratedState>(
     autoStart ? "loading" : "configure",
   );
+  const startIntegrated = useAtomSet(startIntegratedStartupAtom);
   const cancelStartup = useAtomSet(cancelIntegratedStartupAtom);
   const cancelling = useAtomValue(cancelIntegratedStartupAtom).waiting;
   // Counts failures in a row, so a retry that fails again still gives feedback.
@@ -102,20 +104,23 @@ export function IntegratedMenu({
       if (!tracker.running) {
         tracker.begin(trigger, getLocalServerStartContext(localStorage));
       }
-      startup.start({
-        onReady: (credentials) => {
-          tracker.succeed(readCachedIntegratedDiagnostics(queryClient));
-          return onReady(credentials);
-        },
-        onError: () => {
-          setFailedAttempts(Num.increment);
-          setIntegratedState("error");
-          // Read the newest output, so the failure category sees the crash.
-          void tracker.fail(fetchIntegratedDiagnostics(queryClient));
+      startIntegrated({
+        startup,
+        callbacks: {
+          onReady: (credentials) => {
+            tracker.succeed(readCachedIntegratedDiagnostics(queryClient));
+            return onReady(credentials);
+          },
+          onError: () => {
+            setFailedAttempts(Num.increment);
+            setIntegratedState("error");
+            // Read the newest output, so the failure category sees the crash.
+            void tracker.fail(fetchIntegratedDiagnostics(queryClient));
+          },
         },
       });
     },
-    [onReady, queryClient, startup, tracker],
+    [onReady, queryClient, startup, startIntegrated, tracker],
   );
   useEffect(() => {
     if (!autoStart || hasAutoStarted.current) return;
@@ -156,7 +161,7 @@ export function IntegratedMenu({
         <IntegratedLoadingMenu
           cancelStartup={() => {
             cancelStartup({
-              cancel: () => startup.cancel(),
+              cancel: startup.cancel,
               onCancelled: () => {
                 tracker.cancel(readCachedIntegratedDiagnostics(queryClient));
                 setIntegratedState("configure");

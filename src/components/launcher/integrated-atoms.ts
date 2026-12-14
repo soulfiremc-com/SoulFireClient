@@ -4,7 +4,11 @@ import { toast } from "sonner";
 import { withProgressToast } from "@/lib/atom-toast.ts";
 import type { DesktopCustomSoulFireServerJar } from "@/lib/desktop-api.ts";
 import { desktop } from "@/lib/desktop.ts";
-import { externalCall } from "@/lib/external-call.ts";
+import { type ExternalCallError, externalCall } from "@/lib/external-call.ts";
+import type {
+  IntegratedStartup,
+  IntegratedStartupCallbacks,
+} from "@/lib/integrated-startup.ts";
 import i18n from "@/lib/i18n";
 
 const listCustomJars = externalCall(() =>
@@ -114,15 +118,29 @@ export const resetIntegratedDataAtom = Atom.fn(() =>
  * Cancels the local server startup. A failure shows the reason, because the
  * process may still be running.
  */
+/**
+ * Starts the local server. The startup runs on its own fiber, so it keeps
+ * running when the screen that started it unmounts.
+ */
+export const startIntegratedStartupAtom = Atom.fn(
+  ({
+    startup,
+    callbacks,
+  }: {
+    readonly startup: IntegratedStartup;
+    readonly callbacks: IntegratedStartupCallbacks;
+  }) => startup.start(callbacks),
+).pipe(Atom.keepAlive);
+
 export const cancelIntegratedStartupAtom = Atom.fn(
   ({
     cancel,
     onCancelled,
   }: {
-    readonly cancel: () => Promise<void>;
+    readonly cancel: Effect.Effect<void, ExternalCallError>;
     readonly onCancelled: () => void;
   }) =>
-    externalCall(cancel).pipe(
+    cancel.pipe(
       Effect.andThen(Effect.sync(onCancelled)),
       Effect.tapError((error) =>
         Effect.sync(() => {

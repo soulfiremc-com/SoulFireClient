@@ -14,7 +14,7 @@ import {
   Clock,
   Deferred,
   Effect,
-  Fiber,
+  Latch,
   Result,
   Schema,
   Stream,
@@ -90,7 +90,12 @@ export function startPovSession(
   // A timeout before the first connection means the server cannot stream.
   // After that, a slow reconnect is retried like other transient failures.
   let connectedOnce = false;
-  let flushFiber: Fiber.Fiber<void> | undefined;
+  // stop() completes this from React cleanup and DOM handlers. The session
+  // races it, so completing it interrupts the session and all its work.
+  const stopSignal = Deferred.makeUnsafe<undefined>();
+  // Input handlers open this latch. The session's flush worker then waits one
+  // batch interval and sends everything queued in that time.
+  const flushRequested = Latch.makeUnsafe(false);
   // stop() sets this flag from outside the reconnect loop.
   const isStopped = () => stopped;
   let attempt: {
@@ -118,11 +123,7 @@ export function startPovSession(
   function stop() {
     if (stopped) return;
     stopped = true;
-    // oxlint-disable-next-line eslint/no-restricted-properties -- stop() runs from React cleanup and DOM event handlers, which have no Effect runtime.
-    if (flushFiber) appManagedRuntime.runFork(flushFiber.pipe(Fiber.interrupt));
-    flushFiber = undefined;
-    // oxlint-disable-next-line eslint/no-restricted-properties -- stop() runs from React cleanup and DOM event handlers, which have no Effect runtime.
-    appManagedRuntime.runFork(sessionFiber.pipe(Fiber.interrupt));
+    Deferred.doneUnsafe(stopSignal, Effect.undefined);
     inputs.reset();
   }
   function fail(reason: unknown) {
@@ -142,17 +143,7 @@ export function startPovSession(
     Deferred.doneUnsafe(attempt.failure, Effect.fail(sessionFailure(reason)));
   }
   function scheduleFlush() {
-    if (flushFiber !== undefined || stopped) return;
-    flushFiber = Effect.sleep(INPUT_BATCH_MS).pipe(
-      Effect.andThen(
-        Effect.sync(() => {
-          flushFiber = undefined;
-          flush();
-        }),
-      ),
-      // oxlint-disable-next-line eslint/no-restricted-properties -- DOM input handlers schedule this flush outside any Effect runtime.
-      appManagedRuntime.runFork,
-    );
+    if (!stopped) Latch.openUnsafe(flushRequested);
   }
   function flush() {
     const current = attempt;
@@ -217,7 +208,18 @@ export function startPovSession(
     }
   }
 
-  const sessionFiber = Effect.gen(function* () {
+  const session = Effect.gen(function* () {
+    yield* Latch.await(flushRequested).pipe(
+      Effect.andThen(Effect.sleep(INPUT_BATCH_MS)),
+      Effect.andThen(
+        Effect.sync(() => {
+          Latch.closeUnsafe(flushRequested);
+          flush();
+        }),
+      ),
+      Effect.forever,
+      Effect.forkScoped,
+    );
     yield* Effect.sleep(HEARTBEAT_CHECK_MS).pipe(
       Effect.andThen(Effect.sync(flush)),
       Effect.forever,
@@ -419,9 +421,10 @@ export function startPovSession(
         fail(error);
       }),
     ),
-    // oxlint-disable-next-line eslint/no-restricted-properties -- A React effect creates the session, so the session fiber starts here.
-    appManagedRuntime.runFork,
+    Effect.raceFirst(Deferred.await(stopSignal)),
   );
+  // oxlint-disable-next-line eslint/no-restricted-properties -- usePovStream starts the session in a React effect and drives it through the returned handle, so the session fiber starts here.
+  appManagedRuntime.runFork(session);
 
   // A function call, because flush() can change these flags.
   const acceptsInput = () => captured && !stopped && ready;

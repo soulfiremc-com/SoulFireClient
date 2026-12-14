@@ -16,6 +16,7 @@ import {
   AUTO_START_KEY,
   getLocalServerStartContext,
 } from "@/components/launcher/integrated-settings.ts";
+import { startIntegratedStartupAtom } from "@/components/launcher/integrated-atoms.ts";
 import { LauncherFooter } from "@/components/launcher/launcher-footer.tsx";
 import {
   stopWelcomeStartupAtom,
@@ -113,6 +114,7 @@ function WelcomePage() {
   });
   const firstBot = summarizeFirstBot(botList?.bots ?? []);
 
+  const startStartup = useAtomSet(startIntegratedStartupAtom);
   const launch = useCallback(
     (trigger: LocalServerStartTrigger) => {
       if (!localServerStartTracker.running) {
@@ -122,29 +124,32 @@ function WelcomePage() {
         );
       }
       setFailed(false);
-      integratedStartup.start({
-        onReady: (credentials) => {
-          localServerStartTracker.succeed(
-            readCachedIntegratedDiagnostics(queryClient),
-          );
-          // Signs in without leaving the page. Setup uses this session.
-          setAuthentication(
-            "integrated",
-            credentials.address.trim(),
-            credentials.token.trim(),
-          );
-          setReady(true);
-          return Promise.resolve();
-        },
-        onError: () => {
-          setFailed(true);
-          void localServerStartTracker.fail(
-            fetchIntegratedDiagnostics(queryClient),
-          );
+      startStartup({
+        startup: integratedStartup,
+        callbacks: {
+          onReady: (credentials) => {
+            localServerStartTracker.succeed(
+              readCachedIntegratedDiagnostics(queryClient),
+            );
+            // Signs in without leaving the page. Setup uses this session.
+            setAuthentication(
+              "integrated",
+              credentials.address.trim(),
+              credentials.token.trim(),
+            );
+            setReady(true);
+            return Promise.resolve();
+          },
+          onError: () => {
+            setFailed(true);
+            void localServerStartTracker.fail(
+              fetchIntegratedDiagnostics(queryClient),
+            );
+          },
         },
       });
     },
-    [queryClient],
+    [queryClient, startStartup],
   );
 
   // Starts the local server as soon as the page opens, so the download runs
