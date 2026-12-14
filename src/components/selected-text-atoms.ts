@@ -18,7 +18,8 @@ class McLogsUploadError extends TaggedFailure<
 
 /**
  * Uploads selected text to mclo.gs and copies the log URL. A toast shows the
- * progress. It keeps running after the context menu closes.
+ * progress. It keeps running after the context menu closes, and a second
+ * upload does not cancel the first.
  */
 export const uploadSelectedTextAtom = httpRuntime
   .fn(
@@ -48,5 +49,6 @@ export const uploadSelectedTextAtom = httpRuntime
         ),
         withProgressToast(messages),
       ),
+    { concurrent: true },
   )
   .pipe(Atom.keepAlive);
