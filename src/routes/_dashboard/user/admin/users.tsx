@@ -1,11 +1,7 @@
-import { createRpcClient } from "@/lib/rpc";
-import { Effect, Number as Num, Option, Record as Rec } from "effect";
+import { useAtomSet } from "@effect/atom-react";
+import { Number as Num, Option, Record as Rec } from "effect";
 
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import type { ColumnDef, ReactTable, Row } from "@tanstack/react-table";
 import {
@@ -45,6 +41,11 @@ import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton.t
 import { DataTableSortList } from "@/components/data-table/data-table-sort-list.tsx";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar.tsx";
 import { ManageUserDialog } from "@/components/dialog/manage-user-dialog.tsx";
+import {
+  impersonateUserAtom,
+  type UserBatchAction,
+  userBatchAtom,
+} from "@/components/user-action-atoms.ts";
 import { CopyInfoButton } from "@/components/info-buttons.tsx";
 import UserPageLayout from "@/components/nav/user/user-page-layout.tsx";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
@@ -67,7 +68,6 @@ import { UserAvatar } from "@/components/user-avatar.tsx";
 import type { ClientDataResponse } from "@/generated/soulfire/client_pb";
 import { GlobalPermission, UserRole } from "@/generated/soulfire/common_pb";
 import type { UserListResponse_User } from "@/generated/soulfire/user_pb";
-import { UserService } from "@/generated/soulfire/user_pb";
 import { useContextMenu } from "@/hooks/use-context-menu.ts";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard.ts";
 import { useDataTable } from "@/hooks/use-data-table.ts";
@@ -88,9 +88,7 @@ import {
   ROOT_USER_ID,
   timestampToDate,
 } from "@/lib/utils.tsx";
-import { settleEach } from "@/lib/settle-each.ts";
 import { summarizeUsers } from "@/lib/user-stats.ts";
-import { startImpersonation } from "@/lib/web-rpc.ts";
 
 export const Route = createFileRoute("/_dashboard/user/admin/users")({
   validateSearch: dataTableValidateSearch,
@@ -163,30 +161,18 @@ function useUserPermissions() {
 }
 
 function useImpersonateUser() {
-  const { t } = useTranslation(["admin", "common"]);
-  const transport = use(TransportContext);
   const navigate = useNavigate();
-  return async (userId: string) => {
-    if (transport === null) {
-      toast.info(t("common:demoReadOnly"));
-      return;
-    }
-    try {
-      const token = await Effect.runPromise(
-        createRpcClient(UserService, transport).generateUserAPIToken({
-          id: userId,
+  const impersonate = useAtomSet(impersonateUserAtom);
+  return (userId: string) => {
+    impersonate({
+      userId,
+      openDashboard: () =>
+        navigate({
+          to: "/user",
+          replace: true,
+          reloadDocument: true,
         }),
-      );
-      startImpersonation(token.token);
-      await navigate({
-        to: "/user",
-        replace: true,
-        reloadDocument: true,
-      });
-    } catch (error) {
-      console.error(error);
-      toast.error(t("users.impersonateToast.error"));
-    }
+    });
   };
 }
 
@@ -414,7 +400,7 @@ function ImpersonateUserButton(props: {
       variant="outline"
       size="sm"
       onClick={() => {
-        void impersonate(props.row.original.id);
+        impersonate(props.row.original.id);
       }}
     >
       <VenetianMaskIcon data-icon="inline-start" />
@@ -446,13 +432,6 @@ function AddButton() {
   );
 }
 
-type BatchAction = "remove" | "invalidate";
-
-const batchToastKeys = {
-  remove: "users.removeToast",
-  invalidate: "users.invalidateToast",
-} as const;
-
 function ExtraHeader(props: {
   table: ReactTable<typeof dataTableFeatures, UserListResponse_User>;
 }) {
@@ -460,79 +439,36 @@ function ExtraHeader(props: {
   const queryClient = useQueryClient();
   const transport = use(TransportContext);
   const { usersQueryOptions } = Route.useRouteContext();
-  const { mutateAsync: runBatch } = useMutation({
-    mutationKey: ["users", "batch"],
-    mutationFn: ({
-      action,
-      users,
-    }: {
-      action: BatchAction;
-      users: UserListResponse_User[];
-    }) => {
-      if (transport === null) {
-        throw new Error("The demo cannot change users");
-      }
-      const userService = createRpcClient(UserService, transport);
-      return settleEach(users, (user) =>
-        action === "remove"
-          ? Effect.runPromise(userService.deleteUser({ id: user.id }))
-          : Effect.runPromise(userService.invalidateSessions({ id: user.id })),
-      );
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: usersQueryOptions.queryKey,
-      });
-    },
+  const runRemove = useAtomSet(userBatchAtom("remove"), {
+    mode: "promise",
+  });
+  const runInvalidate = useAtomSet(userBatchAtom("invalidate"), {
+    mode: "promise",
   });
 
-  async function confirmBatch(action: BatchAction) {
+  function confirmBatch(action: UserBatchAction) {
     if (transport === null) {
       toast.info(t("common:demoReadOnly"));
-      return;
+      return undefined;
     }
 
     const users = props.table
       .getFilteredSelectedRowModel()
       .rows.map((row) => row.original);
-    const keys = batchToastKeys[action];
-    const toastId = toast.loading(t(`${keys}.loading`));
-    try {
-      const { succeeded, failed } = await runBatch({ action, users });
-      for (const { error } of failed) {
-        console.error(error);
-      }
-      // Failed rows stay selected so the admin can retry them.
-      const succeededIds = new Set(succeeded.map((user) => user.id));
+    const runBatch = action === "remove" ? runRemove : runInvalidate;
+    // Failed rows stay selected so the admin can retry them.
+    const keepFailedSelected = (succeededIds: ReadonlySet<string>) => {
       props.table.setRowSelection((selection) =>
         Rec.fromEntries(
           Rec.toEntries(selection).filter(([id]) => !succeededIds.has(id)),
         ),
       );
-      if (failed.length === 0) {
-        toast.success(t(`${keys}.success`, { count: succeeded.length }), {
-          id: toastId,
-        });
-      } else if (succeeded.length === 0) {
-        toast.error(t(`${keys}.error`, { count: failed.length }), {
-          id: toastId,
-        });
-      } else {
-        toast.warning(
-          t(`${keys}.partial`, {
-            succeeded: succeeded.length,
-            failed: failed.length,
-            total: users.length,
-          }),
-          { id: toastId },
-        );
-      }
-    } catch (error) {
-      console.error(error);
-      toast.error(t(`${keys}.error`, { count: users.length }), {
-        id: toastId,
-      });
-    }
+    };
+    return runBatch({
+      queryClient,
+      usersQueryKey: usersQueryOptions.queryKey,
+      users,
+    }).then(keepFailedSelected);
   }
 
   const [removeOpen, setRemoveOpen] = useState(false);
@@ -759,7 +695,7 @@ function UsersTable() {
             {canImpersonate && (
               <DropdownMenuItem
                 onClick={() => {
-                  void impersonate(contextMenu.data.id);
+                  impersonate(contextMenu.data.id);
                   dismiss();
                 }}
               >

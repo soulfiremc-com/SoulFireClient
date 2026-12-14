@@ -1,19 +1,21 @@
 import { createRpcClient } from "@/lib/rpc";
 import { toFormSchema } from "@/lib/form-validation";
-import { Effect, Schema } from "effect";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { Cause, Effect, Exit, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 
 import { useForm } from "@tanstack/react-form";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { CheckIcon, ChevronsUpDownIcon, LoaderCircleIcon } from "lucide-react";
 import { use, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import DynamicIcon from "@/components/dynamic-icon.tsx";
+import {
+  instanceFriendlyNameAtom,
+  instanceIconAtom,
+} from "@/components/instance-action-atoms.ts";
 import { getAllIconTags } from "@/components/icon-tags.ts";
 import {
   type MetadataAdapter,
@@ -57,12 +59,7 @@ import { toastError } from "@/lib/error-toast.ts";
 import { isDemoReadOnlyError } from "@/lib/instance-mutations.ts";
 import { jsonToValue } from "@/lib/protobuf.ts";
 import { staticRouteChrome } from "@/lib/route-title.ts";
-import {
-  formatIconName,
-  hasInstancePermission,
-  setInstanceFriendlyName,
-  setInstanceIcon,
-} from "@/lib/utils.tsx";
+import { formatIconName, hasInstancePermission } from "@/lib/utils.tsx";
 
 export const Route = createFileRoute("/_dashboard/instance/$instance/meta")({
   beforeLoad: () =>
@@ -132,7 +129,11 @@ function InstanceNameField({
 }: {
   value: string;
   disabled: boolean;
-  onSave: (name: string) => Promise<void>;
+  /** Saves the name. It resolves with `undefined` when the trimmed name did not change. */
+  onSave: (
+    name: string,
+    current: string,
+  ) => Promise<Exit.Exit<string | undefined, unknown>>;
 }) {
   const { t } = useTranslation("common");
   const id = useId();
@@ -144,20 +145,21 @@ function InstanceNameField({
   const form = useForm({
     defaultValues: { name: value },
     validators: { onSubmit: toFormSchema(Schema.Struct({ name: schema })) },
-    onSubmit: async ({ value: fields, formApi }) => {
-      const name = await Effect.runPromise(
-        Schema.decodeEffect(schema)(fields.name),
-      );
-      if (name === value) return;
-      try {
-        await onSave(name);
-        formApi.reset({ name });
-        toast.success(t("instanceName.saved"));
-      } catch (error) {
+    onSubmit: ({ value: fields, formApi }) => {
+      const settle = (exit: Exit.Exit<string | undefined, unknown>) => {
+        if (Exit.isSuccess(exit)) {
+          // An unchanged name is not saved again.
+          if (exit.value === undefined) return;
+          formApi.reset({ name: exit.value });
+          toast.success(t("instanceName.saved"));
+          return;
+        }
+        const error = exit.cause.pipe(Cause.squash);
         // The demo notice already explains a demo write.
         if (isDemoReadOnlyError(error)) formApi.reset({ name: value });
         toastError(t("instanceName.saveError"), error);
-      }
+      };
+      return onSave(fields.name, value).then(settle);
     },
   });
   return (
@@ -355,56 +357,21 @@ function Content() {
   const { instanceInfoQueryOptions, instanceListQueryOptions } =
     Route.useRouteContext();
   const queryClient = useQueryClient();
-  const transport = use(TransportContext);
   const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
-  const setFriendlyNameMutation = useMutation({
-    mutationKey: ["instance", "meta", "friendlyName", instanceInfo.id],
-    scope: { id: `instance-meta-friendlyName-${instanceInfo.id}` },
-    mutationFn: async (value: string) => {
-      await setInstanceFriendlyName(
-        value,
-        instanceInfo,
-        transport,
-        queryClient,
-        instanceInfoQueryOptions.queryKey,
-        instanceListQueryOptions.queryKey,
-      );
+  const metaUpdate = {
+    queryClient,
+    instanceInfoQueryKey: instanceInfoQueryOptions.queryKey,
+    instanceListQueryKey: instanceListQueryOptions.queryKey,
+  };
+  const setFriendlyName = useAtomSet(
+    instanceFriendlyNameAtom(instanceInfo.id),
+    {
+      mode: "promiseExit",
     },
-    onSettled: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: instanceInfoQueryOptions.queryKey,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: instanceListQueryOptions.queryKey,
-        }),
-      ]);
-    },
-  });
-  const setIconMutation = useMutation({
-    mutationKey: ["instance", "meta", "icon", instanceInfo.id],
-    scope: { id: `instance-meta-icon-${instanceInfo.id}` },
-    mutationFn: async (value: string) => {
-      await setInstanceIcon(
-        value,
-        instanceInfo,
-        transport,
-        queryClient,
-        instanceInfoQueryOptions.queryKey,
-        instanceListQueryOptions.queryKey,
-      );
-    },
-    onSettled: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: instanceInfoQueryOptions.queryKey,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: instanceListQueryOptions.queryKey,
-        }),
-      ]);
-    },
-  });
+  );
+  const iconAtom = instanceIconAtom(instanceInfo.id);
+  const iconPending = AsyncResult.isWaiting(useAtomValue(iconAtom));
+  const setIcon = useAtomSet(iconAtom);
 
   const canEditMeta = hasInstancePermission(
     instanceInfo,
@@ -420,20 +387,16 @@ function Content() {
           key={instanceInfo.id}
           value={instanceInfo.friendlyName}
           disabled={!canEditMeta}
-          onSave={async (name) => {
-            await setFriendlyNameMutation.mutateAsync(name);
-          }}
+          onSave={(friendlyName, current) =>
+            setFriendlyName({ ...metaUpdate, friendlyName, current })
+          }
         />
         <InstanceIconField
           value={instanceInfo.icon}
           disabled={!canEditMeta}
-          pending={setIconMutation.isPending}
+          pending={iconPending}
           onChange={(icon) => {
-            setIconMutation.mutate(icon, {
-              onError: (error) => {
-                toastError(t("instanceIcon.saveError"), error);
-              },
-            });
+            setIcon({ ...metaUpdate, icon });
           }}
         />
       </SettingsSection>

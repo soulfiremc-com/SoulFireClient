@@ -1,12 +1,9 @@
 import { toFormSchema } from "@/lib/form-validation";
-import { Schema } from "effect";
+import { Cause, Exit, Schema } from "effect";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { useAtomSet } from "@effect/atom-react";
 import { useForm } from "@tanstack/react-form";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { type ComponentProps, Suspense, use, useId, useState } from "react";
 import { LoaderCircleIcon } from "lucide-react";
@@ -36,11 +33,14 @@ import {
 } from "@/components/ui/item.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { UserAvatar } from "@/components/user-avatar.tsx";
+import {
+  selfEmailAtom,
+  selfUsernameAtom,
+} from "@/components/user-action-atoms.ts";
 import { GlobalPermission } from "@/generated/soulfire/common_pb";
 import { createUsernameSchema, userEmailSchema } from "@/lib/user-profile.ts";
 import i18n from "@/lib/i18n";
 import { staticRouteChrome } from "@/lib/route-title.ts";
-import { setSelfEmail, setSelfUsername } from "@/lib/instance-mutations.ts";
 import { hasGlobalPermission } from "@/lib/utils.tsx";
 
 export const Route = createFileRoute("/_dashboard/user/settings")({
@@ -134,40 +134,20 @@ function Content() {
   const { clientDataQueryOptions } = Route.useRouteContext();
   const queryClient = useQueryClient();
   const transport = use(TransportContext);
-  const setUsernameMutation = useMutation({
-    mutationKey: ["user", "self", "username"],
-    scope: { id: "user-self-username" },
-    mutationFn: async (value: string) => {
-      await setSelfUsername(
-        value,
-        transport,
-        queryClient,
-        clientDataQueryOptions.queryKey,
-      );
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: clientDataQueryOptions.queryKey,
-      });
-    },
-  });
-  const setEmailMutation = useMutation({
-    mutationKey: ["user", "self", "email"],
-    scope: { id: "user-self-email" },
-    mutationFn: async (value: string) => {
-      await setSelfEmail(
-        value,
-        transport,
-        queryClient,
-        clientDataQueryOptions.queryKey,
-      );
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: clientDataQueryOptions.queryKey,
-      });
-    },
-  });
+  const setUsername = useAtomSet(selfUsernameAtom, { mode: "promiseExit" });
+  const setEmail = useAtomSet(selfEmailAtom, { mode: "promiseExit" });
+  const saveUsername = (value: string) =>
+    setUsername({
+      queryClient,
+      clientDataQueryKey: clientDataQueryOptions.queryKey,
+      value,
+    });
+  const saveEmail = (value: string) =>
+    setEmail({
+      queryClient,
+      clientDataQueryKey: clientDataQueryOptions.queryKey,
+      value,
+    });
 
   return (
     <SettingsContent>
@@ -215,7 +195,7 @@ function Content() {
             })}
             permission={GlobalPermission.UPDATE_SELF_USERNAME}
             demo={transport === null}
-            onSave={setUsernameMutation.mutateAsync}
+            onSave={saveUsername}
           />
         </Suspense>
         <Suspense
@@ -233,7 +213,7 @@ function Content() {
             schema={userEmailSchema}
             permission={GlobalPermission.UPDATE_SELF_EMAIL}
             demo={transport === null}
-            onSave={setEmailMutation.mutateAsync}
+            onSave={saveEmail}
           />
         </Suspense>
       </SettingsSection>
@@ -258,7 +238,7 @@ function ProfileField({
   schema: Schema.Codec<string, string>;
   disabled: boolean;
   demo: boolean;
-  onSave: (value: string) => Promise<void>;
+  onSave: (value: string) => Promise<Exit.Exit<void, unknown>>;
 }) {
   const { t } = useTranslation("common");
   const id = useId();
@@ -272,23 +252,26 @@ function ProfileField({
   const form = useForm({
     defaultValues: { value },
     validators: { onSubmit: toFormSchema(Schema.Struct({ value: schema })) },
-    onSubmit: async ({ value: fields, formApi }) => {
+    onSubmit: ({ value: fields, formApi }) => {
       if (fields.value === value) {
         setSaveError(undefined);
-        return;
+        return Promise.resolve();
       }
-      if (saveError?.value === fields.value && !saveError.retry) return;
+      if (saveError?.value === fields.value && !saveError.retry)
+        return Promise.resolve();
       if (demo) {
         formApi.reset({ value });
         toast.info(t("demoReadOnly"));
-        return;
+        return Promise.resolve();
       }
-      try {
-        await onSave(fields.value);
-        setSaveError(undefined);
-        formApi.reset({ value: fields.value });
-        toast.success(t("userSettings.saved", { field: label }));
-      } catch (error) {
+      const settle = (exit: Exit.Exit<void, unknown>) => {
+        if (Exit.isSuccess(exit)) {
+          setSaveError(undefined);
+          formApi.reset({ value: fields.value });
+          toast.success(t("userSettings.saved", { field: label }));
+          return;
+        }
+        const error = exit.cause.pipe(Cause.squash);
         const conflict = ConnectError.from(error).code === Code.AlreadyExists;
         if (!conflict) console.error(error);
         const message = conflict
@@ -296,7 +279,8 @@ function ProfileField({
           : t("userSettings.saveError", { field: label });
         setSaveError({ value: fields.value, message, retry: !conflict });
         toast.error(message);
-      }
+      };
+      return onSave(fields.value).then(settle);
     },
   });
 

@@ -1,11 +1,8 @@
-import { createRpcClient } from "@/lib/rpc";
-import { Effect } from "effect";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { type Effect, Exit } from "effect";
+import { AsyncResult } from "effect/reactivity";
 
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
   Link,
   useNavigate,
@@ -29,6 +26,17 @@ import { toast } from "sonner";
 import { formatBotFleetSummary } from "@/components/format-bot-fleet-summary.ts";
 import { useCreateInstanceContext } from "@/components/dialog/create-instance-context.ts";
 import DynamicIcon from "@/components/dynamic-icon.tsx";
+import {
+  deleteInstanceAtom,
+  importProfileAtom,
+  pickDesktopProfileAtom,
+  type ProfileFileError,
+  readBrowserFile,
+  readDesktopFile,
+  readDesktopProfile,
+  readProfileAtom,
+  saveDesktopProfileAtom,
+} from "@/components/instance-action-atoms.ts";
 import { SystemInfoContext } from "@/components/providers/system-info-context.tsx";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
 import {
@@ -67,23 +75,14 @@ import {
   GlobalPermission,
   InstancePermission,
 } from "@/generated/soulfire/common_pb";
-import { InstanceService } from "@/generated/soulfire/instance_pb";
-import { desktop, isDesktopApp } from "@/lib/desktop.ts";
-import { toastDemoReadOnly, toastMutation } from "@/lib/error-toast.ts";
-import {
-  DemoReadOnlyError,
-  setInstanceConfigFull,
-} from "@/lib/instance-mutations.ts";
+import { isDesktopApp } from "@/lib/desktop.ts";
+import { toastDemoReadOnly } from "@/lib/error-toast.ts";
 import { createTextBlob } from "@/lib/download.ts";
 import { PROJECT_SHORTCUT_LIMIT } from "@/lib/keyboard-shortcuts";
 import { formatShortcut } from "@/lib/platform.ts";
-import { parseProfileFile, serializeProfileFile } from "@/lib/profile-file.ts";
+import { serializeProfileFile } from "@/lib/profile-file.ts";
 import type { ProfileRoot } from "@/lib/types.ts";
-import {
-  hasGlobalPermission,
-  hasInstancePermission,
-  runAsync,
-} from "@/lib/utils.tsx";
+import { hasGlobalPermission, hasInstancePermission } from "@/lib/utils.tsx";
 
 function SidebarInstanceButton() {
   const { t } = useTranslation("common");
@@ -194,40 +193,27 @@ interface PendingProfileImport {
 /** Reads and parses a profile file, then asks before it replaces the config. */
 type RequestProfileImport = (
   fileName: string,
-  readFile: () => Promise<string>,
+  readFile: Effect.Effect<string, ProfileFileError>,
 ) => void;
 
 function useProfileImport() {
   const queryClient = useQueryClient();
-  const transport = use(TransportContext);
   const instanceInfoQueryOptions = useRouteContext({
     from: "/_dashboard/instance/$instance",
     select: (context) => context.instanceInfoQueryOptions,
   });
   const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
-  const setProfileMutation = useMutation({
-    mutationKey: ["instance", "profile", "import", instanceInfo.id],
-    scope: { id: `instance-profile-${instanceInfo.id}` },
-    mutationFn: async (profile: ProfileRoot) => {
-      await setInstanceConfigFull(
-        profile,
-        instanceInfo,
-        transport,
-        queryClient,
-        instanceInfoQueryOptions.queryKey,
-      );
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: instanceInfoQueryOptions.queryKey,
-      });
-    },
-  });
+  const setProfile = useAtomSet(importProfileAtom(instanceInfo.id));
 
   return {
     instanceInfo,
-    importProfile: setProfileMutation.mutateAsync,
-    importPending: setProfileMutation.isPending,
+    importProfile: (profile: ProfileRoot) => {
+      setProfile({
+        queryClient,
+        instanceInfoQueryKey: instanceInfoQueryOptions.queryKey,
+        profile,
+      });
+    },
   };
 }
 
@@ -248,7 +234,7 @@ function InstanceProfileFileInput({
         const file = event.currentTarget.files?.item(0);
         event.currentTarget.value = "";
         if (!file) return;
-        onRequestImport(file.name, () => file.text());
+        onRequestImport(file.name, readBrowserFile(file));
       }}
     />
   );
@@ -269,6 +255,15 @@ function InstanceActionButtons({
   const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
   const profile = instanceInfo.profile;
   const systemInfo = use(SystemInfoContext);
+  const pickProfile = useAtomSet(pickDesktopProfileAtom, { mode: "promise" });
+  const saveProfile = useAtomSet(saveDesktopProfileAtom);
+  const requestPicked = (selected: string | undefined) => {
+    if (selected === undefined) return;
+    onRequestImport(
+      selected.split(/[\\/]/u).at(-1) ?? selected,
+      readDesktopFile(selected),
+    );
+  };
   // Importing replaces every setting, account, and proxy in the project.
   const canImport = hasInstancePermission(
     instanceInfo,
@@ -295,15 +290,7 @@ function InstanceActionButtons({
                       <DropdownMenuItem
                         key={file}
                         onClick={() => {
-                          onRequestImport(file, async () =>
-                            desktop.fs.readTextFile(
-                              await desktop.path.resolve(
-                                await desktop.path.appConfigDir(),
-                                "profile",
-                                file,
-                              ),
-                            ),
-                          );
+                          onRequestImport(file, readDesktopProfile(file));
                         }}
                       >
                         <FileIcon className="size-4" />
@@ -315,32 +302,7 @@ function InstanceActionButtons({
                 )}
                 <DropdownMenuItem
                   onClick={() => {
-                    runAsync(async () => {
-                      const profileDir = await desktop.path.resolve(
-                        await desktop.path.appConfigDir(),
-                        "profile",
-                      );
-                      await desktop.fs.mkdir(profileDir, { recursive: true });
-
-                      const selected = await desktop.dialog.open({
-                        title: t("instanceSidebar.loadProfile"),
-                        filters: [
-                          {
-                            name: t("instanceSidebar.configurationFileType"),
-                            extensions: ["json"],
-                          },
-                        ],
-                        defaultPath: profileDir,
-                        multiple: false,
-                        directory: false,
-                      });
-
-                      if (!selected || Array.isArray(selected)) return;
-                      onRequestImport(
-                        selected.split(/[\\/]/u).at(-1) ?? selected,
-                        () => desktop.fs.readTextFile(selected),
-                      );
-                    });
+                    void pickProfile(undefined).then(requestPicked);
                   }}
                 >
                   <FolderIcon className="size-4" />
@@ -359,37 +321,7 @@ function InstanceActionButtons({
           onClick={() => {
             const data = serializeProfileFile(profile);
             if (isDesktopApp()) {
-              void (async () => {
-                const profileDir = await desktop.path.resolve(
-                  await desktop.path.appConfigDir(),
-                  "profile",
-                );
-                await desktop.fs.mkdir(profileDir, { recursive: true });
-
-                const selected = await desktop.dialog.save({
-                  title: t("instanceSidebar.saveProfile"),
-                  filters: [
-                    {
-                      name: t("instanceSidebar.configurationFileType"),
-                      extensions: ["json"],
-                    },
-                  ],
-                  defaultPath: await desktop.path.resolve(
-                    profileDir,
-                    "soulfire-configuration.json",
-                  ),
-                });
-
-                // The user closed the save dialog without picking a file.
-                // The desktop app adds a missing .json extension itself.
-                if (!selected) return;
-
-                await desktop.fs.writeTextFile(selected, data);
-                toast.success(t("instanceSidebar.profileSaved"));
-              })().catch((error: unknown) => {
-                console.error(error);
-                toast.error(t("instanceSidebar.profileSaveError"));
-              });
+              saveProfile(data);
             } else {
               saveAs(
                 createTextBlob(data, "application/json"),
@@ -438,19 +370,15 @@ export function InstanceSwitcher() {
   const [importOpen, setImportOpen] = useState(false);
   const [pendingImport, setPendingImport] =
     useState<PendingProfileImport | null>(null);
+  const readProfile = useAtomSet(readProfileAtom, { mode: "promiseExit" });
   const requestImport: RequestProfileImport = (fileName, readFile) => {
-    void (async () => {
-      let profile: ProfileRoot;
-      try {
-        profile = parseProfileFile(await readFile());
-      } catch (error) {
-        console.error(error);
-        toast.error(t("instanceSidebar.loadProfileToast.error"));
-        return;
-      }
-      setPendingImport({ fileName, profile });
+    // The atom reports a file that cannot be read or parsed.
+    const askToImport = (exit: Exit.Exit<ProfileRoot, ProfileFileError>) => {
+      if (Exit.isFailure(exit)) return;
+      setPendingImport({ fileName, profile: exit.value });
       setImportOpen(true);
-    })();
+    };
+    void readProfile(readFile).then(askToImport);
   };
 
   return (
@@ -560,14 +488,8 @@ function ImportProfileDialog({
             onClick={() => {
               onOpenChange(false);
               if (!pending) return;
-              // A demo write fails with the demo notice from the mutation cache.
-              toastMutation(importProfile(pending.profile), {
-                loading: t("instanceSidebar.loadProfileToast.loading"),
-                success: t("instanceSidebar.loadProfileToast.success"),
-                error: t("instanceSidebar.loadProfileToast.error"),
-              }).catch(() => {
-                // toastMutation already reported the failure.
-              });
+              // The atom reports the result. A demo write shows the demo notice.
+              importProfile(pending.profile);
             }}
           >
             {t("dialog.importConfiguration.confirm")}
@@ -643,34 +565,17 @@ function DeleteInstanceDialog({
   const { instanceInfo, canDelete } = useDeletableInstance();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const deleteMutation = useMutation({
-    mutationKey: ["instance", "delete"],
-    mutationFn: async (instanceId: string) => {
-      if (transport === null) throw DemoReadOnlyError.make({});
-
-      const instanceService = createRpcClient(InstanceService, transport);
-      return toastMutation(
-        Effect.runPromise(instanceService.deleteInstance({ id: instanceId })),
-        {
-          loading: t("instanceSidebar.deleteToast.loading"),
-          success: t("instanceSidebar.deleteToast.success"),
-          error: t("instanceSidebar.deleteToast.error"),
-        },
-      );
-    },
-    // Leave the project only after the server deleted it. This runs in the
-    // mutation, not in `mutate()`, because the project layout can unmount this
-    // dialog once its next poll finds the project gone.
-    onSuccess: () => {
-      onOpenChange(false);
-      void navigate({ to: "/user" });
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: instanceListQueryOptions.queryKey,
-      });
-    },
-  });
+  const deleteAtom = deleteInstanceAtom(instanceInfo.id);
+  const deletePending = AsyncResult.isWaiting(useAtomValue(deleteAtom));
+  const deleteInstance = useAtomSet(deleteAtom, { mode: "promiseExit" });
+  // Leave the project only after the server deleted it. The promise settles
+  // even when the project layout unmounted this dialog, which happens once
+  // its next poll finds the project gone.
+  const leaveDeleted = (exit: Exit.Exit<void, unknown>) => {
+    if (Exit.isFailure(exit)) return;
+    onOpenChange(false);
+    void navigate({ to: "/user" });
+  };
 
   if (!canDelete) return null;
 
@@ -678,7 +583,7 @@ function DeleteInstanceDialog({
     <AlertDialog
       open={open}
       onOpenChange={(next) => {
-        if (!deleteMutation.isPending) onOpenChange(next);
+        if (!deletePending) onOpenChange(next);
       }}
     >
       <AlertDialogContent>
@@ -696,19 +601,22 @@ function DeleteInstanceDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={deleteMutation.isPending}>
+          <AlertDialogCancel disabled={deletePending}>
             {t("dialog.createInstance.form.cancel")}
           </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
-            disabled={deleteMutation.isPending}
+            disabled={deletePending}
             onClick={() => {
               if (transport === null) {
                 onOpenChange(false);
                 toastDemoReadOnly();
                 return;
               }
-              deleteMutation.mutate(instanceInfo.id);
+              void deleteInstance({
+                queryClient,
+                instanceListQueryKey: instanceListQueryOptions.queryKey,
+              }).then(leaveDeleted);
             }}
           >
             {t("instanceSidebar.deleteInstance")}

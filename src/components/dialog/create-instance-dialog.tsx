@@ -1,15 +1,13 @@
-import { createRpcClient } from "@/lib/rpc";
 import { toFormSchema } from "@/lib/form-validation";
-import { Effect, Schema } from "effect";
-import { ConnectError } from "@connectrpc/connect";
+import { useAtomSet } from "@effect/atom-react";
+import { Exit, Schema } from "effect";
 
 import { useForm } from "@tanstack/react-form";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
 import { LoaderCircleIcon, PlusIcon, XIcon } from "lucide-react";
-import { type ReactNode, use, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button.tsx";
 import {
   Field,
@@ -19,9 +17,8 @@ import {
 } from "@/components/ui/field.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { createInstanceNameSchema } from "@/lib/instance-name.ts";
-import { InstanceService } from "@/generated/soulfire/instance_pb";
-import { captureEvent } from "@/lib/posthog.ts";
-import { TransportContext } from "../providers/transport-context.tsx";
+import type { InstanceCreateResponse } from "@/generated/soulfire/instance_pb";
+import { createInstanceAtom } from "@/components/instance-action-atoms.ts";
 import {
   Credenza,
   CredenzaBody,
@@ -55,10 +52,6 @@ export function CreateInstanceProvider(props: { children: ReactNode }) {
   );
 }
 
-interface FormType {
-  friendlyName: string;
-}
-
 function CreateInstanceDialog({
   open,
   setOpen,
@@ -72,7 +65,6 @@ function CreateInstanceDialog({
   });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const transport = use(TransportContext);
   const { t } = useTranslation("common");
   const formSchema = Schema.Struct({
     friendlyName: createInstanceNameSchema({
@@ -81,50 +73,8 @@ function CreateInstanceDialog({
       singleLine: t("instanceName.singleLine"),
     }),
   });
-  const addMutation = useMutation({
-    mutationKey: ["instance", "create"],
-    mutationFn: async (values: FormType) => {
-      if (transport === null) {
-        toast.info(t("demoReadOnly"));
-        setOpen(false);
-        return undefined;
-      }
-
-      const instanceService = createRpcClient(InstanceService, transport);
-      const promise = Effect.runPromise(
-        Schema.decodeEffect(formSchema)(values).pipe(
-          Effect.flatMap(({ friendlyName }) =>
-            instanceService.createInstance({ friendlyName }),
-          ),
-        ),
-      );
-      toast.promise(promise, {
-        loading: t("dialog.createInstance.createToast.loading"),
-        success: (r) => {
-          captureEvent("instance_created");
-          setOpen(false);
-          void navigate({
-            to: "/instance/$instance",
-            params: { instance: r.id },
-          });
-          return t("dialog.createInstance.createToast.success");
-        },
-        error: (e) => {
-          console.error(e);
-          return {
-            message: t("dialog.createInstance.createToast.error"),
-            description: ConnectError.from(e).rawMessage,
-          };
-        },
-      });
-
-      return promise;
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: instanceListQueryOptions.queryKey,
-      });
-    },
+  const createInstance = useAtomSet(createInstanceAtom, {
+    mode: "promiseExit",
   });
   const form = useForm({
     defaultValues: {
@@ -133,13 +83,25 @@ function CreateInstanceDialog({
     validators: {
       onSubmit: toFormSchema(formSchema),
     },
-    onSubmit: async ({ value, formApi }) => {
-      try {
-        await addMutation.mutateAsync(value);
+    onSubmit: ({ value, formApi }) => {
+      // The atom reports errors, and the draft stays available for corrections.
+      const openCreated = (
+        exit: Exit.Exit<InstanceCreateResponse | undefined, unknown>,
+      ) => {
+        if (Exit.isFailure(exit)) return;
+        setOpen(false);
+        if (exit.value !== undefined)
+          void navigate({
+            to: "/instance/$instance",
+            params: { instance: exit.value.id },
+          });
         formApi.reset();
-      } catch {
-        // The mutation reports errors and keeps the draft available for corrections.
-      }
+      };
+      return createInstance({
+        queryClient,
+        instanceListQueryKey: instanceListQueryOptions.queryKey,
+        friendlyName: value.friendlyName,
+      }).then(openCreated);
     },
   });
 

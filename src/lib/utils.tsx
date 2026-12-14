@@ -32,8 +32,6 @@ export {
   addInstanceAccountsBatch,
   applyGeneratedAccounts,
   removeInstanceAccountsBatch,
-  setInstanceFriendlyName,
-  setInstanceIcon,
   updateBotConfigEntry,
   updateInstanceConfigEntry,
   updateServerConfigEntry,

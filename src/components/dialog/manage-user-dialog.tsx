@@ -1,14 +1,12 @@
-import { createRpcClient } from "@/lib/rpc";
 import { toFormSchema } from "@/lib/form-validation";
-import { Effect, Schema } from "effect";
-import { Code, ConnectError } from "@connectrpc/connect";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { Exit, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { useForm } from "@tanstack/react-form";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
 import { LoaderCircleIcon, PencilIcon, PlusIcon, XIcon } from "lucide-react";
-import { use } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button.tsx";
 import {
   Field,
@@ -28,10 +26,9 @@ import {
 } from "@/components/ui/select.tsx";
 import { UserRole } from "@/generated/soulfire/common_pb";
 import type { UserListResponse_User } from "@/generated/soulfire/user_pb";
-import { UserService } from "@/generated/soulfire/user_pb";
+import { manageUserAtom } from "@/components/user-action-atoms.ts";
 import { createUsernameSchema, userEmailSchema } from "@/lib/user-profile.ts";
 import { getEnumEntries } from "@/lib/types.ts";
-import { TransportContext } from "../providers/transport-context.tsx";
 import {
   Credenza,
   CredenzaBody,
@@ -42,12 +39,6 @@ import {
   CredenzaHeader,
   CredenzaTitle,
 } from "../ui/credenza.tsx";
-
-export interface FormType {
-  username: string;
-  email: string;
-  role: UserRole;
-}
 
 export function ManageUserDialog({
   open,
@@ -62,7 +53,6 @@ export function ManageUserDialog({
     select: (context) => context.usersQueryOptions,
   });
   const queryClient = useQueryClient();
-  const transport = use(TransportContext);
   const { t } = useTranslation(["admin", "common"]);
   const formSchema = Schema.Struct({
     username: createUsernameSchema({
@@ -75,67 +65,13 @@ export function ManageUserDialog({
       .annotate({ message: "validation:userRole" })
       .annotateKey({ messageMissingKey: "validation:userRole" }),
   });
-  const submitMutation = useMutation({
-    mutationKey: [
-      "user",
-      props.mode === "add" ? "create" : "update",
-      props.mode === "edit" ? props.user.id : undefined,
-    ],
-    mutationFn: async (values: FormType) => {
-      if (transport === null) {
-        toast.info(t("common:demoReadOnly"));
-        setOpen(false);
-        return undefined;
-      }
-
-      const userService = createRpcClient(UserService, transport);
-      const promise: Promise<unknown> =
-        props.mode === "add"
-          ? Effect.runPromise(
-              userService.createUser({
-                username: values.username,
-                email: values.email,
-                role: values.role,
-              }),
-            )
-          : Effect.runPromise(
-              userService.updateUser({
-                id: props.user.id,
-                username: values.username,
-                email: values.email,
-                role: values.role,
-              }),
-            );
-      toast.promise(promise, {
-        loading:
-          props.mode === "add"
-            ? t("users.addToast.loading")
-            : t("users.updateToast.loading"),
-        success: () => {
-          setOpen(false);
-          return props.mode === "add"
-            ? t("users.addToast.success")
-            : t("users.updateToast.success");
-        },
-        error: (e) => {
-          if (ConnectError.from(e).code === Code.AlreadyExists) {
-            return t("users.profileConflict");
-          }
-          console.error(e);
-          return props.mode === "add"
-            ? t("users.addToast.error")
-            : t("users.updateToast.error");
-        },
-      });
-
-      return promise;
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: usersQueryOptions.queryKey,
-      });
-    },
-  });
+  const submitAtom = manageUserAtom(
+    props.mode === "add"
+      ? { mode: "add" }
+      : { mode: "edit", id: props.user.id },
+  );
+  const pending = AsyncResult.isWaiting(useAtomValue(submitAtom));
+  const submit = useAtomSet(submitAtom, { mode: "promiseExit" });
   const form = useForm({
     defaultValues: {
       username: props.mode === "edit" ? props.user.username : "",
@@ -145,13 +81,19 @@ export function ManageUserDialog({
     validators: {
       onSubmit: toFormSchema(formSchema),
     },
-    onSubmit: async ({ value, formApi }) => {
-      try {
-        await submitMutation.mutateAsync(value);
-        if (props.mode === "add") formApi.reset();
-      } catch {
-        // The mutation reports the failure and keeps the form available for corrections.
-      }
+    onSubmit: ({ value, formApi }) => {
+      // A failure keeps the form available for corrections. The atom reports it.
+      const resetAdded = (exit: Exit.Exit<void, unknown>) => {
+        if (Exit.isSuccess(exit) && props.mode === "add") formApi.reset();
+      };
+      return submit({
+        queryClient,
+        usersQueryKey: usersQueryOptions.queryKey,
+        values: value,
+        onSaved: () => {
+          setOpen(false);
+        },
+      }).then(resetAdded);
     },
   });
 
@@ -210,7 +152,7 @@ export function ManageUserDialog({
                       }}
                       aria-invalid={isInvalid}
                       aria-describedby={describedBy}
-                      disabled={submitMutation.isPending}
+                      disabled={pending}
                     />
                     <FieldDescription id={`${field.name}-description`}>
                       {t("users.baseUserDialog.form.username.description")}
@@ -252,7 +194,7 @@ export function ManageUserDialog({
                       }}
                       aria-invalid={isInvalid}
                       aria-describedby={describedBy}
-                      disabled={submitMutation.isPending}
+                      disabled={pending}
                     />
                     <FieldDescription id={`${field.name}-description`}>
                       {t("users.baseUserDialog.form.email.description")}
@@ -287,7 +229,7 @@ export function ManageUserDialog({
                       {t("users.baseUserDialog.form.role.label")}
                     </FieldLabel>
                     <Select
-                      disabled={submitMutation.isPending}
+                      disabled={pending}
                       name={field.name}
                       value={String(field.state.value)}
                       onValueChange={(value) => {
@@ -336,21 +278,15 @@ export function ManageUserDialog({
           </CredenzaBody>
           <CredenzaFooter className="justify-between">
             <CredenzaClose
-              render={
-                <Button variant="outline" disabled={submitMutation.isPending} />
-              }
+              render={<Button variant="outline" disabled={pending} />}
             >
               <XIcon />
               {props.mode === "add"
                 ? t("users.addUserDialog.form.cancel")
                 : t("users.updateUserDialog.form.cancel")}
             </CredenzaClose>
-            <Button
-              type="submit"
-              disabled={submitMutation.isPending}
-              aria-busy={submitMutation.isPending}
-            >
-              {submitMutation.isPending ? (
+            <Button type="submit" disabled={pending} aria-busy={pending}>
+              {pending ? (
                 <LoaderCircleIcon className="animate-spin" />
               ) : props.mode === "add" ? (
                 <PlusIcon />

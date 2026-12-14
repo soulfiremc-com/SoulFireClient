@@ -41,7 +41,7 @@ bun run generate-routes    # Regenerate TanStack Router route tree
 - **Desktop**: Electron
 - **Routing**: TanStack Router (file-based in `src/routes/`)
 - **State**: TanStack Store for editor and POV control state; Effect atoms (`@effect/atom-react`) for terminal logs and live streams; TanStack Query for server state
-- **Effects in React**: Components run Effect actions through function atoms built with `appRuntime.fn` from `src/lib/atom-runtime.ts` and `useAtomSet`/`useAtomValue`. They do not call `Effect.runPromise`. `src/components/bot-view/bot-control-atoms.ts` is the reference example.
+- **Effects in React**: Components run Effect actions through function atoms built with `appRuntime.fn` from `src/lib/atom-runtime.ts` and `useAtomSet`/`useAtomValue`. They do not call `Effect.runPromise`. `src/components/bot-view/bot-control-atoms.ts` is the reference example. For loading, success and error toasts around an action, use `withProgressToast` or `withMutationToast` from `src/lib/atom-toast.ts`.
 - **API**: gRPC-Web via Connect RPC using generated bindings in `src/generated/`
 - **UI**: shadcn/ui components, Radix primitives, Lucide icons
 

@@ -1,13 +1,10 @@
-import { createRpcClient } from "@/lib/rpc";
 import { toFormSchema } from "@/lib/form-validation";
-import { Effect, Schema, Number as Num, Option } from "effect";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { Exit, Schema, Number as Num, Option } from "effect";
+import { AsyncResult } from "effect/reactivity";
 
 import { useForm } from "@tanstack/react-form";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ClipboardCopyIcon,
@@ -22,9 +19,8 @@ import {
   TrashIcon,
   XIcon,
 } from "lucide-react";
-import { Suspense, type ComponentType, use, useState } from "react";
+import { Suspense, type ComponentType, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import {
   BotFleetBar,
   BotFleetSummaryBadge,
@@ -42,8 +38,12 @@ import {
 } from "@/components/ui/dropdown-menu.tsx";
 import { useCreateInstanceContext } from "@/components/dialog/create-instance-context.ts";
 import DynamicIcon from "@/components/dynamic-icon.tsx";
+import {
+  deleteListedInstanceAtom,
+  duplicateInstanceAtom,
+  instanceListBotStateAtom,
+} from "@/components/instance-action-atoms.ts";
 import UserPageLayout from "@/components/nav/user/user-page-layout.tsx";
-import { TransportContext } from "@/components/providers/transport-context.tsx";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -93,14 +93,15 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import {
   BotDesiredState,
   type BotFleetSummary,
-  BotService,
 } from "@/generated/soulfire/bot_pb";
 import {
   GlobalPermission,
   InstancePermission,
 } from "@/generated/soulfire/common_pb";
-import type { InstanceListResponse_Instance } from "@/generated/soulfire/instance_pb";
-import { InstanceService } from "@/generated/soulfire/instance_pb";
+import type {
+  InstanceDuplicateResponse,
+  InstanceListResponse_Instance,
+} from "@/generated/soulfire/instance_pb";
 import { useContextMenu } from "@/hooks/use-context-menu.ts";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard.ts";
 import { useFirstProject } from "@/hooks/use-first-project.ts";
@@ -110,7 +111,6 @@ import {
   getDuplicateInstanceName,
 } from "@/lib/instance-name.ts";
 import { formatShortcut, isDesktopApp } from "@/lib/desktop.ts";
-import { captureEvent } from "@/lib/posthog.ts";
 import { staticRouteChrome } from "@/lib/route-title.ts";
 import { hasGlobalPermission, hasInstancePermission } from "@/lib/utils.tsx";
 import { generateN } from "@/lib/generate-n.ts";
@@ -168,7 +168,7 @@ function DuplicateInstanceDialog({
   sourceInstance: InstanceListResponse_Instance | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onDuplicate: (value: DuplicateInstanceForm) => Promise<void>;
+  onDuplicate: (value: DuplicateInstanceForm) => Promise<unknown>;
   pending: boolean;
 }) {
   const { t } = useTranslation("common");
@@ -188,15 +188,9 @@ function DuplicateInstanceDialog({
     validators: {
       onSubmit: toFormSchema(formSchema),
     },
-    onSubmit: async ({ value }) => {
-      try {
-        await onDuplicate(
-          await Effect.runPromise(Schema.decodeEffect(formSchema)(value)),
-        );
-      } catch {
-        // The mutation reports errors and keeps the draft available for corrections.
-      }
-    },
+    // The atom decodes the name. It reports errors, and the draft stays
+    // available for corrections.
+    onSubmit: ({ value }) => onDuplicate(value),
   });
 
   return (
@@ -425,7 +419,6 @@ function Content() {
   const { data: instanceList } = useSuspenseQuery(instanceListQueryOptions);
   const { data: clientInfo } = useSuspenseQuery(clientDataQueryOptions);
   const navigate = useNavigate();
-  const transport = use(TransportContext);
   const queryClient = useQueryClient();
   const { contextMenu, handleContextMenu, dismiss, menuRef } =
     useContextMenu<InstanceListResponse_Instance>();
@@ -436,129 +429,32 @@ function Content() {
     useState<InstanceListResponse_Instance | null>(null);
   const { openCreateInstance } = useCreateInstanceContext();
 
-  const stateMutation = useMutation({
-    mutationKey: ["bots", "desired-state", "list"],
-    mutationFn: async ({
-      instanceId,
-      desiredState,
-      action,
-    }: {
-      instanceId: string;
-      desiredState: BotDesiredState;
-      action: StateAction["key"];
-    }) => {
-      if (transport === null) {
-        toast.info(t("demoReadOnly"));
-        return undefined;
-      }
-      const botService = createRpcClient(BotService, transport);
-      const promise = Effect.runPromise(
-        botService.getBotList({ instanceId }),
-      ).then((list) =>
-        Effect.runPromise(
-          botService.setBotsDesiredState({
-            instanceId,
-            botIds: list.bots
-              .filter((bot) => bot.status?.desiredState !== desiredState)
-              .map((bot) => bot.profileId),
-            desiredState,
-          }),
-        ),
-      );
-      toast.promise(promise, {
-        loading: t(`controls.${action}Toast.loading`),
-        success: t(`controls.${action}Toast.success`),
-        error: (e) => {
-          console.error(e);
-          return t(`controls.${action}Toast.error`);
-        },
-      });
-      return promise;
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: instanceListQueryOptions.queryKey,
-      });
-    },
+  const setBotState = useAtomSet(instanceListBotStateAtom);
+  const duplicateInstance = useAtomSet(duplicateInstanceAtom, {
+    mode: "promiseExit",
   });
-
-  const duplicateMutation = useMutation({
-    mutationKey: ["instance", "duplicate"],
-    mutationFn: async ({
-      sourceInstance,
-      friendlyName,
-    }: {
-      sourceInstance: InstanceListResponse_Instance;
-      friendlyName: string;
-    }) => {
-      if (transport === null) {
-        toast.info(t("demoReadOnly"));
-        setDuplicateSource(null);
-        return undefined;
-      }
-      const promise = Effect.runPromise(
-        createRpcClient(InstanceService, transport).duplicateInstance({
-          id: sourceInstance.id,
-          friendlyName,
-        }),
-      );
-
-      toast.promise(promise, {
-        loading: t("dialog.duplicateInstance.duplicateToast.loading"),
-        success: (created) => {
-          captureEvent("instance_duplicated");
-          setDuplicateSource(null);
-          void navigate({
-            to: "/instance/$instance",
-            params: { instance: created.id },
-          });
-          return t("dialog.duplicateInstance.duplicateToast.success");
-        },
-        error: (e) => {
-          console.error(e);
-          return t("dialog.duplicateInstance.duplicateToast.error");
-        },
-      });
-
-      return promise;
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: instanceListQueryOptions.queryKey,
-      });
-    },
-  });
-
-  const deleteMutation = useMutation({
-    mutationKey: ["instance", "delete"],
-    mutationFn: async (instanceId: string) => {
-      if (transport === null) {
-        toast.info(t("demoReadOnly"));
-        return undefined;
-      }
-      const instanceService = createRpcClient(InstanceService, transport);
-      const promise = Effect.runPromise(
-        instanceService.deleteInstance({ id: instanceId }),
-      );
-      toast.promise(promise, {
-        loading: t("instanceSidebar.deleteToast.loading"),
-        success: () => {
-          captureEvent("instance_deleted");
-          return t("instanceSidebar.deleteToast.success");
-        },
-        error: (e) => {
-          console.error(e);
-          return t("instanceSidebar.deleteToast.error");
-        },
-      });
-      return promise;
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: instanceListQueryOptions.queryKey,
-      });
-    },
-  });
+  const duplicatePending = AsyncResult.isWaiting(
+    useAtomValue(duplicateInstanceAtom),
+  );
+  const deleteInstance = useAtomSet(deleteListedInstanceAtom);
+  const deletePending = AsyncResult.isWaiting(
+    useAtomValue(deleteListedInstanceAtom),
+  );
+  const instanceListUpdate = {
+    queryClient,
+    instanceListQueryKey: instanceListQueryOptions.queryKey,
+  };
+  const openDuplicate = (
+    exit: Exit.Exit<InstanceDuplicateResponse | undefined, unknown>,
+  ) => {
+    if (Exit.isFailure(exit)) return;
+    setDuplicateSource(null);
+    if (exit.value === undefined) return;
+    void navigate({
+      to: "/instance/$instance",
+      params: { instance: exit.value.id },
+    });
+  };
 
   const canCreateInstance = hasGlobalPermission(
     clientInfo,
@@ -618,7 +514,8 @@ function Content() {
               <DropdownMenuItem
                 key={action.key}
                 onClick={() => {
-                  stateMutation.mutate({
+                  setBotState({
+                    ...instanceListUpdate,
                     instanceId: instance.id,
                     desiredState: action.desiredState,
                     action: action.key,
@@ -810,16 +707,17 @@ function Content() {
             setDuplicateSource(null);
           }
         }}
-        pending={duplicateMutation.isPending}
-        onDuplicate={async (value) => {
+        pending={duplicatePending}
+        onDuplicate={(value) => {
           if (duplicateSource === null) {
-            return;
+            return Promise.resolve();
           }
 
-          await duplicateMutation.mutateAsync({
-            sourceInstance: duplicateSource,
+          return duplicateInstance({
+            ...instanceListUpdate,
+            sourceId: duplicateSource.id,
             friendlyName: value.friendlyName,
-          });
+          }).then(openDuplicate);
         }}
       />
       <AlertDialog
@@ -847,7 +745,7 @@ function Content() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteMutation.isPending}>
+            <AlertDialogCancel disabled={deletePending}>
               {t("dialog.createInstance.form.cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
@@ -857,10 +755,13 @@ function Content() {
                   return;
                 }
 
-                deleteMutation.mutate(deleteTarget.id);
+                deleteInstance({
+                  ...instanceListUpdate,
+                  instanceId: deleteTarget.id,
+                });
                 setDeleteTarget(null);
               }}
-              disabled={deleteMutation.isPending}
+              disabled={deletePending}
             >
               {t("contextMenu.instance.deleteInstance")}
             </AlertDialogAction>

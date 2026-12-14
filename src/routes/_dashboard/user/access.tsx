@@ -1,7 +1,6 @@
-import { createRpcClient } from "@/lib/rpc";
-import { Effect } from "effect";
-import { ConnectError } from "@connectrpc/connect";
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { AsyncResult } from "effect/reactivity";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   BookOpenTextIcon,
@@ -12,12 +11,11 @@ import {
   LoaderCircleIcon,
   type LucideIcon,
 } from "lucide-react";
-import { type ReactNode, Suspense, use, useId, useState } from "react";
+import { type ReactNode, Suspense, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { ExternalLink } from "@/components/external-link.tsx";
+import { accessTokenAtom } from "@/components/user-action-atoms.ts";
 import UserPageLayout from "@/components/nav/user/user-page-layout.tsx";
-import { TransportContext } from "@/components/providers/transport-context.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
   Card,
@@ -35,10 +33,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
-import {
-  type ClientDataResponse,
-  ClientService,
-} from "@/generated/soulfire/client_pb";
+import type { ClientDataResponse } from "@/generated/soulfire/client_pb";
 import { GlobalPermission } from "@/generated/soulfire/common_pb";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard.ts";
 import i18n from "@/lib/i18n";
@@ -155,43 +150,13 @@ function AccessCard({
   const { t } = useTranslation("common");
   const copyToClipboard = useCopyToClipboard();
   const copySecret = useCopyToClipboard({ sensitive: true });
-  const transport = use(TransportContext);
   const [token, setToken] = useState("");
   const addressId = useId();
   const tokenId = useId();
   const tokenDescriptionId = useId();
-  const generateToken = useMutation({
-    mutationKey: ["access", "generate-token", kind],
-    mutationFn: async () => {
-      if (transport === null) {
-        toast.info(t("demoReadOnly"));
-        return;
-      }
-
-      const clientService = createRpcClient(ClientService, transport);
-      const promise = Effect.runPromise<{ token: string }, ConnectError>(
-        kind === "webdav"
-          ? clientService.generateWebDAVToken({})
-          : clientService.generateAPIToken({}),
-      ).then((response) => {
-        setToken(response.token);
-        void copySecret(response.token);
-        return undefined;
-      });
-      toast.promise(promise, {
-        loading: t("access.token.generating"),
-        success: t("access.token.success"),
-        error: (error) => {
-          console.error(error);
-          return {
-            message: t("access.token.error"),
-            description: ConnectError.from(error).rawMessage,
-          };
-        },
-      });
-      await promise;
-    },
-  });
+  const tokenAtom = accessTokenAtom(kind);
+  const generating = AsyncResult.isWaiting(useAtomValue(tokenAtom));
+  const generateToken = useAtomSet(tokenAtom);
 
   return (
     <Card>
@@ -270,13 +235,18 @@ function AccessCard({
                         )}
                         <InputGroupButton
                           variant="outline"
-                          disabled={!canGenerate || generateToken.isPending}
-                          aria-busy={generateToken.isPending}
+                          disabled={!canGenerate || generating}
+                          aria-busy={generating}
                           onClick={() => {
-                            generateToken.mutate();
+                            generateToken({
+                              onGenerated: (generated) => {
+                                setToken(generated);
+                                void copySecret(generated);
+                              },
+                            });
                           }}
                         >
-                          {generateToken.isPending ? (
+                          {generating ? (
                             <LoaderCircleIcon className="animate-spin" />
                           ) : (
                             <KeyRoundIcon />
