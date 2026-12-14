@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Effect, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
+import { SecureRandom } from "effect/crypto";
+import { effectTest } from "@/tests/effect-test";
 import {
   ALTSMC_REFERRAL_CODE,
   AltsmcApiError,
@@ -33,14 +35,20 @@ import {
   type ProviderResponse,
 } from "./provider-request-policy.ts";
 
-const runProvider = <A, E>(
+const withFetcher = <A, E>(
   effect: Effect.Effect<A, E, ProviderHttp>,
   fetcher: ProviderFetch,
-  signal?: AbortSignal,
-) =>
-  Effect.runPromise(Effect.provide(effect, providerFetchLayer(fetcher)), {
-    signal,
-  });
+) => Effect.provide(effect, providerFetchLayer(fetcher));
+
+const parseJson = Schema.decodeUnknownSync(
+  Schema.fromJsonString(Schema.Unknown),
+);
+
+/** Draws only zero bytes, so every UUID it makes is known. */
+const zeroRandom = Layer.succeed(
+  SecureRandom.SecureRandom,
+  SecureRandom.make((size) => new Uint8Array(size)),
+);
 
 const product: AltsmcProduct = {
   product_id: "regular-unbanned",
@@ -137,41 +145,48 @@ function mock(
   return { requests, fetcher };
 }
 
-test("connecting loads the balance, products and recent orders with the key", async () => {
-  const { requests, fetcher } = mock((_request, url) => {
-    if (url.pathname === "/v1/me")
-      return json({
-        data: {
-          customer_id: "c1",
-          display_name: "player",
-          balance: { amount_minor: 10_000, currency: "USD", scale: 2 },
-        },
+effectTest(
+  "connecting loads the balance, products and recent orders with the key",
+  () =>
+    Effect.gen(function* () {
+      const { requests, fetcher } = mock((_request, url) => {
+        if (url.pathname === "/v1/me")
+          return json({
+            data: {
+              customer_id: "c1",
+              display_name: "player",
+              balance: { amount_minor: 10_000, currency: "USD", scale: 2 },
+            },
+          });
+        if (url.pathname === "/v1/products")
+          return json({ data: { products: [product] } });
+        return json({ data: { orders: [order], next_cursor: null } });
       });
-    if (url.pathname === "/v1/products")
-      return json({ data: { products: [product] } });
-    return json({ data: { orders: [order], next_cursor: null } });
-  });
-  const account = await runProvider(
-    fetchAltsmcAccount(" amc_live_key "),
-    fetcher,
-  );
-  assert.equal(account.me.balance.amount_minor, 10_000);
-  assert.equal(account.products.at(0)?.product_id, "regular-unbanned");
-  assert.equal(account.orders.at(0)?.order_id, "EVsgxTdmxsVd");
-  assert.equal(requests.length, 3);
-  for (const request of requests)
-    assert.equal(request.headers?.["X-API-Key"], "amc_live_key");
-});
+      const account = yield* withFetcher(
+        fetchAltsmcAccount(" amc_live_key "),
+        fetcher,
+      );
+      assert.equal(account.me.balance.amount_minor, 10_000);
+      assert.equal(account.products.at(0)?.product_id, "regular-unbanned");
+      assert.equal(account.orders.at(0)?.order_id, "EVsgxTdmxsVd");
+      assert.equal(requests.length, 3);
+      for (const request of requests)
+        assert.equal(request.headers?.["X-API-Key"], "amc_live_key");
+    }),
+);
 
-test("an empty key never reaches AltsMC", async () => {
-  const { requests, fetcher } = mock(() => json({}));
-  await assert.rejects(
-    runProvider(fetchAltsmcAccount("  "), fetcher),
-    (error: unknown) =>
+effectTest("an empty key never reaches AltsMC", () =>
+  Effect.gen(function* () {
+    const { requests, fetcher } = mock(() => json({}));
+    const error = yield* Effect.flip(
+      withFetcher(fetchAltsmcAccount("  "), fetcher),
+    );
+    assert.ok(
       Schema.is(ProviderApiError)(error) && error.reason === "authentication",
-  );
-  assert.equal(requests.length, 0);
-});
+    );
+    assert.equal(requests.length, 0);
+  }),
+);
 
 test("bulk tiers set the indicative unit price", () => {
   assert.equal(altsmcUnitPrice(product, 1), 650);
@@ -179,127 +194,156 @@ test("bulk tiers set the indicative unit price", () => {
   assert.equal(altsmcUnitPrice(product, 30), 550);
 });
 
-test("quotes send the SoulFire referral code", async () => {
-  const { requests, fetcher } = mock(() => json({ data: quote }, 201));
-  const result = await runProvider(
-    createAltsmcQuote("key", product, 10),
-    fetcher,
-  );
-  assert.equal(result.total_minor, 6000);
-  assert.deepEqual(JSON.parse(requests.at(0)?.body ?? ""), {
-    product_id: "regular-unbanned",
-    quantity: 10,
-    referral_code: ALTSMC_REFERRAL_CODE,
-    coupon_code: null,
-  });
-  assert.equal(requests.at(0)?.method, "POST");
-});
-
-test("quotes reject quantities outside the product limits without a request", async () => {
-  const { requests, fetcher } = mock(() => json({ data: quote }, 201));
-  for (const quantity of [0, 41, 1.5])
-    await assert.rejects(
-      runProvider(createAltsmcQuote("key", product, quantity), fetcher),
+effectTest("quotes send the SoulFire referral code", () =>
+  Effect.gen(function* () {
+    const { requests, fetcher } = mock(() => json({ data: quote }, 201));
+    const result = yield* withFetcher(
+      createAltsmcQuote("key", product, 10),
+      fetcher,
     );
-  assert.equal(requests.length, 0);
-});
+    assert.equal(result.total_minor, 6000);
+    assert.deepEqual(parseJson(requests.at(0)?.body ?? ""), {
+      product_id: "regular-unbanned",
+      quantity: 10,
+      referral_code: ALTSMC_REFERRAL_CODE,
+      coupon_code: null,
+    });
+    assert.equal(requests.at(0)?.method, "POST");
+  }),
+);
 
-test("a quote for a different product or quantity is rejected", async () => {
-  const { fetcher } = mock(() =>
-    json({ data: { ...quote, quantity: 11 } }, 201),
-  );
-  await assert.rejects(
-    runProvider(createAltsmcQuote("key", product, 10), fetcher),
-  );
-});
+effectTest(
+  "quotes reject quantities outside the product limits without a request",
+  () =>
+    Effect.gen(function* () {
+      const { requests, fetcher } = mock(() => json({ data: quote }, 201));
+      for (const quantity of [0, 41, 1.5])
+        yield* Effect.flip(
+          withFetcher(createAltsmcQuote("key", product, quantity), fetcher),
+        );
+      assert.equal(requests.length, 0);
+    }),
+);
 
-test("orders send the quoted total, client reference and idempotency key", async () => {
-  const attempt = newAltsmcPurchaseAttempt(quote, () => "uuid");
-  assert.deepEqual(attempt, {
-    quoteId: "qt_1",
-    expectedTotalMinor: 6000,
-    clientReference: "soulfire-uuid",
-    idempotencyKey: "uuid",
-  });
-  const { requests, fetcher } = mock(() =>
-    json(
-      {
-        data: {
-          order_id: "EVsgxTdmxsVd",
-          status: "processing",
-          client_reference: "soulfire-uuid",
-          retry_after_seconds: 2,
-        },
-      },
-      202,
-    ),
-  );
-  const placed = await runProvider(placeAltsmcOrder("key", attempt), fetcher);
-  assert.equal(placed.order_id, "EVsgxTdmxsVd");
-  assert.equal(requests.at(0)?.headers?.["Idempotency-Key"], "uuid");
-  assert.deepEqual(JSON.parse(requests.at(0)?.body ?? ""), {
-    quote_id: "qt_1",
-    expected_total_minor: 6000,
-    client_reference: "soulfire-uuid",
-  });
-});
+effectTest("a quote for a different product or quantity is rejected", () =>
+  Effect.gen(function* () {
+    const { fetcher } = mock(() =>
+      json({ data: { ...quote, quantity: 11 } }, 201),
+    );
+    yield* Effect.flip(
+      withFetcher(createAltsmcQuote("key", product, 10), fetcher),
+    );
+  }),
+);
 
-test("a retried attempt repeats the exact same request", async () => {
-  const attempt = newAltsmcPurchaseAttempt(quote);
-  let calls = 0;
-  const { requests, fetcher } = mock(() => {
-    calls++;
-    return calls === 1
-      ? errorResponse("INTERNAL_ERROR", 500)
-      : json(
+effectTest(
+  "orders send the quoted total, client reference and idempotency key",
+  () =>
+    Effect.gen(function* () {
+      const attempt = yield* newAltsmcPurchaseAttempt(quote).pipe(
+        Effect.provide(zeroRandom),
+      );
+      assert.deepEqual(attempt, {
+        quoteId: "qt_1",
+        expectedTotalMinor: 6000,
+        clientReference: "soulfire-00000000-0000-4000-8000-000000000000",
+        idempotencyKey: "00000000-0000-4000-8000-000000000000",
+      });
+      const { requests, fetcher } = mock(() =>
+        json(
           {
             data: {
               order_id: "EVsgxTdmxsVd",
               status: "processing",
-              client_reference: attempt.clientReference,
+              client_reference: "soulfire-00000000-0000-4000-8000-000000000000",
+              retry_after_seconds: 2,
             },
           },
           202,
-        );
-  });
-  const first = await runProvider(
-    placeAltsmcOrder("key", attempt),
-    fetcher,
-  ).catch((error: unknown) => error);
-  assert.ok(isAltsmcOrderUncertain(first));
-  await runProvider(placeAltsmcOrder("key", attempt), fetcher);
-  assert.deepEqual(requests[0], requests[1]);
-});
+        ),
+      );
+      const placed = yield* withFetcher(
+        placeAltsmcOrder("key", attempt),
+        fetcher,
+      );
+      assert.equal(placed.order_id, "EVsgxTdmxsVd");
+      assert.equal(
+        requests.at(0)?.headers?.["Idempotency-Key"],
+        "00000000-0000-4000-8000-000000000000",
+      );
+      assert.deepEqual(parseJson(requests.at(0)?.body ?? ""), {
+        quote_id: "qt_1",
+        expected_total_minor: 6000,
+        client_reference: "soulfire-00000000-0000-4000-8000-000000000000",
+      });
+    }),
+);
 
-test("documented order errors keep their code and Retry-After", async () => {
-  const attempt = newAltsmcPurchaseAttempt(quote);
-  for (const [code, status] of [
-    ["QUOTE_EXPIRED", 409],
-    ["PRICE_CHANGED", 409],
-    ["INSUFFICIENT_BALANCE", 409],
-    ["OUT_OF_STOCK", 409],
-  ] as const) {
-    const { fetcher } = mock(() => errorResponse(code, status));
-    const error = await runProvider(
-      placeAltsmcOrder("key", attempt),
-      fetcher,
-    ).catch((error_: unknown) => error_);
-    assert.ok(Schema.is(AltsmcApiError)(error));
-    assert.equal(error.code, code);
-    assert.equal(error.requestId, "req_1");
-    assert.equal(isAltsmcOrderUncertain(error), false);
-    assert.equal(isAltsmcAttemptRetryable(error), false);
-  }
-  const { fetcher } = mock(() => errorResponse("RATE_LIMITED", 429, "12"));
-  const limited = await runProvider(
-    placeAltsmcOrder("key", attempt),
-    fetcher,
-  ).catch((error: unknown) => error);
-  assert.ok(Schema.is(AltsmcApiError)(limited));
-  assert.equal(limited.retryAfterSeconds, 12);
-  assert.equal(isAltsmcOrderUncertain(limited), false);
-  assert.equal(isAltsmcAttemptRetryable(limited), true);
-});
+effectTest("a retried attempt repeats the exact same request", () =>
+  Effect.gen(function* () {
+    const attempt = yield* newAltsmcPurchaseAttempt(quote).pipe(
+      Effect.provide(SecureRandom.layerWebCrypto),
+    );
+    assert.notEqual(
+      attempt.clientReference,
+      `soulfire-${attempt.idempotencyKey}`,
+    );
+    let calls = 0;
+    const { requests, fetcher } = mock(() => {
+      calls++;
+      return calls === 1
+        ? errorResponse("INTERNAL_ERROR", 500)
+        : json(
+            {
+              data: {
+                order_id: "EVsgxTdmxsVd",
+                status: "processing",
+                client_reference: attempt.clientReference,
+              },
+            },
+            202,
+          );
+    });
+    const first = yield* Effect.flip(
+      withFetcher(placeAltsmcOrder("key", attempt), fetcher),
+    );
+    assert.ok(isAltsmcOrderUncertain(first));
+    yield* withFetcher(placeAltsmcOrder("key", attempt), fetcher);
+    assert.deepEqual(requests[0], requests[1]);
+  }),
+);
+
+effectTest("documented order errors keep their code and Retry-After", () =>
+  Effect.gen(function* () {
+    const attempt = yield* newAltsmcPurchaseAttempt(quote).pipe(
+      Effect.provide(SecureRandom.layerWebCrypto),
+    );
+    for (const [code, status] of [
+      ["QUOTE_EXPIRED", 409],
+      ["PRICE_CHANGED", 409],
+      ["INSUFFICIENT_BALANCE", 409],
+      ["OUT_OF_STOCK", 409],
+    ] as const) {
+      const { fetcher } = mock(() => errorResponse(code, status));
+      const error = yield* Effect.flip(
+        withFetcher(placeAltsmcOrder("key", attempt), fetcher),
+      );
+      assert.ok(Schema.is(AltsmcApiError)(error));
+      assert.equal(error.code, code);
+      assert.equal(error.requestId, "req_1");
+      assert.equal(isAltsmcOrderUncertain(error), false);
+      assert.equal(isAltsmcAttemptRetryable(error), false);
+    }
+    const { fetcher } = mock(() => errorResponse("RATE_LIMITED", 429, "12"));
+    const limited = yield* Effect.flip(
+      withFetcher(placeAltsmcOrder("key", attempt), fetcher),
+    );
+    assert.ok(Schema.is(AltsmcApiError)(limited));
+    assert.equal(limited.retryAfterSeconds, 12);
+    assert.equal(isAltsmcOrderUncertain(limited), false);
+    assert.equal(isAltsmcAttemptRetryable(limited), true);
+  }),
+);
 
 test("server failures and broken responses leave an order uncertain", () => {
   assert.ok(isAltsmcOrderUncertain(ProviderApiError.new("network")));
@@ -322,158 +366,175 @@ test("server failures and broken responses leave an order uncertain", () => {
   );
 });
 
-test("non-envelope errors map to provider reasons", async () => {
-  const { fetcher } = mock(() => ({ status: 401, body: "nope" }));
-  await assert.rejects(
-    runProvider(fetchAltsmcOrder("key", "EVsgxTdmxsVd"), fetcher),
-    (error: unknown) =>
+effectTest("non-envelope errors map to provider reasons", () =>
+  Effect.gen(function* () {
+    const { fetcher } = mock(() => ({ status: 401, body: "nope" }));
+    const error = yield* Effect.flip(
+      withFetcher(fetchAltsmcOrder("key", "EVsgxTdmxsVd"), fetcher),
+    );
+    assert.ok(
       Schema.is(ProviderApiError)(error) && error.reason === "authentication",
-  );
-});
+    );
+  }),
+);
 
-test("orders are recovered by client reference", async () => {
-  const { requests, fetcher } = mock((_request, url) =>
-    json({
-      data: {
-        orders:
-          url.searchParams.get("client_reference") === "soulfire-ref"
-            ? [order]
-            : [],
-        next_cursor: null,
-      },
-    }),
-  );
-  assert.equal(
-    (await runProvider(findAltsmcOrder("key", "soulfire-ref"), fetcher))
-      ?.order_id,
-    "EVsgxTdmxsVd",
-  );
-  assert.equal(
-    await runProvider(findAltsmcOrder("key", "soulfire-missing"), fetcher),
-    null,
-  );
-  assert.equal(requests.length, 2);
-});
+effectTest("orders are recovered by client reference", () =>
+  Effect.gen(function* () {
+    const { requests, fetcher } = mock((_request, url) =>
+      json({
+        data: {
+          orders:
+            url.searchParams.get("client_reference") === "soulfire-ref"
+              ? [order]
+              : [],
+          next_cursor: null,
+        },
+      }),
+    );
+    assert.equal(
+      (yield* withFetcher(findAltsmcOrder("key", "soulfire-ref"), fetcher))
+        ?.order_id,
+      "EVsgxTdmxsVd",
+    );
+    const missing = yield* withFetcher(
+      findAltsmcOrder("key", "soulfire-missing"),
+      fetcher,
+    );
+    assert.equal(missing, null);
+    assert.equal(requests.length, 2);
+  }),
+);
 
-test("order IDs cannot change the request path", async () => {
-  const { requests, fetcher } = mock(() => json({ data: order }));
-  for (const id of ["../me", "a/b", "a?b", ""])
-    await assert.rejects(runProvider(fetchAltsmcOrder("key", id), fetcher));
-  assert.equal(requests.length, 0);
-});
+effectTest("order IDs cannot change the request path", () =>
+  Effect.gen(function* () {
+    const { requests, fetcher } = mock(() => json({ data: order }));
+    for (const id of ["../me", "a/b", "a?b", ""])
+      yield* Effect.flip(withFetcher(fetchAltsmcOrder("key", id), fetcher));
+    assert.equal(requests.length, 0);
+  }),
+);
 
-test("delivery reads every page", async () => {
-  const { requests, fetcher } = mock((_request, url) =>
-    json({
-      data: {
-        order_id: "EVsgxTdmxsVd",
-        schema_version: 1,
-        status: "ready",
-        items: [
-          {
-            ...item,
-            item_id: url.searchParams.get("cursor") ? "second" : "first",
-          },
-        ],
-        next_cursor: url.searchParams.get("cursor") ? null : "page-2",
-      },
-    }),
-  );
-  const items = await runProvider(
-    fetchAltsmcDelivery("key", "EVsgxTdmxsVd"),
-    fetcher,
-  );
-  assert.deepEqual(
-    items?.map((entry) => entry.item_id),
-    ["first", "second"],
-  );
-  assert.equal(requests.length, 2);
-  assert.equal(
-    new URL(requests.at(1)?.url ?? "").searchParams.get("cursor"),
-    "page-2",
-  );
-});
+effectTest("delivery reads every page", () =>
+  Effect.gen(function* () {
+    const { requests, fetcher } = mock((_request, url) =>
+      json({
+        data: {
+          order_id: "EVsgxTdmxsVd",
+          schema_version: 1,
+          status: "ready",
+          items: [
+            {
+              ...item,
+              item_id: url.searchParams.get("cursor") ? "second" : "first",
+            },
+          ],
+          next_cursor: url.searchParams.get("cursor") ? null : "page-2",
+        },
+      }),
+    );
+    const items = yield* withFetcher(
+      fetchAltsmcDelivery("key", "EVsgxTdmxsVd"),
+      fetcher,
+    );
+    assert.deepEqual(
+      items?.map((entry) => entry.item_id),
+      ["first", "second"],
+    );
+    assert.equal(requests.length, 2);
+    assert.equal(
+      new URL(requests.at(1)?.url ?? "").searchParams.get("cursor"),
+      "page-2",
+    );
+  }),
+);
 
-test("delivered bundles copy as readable text", async () => {
-  const { fetcher } = mock(() =>
-    json({
-      data: {
-        order_id: "EVsgxTdmxsVd",
-        status: "ready",
-        items: [item],
-        next_cursor: null,
-      },
-    }),
-  );
-  const items = await runProvider(
-    fetchAltsmcDelivery("key", "EVsgxTdmxsVd"),
-    fetcher,
-  );
-  assert.equal(
-    formatAltsmcDelivery(items ?? []),
-    [
-      "Username: Szymsterv",
-      "Email: user@outlook.com",
-      "Recovery code: AAAAA-BBBBB",
-      "Recovery email: user@msaccountsafety.com",
-    ].join("\n"),
-  );
-});
+effectTest("delivered bundles copy as readable text", () =>
+  Effect.gen(function* () {
+    const { fetcher } = mock(() =>
+      json({
+        data: {
+          order_id: "EVsgxTdmxsVd",
+          status: "ready",
+          items: [item],
+          next_cursor: null,
+        },
+      }),
+    );
+    const items = yield* withFetcher(
+      fetchAltsmcDelivery("key", "EVsgxTdmxsVd"),
+      fetcher,
+    );
+    assert.equal(
+      formatAltsmcDelivery(items ?? []),
+      [
+        "Username: Szymsterv",
+        "Email: user@outlook.com",
+        "Recovery code: AAAAA-BBBBB",
+        "Recovery email: user@msaccountsafety.com",
+      ].join("\n"),
+    );
+  }),
+);
 
-test("a delivery that is not ready returns nothing to import", async () => {
-  const { fetcher } = mock(() =>
-    json({
-      data: {
-        order_id: "EVsgxTdmxsVd",
-        status: "preparing",
-        items: [item],
-        next_cursor: null,
-      },
-    }),
-  );
-  assert.equal(
-    await runProvider(fetchAltsmcDelivery("key", "EVsgxTdmxsVd"), fetcher),
-    null,
-  );
-});
+effectTest("a delivery that is not ready returns nothing to import", () =>
+  Effect.gen(function* () {
+    const { fetcher } = mock(() =>
+      json({
+        data: {
+          order_id: "EVsgxTdmxsVd",
+          status: "preparing",
+          items: [item],
+          next_cursor: null,
+        },
+      }),
+    );
+    const delivery = yield* withFetcher(
+      fetchAltsmcDelivery("key", "EVsgxTdmxsVd"),
+      fetcher,
+    );
+    assert.equal(delivery, null);
+  }),
+);
 
-test("quote lifetimes follow the server clock", async () => {
-  // The server says the quote holds 45 more seconds, whatever the local
-  // clock says.
-  assert.equal(
-    altsmcQuoteLifetime(
-      "2026-12-02T22:25:30.000Z",
-      "Wed, 02 Dec 2026 22:24:45 GMT",
-    ),
-    45_000,
-  );
-  assert.equal(
-    altsmcQuoteLifetime(
-      "2026-12-02T22:25:30.000Z",
-      "Wed, 02 Dec 2026 22:26:00 GMT",
-    ),
-    0,
-  );
-  // Without a usable Date header, the documented 60 seconds apply.
-  assert.equal(
-    altsmcQuoteLifetime("2026-12-02T22:25:30.000Z", undefined),
-    60_000,
-  );
-  assert.equal(
-    altsmcQuoteLifetime("soon", "Wed, 02 Dec 2026 22:24:45 GMT"),
-    60_000,
-  );
+effectTest("quote lifetimes follow the server clock", () =>
+  Effect.gen(function* () {
+    // The server says the quote holds 45 more seconds, whatever the local
+    // clock says.
+    assert.equal(
+      altsmcQuoteLifetime(
+        "2026-12-02T22:25:30.000Z",
+        "Wed, 02 Dec 2026 22:24:45 GMT",
+      ),
+      45_000,
+    );
+    assert.equal(
+      altsmcQuoteLifetime(
+        "2026-12-02T22:25:30.000Z",
+        "Wed, 02 Dec 2026 22:26:00 GMT",
+      ),
+      0,
+    );
+    // Without a usable Date header, the documented 60 seconds apply.
+    assert.equal(
+      altsmcQuoteLifetime("2026-12-02T22:25:30.000Z", undefined),
+      60_000,
+    );
+    assert.equal(
+      altsmcQuoteLifetime("soon", "Wed, 02 Dec 2026 22:24:45 GMT"),
+      60_000,
+    );
 
-  const { fetcher } = mock(() => ({
-    ...json({ data: quote }, 201),
-    date: "Wed, 02 Dec 2026 22:25:00 GMT",
-  }));
-  const received = await runProvider(
-    createAltsmcQuote("key", product, 10),
-    fetcher,
-  );
-  assert.equal(received.holdsForMs, 30_862);
-});
+    const { fetcher } = mock(() => ({
+      ...json({ data: quote }, 201),
+      date: "Wed, 02 Dec 2026 22:25:00 GMT",
+    }));
+    const received = yield* withFetcher(
+      createAltsmcQuote("key", product, 10),
+      fetcher,
+    );
+    assert.equal(received.holdsForMs, 30_862);
+  }),
+);
 
 test("Retry-After accepts seconds and HTTP dates", () => {
   assert.equal(parseRetryAfter(undefined, 0), null);

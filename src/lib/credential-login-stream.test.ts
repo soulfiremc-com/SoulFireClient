@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect } from "bun:test";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { Deferred, Effect, Stream } from "effect";
@@ -11,6 +11,7 @@ import {
   type CredentialLoginProgress,
   collectCredentialLogins,
 } from "@/lib/credential-login-stream.ts";
+import { effectTest } from "@/tests/effect-test";
 
 function success(profileId: string): CredentialsAuthResponse {
   return create(CredentialsAuthResponseSchema, {
@@ -30,79 +31,84 @@ const end = create(CredentialsAuthResponseSchema, {
   data: { case: "end", value: {} },
 });
 
-const run = (
+const collect = (
   stream: Stream.Stream<CredentialsAuthResponse, ConnectError>,
   total: number,
   onProgress: (progress: CredentialLoginProgress) => void = () => {},
   cancelled = Deferred.makeUnsafe<undefined>(),
-) =>
-  Effect.runPromise(
-    collectCredentialLogins(stream, total, onProgress, cancelled),
-  );
+) => collectCredentialLogins(stream, total, onProgress, cancelled);
 
 function profileIds(accounts: { profileId: string }[]) {
   return accounts.map((account) => account.profileId);
 }
 
 describe("collectCredentialLogins", () => {
-  test("completes on end and reports progress", async () => {
-    const progress: CredentialLoginProgress[] = [];
-    const result = await run(
-      Stream.fromIterable([success("a"), failure, success("b"), end]),
-      3,
-      (entry) => {
-        progress.push(entry);
-      },
-    );
-    expect(result.outcome).toBe("complete");
-    expect(profileIds(result.accounts)).toEqual(["a", "b"]);
-    expect(result.failed).toBe(1);
-    expect(progress.at(-1)).toEqual({
-      checked: 3,
-      total: 3,
-      success: 2,
-      failed: 1,
-    });
-  });
+  effectTest("completes on end and reports progress", () =>
+    Effect.gen(function* () {
+      const progress: CredentialLoginProgress[] = [];
+      const result = yield* collect(
+        Stream.fromIterable([success("a"), failure, success("b"), end]),
+        3,
+        (entry) => {
+          progress.push(entry);
+        },
+      );
+      expect(result.outcome).toBe("complete");
+      expect(profileIds(result.accounts)).toEqual(["a", "b"]);
+      expect(result.failed).toBe(1);
+      expect(progress.at(-1)).toEqual({
+        checked: 3,
+        total: 3,
+        success: 2,
+        failed: 1,
+      });
+    }),
+  );
 
-  test("keeps signed in accounts when the stream fails", async () => {
-    const cause = new ConnectError("down", Code.Unavailable);
-    const result = await run(
-      Stream.concat(Stream.fromIterable([success("a")]), Stream.fail(cause)),
-      2,
-    );
-    expect(result.outcome).toBe("error");
-    expect(result.error).toBe(cause);
-    expect(profileIds(result.accounts)).toEqual(["a"]);
-  });
+  effectTest("keeps signed in accounts when the stream fails", () =>
+    Effect.gen(function* () {
+      const cause = new ConnectError("down", Code.Unavailable);
+      const result = yield* collect(
+        Stream.concat(Stream.fromIterable([success("a")]), Stream.fail(cause)),
+        2,
+      );
+      expect(result.outcome).toBe("error");
+      expect(result.error).toBe(cause);
+      expect(profileIds(result.accounts)).toEqual(["a"]);
+    }),
+  );
 
-  test("treats a stream that closes without end as an error", async () => {
-    const result = await run(Stream.fromIterable([success("a")]), 2);
-    expect(result.outcome).toBe("error");
-    expect(profileIds(result.accounts)).toEqual(["a"]);
-  });
+  effectTest("treats a stream that closes without end as an error", () =>
+    Effect.gen(function* () {
+      const result = yield* collect(Stream.fromIterable([success("a")]), 2);
+      expect(result.outcome).toBe("error");
+      expect(profileIds(result.accounts)).toEqual(["a"]);
+    }),
+  );
 
-  test("keeps signed in accounts on cancel and stops the stream", async () => {
-    const cancelled = Deferred.makeUnsafe<undefined>();
-    let stopped = false;
-    const result = await run(
-      Stream.concat(Stream.fromIterable([success("a")]), Stream.never).pipe(
-        Stream.ensuring(
-          Effect.sync(() => {
-            stopped = true;
-          }),
+  effectTest("keeps signed in accounts on cancel and stops the stream", () =>
+    Effect.gen(function* () {
+      const cancelled = Deferred.makeUnsafe<undefined>();
+      let stopped = false;
+      const result = yield* collect(
+        Stream.concat(Stream.fromIterable([success("a")]), Stream.never).pipe(
+          Stream.ensuring(
+            Effect.sync(() => {
+              stopped = true;
+            }),
+          ),
         ),
-      ),
-      2,
-      // Cancel after the first message arrives.
-      () => {
-        Deferred.doneUnsafe(cancelled, Effect.undefined);
-      },
-      cancelled,
-    );
+        2,
+        // Cancel after the first message arrives.
+        () => {
+          Deferred.doneUnsafe(cancelled, Effect.undefined);
+        },
+        cancelled,
+      );
 
-    expect(stopped).toBe(true);
-    expect(result.outcome).toBe("cancelled");
-    expect(profileIds(result.accounts)).toEqual(["a"]);
-  });
+      expect(stopped).toBe(true);
+      expect(result.outcome).toBe("cancelled");
+      expect(profileIds(result.accounts)).toEqual(["a"]);
+    }),
+  );
 });

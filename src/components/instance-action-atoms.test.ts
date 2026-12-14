@@ -1,4 +1,4 @@
-import { expect, mock, spyOn, test } from "bun:test";
+import { expect, mock, spyOn } from "bun:test";
 import { create } from "@bufbuild/protobuf";
 import { createRouterTransport, type Transport } from "@connectrpc/connect";
 import { QueryClient } from "@tanstack/react-query";
@@ -10,6 +10,7 @@ import {
   InstanceService,
   InstanceUpdateMetaResponseSchema,
 } from "@/generated/soulfire/instance_pb";
+import { effectTest } from "@/tests/effect-test";
 
 // i18n.ts and posthog.ts need Vite build-time globals. This matches the mocks
 // in web-rpc.test.ts, because bun keeps module mocks for the whole process.
@@ -27,10 +28,7 @@ const { appRuntime, ServerTransport } = await import("@/lib/atom-runtime.ts");
 const { deleteInstanceAtom, instanceFriendlyNameAtom, readProfileAtom } =
   await import("./instance-action-atoms.ts");
 
-const settle = () =>
-  new Promise((resolve) => {
-    setTimeout(resolve, 10);
-  });
+const settle = Effect.sleep("10 millis");
 
 function makeRegistry(transport: Transport | null) {
   return AtomRegistry.make({
@@ -47,7 +45,7 @@ const settled = <A, E>(
   registry: AtomRegistry.AtomRegistry,
   atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>,
 ) =>
-  Effect.runPromiseExit(
+  Effect.exit(
     AtomRegistry.getResult(registry, atom, { suspendOnWaiting: true }),
   );
 
@@ -56,105 +54,130 @@ const lastToast = () => {
   return shown && "title" in shown ? shown.title : undefined;
 };
 
-test("a project deletion finishes and refreshes the list after its dialog unmounts", async () => {
-  let resolveDelete!: () => void;
-  const deleted = new Promise<void>((resolve) => {
-    resolveDelete = resolve;
-  });
-  const transport = createRouterTransport((router) => {
-    router.service(InstanceService, {
-      deleteInstance: async () => {
-        await deleted;
-        return create(InstanceDeleteResponseSchema);
-      },
+effectTest(
+  "a project deletion finishes and refreshes the list after its dialog unmounts",
+  () =>
+    Effect.gen(function* () {
+      let resolveDelete!: () => void;
+      const deleted = new Promise<void>((resolve) => {
+        resolveDelete = resolve;
+      });
+      const transport = createRouterTransport((router) => {
+        router.service(InstanceService, {
+          deleteInstance: async () => {
+            await deleted;
+            return create(InstanceDeleteResponseSchema);
+          },
+        });
+      });
+      const registry = makeRegistry(transport);
+      const queryClient = new QueryClient();
+      const invalidated: unknown[] = [];
+      queryClient.invalidateQueries = (filters) => {
+        invalidated.push(filters?.queryKey);
+        return Promise.resolve();
+      };
+      const atom = deleteInstanceAtom("deleted-project");
+      const unmount = registry.mount(atom);
+      registry.set(atom, {
+        queryClient,
+        instanceListQueryKey: ["instance-list"],
+      });
+      unmount();
+      yield* settle;
+      resolveDelete();
+      yield* settle;
+
+      expect(AsyncResult.isSuccess(registry.get(atom))).toBe(true);
+      expect(invalidated).toEqual([["instance-list"]]);
+      expect(lastToast()).toBe("common:instanceSidebar.deleteToast.success");
+    }),
+);
+
+effectTest("a project deletion in the demo fails with the demo notice", () =>
+  Effect.gen(function* () {
+    const registry = makeRegistry(null);
+    const atom = deleteInstanceAtom("demo-project");
+    registry.mount(atom);
+    registry.set(atom, {
+      queryClient: new QueryClient(),
+      instanceListQueryKey: ["instance-list"],
     });
-  });
-  const registry = makeRegistry(transport);
-  const queryClient = new QueryClient();
-  const invalidated: unknown[] = [];
-  queryClient.invalidateQueries = (filters) => {
-    invalidated.push(filters?.queryKey);
-    return Promise.resolve();
-  };
-  const atom = deleteInstanceAtom("deleted-project");
-  const unmount = registry.mount(atom);
-  registry.set(atom, { queryClient, instanceListQueryKey: ["instance-list"] });
-  unmount();
-  await settle();
-  resolveDelete();
-  await settle();
 
-  expect(AsyncResult.isSuccess(registry.get(atom))).toBe(true);
-  expect(invalidated).toEqual([["instance-list"]]);
-  expect(lastToast()).toBe("common:instanceSidebar.deleteToast.success");
-});
+    const exit = yield* settled(registry, atom);
 
-test("a project deletion in the demo fails with the demo notice", async () => {
-  const registry = makeRegistry(null);
-  const atom = deleteInstanceAtom("demo-project");
-  registry.mount(atom);
-  registry.set(atom, {
-    queryClient: new QueryClient(),
-    instanceListQueryKey: ["instance-list"],
-  });
+    expect(Exit.isFailure(exit)).toBe(true);
+    expect(toast.getToasts().at(-1)?.id).toBe("demo-read-only");
+  }),
+);
 
-  const exit = await settled(registry, atom);
+effectTest(
+  "renames of one project run in order and skip an unchanged name",
+  () =>
+    Effect.gen(function* () {
+      const order: string[] = [];
+      const transport = createRouterTransport((router) => {
+        router.service(InstanceService, {
+          updateInstanceMeta: async (request) => {
+            const name =
+              request.meta.case === "friendlyName" ? request.meta.value : "";
+            order.push(`start ${name}`);
+            await new Promise((resolve) => {
+              setTimeout(resolve, 10);
+            });
+            order.push(`end ${name}`);
+            return create(InstanceUpdateMetaResponseSchema);
+          },
+        });
+      });
+      const registry = makeRegistry(transport);
+      const update = {
+        queryClient: new QueryClient(),
+        instanceInfoQueryKey: ["instance-info", "renamed"],
+        instanceListQueryKey: ["instance-list"],
+      };
+      const atom = instanceFriendlyNameAtom("renamed");
+      registry.mount(atom);
+      registry.set(atom, {
+        ...update,
+        friendlyName: " First ",
+        current: "Old",
+      });
+      registry.set(atom, { ...update, friendlyName: "Second", current: "Old" });
+      yield* settle;
+      yield* settle;
+      yield* settle;
 
-  expect(Exit.isFailure(exit)).toBe(true);
-  expect(toast.getToasts().at(-1)?.id).toBe("demo-read-only");
-});
+      expect(order).toEqual([
+        "start First",
+        "end First",
+        "start Second",
+        "end Second",
+      ]);
 
-test("renames of one project run in order and skip an unchanged name", async () => {
-  const order: string[] = [];
-  const transport = createRouterTransport((router) => {
-    router.service(InstanceService, {
-      updateInstanceMeta: async (request) => {
-        const name =
-          request.meta.case === "friendlyName" ? request.meta.value : "";
-        order.push(`start ${name}`);
-        await settle();
-        order.push(`end ${name}`);
-        return create(InstanceUpdateMetaResponseSchema);
-      },
-    });
-  });
-  const registry = makeRegistry(transport);
-  const update = {
-    queryClient: new QueryClient(),
-    instanceInfoQueryKey: ["instance-info", "renamed"],
-    instanceListQueryKey: ["instance-list"],
-  };
-  const atom = instanceFriendlyNameAtom("renamed");
-  registry.mount(atom);
-  registry.set(atom, { ...update, friendlyName: " First ", current: "Old" });
-  registry.set(atom, { ...update, friendlyName: "Second", current: "Old" });
-  await settle();
-  await settle();
-  await settle();
+      registry.set(atom, {
+        ...update,
+        friendlyName: " Same ",
+        current: "Same",
+      });
+      const exit = yield* settled(registry, atom);
+      expect(exit).toEqual(Exit.succeed(undefined));
+      expect(order).toHaveLength(4);
+    }),
+);
 
-  expect(order).toEqual([
-    "start First",
-    "end First",
-    "start Second",
-    "end Second",
-  ]);
+effectTest("an unreadable profile file fails with the load error toast", () =>
+  Effect.gen(function* () {
+    const logged = spyOn(console, "error").mockReturnValue(undefined);
+    const registry = makeRegistry(null);
+    registry.mount(readProfileAtom);
+    registry.set(readProfileAtom, Effect.succeed("not json"));
 
-  registry.set(atom, { ...update, friendlyName: " Same ", current: "Same" });
-  const exit = await settled(registry, atom);
-  expect(exit).toEqual(Exit.succeed(undefined));
-  expect(order).toHaveLength(4);
-});
+    const exit = yield* settled(registry, readProfileAtom);
 
-test("an unreadable profile file fails with the load error toast", async () => {
-  const logged = spyOn(console, "error").mockReturnValue(undefined);
-  const registry = makeRegistry(null);
-  registry.mount(readProfileAtom);
-  registry.set(readProfileAtom, Effect.succeed("not json"));
-
-  const exit = await settled(registry, readProfileAtom);
-
-  expect(Exit.isFailure(exit)).toBe(true);
-  expect(lastToast()).toBe("common:instanceSidebar.loadProfileToast.error");
-  expect(logged).toHaveBeenCalledTimes(1);
-  logged.mockRestore();
-});
+    expect(Exit.isFailure(exit)).toBe(true);
+    expect(lastToast()).toBe("common:instanceSidebar.loadProfileToast.error");
+    expect(logged).toHaveBeenCalledTimes(1);
+    logged.mockRestore();
+  }),
+);

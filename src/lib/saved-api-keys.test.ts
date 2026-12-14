@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect } from "effect";
+import { effectTest } from "@/tests/effect-test";
 import {
   forgetApiKey,
   getSavedApiKey,
@@ -8,50 +9,76 @@ import {
   saveApiKey,
 } from "./saved-api-keys.ts";
 
-async function withStorage(storage: Storage | null, run: () => Promise<void>) {
-  const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
-  Object.defineProperty(globalThis, "localStorage", {
-    configurable: true,
-    get: () => {
-      if (storage === null) throw new Error("Storage is blocked");
-      return storage;
-    },
-  });
-  try {
-    await run();
-  } finally {
-    if (original) Object.defineProperty(globalThis, "localStorage", original);
-    else Reflect.deleteProperty(globalThis, "localStorage");
-  }
+/** Replaces `localStorage` until the test ends. A null storage throws on access. */
+function useStorage(storage: Storage | null) {
+  return Effect.acquireRelease(
+    Effect.sync(() => {
+      const original = Object.getOwnPropertyDescriptor(
+        globalThis,
+        "localStorage",
+      );
+      Object.defineProperty(globalThis, "localStorage", {
+        configurable: true,
+        get: () => {
+          if (storage === null) throw new Error("Storage is blocked");
+          return storage;
+        },
+      });
+      return original;
+    }),
+    (original) =>
+      Effect.sync(() => {
+        if (original)
+          Object.defineProperty(globalThis, "localStorage", original);
+        else Reflect.deleteProperty(globalThis, "localStorage");
+      }),
+  );
+}
+
+/** Installs a desktop bridge with these secrets until the test ends. */
+function useSecrets(secrets: object) {
+  return Effect.acquireRelease(
+    Effect.sync(() => {
+      Object.defineProperty(globalThis, "soulfireElectron", {
+        configurable: true,
+        value: { secrets },
+      });
+    }),
+    () =>
+      Effect.sync(() => {
+        Reflect.deleteProperty(globalThis, "soulfireElectron");
+      }),
+  );
 }
 
 /** A desktop bridge with a keyring, or with none when `keyring` is null. */
-async function withDesktop(
-  keyring: Map<string, string> | null,
-  run: () => Promise<void>,
-) {
-  Object.defineProperty(globalThis, "soulfireElectron", {
-    configurable: true,
-    value: {
-      secrets: {
-        get: async (name: string) => keyring?.get(name) ?? null,
-        set: async (name: string, value: string) => {
-          if (keyring === null) return false;
-          keyring.set(name, value);
-          return true;
-        },
-        delete: async (name: string) => {
-          keyring?.delete(name);
-        },
-      },
+function useDesktop(keyring: Map<string, string> | null) {
+  return useSecrets({
+    get: async (name: string) => keyring?.get(name) ?? null,
+    set: async (name: string, value: string) => {
+      if (keyring === null) return false;
+      keyring.set(name, value);
+      return true;
+    },
+    delete: async (name: string) => {
+      keyring?.delete(name);
     },
   });
-  try {
-    await run();
-  } finally {
-    Reflect.deleteProperty(globalThis, "soulfireElectron");
-  }
 }
+
+type Provider = Parameters<typeof getSavedApiKey>[0];
+
+const expectSavedKey = (provider: Provider, expected: string) =>
+  Effect.gen(function* () {
+    const key = yield* getSavedApiKey(provider);
+    assert.equal(key, expected);
+  });
+
+const expectSave = (provider: Provider, key: string, expected: boolean) =>
+  Effect.gen(function* () {
+    const saved = yield* saveApiKey(provider, key);
+    assert.equal(saved, expected);
+  });
 
 function memoryStorage(): Storage {
   const values = new Map<string, string>();
@@ -73,138 +100,101 @@ function memoryStorage(): Storage {
   };
 }
 
-test("keys are saved per provider under stable names", async () => {
-  const storage = memoryStorage();
-  await withStorage(storage, async () => {
-    assert.equal(
-      await Effect.runPromise(saveApiKey("webshare", "  token-1 \n")),
-      true,
-    );
-    await Effect.runPromise(saveApiKey("alts-fast", "amc_live_key"));
-    assert.equal(
-      await Effect.runPromise(getSavedApiKey("webshare")),
-      "token-1",
-    );
+effectTest("keys are saved per provider under stable names", () =>
+  Effect.gen(function* () {
+    const storage = memoryStorage();
+    yield* useStorage(storage);
+    yield* expectSave("webshare", "  token-1 \n", true);
+    yield* saveApiKey("alts-fast", "amc_live_key");
+    yield* expectSavedKey("webshare", "token-1");
     assert.equal(storage.getItem("webshare-api-key"), "token-1");
     // AltsMC keys saved by earlier versions stay readable.
     assert.equal(storage.getItem("altsmc-api-key"), "amc_live_key");
-    await Effect.runPromise(forgetApiKey("webshare"));
-    assert.equal(await Effect.runPromise(getSavedApiKey("webshare")), "");
-    assert.equal(
-      await Effect.runPromise(getSavedApiKey("alts-fast")),
-      "amc_live_key",
-    );
-    await Effect.runPromise(saveApiKey("localts", "local-key"));
-    await Effect.runPromise(saveApiKey("fernan", "fernan-key"));
+    yield* forgetApiKey("webshare");
+    yield* expectSavedKey("webshare", "");
+    yield* expectSavedKey("alts-fast", "amc_live_key");
+    yield* saveApiKey("localts", "local-key");
+    yield* saveApiKey("fernan", "fernan-key");
     assert.equal(storage.getItem("localts-api-key"), "local-key");
     assert.equal(storage.getItem("fernan-api-key"), "fernan-key");
-  });
-});
+  }),
+);
 
-test("blocked storage never breaks a connection", async () => {
-  await withStorage(null, async () => {
-    assert.equal(await Effect.runPromise(getSavedApiKey("webshare")), "");
-    assert.equal(
-      await Effect.runPromise(saveApiKey("webshare", "token")),
-      false,
-    );
-    await Effect.runPromise(forgetApiKey("webshare"));
-  });
-});
+effectTest("blocked storage never breaks a connection", () =>
+  Effect.gen(function* () {
+    yield* useStorage(null);
+    yield* expectSavedKey("webshare", "");
+    yield* expectSave("webshare", "token", false);
+    yield* forgetApiKey("webshare");
+  }),
+);
 
-test("the desktop app keeps keys in its keyring, not in localStorage", async () => {
-  const storage = memoryStorage();
-  const keyring = new Map<string, string>();
-  await withStorage(storage, async () => {
-    await withDesktop(keyring, async () => {
-      assert.equal(
-        await Effect.runPromise(saveApiKey("nicealts", " nice-key ")),
-        true,
-      );
+effectTest(
+  "the desktop app keeps keys in its keyring, not in localStorage",
+  () =>
+    Effect.gen(function* () {
+      const storage = memoryStorage();
+      const keyring = new Map<string, string>();
+      yield* useStorage(storage);
+      yield* useDesktop(keyring);
+      yield* expectSave("nicealts", " nice-key ", true);
       assert.equal(keyring.get("nicealts-api-key"), "nice-key");
       assert.equal(storage.getItem("nicealts-api-key"), null);
-      assert.equal(
-        await Effect.runPromise(getSavedApiKey("nicealts")),
-        "nice-key",
-      );
-      await Effect.runPromise(forgetApiKey("nicealts"));
+      yield* expectSavedKey("nicealts", "nice-key");
+      yield* forgetApiKey("nicealts");
       assert.equal(keyring.size, 0);
-      assert.equal(await Effect.runPromise(getSavedApiKey("nicealts")), "");
-    });
-  });
-});
+      yield* expectSavedKey("nicealts", "");
+    }),
+);
 
-test("plain-text keys from older versions move into the keyring", async () => {
-  const storage = memoryStorage();
-  storage.setItem("nicealts-api-key", "old-key");
-  const keyring = new Map<string, string>();
-  await withStorage(storage, async () => {
-    await withDesktop(keyring, async () => {
-      assert.equal(
-        await Effect.runPromise(getSavedApiKey("nicealts")),
-        "old-key",
-      );
-      assert.equal(keyring.get("nicealts-api-key"), "old-key");
-      assert.equal(storage.getItem("nicealts-api-key"), null);
-    });
-  });
-});
+effectTest("plain-text keys from older versions move into the keyring", () =>
+  Effect.gen(function* () {
+    const storage = memoryStorage();
+    storage.setItem("nicealts-api-key", "old-key");
+    const keyring = new Map<string, string>();
+    yield* useStorage(storage);
+    yield* useDesktop(keyring);
+    yield* expectSavedKey("nicealts", "old-key");
+    assert.equal(keyring.get("nicealts-api-key"), "old-key");
+    assert.equal(storage.getItem("nicealts-api-key"), null);
+  }),
+);
 
-test("a desktop without a keyring keeps keys in localStorage", async () => {
-  const storage = memoryStorage();
-  storage.setItem("webshare-api-key", "old-key");
-  await withStorage(storage, async () => {
-    await withDesktop(null, async () => {
-      assert.equal(
-        await Effect.runPromise(getSavedApiKey("webshare")),
-        "old-key",
-      );
-      assert.equal(storage.getItem("webshare-api-key"), "old-key");
-      assert.equal(
-        await Effect.runPromise(saveApiKey("alts-fast", "amc_key")),
-        true,
-      );
-      assert.equal(storage.getItem("altsmc-api-key"), "amc_key");
-    });
-  });
-});
+effectTest("a desktop without a keyring keeps keys in localStorage", () =>
+  Effect.gen(function* () {
+    const storage = memoryStorage();
+    storage.setItem("webshare-api-key", "old-key");
+    yield* useStorage(storage);
+    yield* useDesktop(null);
+    yield* expectSavedKey("webshare", "old-key");
+    assert.equal(storage.getItem("webshare-api-key"), "old-key");
+    yield* expectSave("alts-fast", "amc_key", true);
+    assert.equal(storage.getItem("altsmc-api-key"), "amc_key");
+  }),
+);
 
-test("a failing keyring falls back to localStorage", async () => {
-  const storage = memoryStorage();
-  Object.defineProperty(globalThis, "soulfireElectron", {
-    configurable: true,
-    value: {
-      secrets: {
-        get: async () => {
-          throw new Error("Keyring locked");
-        },
-        set: async () => {
-          throw new Error("Keyring locked");
-        },
-        delete: async () => {
-          throw new Error("Keyring locked");
-        },
+effectTest("a failing keyring falls back to localStorage", () =>
+  Effect.gen(function* () {
+    const storage = memoryStorage();
+    yield* useSecrets({
+      get: async () => {
+        throw new Error("Keyring locked");
       },
-    },
-  });
-  try {
-    await withStorage(storage, async () => {
-      assert.equal(
-        await Effect.runPromise(saveApiKey("fernan", "fernan-key")),
-        true,
-      );
-      assert.equal(storage.getItem("fernan-api-key"), "fernan-key");
-      assert.equal(
-        await Effect.runPromise(getSavedApiKey("fernan")),
-        "fernan-key",
-      );
-      await Effect.runPromise(forgetApiKey("fernan"));
-      assert.equal(storage.getItem("fernan-api-key"), null);
+      set: async () => {
+        throw new Error("Keyring locked");
+      },
+      delete: async () => {
+        throw new Error("Keyring locked");
+      },
     });
-  } finally {
-    Reflect.deleteProperty(globalThis, "soulfireElectron");
-  }
-});
+    yield* useStorage(storage);
+    yield* expectSave("fernan", "fernan-key", true);
+    assert.equal(storage.getItem("fernan-api-key"), "fernan-key");
+    yield* expectSavedKey("fernan", "fernan-key");
+    yield* forgetApiKey("fernan");
+    assert.equal(storage.getItem("fernan-api-key"), null);
+  }),
+);
 
 test("only listed providers save keys", () => {
   assert.equal(hasSavedApiKey("webshare"), true);

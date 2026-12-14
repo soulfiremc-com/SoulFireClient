@@ -21,6 +21,7 @@ import {
   Option,
   Schema,
 } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { Atom } from "effect/reactivity";
 import { useEffect, useEffectEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -88,6 +89,9 @@ type Stage = "connect" | "choose" | "review" | "secure";
 const STAGES = ["connect", "choose", "review", "secure"] as const;
 // Polling stops after about two minutes. A button can check again.
 const MAX_POLLS = 60;
+
+// Purchase attempt IDs come from the browser's secure random source.
+const secureRandom = SecureRandom.make(SecureRandom.randomBytesUnsafe);
 
 const KNOWN_ERRORS = new Set([
   "INVALID_INPUT",
@@ -314,7 +318,11 @@ export function AltsmcFlow({
       Effect.gen(function* () {
         if (!quote) return;
         // A retry must reuse the attempt, so AltsMC can never charge twice.
-        const current = attempt ?? newAltsmcPurchaseAttempt(quote);
+        const current =
+          attempt ??
+          (yield* newAltsmcPurchaseAttempt(quote).pipe(
+            Effect.provideService(SecureRandom.SecureRandom, secureRandom),
+          ));
         setAttempt(current);
         setNotPlaced(false);
         const placed = yield* placeAltsmcOrder(key, current).pipe(

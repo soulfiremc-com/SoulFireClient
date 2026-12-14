@@ -37,35 +37,3 @@ export const readImportText = (file: File) =>
       reader.abort();
     });
   });
-
-export class ImportReadSession {
-  private controller: AbortController | undefined;
-
-  cancel() {
-    this.controller?.abort();
-    this.controller = undefined;
-  }
-
-  async run(
-    read: (signal: AbortSignal) => Promise<readonly string[]>,
-    accept: (texts: readonly string[]) => void,
-  ) {
-    this.cancel();
-    const controller = new AbortController();
-    this.controller = controller;
-    try {
-      let texts: readonly string[];
-      try {
-        texts = await read(controller.signal);
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        throw error;
-      }
-      if (controller.signal.aborted) return;
-      accept(texts);
-    } finally {
-      controller.abort();
-      if (this.controller === controller) this.controller = undefined;
-    }
-  }
-}

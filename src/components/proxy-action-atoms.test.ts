@@ -1,4 +1,4 @@
-import { expect, mock, test } from "bun:test";
+import { expect, mock } from "bun:test";
 import { createRouterTransport, type Transport } from "@connectrpc/connect";
 import { QueryClient } from "@tanstack/react-query";
 import { Effect, Exit, Layer } from "effect";
@@ -13,6 +13,7 @@ import {
 import { isDemoReadOnlyError } from "@/lib/instance-mutations.ts";
 import { queryKeys } from "@/lib/query-keys.ts";
 import type { ProfileProxy } from "@/lib/types.ts";
+import { effectTest } from "@/tests/effect-test";
 
 // i18n.ts and posthog.ts need Vite build-time globals. This matches the mocks
 // in web-rpc.test.ts, because bun keeps module mocks for the whole process.
@@ -31,10 +32,7 @@ const { instanceProxiesScope } = await import("@/lib/operation-scope.ts");
 const { importProxiesAtom, removeFailedProxiesAtom, removeProxyAtom } =
   await import("./proxy-action-atoms.ts");
 
-const settle = () =>
-  new Promise((resolve) => {
-    setTimeout(resolve, 10);
-  });
+const settle = Effect.sleep("10 millis");
 
 function makeRegistry(transport: Transport | null) {
   return AtomRegistry.make({
@@ -51,7 +49,7 @@ const settled = <A, E>(
   registry: AtomRegistry.AtomRegistry,
   atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>,
 ) =>
-  Effect.runPromiseExit(
+  Effect.exit(
     AtomRegistry.getResult(registry, atom, { suspendOnWaiting: true }),
   );
 
@@ -89,108 +87,118 @@ function gatedProxyService() {
       },
     });
   });
-  const releaseNext = async () => {
-    await settle();
-    gates.shift()?.();
-    await settle();
-  };
+  const releaseNext = Effect.gen(function* () {
+    yield* settle;
+    yield* Effect.sync(() => gates.shift()?.());
+    yield* settle;
+  });
   return { transport, order, releaseNext };
 }
 
-test("imports, check removals and single removals share one proxy queue per instance", async () => {
-  const server = gatedProxyService();
-  const registry = makeRegistry(server.transport);
-  const queryClient = new QueryClient();
-  const importAtom = importProxiesAtom("farm");
-  const removeFailed = removeFailedProxiesAtom("farm");
-  const removeOne = removeProxyAtom("farm");
-  registry.mount(importAtom);
-  registry.mount(removeFailed);
-  registry.mount(removeOne);
-  const imported: string[] = [];
+effectTest(
+  "imports, check removals and single removals share one proxy queue per instance",
+  () =>
+    Effect.gen(function* () {
+      const server = gatedProxyService();
+      const registry = makeRegistry(server.transport);
+      const queryClient = new QueryClient();
+      const importAtom = importProxiesAtom("farm");
+      const removeFailed = removeFailedProxiesAtom("farm");
+      const removeOne = removeProxyAtom("farm");
+      registry.mount(importAtom);
+      registry.mount(removeFailed);
+      registry.mount(removeOne);
+      const imported: string[] = [];
 
-  registry.set(importAtom, {
-    queryClient,
-    source: "manual",
-    additions: [proxy("http://a")],
-    skippedLines: 0,
-    duplicates: 0,
-    proxyType: "http",
-    onImported: (saved) => {
-      imported.push(addresses(saved));
-    },
-  });
-  registry.set(removeFailed, { queryClient, proxies: [proxy("http://b")] });
-  registry.set(removeOne, { queryClient, proxy: proxy("http://c") });
+      registry.set(importAtom, {
+        queryClient,
+        source: "manual",
+        additions: [proxy("http://a")],
+        skippedLines: 0,
+        duplicates: 0,
+        proxyType: "http",
+        onImported: (saved) => {
+          imported.push(addresses(saved));
+        },
+      });
+      registry.set(removeFailed, { queryClient, proxies: [proxy("http://b")] });
+      registry.set(removeOne, { queryClient, proxy: proxy("http://c") });
 
-  expect(registry.get(instanceProxiesScope.pending("farm"))).toBe(true);
-  expect(registry.get(importAtom).waiting).toBe(true);
-  await server.releaseNext();
-  expect(imported).toEqual(["http://a"]);
-  expect(registry.get(importAtom).waiting).toBe(false);
-  await server.releaseNext();
-  await server.releaseNext();
+      expect(registry.get(instanceProxiesScope.pending("farm"))).toBe(true);
+      expect(registry.get(importAtom).waiting).toBe(true);
+      yield* server.releaseNext;
+      expect(imported).toEqual(["http://a"]);
+      expect(registry.get(importAtom).waiting).toBe(false);
+      yield* server.releaseNext;
+      yield* server.releaseNext;
 
-  expect(server.order).toEqual([
-    "start add http://a",
-    "end add http://a",
-    "start remove http://b",
-    "end remove http://b",
-    "start remove http://c",
-    "end remove http://c",
-  ]);
-  expect(registry.get(instanceProxiesScope.pending("farm"))).toBe(false);
-});
+      expect(server.order).toEqual([
+        "start add http://a",
+        "end add http://a",
+        "start remove http://b",
+        "end remove http://b",
+        "start remove http://c",
+        "end remove http://c",
+      ]);
+      expect(registry.get(instanceProxiesScope.pending("farm"))).toBe(false);
+    }),
+);
 
-test("a provider import skips proxies the project already has", async () => {
-  const server = gatedProxyService();
-  const registry = makeRegistry(server.transport);
-  const queryClient = new QueryClient();
-  queryClient.setQueryData(queryKeys.instanceInfo("farm"), {
-    profile: { settings: {}, accounts: [], proxies: [proxy("http://a")] },
-  });
-  const importAtom = importProxiesAtom("farm");
-  registry.mount(importAtom);
-  const imported: string[] = [];
+effectTest("a provider import skips proxies the project already has", () =>
+  Effect.gen(function* () {
+    const server = gatedProxyService();
+    const registry = makeRegistry(server.transport);
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(queryKeys.instanceInfo("farm"), {
+      profile: { settings: {}, accounts: [], proxies: [proxy("http://a")] },
+    });
+    const importAtom = importProxiesAtom("farm");
+    registry.mount(importAtom);
+    const imported: string[] = [];
 
-  registry.set(importAtom, {
-    queryClient,
-    source: "provider",
-    providerId: "webshare",
-    proxies: [proxy("http://a")],
-    onImported: (saved) => {
-      imported.push(addresses(saved));
-    },
-  });
+    registry.set(importAtom, {
+      queryClient,
+      source: "provider",
+      providerId: "webshare",
+      proxies: [proxy("http://a")],
+      onImported: (saved) => {
+        imported.push(addresses(saved));
+      },
+    });
 
-  expect(Exit.isSuccess(await settled(registry, importAtom))).toBe(true);
-  expect(server.order).toEqual([]);
-  expect(imported).toEqual([]);
-  const shown = toast.getToasts().at(-1);
-  expect(shown && "title" in shown ? shown.title : undefined).toBe(
-    "instance:providers.alreadyImported",
-  );
-});
+    const importAtomExit = yield* settled(registry, importAtom);
+    expect(Exit.isSuccess(importAtomExit)).toBe(true);
+    expect(server.order).toEqual([]);
+    expect(imported).toEqual([]);
+    const shown = toast.getToasts().at(-1);
+    expect(shown && "title" in shown ? shown.title : undefined).toBe(
+      "instance:providers.alreadyImported",
+    );
+  }),
+);
 
-test("a provider import in the demo fails before it writes", async () => {
-  const registry = makeRegistry(null);
-  const importAtom = importProxiesAtom("demo");
-  registry.mount(importAtom);
+effectTest("a provider import in the demo fails before it writes", () =>
+  Effect.gen(function* () {
+    const registry = makeRegistry(null);
+    const importAtom = importProxiesAtom("demo");
+    registry.mount(importAtom);
 
-  registry.set(importAtom, {
-    queryClient: new QueryClient(),
-    source: "provider",
-    providerId: "webshare",
-    proxies: [proxy("http://a")],
-    onImported: () => undefined,
-  });
+    registry.set(importAtom, {
+      queryClient: new QueryClient(),
+      source: "provider",
+      providerId: "webshare",
+      proxies: [proxy("http://a")],
+      onImported: () => undefined,
+    });
 
-  const exit = await settled(registry, importAtom);
-  expect(Exit.isFailure(exit)).toBe(true);
-  expect(
-    Exit.isFailure(exit) &&
-      exit.cause.reasons.some(
-        (reason) => reason._tag === "Fail" && isDemoReadOnlyError(reason.error),
-      ),
-  ).toBe(true);
-});
+    const exit = yield* settled(registry, importAtom);
+    expect(Exit.isFailure(exit)).toBe(true);
+    expect(
+      Exit.isFailure(exit) &&
+        exit.cause.reasons.some(
+          (reason) =>
+            reason._tag === "Fail" && isDemoReadOnlyError(reason.error),
+        ),
+    ).toBe(true);
+  }),
+);

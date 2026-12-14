@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect } from "bun:test";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { Deferred, Effect, Stream } from "effect";
@@ -12,12 +12,13 @@ import {
   isDeviceCodeLoginEndedError,
   watchDeviceCodeLogin,
 } from "@/lib/device-code-login.ts";
+import { effectTest } from "@/tests/effect-test";
 
-const run = (
+const watch = (
   stream: Stream.Stream<DeviceCodeAuthResponse, ConnectError>,
   onCode: (code: DeviceCodeData) => void = () => {},
   cancelled = Deferred.makeUnsafe<undefined>(),
-) => Effect.runPromise(watchDeviceCodeLogin(stream, onCode, cancelled));
+) => watchDeviceCodeLogin(stream, onCode, cancelled);
 
 const code = create(DeviceCodeAuthResponseSchema, {
   data: {
@@ -40,52 +41,63 @@ function account(profileId: string): DeviceCodeAuthResponse {
 }
 
 describe("watchDeviceCodeLogin", () => {
-  test("shows the code, then resolves with the account", async () => {
-    const codes: DeviceCodeData[] = [];
-    const result = await run(
-      Stream.fromIterable([code, account("a")]),
-      (entry) => {
-        codes.push(entry);
-      },
-    );
+  effectTest("shows the code, then resolves with the account", () =>
+    Effect.gen(function* () {
+      const codes: DeviceCodeData[] = [];
+      const result = yield* watch(
+        Stream.fromIterable([code, account("a")]),
+        (entry) => {
+          codes.push(entry);
+        },
+      );
 
-    expect(codes.map((entry) => entry.userCode)).toEqual(["ABCD"]);
-    expect(result.outcome).toBe("account");
-    expect(result.outcome === "account" && result.account.profileId).toBe("a");
-  });
+      expect(codes.map((entry) => entry.userCode)).toEqual(["ABCD"]);
+      expect(result.outcome).toBe("account");
+      expect(result.outcome === "account" && result.account.profileId).toBe(
+        "a",
+      );
+    }),
+  );
 
-  test("reports an error when the stream ends without an account", async () => {
-    const result = await run(Stream.fromIterable([code]));
-    expect(
-      result.outcome === "error" && isDeviceCodeLoginEndedError(result.error),
-    ).toBe(true);
-  });
+  effectTest("reports an error when the stream ends without an account", () =>
+    Effect.gen(function* () {
+      const result = yield* watch(Stream.fromIterable([code]));
+      expect(
+        result.outcome === "error" && isDeviceCodeLoginEndedError(result.error),
+      ).toBe(true);
+    }),
+  );
 
-  test("reports stream failures", async () => {
-    const cause = new ConnectError("down", Code.Unavailable);
-    expect(await run(Stream.fail(cause))).toEqual({
-      outcome: "error",
-      error: cause,
-    });
-  });
+  effectTest("reports stream failures", () =>
+    Effect.gen(function* () {
+      const cause = new ConnectError("down", Code.Unavailable);
+      const result = yield* watch(Stream.fail(cause));
+      expect(result).toEqual({
+        outcome: "error",
+        error: cause,
+      });
+    }),
+  );
 
-  test("cancel stops the stream and settles as cancelled", async () => {
-    const cancelled = Deferred.makeUnsafe<undefined>();
-    let stopped = false;
-    const result = await run(
-      Stream.concat(Stream.fromIterable([code]), Stream.never).pipe(
-        Stream.ensuring(
-          Effect.sync(() => {
-            stopped = true;
-          }),
+  effectTest("cancel stops the stream and settles as cancelled", () =>
+    Effect.gen(function* () {
+      const cancelled = Deferred.makeUnsafe<undefined>();
+      let stopped = false;
+      const result = yield* watch(
+        Stream.concat(Stream.fromIterable([code]), Stream.never).pipe(
+          Stream.ensuring(
+            Effect.sync(() => {
+              stopped = true;
+            }),
+          ),
         ),
-      ),
-      () => {
-        Deferred.doneUnsafe(cancelled, Effect.undefined);
-      },
-      cancelled,
-    );
-    expect(result).toEqual({ outcome: "cancelled" });
-    expect(stopped).toBe(true);
-  });
+        () => {
+          Deferred.doneUnsafe(cancelled, Effect.undefined);
+        },
+        cancelled,
+      );
+      expect(result).toEqual({ outcome: "cancelled" });
+      expect(stopped).toBe(true);
+    }),
+  );
 });

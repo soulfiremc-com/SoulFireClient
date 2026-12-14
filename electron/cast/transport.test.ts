@@ -1,5 +1,5 @@
 /// <reference types="bun" />
-import { afterEach, expect, test } from "bun:test";
+import { expect } from "bun:test";
 import { EventEmitter } from "node:events";
 import {
   CAST_APP_ID,
@@ -7,20 +7,17 @@ import {
   type ReceiverMessage,
   type SenderMessage,
 } from "@soulfiremc/cast-protocol";
-import { Clock, Effect, Exit, Layer, ManagedRuntime, Scope } from "effect";
+import { Effect, Exit, Fiber, Scope } from "effect";
 import { TestClock } from "effect/testing";
 import {
   CastTransport,
   makeCastTransport,
   type CastBindings,
 } from "./transport";
+import { effectTest } from "@/tests/effect-test";
 
-const cleanup: (() => Promise<void>)[] = [];
-afterEach(async () => {
-  for (const dispose of cleanup.splice(0)) await dispose();
-});
 const device = { id: "tv", address: "192.0.2.1", port: 8009, name: "TV" };
-async function fixture(
+const fixture = Effect.fn(function* (
   options: {
     deferConnect?: boolean;
     incompatible?: boolean;
@@ -28,10 +25,6 @@ async function fixture(
     deferHello?: boolean;
   } = {},
 ) {
-  const clockScope = Scope.makeUnsafe();
-  const clock = await Effect.runPromise(
-    TestClock.make().pipe(Effect.provideService(Scope.Scope, clockScope)),
-  );
   const events: string[] = [];
   const sent: SenderMessage[] = [];
   const session = {
@@ -138,101 +131,118 @@ async function fixture(
     Application,
     JsonController: Channel,
   };
-  const runtime = makeCastTransport(() => bindings).pipe(
-    Layer.merge(Layer.succeed(Clock.Clock, clock)),
-    ManagedRuntime.make,
-  );
-  const scope = Scope.makeUnsafe();
-  let disposed = false;
-  const dispose = async () => {
-    if (disposed) return;
-    disposed = true;
-    await Effect.runPromise(Scope.close(scope, Exit.void));
-    await runtime.dispose();
-    await Effect.runPromise(Scope.close(clockScope, Exit.void));
-  };
-  cleanup.push(dispose);
+  const scope = yield* Scope.make();
+  const dispose = Scope.close(scope, Exit.void);
+  yield* Effect.addFinalizer(() => dispose);
   const open = (relaunch = false) =>
-    runtime.runPromise(
-      Effect.gen(function* () {
-        const transport = yield* CastTransport;
-        return yield* transport.open(device, relaunch);
-      }).pipe(Effect.provideService(Scope.Scope, scope)),
+    Effect.gen(function* () {
+      const transport = yield* CastTransport;
+      return yield* transport.open(device, relaunch);
+    }).pipe(
+      Effect.provide(makeCastTransport(() => bindings)),
+      Scope.provide(scope),
     );
-  return { runtime, scope, clock, events, sent, clients, open, dispose };
-}
+  return { events, sent, clients, open, dispose };
+});
 
-test("the callback transport validates its handshake and correlates replies", async () => {
-  const f = await fixture();
-  const channel = await f.open();
-  expect(f.sent[0]?.type).toBe("HELLO");
-  const reply = await f.runtime.runPromise(
-    channel.send({
-      type: "PING",
-      requestId: "ping",
-      sessionId: channel.sessionId,
+effectTest(
+  "the callback transport validates its handshake and correlates replies",
+  () =>
+    Effect.gen(function* () {
+      const f = yield* fixture();
+      const channel = yield* f.open();
+      expect(f.sent[0]?.type).toBe("HELLO");
+      const reply = yield* channel.send({
+        type: "PING",
+        requestId: "ping",
+        sessionId: channel.sessionId,
+      });
+      expect(reply.requestId).toBe("ping");
+      yield* f.dispose;
+      const [client] = f.clients;
+      if (!client) throw new Error("The transport did not open a client");
+      expect(client.closed).toBe(1);
+      expect(() =>
+        client.emit("error", new Error("late socket error")),
+      ).not.toThrow();
     }),
-  );
-  expect(reply.requestId).toBe("ping");
-  await f.dispose();
-  const [client] = f.clients;
-  if (!client) throw new Error("The transport did not open a client");
-  expect(client.closed).toBe(1);
-  expect(() =>
-    client.emit("error", new Error("late socket error")),
-  ).not.toThrow();
-});
+  { testServices: true },
+);
 
-test("Show on TV stops our existing receiver before launching and handshaking", async () => {
-  const f = await fixture();
-  await f.open(true);
-  expect(f.events).toEqual(["sessions", "stop", "launch", "join"]);
-});
+effectTest(
+  "Show on TV stops our existing receiver before launching and handshaking",
+  () =>
+    Effect.gen(function* () {
+      const f = yield* fixture();
+      yield* f.open(true);
+      expect(f.events).toEqual(["sessions", "stop", "launch", "join"]);
+    }),
+  { testServices: true },
+);
 
-test("launch timeout closes its socket and late callbacks cannot create a session", async () => {
-  const f = await fixture({ deferConnect: true });
-  const result = f
-    .open()
-    .then(() => null)
-    .catch((error: unknown) => error);
-  await Bun.sleep(1);
-  await Effect.runPromise(f.clock.adjust("15 seconds"));
-  expect(await result).toBeInstanceOf(Error);
-  await f.dispose();
-  expect(f.clients[0]?.closed).toBe(1);
-  f.clients[0]?.connectCallback?.();
-  expect(f.events).toEqual([]);
-});
+effectTest(
+  "launch timeout closes its socket and late callbacks cannot create a session",
+  () =>
+    Effect.gen(function* () {
+      const f = yield* fixture({ deferConnect: true });
+      const result = yield* f.open().pipe(Effect.flip, Effect.forkChild);
+      yield* Effect.yieldNow;
+      yield* TestClock.adjust("15 seconds");
+      const failure = yield* Fiber.join(result);
+      expect(failure).toBeInstanceOf(Error);
+      yield* f.dispose;
+      expect(f.clients[0]?.closed).toBe(1);
+      f.clients[0]?.connectCallback?.();
+      expect(f.events).toEqual([]);
+    }),
+  { testServices: true },
+);
 
-test("a failed launch and a version mismatch release every acquired socket", async () => {
-  for (const options of [{ launchError: true }, { incompatible: true }]) {
-    const f = await fixture(options);
-    // Bun types `rejects` matchers as void, but they return a promise at runtime.
-    // oxlint-disable-next-line typescript/await-thenable, typescript/no-confusing-void-expression
-    await expect(f.open()).rejects.toBeInstanceOf(Error);
-    await f.dispose();
-    expect(f.clients[0]?.closed).toBe(1);
-  }
-});
+effectTest(
+  "a failed launch and a version mismatch release every acquired socket",
+  () =>
+    Effect.gen(function* () {
+      for (const options of [{ launchError: true }, { incompatible: true }]) {
+        const f = yield* fixture(options);
+        const failure = yield* Effect.flip(f.open());
+        expect(failure).toBeInstanceOf(Error);
+        yield* f.dispose;
+        expect(f.clients[0]?.closed).toBe(1);
+      }
+    }),
+  { testServices: true },
+);
 
-test("post-login errors notify the session owner", async () => {
-  const f = await fixture();
-  const channel = await f.open();
-  let errors = 0;
-  channel.onFailure(() => {
-    errors++;
-  });
-  f.clients[0]?.emit("error", new Error("device timeout"));
-  expect(errors).toBe(1);
-});
+effectTest(
+  "post-login errors notify the session owner",
+  () =>
+    Effect.gen(function* () {
+      const f = yield* fixture();
+      const channel = yield* f.open();
+      let errors = 0;
+      channel.onFailure(() => {
+        errors++;
+      });
+      f.clients[0]?.emit("error", new Error("device timeout"));
+      expect(errors).toBe(1);
+    }),
+  { testServices: true },
+);
 
-test("a receiver that starts slowly can complete a repeated idempotent handshake", async () => {
-  const f = await fixture({ deferHello: true });
-  const result = f.open();
-  await Bun.sleep(1);
-  await Effect.runPromise(f.clock.adjust("3500 millis"));
-  const channel = await result;
-  expect(f.sent.filter((message) => message.type === "HELLO")).toHaveLength(2);
-  expect(f.sent[0]?.sessionId).toBe(channel.sessionId);
-  expect(f.clients).toHaveLength(1);
-});
+effectTest(
+  "a receiver that starts slowly can complete a repeated idempotent handshake",
+  () =>
+    Effect.gen(function* () {
+      const f = yield* fixture({ deferHello: true });
+      const result = yield* Effect.forkChild(f.open());
+      yield* Effect.yieldNow;
+      yield* TestClock.adjust("3500 millis");
+      const channel = yield* Fiber.join(result);
+      expect(f.sent.filter((message) => message.type === "HELLO")).toHaveLength(
+        2,
+      );
+      expect(f.sent[0]?.sessionId).toBe(channel.sessionId);
+      expect(f.clients).toHaveLength(1);
+    }),
+  { testServices: true },
+);

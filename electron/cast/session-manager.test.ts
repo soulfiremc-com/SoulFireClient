@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 /// <reference types="bun" />
-import { afterEach, expect, test } from "bun:test";
+import { expect } from "bun:test";
 import {
   DEFAULT_SETTINGS,
   MAX_PAYLOAD_BYTES,
@@ -10,18 +10,16 @@ import {
   type MetricsSnapshot,
   type SenderMessage,
 } from "@soulfiremc/cast-protocol";
-import { Clock, Deferred, Effect, Exit, Layer, Scope } from "effect";
+import { Clock, Deferred, Effect, Fiber, Layer, Schema } from "effect";
+import { TaggedError as TaggedFailure } from "effect/Schema";
 import { TestClock } from "effect/testing";
 import { CastDiscovery, CastDiscoveryError } from "./discovery";
 import { castError, type CastError } from "./errors";
 import { MetricsSource, type MetricsFrame } from "./metrics-source";
 import { CastSessionManager } from "./session-manager";
 import { CastTransport } from "./transport";
+import { effectTest } from "@/tests/effect-test";
 
-const disposers: (() => Promise<void>)[] = [];
-afterEach(async () => {
-  for (const dispose of disposers.splice(0)) await dispose();
-});
 const device: CastDevice = {
   id: "tv",
   address: "192.0.2.1",
@@ -52,15 +50,29 @@ function sample(timestamp: number): MetricsSnapshot {
     disconnections: 0,
   };
 }
-async function until(condition: () => boolean) {
-  const deadline = Date.now() + 1000;
+// The test runs on the real clock. Only the manager gets the test clock.
+const until = Effect.fn(function* (condition: () => boolean) {
+  const deadline = (yield* Clock.currentTimeMillis) + 1000;
   while (!condition()) {
-    if (Date.now() > deadline)
-      throw new Error("Effect did not reach the expected state");
-    await Bun.sleep(1);
+    if ((yield* Clock.currentTimeMillis) > deadline)
+      return yield* Effect.die(
+        new Error("Effect did not reach the expected state"),
+      );
+    yield* Effect.sleep(1);
   }
-}
-async function fixture(
+  return undefined;
+});
+/** A manager call rejected. `cause` is the original rejection. */
+class ManagerCallFailed extends TaggedFailure<
+  ManagerCallFailed,
+  { readonly brand: unique symbol }
+>()("ManagerCallFailed", { cause: Schema.Unknown }) {}
+const attempt = <A>(call: () => Promise<A>) =>
+  Effect.tryPromise({
+    try: call,
+    catch: (cause) => ManagerCallFailed.make({ cause }),
+  });
+const fixture = Effect.fn(function* (
   options: {
     hang?: boolean;
     reject?: boolean;
@@ -69,10 +81,7 @@ async function fixture(
     holdSettings?: boolean;
   } = {},
 ) {
-  const scope = Scope.makeUnsafe();
-  const clock = await Effect.runPromise(
-    TestClock.make().pipe(Effect.provideService(Scope.Scope, scope)),
-  );
+  const clock = yield* TestClock.make();
   const states: CastState[] = [];
   const channels: {
     messages: SenderMessage[];
@@ -191,10 +200,7 @@ async function fixture(
       Layer.succeed(Clock.Clock, clock),
     ),
   );
-  disposers.push(async () => {
-    await manager.dispose();
-    await Effect.runPromise(Scope.close(scope, Exit.void));
-  });
+  yield* Effect.addFinalizer(() => Effect.promise(() => manager.dispose()));
   return {
     manager,
     clock,
@@ -213,275 +219,334 @@ async function fixture(
     states,
     frame,
     feedsClosed: () => feedsClosed,
-    releaseSettings: () =>
-      settingsGate.pipe(Deferred.succeed(undefined), Effect.runSync),
+    releaseSettings: Deferred.succeed(settingsGate, undefined),
     setMetricsError: (error: CastError | undefined) => {
       metricsError = error;
     },
   };
-}
-
-test("a session sends settings and bounded history, then releases all resources on stop", async () => {
-  const f = await fixture({ history: 600 });
-  await f.manager.connect(device, source);
-  await until(() =>
-    f.channel(0).messages.some((message) => message.type === "PING"),
-  );
-  const frames = f
-    .channel(0)
-    .messages.filter((message) => message.type === "METRICS");
-  expect(frames).toHaveLength(30);
-  expect(frames.flatMap((message) => message.snapshots)).toEqual([
-    ...f.frame.snapshots,
-  ]);
-  expect(frames.filter((message) => message.reset)).toHaveLength(1);
-  expect(
-    frames.every((message) => payloadBytes(message) <= MAX_PAYLOAD_BYTES),
-  ).toBe(true);
-  expect(f.device(0).visibility).toBe("visible");
-  await f.manager.stop(device.id);
-  expect(f.channel(0).closed).toBe(true);
-  expect(f.channel(0).messages.at(-1)?.type).toBe("RELEASE");
-  expect(f.feedsClosed()).toBe(1);
-  expect(f.device(0).phase).toBe("idle");
 });
 
-test("unchanged snapshots are not sent twice; settings changes are delivered", async () => {
-  const f = await fixture();
-  await f.manager.connect(device, source);
-  await until(() =>
-    f.channel(0).messages.some((message) => message.type === "PING"),
-  );
-  f.manager.setSettings({ ...DEFAULT_SETTINGS, scale: "large" });
-  await Effect.runPromise(f.clock.adjust("3 seconds"));
-  await until(
-    () =>
-      f.channel(0).messages.filter((message) => message.type === "PING")
-        .length === 2,
-  );
-  expect(
-    f.channel(0).messages.filter((message) => message.type === "METRICS"),
-  ).toHaveLength(1);
-  const settings = f
-    .channel(0)
-    .messages.filter((message) => message.type === "SETTINGS");
-  expect(settings.at(-1)?.settings.scale).toBe("large");
-});
+effectTest(
+  "a session sends settings and bounded history, then releases all resources on stop",
+  () =>
+    Effect.gen(function* () {
+      const f = yield* fixture({ history: 600 });
+      yield* attempt(() => f.manager.connect(device, source));
+      yield* until(() =>
+        f.channel(0).messages.some((message) => message.type === "PING"),
+      );
+      const frames = f
+        .channel(0)
+        .messages.filter((message) => message.type === "METRICS");
+      expect(frames).toHaveLength(30);
+      expect(frames.flatMap((message) => message.snapshots)).toEqual([
+        ...f.frame.snapshots,
+      ]);
+      expect(frames.filter((message) => message.reset)).toHaveLength(1);
+      expect(
+        frames.every((message) => payloadBytes(message) <= MAX_PAYLOAD_BYTES),
+      ).toBe(true);
+      expect(f.device(0).visibility).toBe("visible");
+      yield* attempt(() => f.manager.stop(device.id));
+      expect(f.channel(0).closed).toBe(true);
+      expect(f.channel(0).messages.at(-1)?.type).toBe("RELEASE");
+      expect(f.feedsClosed()).toBe(1);
+      expect(f.device(0).phase).toBe("idle");
+    }),
+);
 
-test("replacing a session closes the old scope and ignores its late failure", async () => {
-  const f = await fixture();
-  await f.manager.connect(device, source);
-  await f.manager.connect(device, source, true);
-  expect(f.channels).toHaveLength(2);
-  expect(f.channel(0).closed).toBe(true);
-  expect(f.channel(1).relaunch).toBe(true);
-  f.channel(0).fail?.(castError("late disconnect"));
-  await Bun.sleep(1);
-  expect(f.device(0).phase).toBe("ready");
-  expect(f.channel(1).closed).toBe(false);
-});
+effectTest(
+  "unchanged snapshots are not sent twice; settings changes are delivered",
+  () =>
+    Effect.gen(function* () {
+      const f = yield* fixture();
+      yield* attempt(() => f.manager.connect(device, source));
+      yield* until(() =>
+        f.channel(0).messages.some((message) => message.type === "PING"),
+      );
+      f.manager.setSettings({ ...DEFAULT_SETTINGS, scale: "large" });
+      yield* f.clock.adjust("3 seconds");
+      yield* until(
+        () =>
+          f.channel(0).messages.filter((message) => message.type === "PING")
+            .length === 2,
+      );
+      expect(
+        f.channel(0).messages.filter((message) => message.type === "METRICS"),
+      ).toHaveLength(1);
+      const settings = f
+        .channel(0)
+        .messages.filter((message) => message.type === "SETTINGS");
+      expect(settings.at(-1)?.settings.scale).toBe("large");
+    }),
+);
 
-test("stop cancels a pending connection and rejects the initiating request", async () => {
-  const f = await fixture({ hang: true });
-  const result = f.manager
-    .connect(device, source)
-    .then(() => null)
-    .catch((error: unknown) => error);
-  await until(() => f.channels.length === 1);
-  await f.manager.stop(device.id);
-  expect(await result).toBeInstanceOf(Error);
-  expect(f.channel(0).closed).toBe(true);
-  expect(f.feedsClosed()).toBe(1);
-  expect(f.device(0).phase).toBe("idle");
-});
+effectTest(
+  "replacing a session closes the old scope and ignores its late failure",
+  () =>
+    Effect.gen(function* () {
+      const f = yield* fixture();
+      yield* attempt(() => f.manager.connect(device, source));
+      yield* attempt(() => f.manager.connect(device, source, true));
+      expect(f.channels).toHaveLength(2);
+      expect(f.channel(0).closed).toBe(true);
+      expect(f.channel(1).relaunch).toBe(true);
+      f.channel(0).fail?.(castError("late disconnect"));
+      yield* Effect.sleep(1);
+      expect(f.device(0).phase).toBe("ready");
+      expect(f.channel(1).closed).toBe(false);
+    }),
+);
 
-test("permanent errors fail immediately and release partially acquired resources", async () => {
-  const f = await fixture({ reject: true });
-  // Bun types `rejects` matchers as void, but they return a promise at runtime.
-  // oxlint-disable-next-line typescript/await-thenable, typescript/no-confusing-void-expression
-  await expect(f.manager.connect(device, source)).rejects.toBeInstanceOf(Error);
-  expect(f.channels).toHaveLength(1);
-  expect(f.channel(0).closed).toBe(true);
-  expect(f.device(0).phase).toBe("failed");
-  expect(f.feedsClosed()).toBe(1);
-});
+effectTest(
+  "stop cancels a pending connection and rejects the initiating request",
+  () =>
+    Effect.gen(function* () {
+      const f = yield* fixture({ hang: true });
+      const result = yield* attempt(() =>
+        f.manager.connect(device, source),
+      ).pipe(Effect.flip, Effect.forkChild);
+      yield* until(() => f.channels.length === 1);
+      yield* attempt(() => f.manager.stop(device.id));
+      const failure = yield* Fiber.join(result);
+      expect(failure.cause).toBeInstanceOf(Error);
+      expect(f.channel(0).closed).toBe(true);
+      expect(f.feedsClosed()).toBe(1);
+      expect(f.device(0).phase).toBe("idle");
+    }),
+);
 
-test("transient metrics failure preserves the receiver and resumes without duplicate history", async () => {
-  const f = await fixture();
-  await f.manager.connect(device, source);
-  await until(() =>
-    f.channel(0).messages.some((message) => message.type === "PING"),
-  );
-  f.setMetricsError(castError("server unavailable"));
-  await Effect.runPromise(f.clock.adjust("3 seconds"));
-  await until(() => Boolean(f.device(0).error));
-  expect(f.channels).toHaveLength(1);
-  expect(f.channel(0).closed).toBe(false);
-  f.setMetricsError(undefined);
-  await Effect.runPromise(f.clock.adjust("3 seconds"));
-  await until(() => f.device(0).error === null);
-  expect(
-    f.channel(0).messages.filter((message) => message.type === "METRICS"),
-  ).toHaveLength(1);
-});
+effectTest(
+  "permanent errors fail immediately and release partially acquired resources",
+  () =>
+    Effect.gen(function* () {
+      const f = yield* fixture({ reject: true });
+      const failure = yield* attempt(() =>
+        f.manager.connect(device, source),
+      ).pipe(Effect.flip);
+      expect(failure.cause).toBeInstanceOf(Error);
+      expect(f.channels).toHaveLength(1);
+      expect(f.channel(0).closed).toBe(true);
+      expect(f.device(0).phase).toBe("failed");
+      expect(f.feedsClosed()).toBe(1);
+    }),
+);
 
-test("transport failure reconnects with backoff and restores history", async () => {
-  const f = await fixture();
-  await f.manager.connect(device, source);
-  await until(() =>
-    f.channel(0).messages.some((message) => message.type === "PING"),
-  );
-  f.channel(0).fail?.(castError("connection lost"));
-  await until(() => f.channel(0).closed);
-  await Effect.runPromise(f.clock.adjust("1 second"));
-  await until(
-    () =>
-      f.channels.length === 2 &&
-      f.channel(1).messages.some((message) => message.type === "METRICS"),
-  );
-  expect(f.device(0).phase).toBe("ready");
-  expect(
-    f.channel(1).messages.find((message) => message.type === "METRICS")?.reset,
-  ).toBe(true);
-});
+effectTest(
+  "transient metrics failure preserves the receiver and resumes without duplicate history",
+  () =>
+    Effect.gen(function* () {
+      const f = yield* fixture();
+      yield* attempt(() => f.manager.connect(device, source));
+      yield* until(() =>
+        f.channel(0).messages.some((message) => message.type === "PING"),
+      );
+      f.setMetricsError(castError("server unavailable"));
+      yield* f.clock.adjust("3 seconds");
+      yield* until(() => Boolean(f.device(0).error));
+      expect(f.channels).toHaveLength(1);
+      expect(f.channel(0).closed).toBe(false);
+      f.setMetricsError(undefined);
+      yield* f.clock.adjust("3 seconds");
+      yield* until(() => f.device(0).error === null);
+      expect(
+        f.channel(0).messages.filter((message) => message.type === "METRICS"),
+      ).toHaveLength(1);
+    }),
+);
 
-test("each successful reconnect restores the full retry budget", async () => {
-  const f = await fixture();
-  await f.manager.connect(device, source);
-  for (let drop = 0; drop < 7; drop++) {
-    await until(() =>
-      f.channel(drop).messages.some((message) => message.type === "PING"),
-    );
-    f.channel(drop).fail?.(castError("connection lost"));
-    await until(() => f.channel(drop).closed);
-    // The first retry waits one second again after every successful session.
-    await Effect.runPromise(f.clock.adjust("1 second"));
-    await until(() => f.channels.length === drop + 2);
-  }
-  await until(() => f.device(0).phase === "ready");
-  expect(f.channels).toHaveLength(8);
-});
+effectTest(
+  "transport failure reconnects with backoff and restores history",
+  () =>
+    Effect.gen(function* () {
+      const f = yield* fixture();
+      yield* attempt(() => f.manager.connect(device, source));
+      yield* until(() =>
+        f.channel(0).messages.some((message) => message.type === "PING"),
+      );
+      f.channel(0).fail?.(castError("connection lost"));
+      yield* until(() => f.channel(0).closed);
+      yield* f.clock.adjust("1 second");
+      yield* until(
+        () =>
+          f.channels.length === 2 &&
+          f.channel(1).messages.some((message) => message.type === "METRICS"),
+      );
+      expect(f.device(0).phase).toBe("ready");
+      expect(
+        f.channel(1).messages.find((message) => message.type === "METRICS")
+          ?.reset,
+      ).toBe(true);
+    }),
+);
 
-test("a receiver that fails before its first status reply uses up the retry budget", async () => {
-  const f = await fixture({ holdSettings: true });
-  await f.manager.connect(device, source);
-  for (let drop = 0; drop < 6; drop++) {
-    await until(() =>
-      f.channel(drop).messages.some((message) => message.type === "SETTINGS"),
-    );
-    f.channel(drop).fail?.(castError("receiver closed"));
-    await until(() => f.channel(drop).closed);
-    if (drop < 5) {
-      await Effect.runPromise(f.clock.adjust(`${2 ** drop} seconds`));
-      await until(() => f.channels.length === drop + 2);
+effectTest("each successful reconnect restores the full retry budget", () =>
+  Effect.gen(function* () {
+    const f = yield* fixture();
+    yield* attempt(() => f.manager.connect(device, source));
+    for (let drop = 0; drop < 7; drop++) {
+      yield* until(() =>
+        f.channel(drop).messages.some((message) => message.type === "PING"),
+      );
+      f.channel(drop).fail?.(castError("connection lost"));
+      yield* until(() => f.channel(drop).closed);
+      // The first retry waits one second again after every successful session.
+      yield* f.clock.adjust("1 second");
+      yield* until(() => f.channels.length === drop + 2);
     }
-  }
-  await until(() => f.device(0).phase === "failed");
-  await Effect.runPromise(f.clock.adjust("60 seconds"));
-  expect(f.channels).toHaveLength(6);
-});
+    yield* until(() => f.device(0).phase === "ready");
+    expect(f.channels).toHaveLength(8);
+  }),
+);
 
-test("manual and discovered addresses share one identity and connection", async () => {
-  const f = await fixture();
-  await f.manager.connect(device, source);
-  await f.manager.connect({ ...device, id: "manual:192.0.2.1:8009" }, source);
-  expect(f.manager.getState().devices).toHaveLength(1);
-  expect(f.channel(0).closed).toBe(true);
-  expect(f.device(0).id).toBe(device.id);
-  expect(f.device(0).phase).toBe("ready");
-});
+effectTest(
+  "a receiver that fails before its first status reply uses up the retry budget",
+  () =>
+    Effect.gen(function* () {
+      const f = yield* fixture({ holdSettings: true });
+      yield* attempt(() => f.manager.connect(device, source));
+      for (let drop = 0; drop < 6; drop++) {
+        yield* until(() =>
+          f
+            .channel(drop)
+            .messages.some((message) => message.type === "SETTINGS"),
+        );
+        f.channel(drop).fail?.(castError("receiver closed"));
+        yield* until(() => f.channel(drop).closed);
+        if (drop < 5) {
+          yield* f.clock.adjust(`${2 ** drop} seconds`);
+          yield* until(() => f.channels.length === drop + 2);
+        }
+      }
+      yield* until(() => f.device(0).phase === "failed");
+      yield* f.clock.adjust("60 seconds");
+      expect(f.channels).toHaveLength(6);
+    }),
+);
 
-test("clearing authentication cancels pending sessions and clears their instance state", async () => {
-  const f = await fixture({ hang: true });
-  const result = f.manager
-    .connect(device, source)
-    .then(() => null)
-    .catch((error: unknown) => error);
-  await until(() => f.channels.length === 1);
-  await f.manager.stopAll();
-  expect(await result).toBeInstanceOf(Error);
-  expect(f.channel(0).closed).toBe(true);
-  expect(f.device(0).instanceId).toBeNull();
-  expect(f.device(0).phase).toBe("idle");
-});
+effectTest(
+  "manual and discovered addresses share one identity and connection",
+  () =>
+    Effect.gen(function* () {
+      const f = yield* fixture();
+      yield* attempt(() => f.manager.connect(device, source));
+      yield* attempt(() =>
+        f.manager.connect({ ...device, id: "manual:192.0.2.1:8009" }, source),
+      );
+      expect(f.manager.getState().devices).toHaveLength(1);
+      expect(f.channel(0).closed).toBe(true);
+      expect(f.device(0).id).toBe(device.id);
+      expect(f.device(0).phase).toBe("ready");
+    }),
+);
 
-test("settings changed during an acknowledgement are delivered on the next cycle", async () => {
-  const f = await fixture({ deferSettings: true });
-  await f.manager.connect(device, source);
-  await until(() =>
-    f.channel(0).messages.some((message) => message.type === "SETTINGS"),
-  );
-  f.manager.setSettings({ ...DEFAULT_SETTINGS, scale: "large" });
-  f.releaseSettings();
-  await until(() =>
-    f.channel(0).messages.some((message) => message.type === "PING"),
-  );
-  await Effect.runPromise(f.clock.adjust("3 seconds"));
-  await until(
-    () =>
-      f.channel(0).messages.filter((message) => message.type === "SETTINGS")
-        .length === 2,
-  );
-  const updates = f
-    .channel(0)
-    .messages.filter((message) => message.type === "SETTINGS");
-  expect(updates[0]?.settings.scale).toBe("normal");
-  expect(updates[1]?.settings.scale).toBe("large");
-});
+effectTest(
+  "clearing authentication cancels pending sessions and clears their instance state",
+  () =>
+    Effect.gen(function* () {
+      const f = yield* fixture({ hang: true });
+      const result = yield* attempt(() =>
+        f.manager.connect(device, source),
+      ).pipe(Effect.flip, Effect.forkChild);
+      yield* until(() => f.channels.length === 1);
+      yield* attempt(() => f.manager.stopAll());
+      const failure = yield* Fiber.join(result);
+      expect(failure.cause).toBeInstanceOf(Error);
+      expect(f.channel(0).closed).toBe(true);
+      expect(f.device(0).instanceId).toBeNull();
+      expect(f.device(0).phase).toBe("idle");
+    }),
+);
 
-test("discovered displays appear and leave unless they are casting", async () => {
-  const f = await fixture();
-  f.manager.discover();
-  await until(() => f.browses.length === 1);
-  const browse = f.browses[0];
-  browse?.up(device);
-  browse?.up({ ...device, id: "other", address: "192.0.2.2" });
-  expect(f.manager.getState().devices).toHaveLength(2);
-  await f.manager.connect(device, source);
-  browse?.down(device.id);
-  browse?.down("other");
-  expect(f.manager.getState().devices.map((entry) => entry.id)).toEqual([
-    device.id,
-  ]);
-});
+effectTest(
+  "settings changed during an acknowledgement are delivered on the next cycle",
+  () =>
+    Effect.gen(function* () {
+      const f = yield* fixture({ deferSettings: true });
+      yield* attempt(() => f.manager.connect(device, source));
+      yield* until(() =>
+        f.channel(0).messages.some((message) => message.type === "SETTINGS"),
+      );
+      f.manager.setSettings({ ...DEFAULT_SETTINGS, scale: "large" });
+      yield* f.releaseSettings;
+      yield* until(() =>
+        f.channel(0).messages.some((message) => message.type === "PING"),
+      );
+      yield* f.clock.adjust("3 seconds");
+      yield* until(
+        () =>
+          f.channel(0).messages.filter((message) => message.type === "SETTINGS")
+            .length === 2,
+      );
+      const updates = f
+        .channel(0)
+        .messages.filter((message) => message.type === "SETTINGS");
+      expect(updates[0]?.settings.scale).toBe("normal");
+      expect(updates[1]?.settings.scale).toBe("large");
+    }),
+);
 
-test("discovery that fails, such as on a busy mDNS port, can start again", async () => {
-  const f = await fixture();
-  f.manager.discover();
-  f.manager.discover();
-  await until(() => f.browses.length === 1);
-  const failure = f.browses[0]?.failure;
-  if (failure)
-    failure.pipe(
-      Deferred.fail(
-        CastDiscoveryError.make({ cause: new Error("EADDRINUSE") }),
-      ),
-      Effect.runSync,
-    );
-  await until(() => {
+effectTest("discovered displays appear and leave unless they are casting", () =>
+  Effect.gen(function* () {
+    const f = yield* fixture();
     f.manager.discover();
-    return f.browses.length === 2;
-  });
-});
+    yield* until(() => f.browses.length === 1);
+    const browse = f.browses[0];
+    browse?.up(device);
+    browse?.up({ ...device, id: "other", address: "192.0.2.2" });
+    expect(f.manager.getState().devices).toHaveLength(2);
+    yield* attempt(() => f.manager.connect(device, source));
+    browse?.down(device.id);
+    browse?.down("other");
+    expect(f.manager.getState().devices.map((entry) => entry.id)).toEqual([
+      device.id,
+    ]);
+  }),
+);
 
-test("a TV that closes the receiver leaves the display idle without retrying", async () => {
-  const f = await fixture();
-  await f.manager.connect(device, source);
-  await until(() =>
-    f.channel(0).messages.some((message) => message.type === "PING"),
-  );
-  f.channel(0).fail?.(castError("receiverClosed", false));
-  await until(() => f.channel(0).closed);
-  await until(() => f.device(0).phase === "idle");
-  expect(f.device(0)).toMatchObject({
-    error: "receiverClosed",
-    instanceId: source.instanceId,
-  });
-  await Effect.runPromise(f.clock.adjust("60 seconds"));
-  expect(f.channels).toHaveLength(1);
-  expect(
-    f.states.some((state) =>
-      state.devices.some((entry) => entry.phase === "reconnecting"),
-    ),
-  ).toBe(false);
-});
+effectTest(
+  "discovery that fails, such as on a busy mDNS port, can start again",
+  () =>
+    Effect.gen(function* () {
+      const f = yield* fixture();
+      f.manager.discover();
+      f.manager.discover();
+      yield* until(() => f.browses.length === 1);
+      const failure = f.browses[0]?.failure;
+      if (failure)
+        yield* Deferred.fail(
+          failure,
+          CastDiscoveryError.make({ cause: new Error("EADDRINUSE") }),
+        );
+      yield* until(() => {
+        f.manager.discover();
+        return f.browses.length === 2;
+      });
+    }),
+);
+
+effectTest(
+  "a TV that closes the receiver leaves the display idle without retrying",
+  () =>
+    Effect.gen(function* () {
+      const f = yield* fixture();
+      yield* attempt(() => f.manager.connect(device, source));
+      yield* until(() =>
+        f.channel(0).messages.some((message) => message.type === "PING"),
+      );
+      f.channel(0).fail?.(castError("receiverClosed", false));
+      yield* until(() => f.channel(0).closed);
+      yield* until(() => f.device(0).phase === "idle");
+      expect(f.device(0)).toMatchObject({
+        error: "receiverClosed",
+        instanceId: source.instanceId,
+      });
+      yield* f.clock.adjust("60 seconds");
+      expect(f.channels).toHaveLength(1);
+      expect(
+        f.states.some((state) =>
+          state.devices.some((entry) => entry.phase === "reconnecting"),
+        ),
+      ).toBe(false);
+    }),
+);

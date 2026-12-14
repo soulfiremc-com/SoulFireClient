@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect, Record as Rec, Schema } from "effect";
+import { effectTest } from "@/tests/effect-test";
 import { Base64 } from "effect/encoding";
 import { strToU8, zipSync } from "fflate";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
@@ -24,14 +25,10 @@ import {
   type ProviderResponse,
 } from "./provider-request-policy.ts";
 
-const runProvider = <A, E>(
+const withFetcher = <A, E>(
   effect: Effect.Effect<A, E, ProviderHttp>,
   fetcher: ProviderFetch,
-  signal?: AbortSignal,
-) =>
-  Effect.runPromise(Effect.provide(effect, providerFetchLayer(fetcher)), {
-    signal,
-  });
+) => Effect.provide(effect, providerFetchLayer(fetcher));
 
 const token = "eyJraWQiOiJhIn0.eyJzdWIiOiJiIn0.c2ln";
 // The live endpoint also returns undocumented IDs, which SoulFire ignores.
@@ -94,168 +91,205 @@ function body(request: ProviderRequest | undefined): unknown {
   return JSON.parse(request?.body ?? "null");
 }
 
-test("connecting loads balance, documented offers and recent purchases", async () => {
-  const { requests, fetcher } = mock();
-  const account = await runProvider(fetchNicealtsAccount(" key "), fetcher);
-  assert.equal(account.balance, 500);
-  assert.equal(account.username, "player");
-  assert.deepEqual(
-    account.offers.map((offer) => [offer.product.id, offer.stock, offer.price]),
-    [
-      ["1", 9, 10],
-      ["5", 0, 5],
-      ["4", 3, 5],
-      ["6", 2, 2],
-    ],
-  );
-  assert.deepEqual(
-    account.history.map((entry) => [entry.id, entry.productId, entry.refunded]),
-    [
-      ["#aB3dE", "1", false],
-      ["#zZ9", "6", true],
-    ],
-  );
-  const keyed = requests.filter((request) => request.method === "POST");
-  assert.equal(keyed.length, 2);
-  for (const request of keyed) {
-    // The key travels only in the JSON body.
-    assert.deepEqual(body(request), { api_key: "key" });
-    assert.equal(new URL(request.url).search, "");
-  }
-});
+effectTest(
+  "connecting loads balance, documented offers and recent purchases",
+  () =>
+    Effect.gen(function* () {
+      const { requests, fetcher } = mock();
+      const account = yield* withFetcher(
+        fetchNicealtsAccount(" key "),
+        fetcher,
+      );
+      assert.equal(account.balance, 500);
+      assert.equal(account.username, "player");
+      assert.deepEqual(
+        account.offers.map((offer) => [
+          offer.product.id,
+          offer.stock,
+          offer.price,
+        ]),
+        [
+          ["1", 9, 10],
+          ["5", 0, 5],
+          ["4", 3, 5],
+          ["6", 2, 2],
+        ],
+      );
+      assert.deepEqual(
+        account.history.map((entry) => [
+          entry.id,
+          entry.productId,
+          entry.refunded,
+        ]),
+        [
+          ["#aB3dE", "1", false],
+          ["#zZ9", "6", true],
+        ],
+      );
+      const keyed = requests.filter((request) => request.method === "POST");
+      assert.equal(keyed.length, 2);
+      for (const request of keyed) {
+        // The key travels only in the JSON body.
+        assert.deepEqual(body(request), { api_key: "key" });
+        assert.equal(new URL(request.url).search, "");
+      }
+    }),
+);
 
-test("an empty key never reaches Nicealts", async () => {
-  const { requests, fetcher } = mock();
-  await assert.rejects(
-    runProvider(fetchNicealtsAccount("  "), fetcher),
-    (error: unknown) =>
+effectTest("an empty key never reaches Nicealts", () =>
+  Effect.gen(function* () {
+    const { requests, fetcher } = mock();
+    const error = yield* Effect.flip(
+      withFetcher(fetchNicealtsAccount("  "), fetcher),
+    );
+    assert.ok(
       Schema.is(ProviderApiError)(error) && error.reason === "authentication",
-  );
-  assert.equal(
-    requests.filter((request) => request.method === "POST").length,
-    0,
-  );
-});
-
-test("a purchase checks price, stock and balance, then buys once", async () => {
-  const { requests, fetcher } = mock();
-  const result = await runProvider(
-    purchaseNicealtsAccount("key", "1", 10),
-    fetcher,
-  );
-  assert.deepEqual(result, { orderId: "#Ce9j", items: [token] });
-  const purchases = requests.filter((request) =>
-    request.url.endsWith("/api/purchase"),
-  );
-  assert.equal(purchases.length, 1);
-  assert.deepEqual(body(purchases[0]), { api_key: "key", product_id: "1" });
-});
-
-test("a changed price, low balance or empty stock stops the purchase", async () => {
-  for (const [overrides, product, price, reason] of [
-    [{ price: 12 }, "1", 10, "priceChanged"],
-    [{ balance: 5 }, "1", 10, "priceChanged"],
-    [{}, "5", 5, "empty"],
-  ] as const) {
-    const { requests, fetcher } = mock(overrides);
-    await assert.rejects(
-      runProvider(purchaseNicealtsAccount("key", product, price), fetcher),
-      (error: unknown) =>
-        Schema.is(ProviderApiError)(error) && error.reason === reason,
     );
     assert.equal(
-      requests.some((request) => request.url.endsWith("/api/purchase")),
-      false,
+      requests.filter((request) => request.method === "POST").length,
+      0,
     );
-  }
-});
+  }),
+);
 
-test("cookie products are bought, undocumented ones never are", async () => {
-  const cookie = mock({ purchase: json({ items: [], order_id: "#Ck1" }) });
-  assert.deepEqual(
-    await runProvider(purchaseNicealtsAccount("key", "4", 5), cookie.fetcher),
-    { orderId: "#Ck1", items: [] },
-  );
-  assert.equal(
-    cookie.requests.at(-1)?.url,
-    "https://app.nicealts.com/api/purchase",
-  );
-  for (const product of ["67", "7"]) {
+effectTest("a purchase checks price, stock and balance, then buys once", () =>
+  Effect.gen(function* () {
     const { requests, fetcher } = mock();
-    await assert.rejects(
-      runProvider(purchaseNicealtsAccount("key", product, 5), fetcher),
-    );
-    assert.equal(requests.length, 0);
-  }
-});
-
-test("documented purchase errors keep their status", async () => {
-  for (const status of [402, 403, 404, 429]) {
-    const { fetcher } = mock({
-      purchase: { status, body: '{"error":"x"}', retryAfter: "30" },
-    });
-    const error = await runProvider(
+    const result = yield* withFetcher(
       purchaseNicealtsAccount("key", "1", 10),
       fetcher,
-    ).catch((error_: unknown) => error_);
-    assert.ok(Schema.is(NicealtsApiError)(error));
-    assert.equal(error.status, status);
-    assert.equal(error.retryAfterSeconds, 30);
-  }
-  const { fetcher } = mock({ purchase: { status: 502, body: "" } });
-  await assert.rejects(
-    runProvider(purchaseNicealtsAccount("key", "1", 10), fetcher),
-    (error: unknown) =>
+    );
+    assert.deepEqual(result, { orderId: "#Ce9j", items: [token] });
+    const purchases = requests.filter((request) =>
+      request.url.endsWith("/api/purchase"),
+    );
+    assert.equal(purchases.length, 1);
+    assert.deepEqual(body(purchases[0]), { api_key: "key", product_id: "1" });
+  }),
+);
+
+effectTest(
+  "a changed price, low balance or empty stock stops the purchase",
+  () =>
+    Effect.gen(function* () {
+      for (const [overrides, product, price, reason] of [
+        [{ price: 12 }, "1", 10, "priceChanged"],
+        [{ balance: 5 }, "1", 10, "priceChanged"],
+        [{}, "5", 5, "empty"],
+      ] as const) {
+        const { requests, fetcher } = mock(overrides);
+        const error = yield* Effect.flip(
+          withFetcher(purchaseNicealtsAccount("key", product, price), fetcher),
+        );
+        assert.ok(
+          Schema.is(ProviderApiError)(error) && error.reason === reason,
+        );
+        assert.equal(
+          requests.some((request) => request.url.endsWith("/api/purchase")),
+          false,
+        );
+      }
+    }),
+);
+
+effectTest("cookie products are bought, undocumented ones never are", () =>
+  Effect.gen(function* () {
+    const cookie = mock({ purchase: json({ items: [], order_id: "#Ck1" }) });
+    const cookieOrder = yield* withFetcher(
+      purchaseNicealtsAccount("key", "4", 5),
+      cookie.fetcher,
+    );
+    assert.deepEqual(cookieOrder, { orderId: "#Ck1", items: [] });
+    assert.equal(
+      cookie.requests.at(-1)?.url,
+      "https://app.nicealts.com/api/purchase",
+    );
+    for (const product of ["67", "7"]) {
+      const { requests, fetcher } = mock();
+      yield* Effect.flip(
+        withFetcher(purchaseNicealtsAccount("key", product, 5), fetcher),
+      );
+      assert.equal(requests.length, 0);
+    }
+  }),
+);
+
+effectTest("documented purchase errors keep their status", () =>
+  Effect.gen(function* () {
+    for (const status of [402, 403, 404, 429]) {
+      const { fetcher } = mock({
+        purchase: { status, body: '{"error":"x"}', retryAfter: "30" },
+      });
+      const error = yield* Effect.flip(
+        withFetcher(purchaseNicealtsAccount("key", "1", 10), fetcher),
+      );
+      assert.ok(Schema.is(NicealtsApiError)(error));
+      assert.equal(error.status, status);
+      assert.equal(error.retryAfterSeconds, 30);
+    }
+    const { fetcher } = mock({ purchase: { status: 502, body: "" } });
+    const error = yield* Effect.flip(
+      withFetcher(purchaseNicealtsAccount("key", "1", 10), fetcher),
+    );
+    assert.ok(
       Schema.is(ProviderApiError)(error) && error.reason === "response",
-  );
-});
+    );
+  }),
+);
 
-test("an empty delivery is reported, not imported", async () => {
-  const { fetcher } = mock({ purchase: json({ items: [], order_id: "#1" }) });
-  await assert.rejects(
-    runProvider(purchaseNicealtsAccount("key", "1", 10), fetcher),
-    (error: unknown) =>
+effectTest("an empty delivery is reported, not imported", () =>
+  Effect.gen(function* () {
+    const { fetcher } = mock({ purchase: json({ items: [], order_id: "#1" }) });
+    const error = yield* Effect.flip(
+      withFetcher(purchaseNicealtsAccount("key", "1", 10), fetcher),
+    );
+    assert.ok(
       Schema.is(ProviderApiError)(error) &&
-      error.reason === "response" &&
-      error.sent === true,
-  );
-});
+        error.reason === "response" &&
+        error.sent === true,
+    );
+  }),
+);
 
-test("only a failed purchase request may have bought something", async () => {
-  const { fetcher: base } = mock();
-  let purchases = 0;
-  const failing =
-    (path: string): ProviderFetch =>
-    async (request, signal) => {
-      if (new URL(request.url).pathname === "/api/purchase") purchases++;
-      if (new URL(request.url).pathname === path)
-        throw new Error("connection lost");
-      return base(request, signal);
-    };
-  // A failed check runs before the purchase request, so nothing was sent.
-  await assert.rejects(
-    runProvider(
-      purchaseNicealtsAccount("key", "1", 10),
-      failing("/api/balance"),
-    ),
-    (error: unknown) =>
+effectTest("only a failed purchase request may have bought something", () =>
+  Effect.gen(function* () {
+    const { fetcher: base } = mock();
+    let purchases = 0;
+    const failing =
+      (path: string): ProviderFetch =>
+      async (request, signal) => {
+        if (new URL(request.url).pathname === "/api/purchase") purchases++;
+        if (new URL(request.url).pathname === path)
+          throw new Error("connection lost");
+        return base(request, signal);
+      };
+    // A failed check runs before the purchase request, so nothing was sent.
+    const error = yield* Effect.flip(
+      withFetcher(
+        purchaseNicealtsAccount("key", "1", 10),
+        failing("/api/balance"),
+      ),
+    );
+    assert.ok(
       Schema.is(ProviderApiError)(error) &&
-      error.reason === "network" &&
-      error.sent === undefined,
-  );
-  assert.equal(purchases, 0);
-  await assert.rejects(
-    runProvider(
-      purchaseNicealtsAccount("key", "1", 10),
-      failing("/api/purchase"),
-    ),
-    (error: unknown) =>
-      Schema.is(ProviderApiError)(error) &&
-      error.reason === "network" &&
-      error.sent === true,
-  );
-  assert.equal(purchases, 1);
-});
+        error.reason === "network" &&
+        error.sent === undefined,
+    );
+    assert.equal(purchases, 0);
+    const sentError = yield* Effect.flip(
+      withFetcher(
+        purchaseNicealtsAccount("key", "1", 10),
+        failing("/api/purchase"),
+      ),
+    );
+    assert.ok(
+      Schema.is(ProviderApiError)(sentError) &&
+        sentError.reason === "network" &&
+        sentError.sent === true,
+    );
+    assert.equal(purchases, 1);
+  }),
+);
 
 test("JWT deliveries preselect access tokens", () => {
   assert.equal(guessNicealtsFormat([token, ` ${token} `]), "access-token");
@@ -328,71 +362,79 @@ function download(response: ProviderResponse | Uint8Array) {
   return { requests, fetcher };
 }
 
-test("cookie orders download as a zip and import one payload per account", async () => {
-  const archive = zip({
-    "cookies/first.txt": cookieJar("first"),
-    "cookies/more.txt": `${cookieJar("second")}\n\n${cookieJar("third")}`,
-    "__MACOSX/cookies/._first.txt": "metadata",
-    "cookies/empty.txt": "",
-  });
-  const { requests, fetcher } = download(archive);
-  const cookies = await runProvider(
-    downloadNicealtsCookies(" key ", "#Ce9j"),
-    fetcher,
-  );
-  assert.equal(cookies.length, 3);
-  assert.ok(cookies.every((cookie) => cookie.includes("__Host-MSAAUTHP")));
-  assert.ok(cookies[2]?.includes("third-auth"));
-  assert.equal(requests.length, 1);
-  const [request] = requests;
-  assert.equal(request?.method, "GET");
-  assert.equal(request.responseType, "base64");
-  assert.equal(
-    request.url,
-    "https://app.nicealts.com/api/download-file?api_key=key&order_id=%23Ce9j",
-  );
-});
+effectTest(
+  "cookie orders download as a zip and import one payload per account",
+  () =>
+    Effect.gen(function* () {
+      const archive = zip({
+        "cookies/first.txt": cookieJar("first"),
+        "cookies/more.txt": `${cookieJar("second")}\n\n${cookieJar("third")}`,
+        "__MACOSX/cookies/._first.txt": "metadata",
+        "cookies/empty.txt": "",
+      });
+      const { requests, fetcher } = download(archive);
+      const cookies = yield* withFetcher(
+        downloadNicealtsCookies(" key ", "#Ce9j"),
+        fetcher,
+      );
+      assert.equal(cookies.length, 3);
+      assert.ok(cookies.every((cookie) => cookie.includes("__Host-MSAAUTHP")));
+      assert.ok(cookies[2]?.includes("third-auth"));
+      assert.equal(requests.length, 1);
+      const [request] = requests;
+      assert.equal(request?.method, "GET");
+      assert.equal(request.responseType, "base64");
+      assert.equal(
+        request.url,
+        "https://app.nicealts.com/api/download-file?api_key=key&order_id=%23Ce9j",
+      );
+    }),
+);
 
-test("unreadable, oversized and empty archives are not imported", async () => {
-  const many: Record<string, string> = {};
-  for (let index = 0; index < 501; index += 1)
-    many[`${index}.txt`] = cookieJar(String(index));
-  const cases: [Uint8Array, string][] = [
-    [strToU8('{"error":"not a zip"}'), "response"],
-    [zip({ "big.txt": "0".repeat(1_100_000) }), "response"],
-    [zip(many), "response"],
-    [zip({ "readme.txt": "  " }), "empty"],
-  ];
-  for (const [archive, reason] of cases) {
-    const { fetcher } = download(archive);
-    await assert.rejects(
-      runProvider(downloadNicealtsCookies("key", "#1"), fetcher),
-      (error: unknown) =>
-        Schema.is(ProviderApiError)(error) && error.reason === reason,
+effectTest("unreadable, oversized and empty archives are not imported", () =>
+  Effect.gen(function* () {
+    const many: Record<string, string> = {};
+    for (let index = 0; index < 501; index += 1)
+      many[`${index}.txt`] = cookieJar(String(index));
+    const cases: [Uint8Array, string][] = [
+      [strToU8('{"error":"not a zip"}'), "response"],
+      [zip({ "big.txt": "0".repeat(1_100_000) }), "response"],
+      [zip(many), "response"],
+      [zip({ "readme.txt": "  " }), "empty"],
+    ];
+    for (const [archive, reason] of cases) {
+      const { fetcher } = download(archive);
+      const error = yield* Effect.flip(
+        withFetcher(downloadNicealtsCookies("key", "#1"), fetcher),
+      );
+      assert.ok(Schema.is(ProviderApiError)(error) && error.reason === reason);
+    }
+  }),
+);
+
+effectTest("cookie download errors keep their meaning", () =>
+  Effect.gen(function* () {
+    const unauthorized = download({ status: 401, body: "" });
+    const unauthorizedError = yield* Effect.flip(
+      withFetcher(downloadNicealtsCookies("key", "#1"), unauthorized.fetcher),
     );
-  }
-});
-
-test("cookie download errors keep their meaning", async () => {
-  const unauthorized = download({ status: 401, body: "" });
-  await assert.rejects(
-    runProvider(downloadNicealtsCookies("key", "#1"), unauthorized.fetcher),
-    (error: unknown) =>
-      Schema.is(ProviderApiError)(error) && error.reason === "authentication",
-  );
-  const missing = download({ status: 404, body: "" });
-  const error = await runProvider(
-    downloadNicealtsCookies("key", "#1"),
-    missing.fetcher,
-  ).catch((error_: unknown) => error_);
-  assert.ok(Schema.is(NicealtsApiError)(error));
-  assert.equal(error.status, 404);
-  const empty = download({ status: 200, body: "" });
-  await assert.rejects(
-    runProvider(downloadNicealtsCookies("", "#1"), empty.fetcher),
-  );
-  assert.equal(empty.requests.length, 0);
-});
+    assert.ok(
+      Schema.is(ProviderApiError)(unauthorizedError) &&
+        unauthorizedError.reason === "authentication",
+    );
+    const missing = download({ status: 404, body: "" });
+    const error = yield* Effect.flip(
+      withFetcher(downloadNicealtsCookies("key", "#1"), missing.fetcher),
+    );
+    assert.ok(Schema.is(NicealtsApiError)(error));
+    assert.equal(error.status, 404);
+    const empty = download({ status: 200, body: "" });
+    yield* Effect.flip(
+      withFetcher(downloadNicealtsCookies("", "#1"), empty.fetcher),
+    );
+    assert.equal(empty.requests.length, 0);
+  }),
+);
 
 test("cookie deliveries import as cookies", () => {
   assert.equal(

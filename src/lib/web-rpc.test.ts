@@ -2,6 +2,7 @@ import { afterAll, expect, mock, test } from "bun:test";
 
 import { Effect, Record as Rec } from "effect";
 import { ExternalCallError } from "@/lib/external-call.ts";
+import { effectTest } from "@/tests/effect-test";
 
 const values = new Map<string, string>();
 const storage: Storage = {
@@ -100,37 +101,38 @@ test("sign-in removes a token draft that older versions saved", () => {
   expect(storage.getItem("server-token")).toBe("session-token");
 });
 
-test("disconnecting signs out even when the local server does not stop", async () => {
-  const failure = new Error("kill failed");
-  const consoleError = console.error;
-  console.error = () => undefined;
-  try {
-    setAuthentication("integrated", "http://127.0.0.1:38765", "local-token");
+effectTest(
+  "disconnecting signs out even when the local server does not stop",
+  () =>
+    Effect.gen(function* () {
+      const failure = new Error("kill failed");
+      setAuthentication("integrated", "http://127.0.0.1:38765", "local-token");
 
-    const result = await Effect.runPromise(
-      disconnectSession(
+      const result = yield* disconnectSession(
         Effect.fail(
           ExternalCallError.make({ message: "kill failed", cause: failure }),
         ),
-      ),
-    );
+      );
 
-    expect(result.stopError?.cause).toBe(failure);
+      expect(result.stopError?.cause).toBe(failure);
+      expect(storage.getItem("server-type")).toBeNull();
+      expect(storage.getItem("server-token")).toBeNull();
+    }),
+  // The test console keeps the logged failure out of the test output.
+  { testServices: true },
+);
+
+effectTest("disconnecting reports no error when the local server stops", () =>
+  Effect.gen(function* () {
+    setAuthentication("integrated", "http://127.0.0.1:38765", "local-token");
+
+    const result = yield* disconnectSession(Effect.void);
+    expect(result).toEqual({
+      stopError: null,
+    });
     expect(storage.getItem("server-type")).toBeNull();
-    expect(storage.getItem("server-token")).toBeNull();
-  } finally {
-    console.error = consoleError;
-  }
-});
-
-test("disconnecting reports no error when the local server stops", async () => {
-  setAuthentication("integrated", "http://127.0.0.1:38765", "local-token");
-
-  expect(await Effect.runPromise(disconnectSession(Effect.void))).toEqual({
-    stopError: null,
-  });
-  expect(storage.getItem("server-type")).toBeNull();
-});
+  }),
+);
 
 test("polling reuses the session transport until the credentials change", () => {
   setAuthentication("dedicated", "https://example.com", "session-token");

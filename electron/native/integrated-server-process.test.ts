@@ -251,7 +251,7 @@ test("cancelling Effect preparation awaits scoped finalizers before allowing ano
     ),
   );
   // Let the startup fiber register its finalizer before cancelling it.
-  await Effect.runPromise(Effect.yieldNow);
+  await runMainProcessEffect(Effect.yieldNow);
   const stopping = killIntegratedServer(state);
   await assert.rejects(
     runMainProcessEffect(

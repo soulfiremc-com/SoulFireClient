@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect, Schema } from "effect";
+import { effectTest } from "@/tests/effect-test";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import {
   fetchFernanPurchase,
@@ -21,14 +22,14 @@ import {
   type ProviderHttp,
 } from "./provider-request.ts";
 
-const runProvider = <A, E>(
+const withFetcher = <A, E>(
   effect: Effect.Effect<A, E, ProviderHttp>,
   fetcher: ProviderFetch,
-  signal?: AbortSignal,
-) =>
-  Effect.runPromise(Effect.provide(effect, providerFetchLayer(fetcher)), {
-    signal,
-  });
+) => Effect.provide(effect, providerFetchLayer(fetcher));
+
+const parseJson = Schema.decodeUnknownSync(
+  Schema.fromJsonString(Schema.Unknown),
+);
 
 const id = "550e8400-e29b-41d4-a716-446655440000";
 const product: FernanProduct = {
@@ -101,39 +102,48 @@ function mock(
   return { requests, fetcher };
 }
 
-test("Fernan purchase requests include the documented SOULFIRE referral code", async () => {
-  const { fetcher, requests } = mock();
-  const result = await runProvider(
-    purchaseFernanAccounts("private-key", product, 2, 200, "SOULFIRE"),
-    fetcher,
-  );
-  assert.equal(result.purchase_id, id);
-  assert.equal(result.products.length, 1);
-  assert.equal(result.balance_after, 810);
-  const purchases = requests.filter((request) => request.method === "POST");
-  const [purchase] = purchases;
-  assert.equal(purchases.length, 1);
-  assert.ok(purchase?.body);
-  assert.equal(purchase.url, "https://api.fernan.club/api/v1/store/purchase");
-  assert.deepEqual(JSON.parse(purchase.body), {
-    product_id: 1,
-    amount: 2,
-    referral_code: "SOULFIRE",
-  });
-  assert.equal(purchases[0]?.headers?.["X-API-Key"], "private-key");
-});
+effectTest(
+  "Fernan purchase requests include the documented SOULFIRE referral code",
+  () =>
+    Effect.gen(function* () {
+      const { fetcher, requests } = mock();
+      const result = yield* withFetcher(
+        purchaseFernanAccounts("private-key", product, 2, 200, "SOULFIRE"),
+        fetcher,
+      );
+      assert.equal(result.purchase_id, id);
+      assert.equal(result.products.length, 1);
+      assert.equal(result.balance_after, 810);
+      const purchases = requests.filter((request) => request.method === "POST");
+      const [purchase] = purchases;
+      assert.equal(purchases.length, 1);
+      assert.ok(purchase?.body);
+      assert.equal(
+        purchase.url,
+        "https://api.fernan.club/api/v1/store/purchase",
+      );
+      assert.deepEqual(parseJson(purchase.body), {
+        product_id: 1,
+        amount: 2,
+        referral_code: "SOULFIRE",
+      });
+      assert.equal(purchases[0]?.headers?.["X-API-Key"], "private-key");
+    }),
+);
 
-test("Fernan omits a removed referral code", async () => {
-  const { fetcher, requests } = mock();
-  await runProvider(
-    purchaseFernanAccounts("key", product, 1, 100, ""),
-    fetcher,
-  );
-  assert.deepEqual(JSON.parse(requests.at(-1)?.body ?? ""), {
-    product_id: 1,
-    amount: 1,
-  });
-});
+effectTest("Fernan omits a removed referral code", () =>
+  Effect.gen(function* () {
+    const { fetcher, requests } = mock();
+    yield* withFetcher(
+      purchaseFernanAccounts("key", product, 1, 100, ""),
+      fetcher,
+    );
+    assert.deepEqual(parseJson(requests.at(-1)?.body ?? ""), {
+      product_id: 1,
+      amount: 1,
+    });
+  }),
+);
 
 test("Fernan enforces stock, cooldown, purchase and endpoint limits", () => {
   assert.equal(
@@ -157,72 +167,88 @@ test("Fernan enforces stock, cooldown, purchase and endpoint limits", () => {
   assert.equal(fernanPurchaseLimit(product, []), 0);
 });
 
-test("Fernan blocks invalid or stale purchases before the paid request", async () => {
-  for (const change of [
-    { price: 101 },
-    { remaining: 0 },
-    { cooling: true },
-    { balance: 1 },
-  ]) {
-    const { fetcher, requests } = mock(change);
-    await assert.rejects(
-      runProvider(
-        purchaseFernanAccounts("key", product, 2, 200, "SOULFIRE"),
-        fetcher,
-      ),
+effectTest(
+  "Fernan blocks invalid or stale purchases before the paid request",
+  () =>
+    Effect.gen(function* () {
+      for (const change of [
+        { price: 101 },
+        { remaining: 0 },
+        { cooling: true },
+        { balance: 1 },
+      ]) {
+        const { fetcher, requests } = mock(change);
+        yield* Effect.flip(
+          withFetcher(
+            purchaseFernanAccounts("key", product, 2, 200, "SOULFIRE"),
+            fetcher,
+          ),
+        );
+        assert.equal(
+          requests.some((request) => request.method === "POST"),
+          false,
+        );
+      }
+      for (const amount of [0, 1.5, 101]) {
+        const { fetcher, requests } = mock();
+        yield* Effect.flip(
+          withFetcher(
+            purchaseFernanAccounts("key", product, amount, 200, "SOULFIRE"),
+            fetcher,
+          ),
+        );
+        assert.equal(requests.length, 0);
+      }
+    }),
+);
+
+effectTest("Fernan never retries a rejected paid request", () =>
+  Effect.gen(function* () {
+    const { fetcher, requests } = mock({ error: true });
+    assert.equal(
+      (yield* Effect.flip(
+        withFetcher(
+          purchaseFernanAccounts("key", product, 1, 100, "SOULFIRE"),
+          fetcher,
+        ),
+      )).reason,
+      "rejected",
     );
     assert.equal(
-      requests.some((request) => request.method === "POST"),
-      false,
+      requests.filter((request) => request.method === "POST").length,
+      1,
     );
-  }
-  for (const amount of [0, 1.5, 101]) {
-    const { fetcher, requests } = mock();
-    await assert.rejects(
-      runProvider(
-        purchaseFernanAccounts("key", product, amount, 200, "SOULFIRE"),
-        fetcher,
-      ),
-    );
-    assert.equal(requests.length, 0);
-  }
-});
+  }),
+);
 
-test("Fernan never retries a rejected paid request", async () => {
-  const { fetcher, requests } = mock({ error: true });
-  await assert.rejects(
-    runProvider(
-      purchaseFernanAccounts("key", product, 1, 100, "SOULFIRE"),
-      fetcher,
-    ),
-    { reason: "rejected" },
-  );
-  assert.equal(
-    requests.filter((request) => request.method === "POST").length,
-    1,
-  );
-});
-
-test("only a failed paid request leaves a Fernan purchase uncertain", async () => {
-  for (const [failing, sent] of [
-    ["/user/me", undefined],
-    ["/store/purchase", true],
-  ] as const) {
-    const { fetcher: base } = mock();
-    const fetcher: ProviderFetch = async (request, signal) => {
-      if (new URL(request.url).pathname.endsWith(failing))
-        throw new Error("connection lost");
-      return base(request, signal);
-    };
-    await assert.rejects(
-      runProvider(purchaseFernanAccounts("key", product, 1, 100, ""), fetcher),
-      (error: unknown) =>
-        Schema.is(ProviderApiError)(error) &&
-        error.reason === "network" &&
-        error.sent === sent,
-    );
-  }
-});
+effectTest(
+  "only a failed paid request leaves a Fernan purchase uncertain",
+  () =>
+    Effect.gen(function* () {
+      for (const [failing, sent] of [
+        ["/user/me", undefined],
+        ["/store/purchase", true],
+      ] as const) {
+        const { fetcher: base } = mock();
+        const fetcher: ProviderFetch = async (request, signal) => {
+          if (new URL(request.url).pathname.endsWith(failing))
+            throw new Error("connection lost");
+          return base(request, signal);
+        };
+        const error = yield* Effect.flip(
+          withFetcher(
+            purchaseFernanAccounts("key", product, 1, 100, ""),
+            fetcher,
+          ),
+        );
+        assert.ok(
+          Schema.is(ProviderApiError)(error) &&
+            error.reason === "network" &&
+            error.sent === sent,
+        );
+      }
+    }),
+);
 
 test("Fernan imports delivered access tokens and decodes cookie files", () => {
   assert.deepEqual(fernanPurchaseAccounts(delivered, "access-token"), {
@@ -249,13 +275,20 @@ test("Fernan imports delivered access tokens and decodes cookie files", () => {
   );
 });
 
-test("Fernan can recover an existing purchase without placing another order", async () => {
-  const { fetcher, requests } = mock();
-  const purchase = await runProvider(fetchFernanPurchase("key", id), fetcher);
-  assert.equal(purchase.products[0]?.access_token, "test-access-token");
-  assert.equal(requests.length, 1);
-  assert.equal(requests[0]?.method, "GET");
-});
+effectTest(
+  "Fernan can recover an existing purchase without placing another order",
+  () =>
+    Effect.gen(function* () {
+      const { fetcher, requests } = mock();
+      const purchase = yield* withFetcher(
+        fetchFernanPurchase("key", id),
+        fetcher,
+      );
+      assert.equal(purchase.products[0]?.access_token, "test-access-token");
+      assert.equal(requests.length, 1);
+      assert.equal(requests[0]?.method, "GET");
+    }),
+);
 
 test("the desktop bridge cannot retrieve or regenerate Fernan API keys", () => {
   for (const [path, method] of [

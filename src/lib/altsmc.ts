@@ -1,5 +1,6 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import { Clock, Effect, Number as Num, Option, Schema } from "effect";
+import { SecureRandom } from "effect/crypto";
 import {
   decodeProviderJson,
   ProviderApiError,
@@ -387,17 +388,19 @@ export interface AltsmcPurchaseAttempt {
   idempotencyKey: string;
 }
 
-export function newAltsmcPurchaseAttempt(
-  quote: AltsmcQuote,
-  uuid: () => string = () => crypto.randomUUID(),
-): AltsmcPurchaseAttempt {
-  return {
-    quoteId: quote.quote_id,
-    expectedTotalMinor: quote.total_minor,
-    clientReference: `soulfire-${uuid()}`,
-    idempotencyKey: uuid(),
-  };
-}
+export const newAltsmcPurchaseAttempt = Effect.fn("newAltsmcPurchaseAttempt")(
+  function* (quote: AltsmcQuote) {
+    const random = yield* SecureRandom.SecureRandom;
+    const reference = yield* random.uuidV4();
+    const idempotencyKey = yield* random.uuidV4();
+    return {
+      quoteId: quote.quote_id,
+      expectedTotalMinor: quote.total_minor,
+      clientReference: `soulfire-${reference}`,
+      idempotencyKey,
+    } satisfies AltsmcPurchaseAttempt;
+  },
+);
 
 export function placeAltsmcOrder(key: string, attempt: AltsmcPurchaseAttempt) {
   return Effect.gen(function* () {

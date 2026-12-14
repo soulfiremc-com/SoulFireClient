@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect, Schema } from "effect";
+import { effectTest } from "@/tests/effect-test";
 import type { SavedApiKeyName } from "../../src/lib/saved-api-key-names";
 import {
   classifyDecryptError,
@@ -50,56 +51,63 @@ function memoryBackend() {
   };
 }
 
-test("keys are stored encrypted and read back", async () => {
-  const { values, backend } = memoryBackend();
-  const store = new SecretStore(fakeCipher().cipher, backend);
-  assert.equal(
-    await Effect.runPromise(store.set("nicealts-api-key", "secret-key")),
-    true,
-  );
-  const stored = values.get("nicealts-api-key") ?? "";
-  assert.ok(!Buffer.from(stored, "base64").toString().includes("secret-key"));
-  assert.equal(
-    await Effect.runPromise(store.get("nicealts-api-key")),
-    "secret-key",
-  );
-  assert.equal(await Effect.runPromise(store.get("webshare-api-key")), null);
-  store.delete("nicealts-api-key");
-  assert.equal(await Effect.runPromise(store.get("nicealts-api-key")), null);
-});
+effectTest("keys are stored encrypted and read back", () =>
+  Effect.gen(function* () {
+    const { values, backend } = memoryBackend();
+    const store = new SecretStore(fakeCipher().cipher, backend);
+    const saved = yield* store.set("nicealts-api-key", "secret-key");
+    assert.equal(saved, true);
+    const stored = values.get("nicealts-api-key") ?? "";
+    assert.ok(!Buffer.from(stored, "base64").toString().includes("secret-key"));
+    const readBack = yield* store.get("nicealts-api-key");
+    assert.equal(readBack, "secret-key");
+    const missing = yield* store.get("webshare-api-key");
+    assert.equal(missing, null);
+    store.delete("nicealts-api-key");
+    const deleted = yield* store.get("nicealts-api-key");
+    assert.equal(deleted, null);
+  }),
+);
 
-test("nothing is stored without operating system encryption", async () => {
-  const { values, backend } = memoryBackend();
-  const store = new SecretStore(
-    fakeCipher({ available: false }).cipher,
-    backend,
-  );
-  assert.equal(
-    await Effect.runPromise(store.set("altsmc-api-key", "key")),
-    false,
-  );
-  assert.equal(values.size, 0);
-});
+effectTest("nothing is stored without operating system encryption", () =>
+  Effect.gen(function* () {
+    const { values, backend } = memoryBackend();
+    const store = new SecretStore(
+      fakeCipher({ available: false }).cipher,
+      backend,
+    );
+    const saved = yield* store.set("altsmc-api-key", "key");
+    assert.equal(saved, false);
+    assert.equal(values.size, 0);
+  }),
+);
 
-test("unreadable values are dropped and rotated keys re-encrypted", async () => {
-  const { values, backend } = memoryBackend();
-  values.set("webshare-api-key", Buffer.from("stale").toString("base64"));
-  const rotating = fakeCipher({ rotate: true });
-  const store = new SecretStore(rotating.cipher, backend);
-  assert.equal(await Effect.runPromise(store.get("webshare-api-key")), null);
-  assert.equal(values.has("webshare-api-key"), false);
-  await Effect.runPromise(store.set("altsmc-api-key", "key"));
-  assert.equal(await Effect.runPromise(store.get("altsmc-api-key")), "key");
-  assert.equal(rotating.encryptions(), 2);
-});
+effectTest("unreadable values are dropped and rotated keys re-encrypted", () =>
+  Effect.gen(function* () {
+    const { values, backend } = memoryBackend();
+    values.set("webshare-api-key", Buffer.from("stale").toString("base64"));
+    const rotating = fakeCipher({ rotate: true });
+    const store = new SecretStore(rotating.cipher, backend);
+    const dropped = yield* store.get("webshare-api-key");
+    assert.equal(dropped, null);
+    assert.equal(values.has("webshare-api-key"), false);
+    yield* store.set("altsmc-api-key", "key");
+    const rotated = yield* store.get("altsmc-api-key");
+    assert.equal(rotated, "key");
+    assert.equal(rotating.encryptions(), 2);
+  }),
+);
 
-test("values that fail to decrypt for another reason are kept", async () => {
-  const { values, backend } = memoryBackend();
-  values.set("webshare-api-key", Buffer.from("locked").toString("base64"));
-  const store = new SecretStore(fakeCipher().cipher, backend);
-  assert.equal(await Effect.runPromise(store.get("webshare-api-key")), null);
-  assert.equal(values.has("webshare-api-key"), true);
-});
+effectTest("values that fail to decrypt for another reason are kept", () =>
+  Effect.gen(function* () {
+    const { values, backend } = memoryBackend();
+    values.set("webshare-api-key", Buffer.from("locked").toString("base64"));
+    const store = new SecretStore(fakeCipher().cipher, backend);
+    const locked = yield* store.get("webshare-api-key");
+    assert.equal(locked, null);
+    assert.equal(values.has("webshare-api-key"), true);
+  }),
+);
 
 test("only Electron's ciphertext error means a value is lost", () => {
   assert.ok(

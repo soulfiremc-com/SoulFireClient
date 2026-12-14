@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect } from "effect";
+import { effectTest } from "@/tests/effect-test";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import {
   fetchLocaltsBalance,
@@ -24,14 +25,10 @@ import {
 } from "./provider-request-policy.ts";
 import { assertDefined } from "@/lib/assert-defined";
 
-const runProvider = <A, E>(
+const withFetcher = <A, E>(
   effect: Effect.Effect<A, E, ProviderHttp>,
   fetcher: ProviderFetch,
-  signal?: AbortSignal,
-) =>
-  Effect.runPromise(Effect.provide(effect, providerFetchLayer(fetcher)), {
-    signal,
-  });
+) => Effect.provide(effect, providerFetchLayer(fetcher));
 
 const product: LocaltsProduct = {
   id: "cookie-alts",
@@ -99,66 +96,82 @@ test("Localts pricing applies the highest eligible quantity tier", () => {
     assert.throws(() => localtsPrice(product, invalid));
 });
 
-test("Localts verifies stock, balance and price before one credit-funded purchase", async () => {
-  const { fetcher, requests } = mock();
-  assert.equal(
-    await runProvider(
-      purchaseLocaltsAccounts("private-key", product, 5, 45),
+effectTest(
+  "Localts verifies stock, balance and price before one credit-funded purchase",
+  () =>
+    Effect.gen(function* () {
+      const { fetcher, requests } = mock();
+      const orderId = yield* withFetcher(
+        purchaseLocaltsAccounts("private-key", product, 5, 45),
+        fetcher,
+      );
+      assert.equal(orderId, "order-123");
+      const purchases = requests.filter((request) => request.method === "POST");
+      assert.equal(purchases.length, 1);
+      const [purchase] = purchases;
+      assert.ok(purchase);
+      assert.equal(
+        purchase.url,
+        "https://localts.store/v1/products/cookie-alts/purchase?amount=5",
+      );
+      assert.equal(purchase.headers?.["X-API-Key"], "private-key");
+      assert.equal(purchase.body, undefined);
+      assert.equal(new URL(purchase.url).searchParams.has("affiliate"), false);
+      assert.equal(new URL(purchase.url).searchParams.has("campaign"), false);
+    }),
+);
+
+effectTest(
+  "Localts will not buy after a price change, insufficient balance or stock loss",
+  () =>
+    Effect.gen(function* () {
+      for (const change of [{ price: 11 }, { balance: 1 }, { stock: 0 }]) {
+        const { fetcher, requests } = mock(change);
+        yield* Effect.flip(
+          withFetcher(purchaseLocaltsAccounts("key", product, 1, 10), fetcher),
+        );
+        assert.equal(
+          requests.some((request) => request.method === "POST"),
+          false,
+        );
+      }
+    }),
+);
+
+effectTest(
+  "Localts business errors cannot masquerade as successful orders",
+  () =>
+    Effect.gen(function* () {
+      const { fetcher } = mock({
+        purchase: { success: false, error: "secret account details" },
+      });
+      assert.equal(
+        (yield* Effect.flip(
+          withFetcher(purchaseLocaltsAccounts("key", product, 1, 10), fetcher),
+        )).message,
+        "Provider request failed: rejected",
+      );
+    }),
+);
+
+effectTest("Localts order IDs are encoded and verified before importing", () =>
+  Effect.gen(function* () {
+    const { fetcher, requests } = mock();
+    const result = yield* withFetcher(
+      fetchLocaltsOrder("key", "order-123"),
       fetcher,
-    ),
-    "order-123",
-  );
-  const purchases = requests.filter((request) => request.method === "POST");
-  assert.equal(purchases.length, 1);
-  const [purchase] = purchases;
-  assert.ok(purchase);
-  assert.equal(
-    purchase.url,
-    "https://localts.store/v1/products/cookie-alts/purchase?amount=5",
-  );
-  assert.equal(purchase.headers?.["X-API-Key"], "private-key");
-  assert.equal(purchase.body, undefined);
-  assert.equal(new URL(purchase.url).searchParams.has("affiliate"), false);
-  assert.equal(new URL(purchase.url).searchParams.has("campaign"), false);
-});
-
-test("Localts will not buy after a price change, insufficient balance or stock loss", async () => {
-  for (const change of [{ price: 11 }, { balance: 1 }, { stock: 0 }]) {
-    const { fetcher, requests } = mock(change);
-    await assert.rejects(
-      runProvider(purchaseLocaltsAccounts("key", product, 1, 10), fetcher),
     );
+    assert.equal(result["order-id"], "order-123");
+    assert.ok(requests[0]);
+    assert.equal(new URL(requests[0].url).searchParams.get("id"), "order-123");
     assert.equal(
-      requests.some((request) => request.method === "POST"),
-      false,
+      (yield* Effect.flip(
+        withFetcher(fetchLocaltsOrder("key", "other&amount=999"), fetcher),
+      )).reason,
+      "response",
     );
-  }
-});
-
-test("Localts business errors cannot masquerade as successful orders", async () => {
-  const { fetcher } = mock({
-    purchase: { success: false, error: "secret account details" },
-  });
-  await assert.rejects(
-    runProvider(purchaseLocaltsAccounts("key", product, 1, 10), fetcher),
-    { message: "Provider request failed: rejected" },
-  );
-});
-
-test("Localts order IDs are encoded and verified before importing", async () => {
-  const { fetcher, requests } = mock();
-  const result = await runProvider(
-    fetchLocaltsOrder("key", "order-123"),
-    fetcher,
-  );
-  assert.equal(result["order-id"], "order-123");
-  assert.ok(requests[0]);
-  assert.equal(new URL(requests[0].url).searchParams.get("id"), "order-123");
-  await assert.rejects(
-    runProvider(fetchLocaltsOrder("key", "other&amount=999"), fetcher),
-    { reason: "response" },
-  );
-});
+  }),
+);
 
 test("Localts cookie tokens become cookie JSON accepted by the account importer", () => {
   const result = localtsOrderAccounts(packaged, "cookies");
@@ -211,120 +224,147 @@ test("Localts does not import pending, packaging or fully refunded orders", () =
     assert.throws(() => localtsOrderAccounts(order, "cookies"));
 });
 
-test("Localts empty keys do not trigger authenticated balance requests", async () => {
-  const { fetcher, requests } = mock();
-  await assert.rejects(runProvider(fetchLocaltsBalance(" "), fetcher), {
-    reason: "authentication",
-  });
-  assert.equal(requests.length, 0);
-});
+effectTest(
+  "Localts empty keys do not trigger authenticated balance requests",
+  () =>
+    Effect.gen(function* () {
+      const { fetcher, requests } = mock();
+      assert.equal(
+        (yield* Effect.flip(withFetcher(fetchLocaltsBalance(" "), fetcher)))
+          .reason,
+        "authentication",
+      );
+      assert.equal(requests.length, 0);
+    }),
+);
 
-test("Localts aborts sibling preflight requests after failure and never purchases", async () => {
-  const requests: ProviderRequest[] = [];
-  let productsAborted = false;
-  const fetcher: ProviderFetch = async (request, signal) => {
-    requests.push(request);
-    if (request.url.endsWith("/products")) {
-      await new Promise<void>((resolve) => {
-        assertDefined(signal, "Expected signal to exist").addEventListener(
-          "abort",
-          () => {
-            productsAborted = true;
-            resolve();
-          },
-          { once: true },
-        );
-      });
-      return {
-        status: 200,
-        body: JSON.stringify({ success: true, products: [product] }),
+effectTest(
+  "Localts aborts sibling preflight requests after failure and never purchases",
+  () =>
+    Effect.gen(function* () {
+      const requests: ProviderRequest[] = [];
+      let productsAborted = false;
+      const fetcher: ProviderFetch = async (request, signal) => {
+        requests.push(request);
+        if (request.url.endsWith("/products")) {
+          await new Promise<void>((resolve) => {
+            assertDefined(signal, "Expected signal to exist").addEventListener(
+              "abort",
+              () => {
+                productsAborted = true;
+                resolve();
+              },
+              { once: true },
+            );
+          });
+          return {
+            status: 200,
+            body: JSON.stringify({ success: true, products: [product] }),
+          };
+        }
+        throw ProviderApiError.new("authentication");
       };
+      assert.equal(
+        (yield* Effect.flip(
+          withFetcher(purchaseLocaltsAccounts("key", product, 1, 10), fetcher),
+        )).reason,
+        "authentication",
+      );
+      assert.equal(productsAborted, true);
+      assert.equal(
+        requests.some((request) => request.method === "POST"),
+        false,
+      );
+    }),
+);
+
+effectTest("Localts does not retry an uncertain paid request", () =>
+  Effect.gen(function* () {
+    for (const failure of ["network", "server"] as const) {
+      const { fetcher: baseFetcher } = mock();
+      let purchases = 0;
+      const fetcher: ProviderFetch = async (request, signal) => {
+        if (request.method !== "POST") return baseFetcher(request, signal);
+        purchases++;
+        if (failure === "network")
+          throw new Error("private-key in network error");
+        return { status: 502, body: "private account details" };
+      };
+      const { reason, message, sent } = yield* Effect.flip(
+        withFetcher(purchaseLocaltsAccounts("key", product, 1, 10), fetcher),
+      );
+      assert.equal(reason, failure === "network" ? "network" : "response");
+      assert.equal(
+        message,
+        `Provider request failed: ${failure === "network" ? "network" : "response"}`,
+      );
+      assert.equal(sent, true);
+      assert.equal(purchases, 1);
     }
-    throw ProviderApiError.new("authentication");
-  };
-  await assert.rejects(
-    runProvider(purchaseLocaltsAccounts("key", product, 1, 10), fetcher),
-    {
-      reason: "authentication",
-    },
-  );
-  assert.equal(productsAborted, true);
-  assert.equal(
-    requests.some((request) => request.method === "POST"),
-    false,
-  );
-});
+  }),
+);
 
-test("Localts does not retry an uncertain paid request", async () => {
-  for (const failure of ["network", "server"] as const) {
-    const { fetcher: baseFetcher } = mock();
-    let purchases = 0;
-    const fetcher: ProviderFetch = async (request, signal) => {
-      if (request.method !== "POST") return baseFetcher(request, signal);
-      purchases++;
-      if (failure === "network")
-        throw new Error("private-key in network error");
-      return { status: 502, body: "private account details" };
-    };
-    await assert.rejects(
-      runProvider(purchaseLocaltsAccounts("key", product, 1, 10), fetcher),
-      {
-        reason: failure === "network" ? "network" : "response",
-        message: `Provider request failed: ${failure === "network" ? "network" : "response"}`,
-        sent: true,
-      },
-    );
-    assert.equal(purchases, 1);
-  }
-});
-
-test("Localts loads its catalog with the API key and keeps only account products", async () => {
-  const requests: ProviderRequest[] = [];
-  const fetcher: ProviderFetch = async (request) => {
-    validateProviderRequest(request);
-    requests.push(request);
-    const base = { priceInCredits: 1, stock: 1, type: "Text" };
-    return {
-      status: 200,
-      body: JSON.stringify({
-        success: true,
-        products: [
-          {
-            ...base,
-            id: "nfa",
-            name: "NFA",
-            category: "Minecraft (Non-Full Access)",
-          },
-          {
-            ...base,
-            id: "mfa",
-            name: "MFA",
-            category: "Minecraft (Full Access)",
-          },
-          { ...base, id: "vpn", name: "VPN", category: "VPN" },
-          { ...base, id: "coins", name: "Coins", category: "Skyblock Coins" },
-          { ...base, id: "proto", name: "Proto", category: "constructor" },
-          {
-            ...base,
-            id: "like",
-            name: "Like",
-            category: "Minecraft Full Access",
-          },
+effectTest(
+  "Localts loads its catalog with the API key and keeps only account products",
+  () =>
+    Effect.gen(function* () {
+      const requests: ProviderRequest[] = [];
+      const fetcher: ProviderFetch = async (request) => {
+        validateProviderRequest(request);
+        requests.push(request);
+        const base = { priceInCredits: 1, stock: 1, type: "Text" };
+        return {
+          status: 200,
+          body: JSON.stringify({
+            success: true,
+            products: [
+              {
+                ...base,
+                id: "nfa",
+                name: "NFA",
+                category: "Minecraft (Non-Full Access)",
+              },
+              {
+                ...base,
+                id: "mfa",
+                name: "MFA",
+                category: "Minecraft (Full Access)",
+              },
+              { ...base, id: "vpn", name: "VPN", category: "VPN" },
+              {
+                ...base,
+                id: "coins",
+                name: "Coins",
+                category: "Skyblock Coins",
+              },
+              { ...base, id: "proto", name: "Proto", category: "constructor" },
+              {
+                ...base,
+                id: "like",
+                name: "Like",
+                category: "Minecraft Full Access",
+              },
+            ],
+          }),
+        };
+      };
+      const products = yield* withFetcher(
+        fetchLocaltsProducts(" key "),
+        fetcher,
+      );
+      assert.deepEqual(
+        products.map((entry) => [entry.id, entry.access]),
+        [
+          ["nfa", "nonFullAccess"],
+          ["mfa", "fullAccess"],
         ],
-      }),
-    };
-  };
-  const products = await runProvider(fetchLocaltsProducts(" key "), fetcher);
-  assert.deepEqual(
-    products.map((entry) => [entry.id, entry.access]),
-    [
-      ["nfa", "nonFullAccess"],
-      ["mfa", "fullAccess"],
-    ],
-  );
-  assert.equal(requests[0]?.headers?.["X-API-Key"], "key");
-  await assert.rejects(runProvider(fetchLocaltsProducts(" "), fetcher), {
-    reason: "authentication",
-  });
-  assert.equal(requests.length, 1);
-});
+      );
+      assert.equal(requests[0]?.headers?.["X-API-Key"], "key");
+      assert.equal(
+        (yield* Effect.flip(withFetcher(fetchLocaltsProducts(" "), fetcher)))
+          .reason,
+        "authentication",
+      );
+      assert.equal(requests.length, 1);
+    }),
+);

@@ -1,132 +1,120 @@
 import assert from "node:assert/strict";
 import { EventEmitter, once } from "node:events";
-import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
-import { createServer } from "node:http";
-import os from "node:os";
+import {
+  createServer,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
 import path from "node:path";
-import { test } from "node:test";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
-import { Effect, Fiber } from "effect";
-import { downloadToFileEffect as downloadEffect } from "./integrated-server-download";
+import { Effect, Exit, Fiber, FileSystem } from "effect";
+import { effectTest } from "@/tests/effect-test";
+import { downloadToFileEffect } from "./integrated-server-download";
 
-const downloadToFileEffect = (...args: Parameters<typeof downloadEffect>) =>
-  downloadEffect(...args).pipe(Effect.provide(NodeFileSystem.layer));
+// The caller's signal for downloads that the test never cancels this way.
+const neverAborted = new AbortController().signal;
 
-test(
-  "cancelling an in-flight download closes the response and removes the partial file",
-  {
-    timeout: 10_000,
-  },
-  async (context) => {
-    const directory = await mkdtemp(
-      path.join(os.tmpdir(), "soulfire-download-test-"),
+/** A local HTTP server that closes with the test scope. */
+const serve = (
+  handler: (request: IncomingMessage, response: ServerResponse) => void,
+) =>
+  Effect.gen(function* () {
+    const server = yield* Effect.acquireRelease(
+      Effect.sync(() => createServer(handler)),
+      (listening) =>
+        Effect.sync(() => {
+          listening.closeAllConnections();
+          listening.close();
+        }),
     );
-    context.after(() => rm(directory, { recursive: true, force: true }));
-    const events = new EventEmitter();
-    const responseClosed = once(events, "closed");
-    const server = createServer((_request, response) => {
-      response.writeHead(200, { "Content-Length": 10_000 });
-      response.write(Buffer.alloc(100));
-      response.on("close", () => {
-        events.emit("closed");
-      });
-    });
-    context.after(() => {
-      server.closeAllConnections();
-      server.close();
-    });
     server.listen(0, "127.0.0.1");
-    await once(server, "listening");
+    yield* Effect.promise(() => once(server, "listening"));
     const address = server.address();
     assert.ok(address && typeof address !== "string");
+    return `http://127.0.0.1:${address.port}`;
+  });
+
+const tempDestination = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const directory = yield* fs.makeTempDirectoryScoped({
+    prefix: "soulfire-download-test-",
+  });
+  return path.join(directory, "java.download");
+});
+
+effectTest(
+  "cancelling an in-flight download closes the response and removes the partial file",
+  () => {
+    // The download takes the caller's signal, which the test aborts itself.
     const controller = new AbortController();
-    const destination = path.join(directory, "java.download");
-    await assert.rejects(
-      Effect.runPromise(
-        downloadToFileEffect(
-          `http://127.0.0.1:${address.port}`,
-          destination,
-          controller.signal,
-          () => {
-            controller.abort();
-          },
-        ),
-        { signal: controller.signal },
-      ),
-    );
-    await responseClosed;
-    assert.equal(await stat(destination).catch(() => null), null);
+    return Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const destination = yield* tempDestination;
+      const events = new EventEmitter();
+      const responseClosed = once(events, "closed");
+      const url = yield* serve((_request, response) => {
+        response.writeHead(200, { "Content-Length": 10_000 });
+        response.write(Buffer.alloc(100));
+        response.on("close", () => {
+          events.emit("closed");
+        });
+      });
+      const exit = yield* Effect.exit(
+        downloadToFileEffect(url, destination, controller.signal, () => {
+          controller.abort();
+        }),
+      );
+      assert.ok(Exit.isFailure(exit));
+      yield* Effect.promise(() => responseClosed);
+      const partialFileExists = yield* fs.exists(destination);
+      assert.equal(partialFileExists, false);
+    });
   },
+  { layer: NodeFileSystem.layer, timeout: 10_000 },
 );
 
-test("a completed download retains its file after its scope closes", async (context) => {
-  const directory = await mkdtemp(
-    path.join(os.tmpdir(), "soulfire-download-test-"),
-  );
-  context.after(() => rm(directory, { recursive: true, force: true }));
-  const server = createServer((_request, response) => {
-    response.end("server archive");
-  });
-  context.after(() => {
-    server.closeAllConnections();
-    server.close();
-  });
-  server.listen(0, "127.0.0.1");
-  await once(server, "listening");
-  const address = server.address();
-  assert.ok(address && typeof address !== "string");
-  const destination = path.join(directory, "java.download");
-  await Effect.runPromise(
-    downloadToFileEffect(
-      `http://127.0.0.1:${address.port}`,
-      destination,
-      new AbortController().signal,
-      () => {},
-    ),
-  );
-  assert.equal(await readFile(destination, "utf8"), "server archive");
-});
+effectTest(
+  "a completed download retains its file after its scope closes",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const destination = yield* tempDestination;
+      const url = yield* serve((_request, response) => {
+        response.end("server archive");
+      });
+      yield* downloadToFileEffect(url, destination, neverAborted, () => {});
+      const contents = yield* fs.readFileString(destination);
+      assert.equal(contents, "server archive");
+    }),
+  { layer: NodeFileSystem.layer },
+);
 
-test("interrupting the download fiber waits for file and response cleanup", async (context) => {
-  const directory = await mkdtemp(
-    path.join(os.tmpdir(), "soulfire-download-test-"),
-  );
-  context.after(() => rm(directory, { recursive: true, force: true }));
-  const events = new EventEmitter();
-  const responseClosed = once(events, "closed");
-  const progress = once(events, "progress");
-  const server = createServer((_request, response) => {
-    response.writeHead(200, { "Content-Length": 10_000 });
-    response.write(Buffer.alloc(100));
-    response.on("close", () => {
-      events.emit("closed");
-    });
-  });
-  context.after(() => {
-    server.closeAllConnections();
-    server.close();
-  });
-  server.listen(0, "127.0.0.1");
-  await once(server, "listening");
-  const address = server.address();
-  assert.ok(address && typeof address !== "string");
-  const destination = path.join(directory, "java.download");
-  const fiber = Effect.runFork(
-    downloadToFileEffect(
-      `http://127.0.0.1:${address.port}`,
-      destination,
-      new AbortController().signal,
-      () => {
-        events.emit("progress");
-      },
-    ),
-  );
-  try {
-    await progress;
-    await fiber.pipe(Fiber.interrupt, Effect.runPromise);
-    await responseClosed;
-    assert.equal(await stat(destination).catch(() => null), null);
-  } finally {
-    await fiber.pipe(Fiber.interrupt, Effect.runPromise);
-  }
-});
+effectTest(
+  "interrupting the download fiber waits for file and response cleanup",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const destination = yield* tempDestination;
+      const events = new EventEmitter();
+      const responseClosed = once(events, "closed");
+      const progress = once(events, "progress");
+      const url = yield* serve((_request, response) => {
+        response.writeHead(200, { "Content-Length": 10_000 });
+        response.write(Buffer.alloc(100));
+        response.on("close", () => {
+          events.emit("closed");
+        });
+      });
+      const fiber = yield* Effect.forkChild(
+        downloadToFileEffect(url, destination, neverAborted, () => {
+          events.emit("progress");
+        }),
+      );
+      yield* Effect.promise(() => progress);
+      yield* Fiber.interrupt(fiber);
+      yield* Effect.promise(() => responseClosed);
+      const partialFileExists = yield* fs.exists(destination);
+      assert.equal(partialFileExists, false);
+    }),
+  { layer: NodeFileSystem.layer },
+);

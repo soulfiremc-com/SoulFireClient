@@ -21,6 +21,7 @@ import {
   InstanceInfoSchema,
 } from "@/generated/soulfire/instance_pb";
 import { convertFromInstanceProto } from "./types";
+import { effectTest } from "@/tests/effect-test";
 
 // i18n.ts and posthog.ts need Vite build-time globals. This matches the mocks
 // in web-rpc.test.ts, because bun keeps module mocks for the whole process.
@@ -49,10 +50,7 @@ const serverTransport = (transport: Transport) =>
 const runPaletteOperation = (
   transport: Transport,
   operation: PaletteOperation,
-) =>
-  Effect.runPromise(
-    runOperation(operation).pipe(Effect.provide(serverTransport(transport))),
-  );
+) => runOperation(operation).pipe(Effect.provide(serverTransport(transport)));
 
 test("selected operations must still be permitted and retain all of their original targets", () => {
   const command: PaletteCommand = {
@@ -199,101 +197,110 @@ function recordingTransport() {
   return { transport, desired, restarts, deactivations, activations };
 }
 
-test("bot operations send explicit project and bot IDs with the requested state", async () => {
-  const rpc = recordingTransport();
-  assert.equal(
-    await runPaletteOperation(rpc.transport, {
-      kind: "bot",
-      instanceId: "farm",
-      botIds: ["a", "b", "a"],
-      action: "start",
-    }),
-    2,
-  );
-  await runPaletteOperation(rpc.transport, {
-    kind: "bot",
-    instanceId: "farm",
-    botIds: ["c"],
-    action: "stop",
-  });
-  await runPaletteOperation(rpc.transport, {
-    kind: "bot",
-    instanceId: "farm",
-    botIds: ["d"],
-    action: "restart",
-  });
-  assert.deepEqual(
-    rpc.desired.map(({ instanceId, botIds, desiredState }) => ({
-      instanceId,
-      botIds,
-      desiredState,
-    })),
-    [
-      {
-        instanceId: "farm",
-        botIds: ["a", "b"],
-        desiredState: BotDesiredState.RUNNING,
-      },
-      {
-        instanceId: "farm",
-        botIds: ["c"],
-        desiredState: BotDesiredState.STOPPED,
-      },
-    ],
-  );
-  assert.deepEqual(
-    rpc.restarts.map(({ instanceId, botIds }) => ({ instanceId, botIds })),
-    [{ instanceId: "farm", botIds: ["d"] }],
-  );
-});
-
-test("an empty bot target list is rejected before any request", async () => {
-  const rpc = recordingTransport();
-  for (const botIds of [[], [""]])
-    await assert.rejects(
-      runPaletteOperation(rpc.transport, {
+effectTest(
+  "bot operations send explicit project and bot IDs with the requested state",
+  () =>
+    Effect.gen(function* () {
+      const rpc = recordingTransport();
+      const started = yield* runPaletteOperation(rpc.transport, {
         kind: "bot",
         instanceId: "farm",
-        botIds,
+        botIds: ["a", "b", "a"],
+        action: "start",
+      });
+      assert.equal(started, 2);
+      yield* runPaletteOperation(rpc.transport, {
+        kind: "bot",
+        instanceId: "farm",
+        botIds: ["c"],
+        action: "stop",
+      });
+      yield* runPaletteOperation(rpc.transport, {
+        kind: "bot",
+        instanceId: "farm",
+        botIds: ["d"],
+        action: "restart",
+      });
+      assert.deepEqual(
+        rpc.desired.map(({ instanceId, botIds, desiredState }) => ({
+          instanceId,
+          botIds,
+          desiredState,
+        })),
+        [
+          {
+            instanceId: "farm",
+            botIds: ["a", "b"],
+            desiredState: BotDesiredState.RUNNING,
+          },
+          {
+            instanceId: "farm",
+            botIds: ["c"],
+            desiredState: BotDesiredState.STOPPED,
+          },
+        ],
+      );
+      assert.deepEqual(
+        rpc.restarts.map(({ instanceId, botIds }) => ({ instanceId, botIds })),
+        [{ instanceId: "farm", botIds: ["d"] }],
+      );
+    }),
+);
+
+effectTest("an empty bot target list is rejected before any request", () =>
+  Effect.gen(function* () {
+    const rpc = recordingTransport();
+    for (const botIds of [[], [""]]) {
+      const error = yield* Effect.flip(
+        runPaletteOperation(rpc.transport, {
+          kind: "bot",
+          instanceId: "farm",
+          botIds,
+          action: "stop",
+        }),
+      );
+      assert.match(String(error), /no target bots/u);
+    }
+    const error = yield* Effect.flip(
+      runPaletteOperation(rpc.transport, {
+        kind: "bot",
+        instanceId: "",
+        botIds: ["a"],
         action: "stop",
       }),
-      /no target bots/u,
     );
-  await assert.rejects(
-    runPaletteOperation(rpc.transport, {
-      kind: "bot",
-      instanceId: "",
-      botIds: ["a"],
-      action: "stop",
-    }),
-    /no project/u,
-  );
-  assert.equal(rpc.desired.length, 0);
-});
+    assert.match(String(error), /no project/u);
+    assert.equal(rpc.desired.length, 0);
+  }),
+);
 
-test("script activation waits for the server acknowledgment and deactivation targets one script", async () => {
-  const rpc = recordingTransport();
-  await runPaletteOperation(rpc.transport, {
-    kind: "script",
-    instanceId: "farm",
-    scriptId: "reconnect",
-    action: "activate",
-  });
-  await runPaletteOperation(rpc.transport, {
-    kind: "script",
-    instanceId: "farm",
-    scriptId: "reconnect",
-    action: "deactivate",
-  });
-  assert.deepEqual(rpc.activations, ["farm/reconnect"]);
-  assert.deepEqual(
-    rpc.deactivations.map(({ instanceId, scriptId }) => ({
-      instanceId,
-      scriptId,
-    })),
-    [{ instanceId: "farm", scriptId: "reconnect" }],
-  );
-});
+effectTest(
+  "script activation waits for the server acknowledgment and deactivation targets one script",
+  () =>
+    Effect.gen(function* () {
+      const rpc = recordingTransport();
+      yield* runPaletteOperation(rpc.transport, {
+        kind: "script",
+        instanceId: "farm",
+        scriptId: "reconnect",
+        action: "activate",
+      });
+      yield* runPaletteOperation(rpc.transport, {
+        kind: "script",
+        instanceId: "farm",
+        scriptId: "reconnect",
+        action: "deactivate",
+      });
+      assert.deepEqual(rpc.activations, ["farm/reconnect"]);
+      assert.deepEqual(
+        rpc.deactivations.map(({ instanceId, scriptId }) => ({
+          instanceId,
+          scriptId,
+        })),
+        [{ instanceId: "farm", scriptId: "reconnect" }],
+      );
+    }),
+);
 
 test("only bulk bot commands need confirmation", () => {
   const stop: PaletteOperation = {
@@ -333,56 +340,60 @@ test("only bulk bot commands need confirmation", () => {
 
 let release = () => {};
 
-test("palette operations report pending work and refresh affected queries when done", async () => {
-  const released = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  const transport = createRouterTransport((router) => {
-    router.service(BotService, {
-      setBotsDesiredState: async (request) => {
-        await released;
-        return { bots: request.botIds.map((profileId) => ({ profileId })) };
-      },
-    });
-  });
-  const registry = AtomRegistry.make({
-    initialValues: [[appRuntime.layer, serverTransport(transport)]],
-  });
-  const queryClient = new QueryClient();
-  const operation: PaletteOperation = {
-    kind: "bot",
-    instanceId: "farm",
-    botIds: ["a", "b"],
-    action: "stop",
-  };
-  for (const key of [
-    ["bot-status", "farm"],
-    ["instance-info", "farm"],
-    ["instance-list"],
-    ["bot-status", "other"],
-  ])
-    queryClient.setQueryData(key, {});
-  registry.mount(paletteOperationAtom);
-  registry.set(paletteOperationAtom, { queryClient, operation });
-  assert.equal(registry.get(paletteOperationPendingAtom(operation)), true);
-  assert.equal(
-    registry.get(
-      paletteOperationPendingAtom({ ...operation, instanceId: "x" }),
-    ),
-    false,
-  );
-  release();
-  const exit = await Effect.runPromiseExit(
-    AtomRegistry.getResult(registry, paletteOperationAtom, {
-      suspendOnWaiting: true,
+effectTest(
+  "palette operations report pending work and refresh affected queries when done",
+  () =>
+    Effect.gen(function* () {
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const transport = createRouterTransport((router) => {
+        router.service(BotService, {
+          setBotsDesiredState: async (request) => {
+            await released;
+            return { bots: request.botIds.map((profileId) => ({ profileId })) };
+          },
+        });
+      });
+      const registry = AtomRegistry.make({
+        initialValues: [[appRuntime.layer, serverTransport(transport)]],
+      });
+      const queryClient = new QueryClient();
+      const operation: PaletteOperation = {
+        kind: "bot",
+        instanceId: "farm",
+        botIds: ["a", "b"],
+        action: "stop",
+      };
+      for (const key of [
+        ["bot-status", "farm"],
+        ["instance-info", "farm"],
+        ["instance-list"],
+        ["bot-status", "other"],
+      ])
+        queryClient.setQueryData(key, {});
+      registry.mount(paletteOperationAtom);
+      registry.set(paletteOperationAtom, { queryClient, operation });
+      assert.equal(registry.get(paletteOperationPendingAtom(operation)), true);
+      assert.equal(
+        registry.get(
+          paletteOperationPendingAtom({ ...operation, instanceId: "x" }),
+        ),
+        false,
+      );
+      release();
+      const exit = yield* Effect.exit(
+        AtomRegistry.getResult(registry, paletteOperationAtom, {
+          suspendOnWaiting: true,
+        }),
+      );
+      assert.equal(exit._tag === "Success" ? exit.value : undefined, 2);
+      assert.equal(registry.get(paletteOperationPendingAtom(operation)), false);
+      const invalidated = (key: string[]) =>
+        queryClient.getQueryState(key)?.isInvalidated;
+      assert.equal(invalidated(["bot-status", "farm"]), true);
+      assert.equal(invalidated(["instance-info", "farm"]), true);
+      assert.equal(invalidated(["instance-list"]), true);
+      assert.equal(invalidated(["bot-status", "other"]), false);
     }),
-  );
-  assert.equal(exit._tag === "Success" ? exit.value : undefined, 2);
-  assert.equal(registry.get(paletteOperationPendingAtom(operation)), false);
-  const invalidated = (key: string[]) =>
-    queryClient.getQueryState(key)?.isInvalidated;
-  assert.equal(invalidated(["bot-status", "farm"]), true);
-  assert.equal(invalidated(["instance-info", "farm"]), true);
-  assert.equal(invalidated(["instance-list"]), true);
-  assert.equal(invalidated(["bot-status", "other"]), false);
-});
+);

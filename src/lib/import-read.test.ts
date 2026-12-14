@@ -1,110 +1,83 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { ImportReadSession } from "./import-read";
+import { Effect, Exit, Fiber, Latch, Schema } from "effect";
+import { effectTest } from "@/tests/effect-test";
+import { ImportReadError, readImportText } from "./import-read";
 
-function deferred() {
-  let resolvePromise!: (value: string[]) => void;
-  let rejectPromise!: (reason: unknown) => void;
-  const promise = new Promise<string[]>((resolve, reject) => {
-    resolvePromise = resolve;
-    rejectPromise = reject;
-  });
-  return { promise, resolve: resolvePromise, reject: rejectPromise };
+class TestReader extends EventTarget {
+  readonly started = Latch.makeUnsafe();
+  aborted = false;
+  result = "";
+  error = new Error("unreadable file");
+
+  readAsText() {
+    this.started.openUnsafe();
+  }
+
+  abort() {
+    this.aborted = true;
+  }
 }
 
-test("dismissal cancels pending reads and ignores late results and failures", async () => {
-  const session = new ImportReadSession();
-  const accepted: string[] = [];
-  for (const fail of [false, true]) {
-    const read = deferred();
-    let signal!: AbortSignal;
-    const pending = session.run(
-      (current) => {
-        signal = current;
-        return read.promise;
-      },
-      (texts) => {
-        accepted.push(...texts);
-      },
-    );
-    session.cancel();
-    assert.equal(signal.aborted, true);
-    if (fail) read.reject(new Error("Test failure"));
-    else read.resolve(["late"]);
-    await pending;
-  }
-  assert.deepEqual(accepted, []);
-});
+// Bun has no FileReader. Complete the read explicitly to test interruption without timers.
+const useReader = Effect.acquireRelease(
+  Effect.sync(() => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, "FileReader");
+    const reader = new TestReader();
+    function Reader() {
+      return reader;
+    }
+    Object.defineProperty(globalThis, "FileReader", {
+      configurable: true,
+      value: Reader,
+    });
+    return { reader, original };
+  }),
+  ({ original }) =>
+    Effect.sync(() => {
+      if (original) Object.defineProperty(globalThis, "FileReader", original);
+      else Reflect.deleteProperty(globalThis, "FileReader");
+    }),
+).pipe(Effect.map(({ reader }) => reader));
 
-test("an old read cannot clear or deliver over a newer pending read", async () => {
-  const session = new ImportReadSession();
-  const accepted: string[] = [];
-  const old = deferred();
-  const latest = deferred();
-  const pendingOld = session.run(
-    () => old.promise,
-    (texts) => {
-      accepted.push(...texts);
-    },
-  );
-  let latestSignal!: AbortSignal;
-  const pendingLatest = session.run(
-    (signal) => {
-      latestSignal = signal;
-      return latest.promise;
-    },
-    (texts) => {
-      accepted.push(...texts);
-    },
-  );
-  old.resolve(["old"]);
-  await pendingOld;
-  assert.equal(latestSignal.aborted, false);
-  session.cancel();
-  assert.equal(latestSignal.aborted, true);
-  latest.resolve(["latest"]);
-  await pendingLatest;
-  assert.deepEqual(accepted, []);
-});
+const read = () => readImportText(new File([], "accounts.txt"));
 
-test("a batch is accepted once in order before its listener closes the dialog", async () => {
-  const session = new ImportReadSession();
-  const accepted: (readonly string[])[] = [];
-  const texts = ["first", "second", "third"];
-  await session.run(
-    async () => texts,
-    (batch) => {
-      accepted.push(batch);
-      session.cancel();
-    },
-  );
-  assert.deepEqual(accepted, [texts]);
-});
+effectTest(
+  "interrupting an import aborts the reader and ignores late results",
+  () =>
+    Effect.gen(function* () {
+      const reader = yield* useReader;
+      const fiber = yield* Effect.forkChild(read());
+      yield* reader.started.await;
+      yield* Fiber.interrupt(fiber);
+      assert.equal(reader.aborted, true);
+      reader.result = "late";
+      reader.dispatchEvent(new Event("load"));
+      const exit = yield* Fiber.await(fiber);
+      assert.ok(Exit.hasInterrupts(exit));
+    }),
+);
 
-test("a failed batch imports nothing, aborts remaining reads, and allows retry", async () => {
-  const session = new ImportReadSession();
-  const failure = new Error("Test failure");
-  const accepted: string[] = [];
-  let signal!: AbortSignal;
-  await assert.rejects(
-    session.run(
-      (current) => {
-        signal = current;
-        return Promise.all([Promise.resolve("ready"), Promise.reject(failure)]);
-      },
-      (texts) => {
-        accepted.push(...texts);
-      },
-    ),
-    (error) => error === failure,
-  );
-  assert.equal(signal.aborted, true);
-  assert.equal(accepted.length, 0);
-  await session.run(
-    async () => ["retry"],
-    (texts) => {
-      accepted.push(...texts);
-    },
-  );
-  assert.deepEqual(accepted, ["retry"]);
-});
+effectTest("a failed import preserves the file error", () =>
+  Effect.gen(function* () {
+    const reader = yield* useReader;
+    const fiber = yield* Effect.forkChild(read());
+    yield* reader.started.await;
+    reader.dispatchEvent(new Event("error"));
+    const failure = yield* Fiber.join(fiber).pipe(Effect.flip);
+    assert.ok(Schema.is(ImportReadError)(failure));
+    assert.equal(failure.cause, reader.error);
+  }),
+);
+
+effectTest("a successful import returns the reader's decoded text", () =>
+  Effect.gen(function* () {
+    const reader = yield* useReader;
+    const fiber = yield* Effect.forkChild(read());
+    yield* reader.started.await;
+    reader.result = "first\nsecond";
+    reader.dispatchEvent(new Event("load"));
+    const text = yield* Fiber.join(fiber);
+    assert.equal(text, "first\nsecond");
+    assert.equal(reader.aborted, false);
+  }),
+);

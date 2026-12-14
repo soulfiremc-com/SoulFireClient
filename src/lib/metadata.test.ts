@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { create, type JsonValue } from "@bufbuild/protobuf";
 import { SettingsNamespaceSchema } from "@/generated/soulfire/common_pb";
 import { jsonToValue } from "@/lib/protobuf.ts";
+import { effectTest } from "@/tests/effect-test";
 import { metadataEntriesFromProto, updateMetadataEntry } from "./metadata.ts";
 
 import { Effect, Exit, Record as Rec } from "effect";
@@ -41,73 +42,75 @@ test("metadata reloads keep row ids for entries that still exist", () => {
   assert.ok(!first.some((entry) => entry.id === reloaded[1]?.id));
 });
 
-test("failed metadata renames retain the original value", async () => {
-  const stored = new Map([["old/value", 42]]);
-  const exit = await Effect.runPromiseExit(
-    updateMetadataEntry(
-      {
-        oldNamespace: "old",
-        oldKey: "value",
-        namespace: "new",
-        key: "value",
-        value: 43,
-      },
-      {
-        setEntry: () => Effect.fail("Write failed"),
-        deleteEntry: ({ namespace, key }) =>
-          Effect.sync(() => stored.delete(`${namespace}/${key}`)),
-      },
-    ),
-  );
-  assert.ok(Exit.isFailure(exit));
-  assert.deepEqual([...stored], [["old/value", 42]]);
-});
+effectTest("failed metadata renames retain the original value", () =>
+  Effect.gen(function* () {
+    const stored = new Map([["old/value", 42]]);
+    const exit = yield* Effect.exit(
+      updateMetadataEntry(
+        {
+          oldNamespace: "old",
+          oldKey: "value",
+          namespace: "new",
+          key: "value",
+          value: 43,
+        },
+        {
+          setEntry: () => Effect.fail("Write failed"),
+          deleteEntry: ({ namespace, key }) =>
+            Effect.sync(() => stored.delete(`${namespace}/${key}`)),
+        },
+      ),
+    );
+    assert.ok(Exit.isFailure(exit));
+    assert.deepEqual([...stored], [["old/value", 42]]);
+  }),
+);
 
-test("metadata renames write the replacement before removing the original", async () => {
-  const stored = new Map<string, unknown>([["old/value", 42]]);
-  const actions = {
-    setEntry: ({
-      namespace,
-      key,
-      value,
-    }: {
-      namespace: string;
-      key: string;
-      value: unknown;
-    }) =>
-      Effect.sync(() => {
-        stored.set(`${namespace}/${key}`, value);
-      }),
-    deleteEntry: ({ namespace, key }: { namespace: string; key: string }) =>
-      Effect.sync(() => {
-        assert.equal(stored.get("new/value"), null);
-        stored.delete(`${namespace}/${key}`);
-      }),
-  };
-  await Effect.runPromise(
-    updateMetadataEntry(
-      {
-        oldNamespace: "old",
-        oldKey: "value",
-        namespace: "new",
-        key: "value",
-        value: null,
-      },
-      actions,
-    ),
-  );
-  assert.deepEqual([...stored], [["new/value", null]]);
-  await Effect.runPromise(
-    updateMetadataEntry(
-      {
-        oldNamespace: "new",
-        oldKey: "value",
-        namespace: "new",
-        key: "value",
-        value: 0,
-      },
-      actions,
-    ),
-  );
-  assert.deepEqual([...stored], [["new/value", 0]]);
-});
+effectTest(
+  "metadata renames write the replacement before removing the original",
+  () =>
+    Effect.gen(function* () {
+      const stored = new Map<string, unknown>([["old/value", 42]]);
+      const actions = {
+        setEntry: ({
+          namespace,
+          key,
+          value,
+        }: {
+          namespace: string;
+          key: string;
+          value: unknown;
+        }) =>
+          Effect.sync(() => {
+            stored.set(`${namespace}/${key}`, value);
+          }),
+        deleteEntry: ({ namespace, key }: { namespace: string; key: string }) =>
+          Effect.sync(() => {
+            assert.equal(stored.get("new/value"), null);
+            stored.delete(`${namespace}/${key}`);
+          }),
+      };
+      yield* updateMetadataEntry(
+        {
+          oldNamespace: "old",
+          oldKey: "value",
+          namespace: "new",
+          key: "value",
+          value: null,
+        },
+        actions,
+      );
+      assert.deepEqual([...stored], [["new/value", null]]);
+      yield* updateMetadataEntry(
+        {
+          oldNamespace: "new",
+          oldKey: "value",
+          namespace: "new",
+          key: "value",
+          value: 0,
+        },
+        actions,
+      );
+      assert.deepEqual([...stored], [["new/value", 0]]);
+    }),
+);
