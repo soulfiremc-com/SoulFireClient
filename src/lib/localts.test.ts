@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Effect } from "effect";
-import { effectTest } from "@/tests/effect-test";
+import { Effect, Schema } from "effect";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import {
   fetchLocaltsBalance,
@@ -23,7 +23,12 @@ import {
   type ProviderRequest,
 } from "./provider-request-policy.ts";
 import { assertDefined } from "@/lib/assert-defined";
+import { stringifyJson } from "@/lib/json";
 import { untilAborted } from "@/tests/deferred";
+
+const decodeJson = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(Schema.Unknown),
+);
 
 const product: LocaltsProduct = {
   id: "cookie-alts",
@@ -52,33 +57,37 @@ function mock(
   } = {},
 ) {
   const requests: ProviderRequest[] = [];
-  const fetcher: ProviderFetch = async (request) => {
-    validateProviderRequest(request);
-    requests.push(request);
-    const url = new URL(request.url);
-    let data: unknown;
-    if (url.pathname === "/v1/products")
-      data = {
-        success: true,
-        products: [
-          {
-            ...product,
-            priceInCredits: overrides.price ?? product.priceInCredits,
-            stock: overrides.stock ?? product.stock,
-          },
-        ],
-      };
-    else if (url.pathname === "/v1/me")
-      data = {
-        success: true,
-        username: "customer",
-        balance: overrides.balance ?? 1000,
-      };
-    else if (url.pathname === "/v1/orders/get-order")
-      data = overrides.order ?? { success: true, ...packaged };
-    else data = overrides.purchase ?? { success: true, orderId: "order-123" };
-    return { status: 200, body: JSON.stringify(data) };
-  };
+  const fetcher: ProviderFetch = (request) =>
+    runTestPromise(
+      Effect.sync(() => {
+        validateProviderRequest(request);
+        requests.push(request);
+        const url = new URL(request.url);
+        let data: unknown;
+        if (url.pathname === "/v1/products")
+          data = {
+            success: true,
+            products: [
+              {
+                ...product,
+                priceInCredits: overrides.price ?? product.priceInCredits,
+                stock: overrides.stock ?? product.stock,
+              },
+            ],
+          };
+        else if (url.pathname === "/v1/me")
+          data = {
+            success: true,
+            username: "customer",
+            balance: overrides.balance ?? 1000,
+          };
+        else if (url.pathname === "/v1/orders/get-order")
+          data = overrides.order ?? { success: true, ...packaged };
+        else
+          data = overrides.purchase ?? { success: true, orderId: "order-123" };
+        return { status: 200, body: stringifyJson(data) };
+      }),
+    );
   return { requests, fetcher };
 }
 
@@ -177,30 +186,35 @@ effectTest("Localts order IDs are encoded and verified before importing", () =>
   }),
 );
 
-test("Localts cookie tokens become cookie JSON accepted by the account importer", () => {
-  const result = localtsOrderAccounts(packaged, "cookies");
-  assert.equal(
-    result.credentialType,
-    AccountTypeCredentials.MICROSOFT_JAVA_COOKIES,
-  );
-  assert.ok(result.payload[0]);
-  assert.deepEqual(JSON.parse(result.payload[0]), [
-    {
-      domain: "login.live.com",
-      name: "__Host-MSAAUTHP",
-      value: "cookie-value",
-    },
-  ]);
-  const exportedCookies =
-    '[{"domain":"login.live.com","name":"__Host-MSAAUTHP","value":"cookie"}]';
-  assert.equal(
-    localtsOrderAccounts(
-      { ...packaged, items: [{ id: "1", content: exportedCookies }] },
-      "cookies",
-    ).payload[0],
-    exportedCookies,
-  );
-});
+effectTest(
+  "Localts cookie tokens become cookie JSON accepted by the account importer",
+  () =>
+    Effect.gen(function* () {
+      const result = localtsOrderAccounts(packaged, "cookies");
+      assert.equal(
+        result.credentialType,
+        AccountTypeCredentials.MICROSOFT_JAVA_COOKIES,
+      );
+      assert.ok(result.payload[0]);
+      const cookies = yield* decodeJson(result.payload[0]);
+      assert.deepEqual(cookies, [
+        {
+          domain: "login.live.com",
+          name: "__Host-MSAAUTHP",
+          value: "cookie-value",
+        },
+      ]);
+      const exportedCookies =
+        '[{"domain":"login.live.com","name":"__Host-MSAAUTHP","value":"cookie"}]';
+      assert.equal(
+        localtsOrderAccounts(
+          { ...packaged, items: [{ id: "1", content: exportedCookies }] },
+          "cookies",
+        ).payload[0],
+        exportedCookies,
+      );
+    }),
+);
 
 test("Localts preserves account credential content and delivered items on partial refunds", () => {
   const order = {
@@ -249,25 +263,28 @@ effectTest(
     Effect.gen(function* () {
       const requests: ProviderRequest[] = [];
       let productsAborted = false;
-      const fetcher: ProviderFetch = async (request, signal) => {
-        requests.push(request);
-        if (request.url.endsWith("/products")) {
-          const aborted = assertDefined(signal, "Expected signal to exist");
-          aborted.addEventListener(
-            "abort",
-            () => {
-              productsAborted = true;
-            },
-            { once: true },
-          );
-          await untilAborted(aborted);
-          return {
-            status: 200,
-            body: JSON.stringify({ success: true, products: [product] }),
-          };
-        }
-        throw ProviderApiError.new("authentication");
-      };
+      const fetcher: ProviderFetch = (request, signal) =>
+        runTestPromise(
+          Effect.suspend(() => {
+            requests.push(request);
+            if (!request.url.endsWith("/products"))
+              return Effect.die(ProviderApiError.new("authentication"));
+            const aborted = assertDefined(signal, "Expected signal to exist");
+            aborted.addEventListener(
+              "abort",
+              () => {
+                productsAborted = true;
+              },
+              { once: true },
+            );
+            return Effect.promise(() => untilAborted(aborted)).pipe(
+              Effect.as({
+                status: 200,
+                body: stringifyJson({ success: true, products: [product] }),
+              }),
+            );
+          }),
+        );
       assert.equal(
         (yield* Effect.flip(
           withProviderFetch(
@@ -290,12 +307,19 @@ effectTest("Localts does not retry an uncertain paid request", () =>
     for (const failure of ["network", "server"] as const) {
       const { fetcher: baseFetcher } = mock();
       let purchases = 0;
-      const fetcher: ProviderFetch = async (request, signal) => {
+      const fetcher: ProviderFetch = (request, signal) => {
         if (request.method !== "POST") return baseFetcher(request, signal);
-        purchases++;
-        if (failure === "network")
-          throw new Error("private-key in network error");
-        return { status: 502, body: "private account details" };
+        return runTestPromise(
+          Effect.suspend(() => {
+            purchases++;
+            return failure === "network"
+              ? Effect.die(new Error("private-key in network error"))
+              : Effect.succeed({
+                  status: 502,
+                  body: "private account details",
+                });
+          }),
+        );
       };
       const { reason, message, sent } = yield* Effect.flip(
         withProviderFetch(
@@ -319,45 +343,53 @@ effectTest(
   () =>
     Effect.gen(function* () {
       const requests: ProviderRequest[] = [];
-      const fetcher: ProviderFetch = async (request) => {
-        validateProviderRequest(request);
-        requests.push(request);
-        const base = { priceInCredits: 1, stock: 1, type: "Text" };
-        return {
-          status: 200,
-          body: JSON.stringify({
-            success: true,
-            products: [
-              {
-                ...base,
-                id: "nfa",
-                name: "NFA",
-                category: "Minecraft (Non-Full Access)",
-              },
-              {
-                ...base,
-                id: "mfa",
-                name: "MFA",
-                category: "Minecraft (Full Access)",
-              },
-              { ...base, id: "vpn", name: "VPN", category: "VPN" },
-              {
-                ...base,
-                id: "coins",
-                name: "Coins",
-                category: "Skyblock Coins",
-              },
-              { ...base, id: "proto", name: "Proto", category: "constructor" },
-              {
-                ...base,
-                id: "like",
-                name: "Like",
-                category: "Minecraft Full Access",
-              },
-            ],
+      const fetcher: ProviderFetch = (request) =>
+        runTestPromise(
+          Effect.sync(() => {
+            validateProviderRequest(request);
+            requests.push(request);
+            const base = { priceInCredits: 1, stock: 1, type: "Text" };
+            return {
+              status: 200,
+              body: stringifyJson({
+                success: true,
+                products: [
+                  {
+                    ...base,
+                    id: "nfa",
+                    name: "NFA",
+                    category: "Minecraft (Non-Full Access)",
+                  },
+                  {
+                    ...base,
+                    id: "mfa",
+                    name: "MFA",
+                    category: "Minecraft (Full Access)",
+                  },
+                  { ...base, id: "vpn", name: "VPN", category: "VPN" },
+                  {
+                    ...base,
+                    id: "coins",
+                    name: "Coins",
+                    category: "Skyblock Coins",
+                  },
+                  {
+                    ...base,
+                    id: "proto",
+                    name: "Proto",
+                    category: "constructor",
+                  },
+                  {
+                    ...base,
+                    id: "like",
+                    name: "Like",
+                    category: "Minecraft Full Access",
+                  },
+                ],
+              }),
+            };
           }),
-        };
-      };
+        );
       const products = yield* withProviderFetch(
         fetchLocaltsProducts(" key "),
         fetcher,

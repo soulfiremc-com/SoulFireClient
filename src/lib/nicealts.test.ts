@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect, Record as Rec, Schema } from "effect";
-import { effectTest } from "@/tests/effect-test";
+import { stringifyJson } from "@/lib/json";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { Base64 } from "effect/encoding";
 import { strToU8, zipSync } from "fflate";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
@@ -33,7 +34,7 @@ const stock = {
 };
 
 function json(data: unknown, status = 200): ProviderResponse {
-  return { status, body: JSON.stringify(data) };
+  return { status, body: stringifyJson(data) };
 }
 
 function mock(
@@ -44,46 +45,57 @@ function mock(
   } = {},
 ) {
   const requests: ProviderRequest[] = [];
-  const fetcher: ProviderFetch = async (request) => {
-    validateProviderRequest(request);
-    requests.push(request);
-    const path = new URL(request.url).pathname;
-    if (path === "/public/stock")
-      return json({
-        ...stock,
-        prices: { ...stock.prices, "1": overrides.price ?? 10 },
-      });
-    if (path === "/api/balance")
-      return json({ balance: overrides.balance ?? 500, username: "player" });
-    if (path === "/api/history")
-      return json({
-        status: "success",
-        history: [
-          {
-            purchase_id: "#aB3dE",
-            product_id: "1",
-            timestamp: "2026-09-12 13:40:12",
-            items: [token],
-            mc_usernames: ["Steve"],
-            refund_status: "",
-          },
-          {
-            purchase_id: "#zZ9",
-            product_id: 6,
-            timestamp: "2026-09-11 10:00:00",
-            items: ["refunded"],
-            refund_status: "refunded",
-          },
-        ],
-      });
-    return overrides.purchase ?? json({ items: [token], order_id: "#Ce9j" });
-  };
+  const fetcher: ProviderFetch = (request) =>
+    runTestPromise(
+      Effect.sync(() => {
+        validateProviderRequest(request);
+        requests.push(request);
+        const path = new URL(request.url).pathname;
+        if (path === "/public/stock")
+          return json({
+            ...stock,
+            prices: { ...stock.prices, "1": overrides.price ?? 10 },
+          });
+        if (path === "/api/balance")
+          return json({
+            balance: overrides.balance ?? 500,
+            username: "player",
+          });
+        if (path === "/api/history")
+          return json({
+            status: "success",
+            history: [
+              {
+                purchase_id: "#aB3dE",
+                product_id: "1",
+                timestamp: "2026-09-12 13:40:12",
+                items: [token],
+                mc_usernames: ["Steve"],
+                refund_status: "",
+              },
+              {
+                purchase_id: "#zZ9",
+                product_id: 6,
+                timestamp: "2026-09-11 10:00:00",
+                items: ["refunded"],
+                refund_status: "refunded",
+              },
+            ],
+          });
+        return (
+          overrides.purchase ?? json({ items: [token], order_id: "#Ce9j" })
+        );
+      }),
+    );
   return { requests, fetcher };
 }
 
-function body(request: ProviderRequest | undefined): unknown {
-  return JSON.parse(request?.body ?? "null");
-}
+const decodeJson = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(Schema.Unknown),
+);
+
+const body = (request: ProviderRequest | undefined) =>
+  decodeJson(request?.body ?? "null");
 
 effectTest(
   "connecting loads balance, documented offers and recent purchases",
@@ -124,7 +136,8 @@ effectTest(
       assert.equal(keyed.length, 2);
       for (const request of keyed) {
         // The key travels only in the JSON body.
-        assert.deepEqual(body(request), { api_key: "key" });
+        const sent = yield* body(request);
+        assert.deepEqual(sent, { api_key: "key" });
         assert.equal(new URL(request.url).search, "");
       }
     }),
@@ -158,7 +171,8 @@ effectTest("a purchase checks price, stock and balance, then buys once", () =>
       request.url.endsWith("/api/purchase"),
     );
     assert.equal(purchases.length, 1);
-    assert.deepEqual(body(purchases[0]), { api_key: "key", product_id: "1" });
+    const sent = yield* body(purchases[0]);
+    assert.deepEqual(sent, { api_key: "key", product_id: "1" });
   }),
 );
 
@@ -254,11 +268,11 @@ effectTest("only a failed purchase request may have bought something", () =>
     let purchases = 0;
     const failing =
       (path: string): ProviderFetch =>
-      async (request, signal) => {
+      (request, signal) => {
         if (new URL(request.url).pathname === "/api/purchase") purchases++;
-        if (new URL(request.url).pathname === path)
-          throw new Error("connection lost");
-        return base(request, signal);
+        return new URL(request.url).pathname === path
+          ? runTestPromise(Effect.die(new Error("connection lost")))
+          : base(request, signal);
       };
     // A failed check runs before the purchase request, so nothing was sent.
     const error = yield* Effect.flip(
@@ -349,13 +363,16 @@ function zip(files: Record<string, string>): Uint8Array {
 
 function download(response: ProviderResponse | Uint8Array) {
   const requests: ProviderRequest[] = [];
-  const fetcher: ProviderFetch = async (request) => {
-    validateProviderRequest(request);
-    requests.push(request);
-    return response instanceof Uint8Array
-      ? { status: 200, body: Base64.encode(response) }
-      : response;
-  };
+  const fetcher: ProviderFetch = (request) =>
+    runTestPromise(
+      Effect.sync(() => {
+        validateProviderRequest(request);
+        requests.push(request);
+        return response instanceof Uint8Array
+          ? { status: 200, body: Base64.encode(response) }
+          : response;
+      }),
+    );
   return { requests, fetcher };
 }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { Effect, Exit } from "effect";
-import { effectTest } from "@/tests/effect-test";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { copyMinecraftText } from "./minecraft-client-actions";
 
 function browser(clipboard?: { writeText: (text: string) => Promise<void> }) {
@@ -13,9 +13,12 @@ effectTest("native copy forwards text to the requested browser window", () =>
     const value = "Minecraft text";
     const copied: string[] = [];
     const win = browser({
-      writeText: async (text) => {
-        copied.push(text);
-      },
+      writeText: (text) =>
+        runTestPromise(
+          Effect.sync(() => {
+            copied.push(text);
+          }),
+        ),
     });
     yield* copyMinecraftText(value, win);
     assert.deepEqual(copied, [value]);
@@ -50,9 +53,7 @@ effectTest(
 effectTest("an asynchronous clipboard denial remains handled", () =>
   Effect.gen(function* () {
     const win = browser({
-      writeText: async () => {
-        throw new Error("Test failure");
-      },
+      writeText: () => runTestPromise(Effect.die(new Error("Test failure"))),
     });
     const exit = yield* Effect.exit(copyMinecraftText("Minecraft text", win));
     assert.ok(Exit.isSuccess(exit));
