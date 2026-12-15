@@ -12,6 +12,7 @@ jobs:
     name: Build and Test
 
     runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 5
     steps:
       - name: "Checkout repository"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,8 +59,10 @@ jobs:
       - name: Build Storybook
         run: bun run build:storybook
 
+      # Headless tests only launch the headless shell. The runner image already
+      # has its system libraries, so skip the apt step of --with-deps.
       - name: Install Chromium for component tests
-        run: bunx playwright install --with-deps chromium
+        run: bunx playwright install --only-shell chromium
 
       - name: Run Storybook component tests
         env:
