@@ -1,13 +1,12 @@
 {
   "overview": {
-    "welcome": "Bem-vindo de volta, {{name}} 🧙",
     "serverMetrics": {
       "sectionTitle": "Métricas do Servidor",
       "summary": {
         "cpu": "CPU",
         "heapUsed": "Heap Usada",
         "threads": "Threads",
-        "botsOnline": "Bots conectados",
+        "botsOnline": "",
         "uptime": "Tempo de atividade"
       },
       "cpuUsage": {
@@ -29,33 +28,32 @@
         "committed": "Reservada",
         "max": "Máx.",
         "total": "Total",
-        "daemon": "Daemon",
+        "daemon": "",
         "online": "Conectado"
-      }
+      },
+      "collecting": "",
+      "peak": ""
     },
-    "instancesChart": {
-      "title": "Total de instâncias neste servidor",
-      "instances": "Instâncias",
-      "label": {
-        "state": "Estado",
-        "active": "Ativo",
-        "stopped": "Interrompido",
-        "other": "Outro"
-      }
-    },
-    "usersChart": {
-      "title": "Total de usuários neste servidor",
+    "stats": {
       "users": "Usuários",
-      "label": {
-        "role": "Função",
-        "user": "Usuário",
-        "admin": "Administrador",
-        "other": "Outro"
-      }
+      "projects": "Instâncias",
+      "admins_one": "",
+      "admins_other": "",
+      "active_one": "",
+      "active_other": ""
+    },
+    "server": {
+      "running": "",
+      "uptime": "",
+      "cores_one": "",
+      "cores_other": ""
     }
   },
   "users": {
-    "filterPlaceholder": "Filtrar usuários...",
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
     "baseUserDialog": {
       "form": {
         "username": {
@@ -80,6 +78,25 @@
         }
       }
     },
+    "addUser": "Adicionar usuário",
+    "actions": {
+      "edit": "Editar",
+      "editLabel": "",
+      "impersonate": "Personificar",
+      "impersonateLabel": ""
+    },
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
+    "stats": {
+      "total": "Usuários",
+      "admins": "",
+      "users": "",
+      "share": "",
+      "recent": "",
+      "recentDetail": ""
+    },
     "addUserDialog": {
       "title": "Adicionar um novo usuário",
       "description": "Adicione um novo usuário a este servidor",
@@ -89,7 +106,7 @@
       }
     },
     "updateUserDialog": {
-      "title": "Atualizar usuário",
+      "title": "Editar usuário",
       "description": "Atualize as informações do usuário",
       "form": {
         "cancel": "Cancelar",
@@ -109,13 +126,22 @@
     },
     "removeToast": {
       "loading": "Removendo usuários...",
-      "success": "Usuários removidos",
-      "error": "Falha ao remover usuários"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
     },
     "invalidateToast": {
       "loading": "Encerrando sessões dos usuários...",
-      "success": "Sessões dos usuários encerradas",
-      "error": "Falha ao encerrar sessões dos usuários"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
+    },
+    "impersonateToast": {
+      "error": ""
     },
     "table": {
       "username": "Usuário",
@@ -137,16 +163,16 @@
       "copyUserId": "Copiar ID do usuário"
     },
     "removeDialog": {
-      "title_one": "Remover {{count}} usuário?",
-      "title_other": "Remover {{count}} usuários?",
       "description": "Isso exclui permanentemente os usuários selecionados e o acesso deles. Não é possível desfazer.",
-      "confirm": "Remover usuários"
+      "confirm": "Remover usuários",
+      "title_one": "Remover {{count}} usuário?",
+      "title_other": "Remover {{count}} usuários?"
     },
     "invalidateDialog": {
-      "title_one": "Desconectar {{count}} usuário?",
-      "title_other": "Desconectar {{count}} usuários?",
       "description": "Isso encerra todas as sessões e tokens dos usuários selecionados. Eles precisarão entrar novamente.",
-      "confirm": "Desconectar usuários"
+      "confirm": "Desconectar usuários",
+      "title_one": "Desconectar {{count}} usuário?",
+      "title_other": "Desconectar {{count}} usuários?"
     }
   }
 }

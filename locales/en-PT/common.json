@@ -4,32 +4,62 @@
   "cancel": "Lower anchor",
   "save": "Tuck it away",
   "saving": "Stashin' yer changes...",
+  "demoReadOnly": "",
+  "errorToast": {
+    "connection": "",
+    "authentication": "",
+    "permission": ""
+  },
+  "analyticsConsent": {
+    "title": "",
+    "description": "",
+    "cookieless": "",
+    "accept": "",
+    "decline": "",
+    "preferences": "",
+    "privacyPolicy": "",
+    "cookiePolicy": ""
+  },
   "error": {
     "noAddressOrToken": "No ship address nor treasure map (token) found, matey!",
     "page": {
-      "title": "Blunder!",
-      "description": "Arrr, the page didn’t load, matey! Crack open the console for more clues, savvy?",
       "logOut": "Abandon Ship",
       "reloadPage": "Reload th' deck",
-      "showDetails": "Show piratey details"
-    },
-    "connectionFailed": "Link with the SoulFire ship’s hub failed, arrr."
+      "showDetails": "Show piratey details",
+      "connectionSettings": "",
+      "restartLocalServer": "",
+      "reconnecting": "",
+      "kindTitle": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": "Blunder!"
+      },
+      "recovery": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": ""
+      }
+    }
+  },
+  "navigation": {
+    "pending": ""
   },
   "queryStatus": {
     "failed": "",
     "retry": "",
+    "retryNow": "",
+    "connectionLost": "",
     "stale": ""
   },
   "notFound": {
     "page": {
       "title": "Missin’ at sea!",
       "description": "There be no page at this port, ye scallywag.",
-      "logOut": "Abandon Ship",
+      "home": "",
       "reloadPage": "Reload th' deck"
     }
-  },
-  "pending": {
-    "connecting": "Hoistin' sails..."
   },
   "dialog": {
     "about": {
@@ -53,10 +83,12 @@
     },
     "support": {
       "title": "Be Supportin' SoulFire, matey!",
-      "description": "SoulFire be a free 'n open-source treasure, forged with love by the crew.",
       "body": "If SoulFire's been worth its weight in gold to ye, consider throwin' a coin to the project. Yer booty helps keep the ship sailin', pays fer more grog and code, an' keeps SoulFire free fer all hands.",
       "dismiss": "Maybe another tide",
-      "action": "Be Supportin' SoulFire, matey!"
+      "action": "Be Supportin' SoulFire, matey!",
+      "alreadySupport": "",
+      "neverRemind": "",
+      "reminderFrequency": ""
     },
     "createInstance": {
       "title": "Raise a new hull",
@@ -97,9 +129,16 @@
         "fromUrl": "From the bottle at sea",
         "firstClipboardItem": "The clipboard holds a whole booty o' loot. SoulFire will take the first piece o' treasure.",
         "fromClipboard": "From the chest o' clippin's",
+        "clipboardError": "",
+        "fileError": "",
+        "emptyFile": "",
+        "unsupportedFile": "",
+        "emptyClipboard": "",
         "textarea": {
+          "label": "",
           "placeholder": "Scrawl yer words here...",
-          "submit": "Heave from th' writin'"
+          "submit": "Heave from th' writin'",
+          "empty": ""
         }
       },
       "url": {
@@ -107,7 +146,7 @@
         "form": {
           "url": {
             "placeholder": "Paste yer bottle's route here...",
-            "empty": "Chuck in a prop' url, matey!"
+            "empty": ""
           }
         },
         "submit": "Heave up treasure from that bottle",
@@ -124,13 +163,22 @@
       "title": "Scuttle the fleet?",
       "description": "This sends \"{{name}}\" an' its booty to Davy Jones fer good. Ye cannot undo this.",
       "descriptionUnnamed": "This sends this fleet an' its booty to Davy Jones fer good. Ye cannot undo this."
+    },
+    "importConfiguration": {
+      "title": "",
+      "description": "",
+      "confirm": ""
     }
   },
   "commandInput": {
+    "label": "",
+    "suggestions": "",
     "placeholder": "Enter yer decree! (Type 'help' to spy the legend)",
-    "emptySuggestions": "Type to beg for ideas or whack Tab, matey.",
     "noSuggestions": "No pirate ideas showed up, arrr.",
-    "emptySuggestionsPrefix": "Scribble to ask fer hints or press"
+    "suggestionsUnavailable": "",
+    "botNotReady": "",
+    "connectionLost": "",
+    "demoUnavailable": ""
   },
   "controls": {
     "start": "Hoist anchor",
@@ -142,12 +190,12 @@
     "startToast": {
       "loading": "Sendin' bots to the seas...",
       "success": "Bot status be updated, matey!",
-      "error": "Arrr, failed to send bots!"
+      "error": ""
     },
     "restartToast": {
       "loading": "Bots be re-hoistin' sails...",
       "success": "Bots be seekin' a new course",
-      "error": "Failed to make bots weigh anchor again!"
+      "error": ""
     },
     "stopToast": {
       "loading": "Bots are lowerin' their sails...",
@@ -157,9 +205,11 @@
     "permissionDenied": "Ye lack th' authority to set sail or anchor bots in this here instance, matey!",
     "serverUpdateRequired": "Th' server gave no account o' bot-control permissions. Be makin' sure yer server an' client be runnin' the same version, arrr!",
     "startBots": "Hoist the bots",
-    "moreActions": "More bot booty actions",
+    "allRunning": "",
     "generateFirst": "Create accounts t’ send yer first bots sailin’.",
     "startCountHelp": "Sets more bots a-sailin’. Runny bots keep holdin’ their course.",
+    "target": "",
+    "changeTarget": "",
     "startAllCount": "Hoist all {{count}}",
     "validCount": "",
     "positiveCount": "",
@@ -173,13 +223,16 @@
     "restartCount_other": ""
   },
   "botFleetSummary": "{{online}} aboard · {{desired}} set to sail · {{total}} total",
-  "icon": {
-    "invalidName": "Scurvy icon name: {{name}}"
-  },
+  "botFleetSummaryEmpty": "",
   "dataTable": {
     "noResults": "Nay booty here.",
-    "rowsSelected": "{{amount}} of {{total}} row(s) be chosen, savvy?",
+    "noMatches": {
+      "title": "",
+      "description": ""
+    },
+    "clearFilters": "Swab the filters",
     "rowsPerPage": "Rows per scroll o' logs",
+    "sliderLabel": "",
     "currentPage": "Page {{page}} o' {{total}}",
     "goFirst": "Set course for the first page",
     "goPrevious": "Sidle t' previous page",
@@ -187,7 +240,6 @@
     "goLast": "Set sail for the last page",
     "selectAll": "Mark all o’ them",
     "selectRow": "Mark this row, matey",
-    "selected": "{{count}} chosen",
     "clearSelection": "Clear the gangway",
     "escape": "Escape!",
     "filter": "Sort out",
@@ -224,6 +276,8 @@
     "addSorting": "Add loot sortin'",
     "addSort": "Add a loot sorter",
     "resetSorting": "Hoist the colors for sortin'!",
+    "removeSort": "",
+    "reorderSort": "",
     "columnHeader": {
       "asc": "Climbin' up",
       "desc": "Divin' down",
@@ -255,68 +309,175 @@
       "desc": "Divin' down"
     },
     "openFilterMenu": "Open the filter chest",
-    "filterOperator": "Filter operator",
-    "filterValue": "Filter value",
+    "filterOperator": "",
+    "filterValue": "",
     "sortDirection": "Sortin' heading",
     "selectJoinOperator": "Pick a join operator",
-    "joinOperator": "Join operator",
-    "escapeKey": "Escape",
+    "joinOperator": "",
+    "escapeKey": "",
     "selectDate": "Pick a date",
     "selectDateRange": "Pick a stretch o' dates",
     "clearFilter": "Swab the {{title}} filter",
-    "clearFilters": "Swab the filters",
     "clear": "Swab",
-    "from": "From",
-    "to": "To",
+    "from": "",
+    "to": "",
     "sortDirectionFor": "Sortin' heading fer {{column}}",
     "minValue": "{{label}} lowest value",
-    "maxValue": "{{label}} highest value"
+    "maxValue": "{{label}} highest value",
+    "rowsSelected_one": "",
+    "rowsSelected_other": "",
+    "selected_one": "",
+    "selected_other": ""
   },
   "pluginCard": {
-    "version": "Manifest ver. {{version}}",
-    "author": "Captain: {{author}}",
-    "license": "Seafarer's code: {{license}}",
-    "website": "Shanty Site"
+    "website": "Shanty Site",
+    "meta": "",
+    "configure": "",
+    "enable": ""
   },
   "settingsPage": {
+    "sections": {
+      "provider": {
+        "title": "",
+        "description": ""
+      },
+      "requests": {
+        "title": "",
+        "description": ""
+      },
+      "movement": {
+        "title": "",
+        "description": ""
+      },
+      "costs": {
+        "title": "",
+        "description": ""
+      },
+      "search": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "autoSave": "",
     "saveError": "Couldn't stow {{name}}, arr",
-    "namespacesNotFound": "No map findin' for settings!",
     "stringList": {
       "newEntry": "",
       "entry": "",
       "removeEntry": "",
-      "saveError": "Couldn't stow {{name}}, arr",
       "placeholder": "Jot a new entry, matey...",
       "add": "Chart course",
-      "remove": "Scuttle"
+      "remove": "Scuttle",
+      "removeAll": "",
+      "undo": "",
+      "count_one": "{{count}} parchment",
+      "count_other": "{{count}} parchments",
+      "removedAll_one": "",
+      "removedAll_other": ""
     },
     "combo": {
-      "searchPlaceholder": "Be searchin' fer booty..."
+      "searchPlaceholder": "Be searchin' fer booty...",
+      "selectPlaceholder": "",
+      "empty": "",
+      "more_one": "",
+      "more_other": ""
     },
     "invalidNumberToast": {
-      "title": "That be not a proper number, matey!",
       "description": "Yarrr! Value should be between {{min}} and {{max}}, no more and no less!"
     },
-    "minMaxLegend": "Lowest an' highest settings"
+    "saving": "Stashin' yer changes...",
+    "saved": "",
+    "notSaved": "",
+    "defaultValue": "",
+    "resetToDefault": "",
+    "filter": "",
+    "filterPlaceholder": "",
+    "closeFilter": "",
+    "searchEverywhere": "",
+    "noMatches": "",
+    "otherPages": "",
+    "demoNotSaved": "",
+    "scope": {
+      "instance": "",
+      "server": ""
+    },
+    "minMaxLegend": "Lowest an' highest settings",
+    "generalSection": "",
+    "onThisPage": "",
+    "otherSection": "",
+    "rangeValue": "",
+    "advanced_one": "",
+    "advanced_other": ""
   },
   "terminal": {
+    "actions": {
+      "run_command": "",
+      "suggest_command": "",
+      "copy_to_clipboard": "Copy for yer logbook",
+      "open_url": "",
+      "unavailable": ""
+    },
     "noLogs": "No logs yet, ye landlubber. Run a command to see some logs roll out.",
-    "demo-1": "Welcome t' sailin' in demo waters! 🧪",
-    "demo-2": "This be a read-only hull in SoulFire.",
-    "demo-3": "Give all th' menus and tools a look before pipin' SoulFire into yer own fleet :D",
-    "demo-4": "Join our crew in Discord if ye wish to parley: https://soulfiremc.com/discord"
+    "noLogsReadOnly": "",
+    "logsNoPermission": {
+      "title": "",
+      "description": ""
+    },
+    "logsDenied": "",
+    "botLogsNoPermission": {
+      "title": "",
+      "description": ""
+    },
+    "jumpToLatest": "",
+    "commandsNoPermission": {
+      "title": "",
+      "description": ""
+    },
+    "demo": {
+      "welcome": "",
+      "logs": "",
+      "commands": "",
+      "install": "",
+      "discord": ""
+    },
+    "toolbar": {
+      "label": "",
+      "search": "",
+      "levelFilter": "",
+      "all": "All hands",
+      "levels": {
+        "FATAL": "",
+        "ERROR": "Blunder!",
+        "WARN": "",
+        "INFO": "",
+        "DEBUG": "",
+        "TRACE": ""
+      },
+      "pause": "Drop anchor",
+      "resume": "Sail onward",
+      "clear": "",
+      "clearHint": "",
+      "download": "",
+      "cleared": "",
+      "noMatches": ""
+    }
   },
-  "uiBreadcrumb": {
-    "more": "More booty"
-  },
+  "skipToContent": "",
   "uiDialog": {
     "close": "Batten down!"
   },
   "uiSheet": {
     "close": "Batten down!"
   },
+  "updateReady": {
+    "title": "",
+    "description": "",
+    "restart": "",
+    "later": ""
+  },
   "uiSidebar": {
-    "toggle": "Open the hold"
+    "toggle": "Open the hold",
+    "title": "",
+    "description": ""
   },
   "window": {
     "minimize": "Make 'er small",
@@ -337,14 +498,11 @@
   },
   "castMenu": {
     "title": "Send a signal!",
-    "disconnected": "Lost connection t' {{device}}",
-    "alreadyConnected": "Already anchored t' {{device}}",
     "connectToast": {
       "loading": "Connectin' to {{device}}...",
       "success": "Tethered t' {{device}}",
       "error": "Failed t' reach {{device}}"
     },
-    "noDevices": "No seafarin' gadgets found",
     "broadcastToast": {
       "loading": "Sendin' message by sea...",
       "success": "Message sent by cannonball!",
@@ -352,37 +510,170 @@
     }
   },
   "commandPalette": {
+    "title": "",
+    "trigger": "",
+    "triggerLabel": "",
+    "shortcutHint": "",
+    "description": "",
+    "placeholder": "",
+    "emptyTitle": "",
+    "emptyHint": "",
+    "emptyTitlePartial": "",
+    "emptyHintPartial": "",
+    "loading": "",
+    "loadError": "",
+    "retry": "Try again, matey!",
+    "index": {
+      "progress": "",
+      "server": "",
+      "serverFailed": "",
+      "failed_one": "",
+      "failed_other": "",
+      "failedWithServer_one": "",
+      "failedWithServer_other": ""
+    },
+    "copyProjectId": "Snatch Fleet ID",
+    "copyUrl": "",
+    "copied": "",
+    "refresh": "",
+    "clearRecents": "",
+    "actionError": "",
+    "serverOverview": "",
+    "serverContext": "",
+    "browseProject": "",
+    "allProjects": "",
+    "changeScope": "",
+    "searchAllProjects": "",
+    "pickProjectPlaceholder": "",
+    "browsingPlaceholder": "",
+    "projectUnavailable": "",
+    "matchedBy": "",
+    "filterLabel": "",
+    "filters": {
+      "all": "All hands",
+      "projects": "Fleets",
+      "bots": "Crew",
+      "scripts": "Script Scrolls",
+      "settings": "Chart Room",
+      "actions": "Duties"
+    },
+    "pin": "",
+    "unpin": "",
+    "pinLabel": "",
+    "unpinLabel": "",
+    "confirm": {
+      "description": "",
+      "confirmStart": "Hoist the bots",
+      "confirmStop": "",
+      "confirmRestart": "",
+      "cancel": "Lower anchor",
+      "unavailable": "",
+      "start_one": "",
+      "start_other": "",
+      "stop_one": "",
+      "stop_other": "",
+      "restart_one": "",
+      "restart_other": ""
+    },
     "feedback": {
+      "start": {
+        "loading": "",
+        "error": "",
+        "success_one": "",
+        "success_other": ""
+      },
+      "stop": {
+        "loading": "",
+        "error": "",
+        "success_one": "",
+        "success_other": ""
+      },
+      "restart": {
+        "loading": "",
+        "error": "",
+        "success_one": "",
+        "success_other": ""
+      },
       "activate": {
-        "loading": "Lightin' the spell...",
-        "success": "Spell be lit",
+        "loading": "Spell's being fired up...",
+        "success": "Spell journey resumed!",
         "error": "Couldn't light the spell. Try again, matey."
       },
       "deactivate": {
         "loading": "Dousin' the spell...",
-        "success": "Spell be doused",
+        "success": "Spell put on pause!",
         "error": "Couldn't douse the spell. Try again, matey."
-      }
+      },
+      "busy": "",
+      "demo": ""
     },
     "operations": {
+      "startBot": "",
+      "stopBot": "",
+      "restartBot": "",
       "activateScript": "Light spell {{name}}",
-      "deactivateScript": "Douse spell {{name}}"
+      "deactivateScript": "Douse spell {{name}}",
+      "startBots_one": "Hoist {{count}} bot",
+      "startBots_other": "Hoist {{count}} bots",
+      "stopBots_one": "Drop anchor fer {{count}} bot",
+      "stopBots_other": "Drop anchor fer {{count}} bots",
+      "retryBots_one": "",
+      "retryBots_other": ""
     },
     "status": {
-      "active": "Lit",
-      "paused": "Doused"
-    }
+      "connected": "Tied to the mast",
+      "starting": "Hoistin' the sails",
+      "retrying": "Tryin' again, ye scallywag!",
+      "failed": "Scuppered, matey!",
+      "stopping": "Droppin' anchor",
+      "stopped": "Ship at rest",
+      "active": "",
+      "paused": "Ship be idle"
+    },
+    "theme": {
+      "light": "",
+      "dark": "",
+      "system": ""
+    },
+    "keys": {
+      "navigate": "",
+      "select": "",
+      "close": "Batten down!",
+      "back": "Avast"
+    },
+    "groups": {
+      "pinned": "",
+      "recent": "",
+      "navigation": "",
+      "currentProject": "",
+      "projects": "Fleets",
+      "settings": "Chart Room",
+      "bots": "Crew",
+      "scripts": "Script Scrolls",
+      "admin": "",
+      "actions": "Duties",
+      "results": "",
+      "projectPages": ""
+    },
+    "missingPin": {
+      "label": "",
+      "description": ""
+    },
+    "moreResults_one": "",
+    "moreResults_other": "",
+    "pinLimit_one": "",
+    "pinLimit_other": ""
   },
   "instanceSidebar": {
     "readDocumentation": "Read the captain's map",
-    "backToDashboard": "Back to yer fleets",
+    "backToDashboard": "",
     "deleteToast": {
       "loading": "Castin' off instance...",
       "success": "Hull cast adrift",
       "error": "Storm ahead! Could not scuttle hull."
     },
     "instancesGroup": "Fleets",
-    "createInstance": "Raise a hull",
+    "createInstance": "Clone this, arrr!",
     "loadProfileToast": {
       "loading": "Fetchin’ yer profile...",
       "success": "Profile's aboard",
@@ -391,6 +682,7 @@
     "loadProfile": "Fetch Profile",
     "loadFromFile": "Fetch from logbook",
     "profileSaved": "Profile stashed",
+    "profileSaveError": "",
     "saveProfile": "Stash Profile",
     "deleteInstance": "Scuttle Hull",
     "controlsGroup": "Controls o’ the ship",
@@ -400,30 +692,30 @@
     "audit-log": "Captain’s Chronicle",
     "settingsGroup": "Chart Room",
     "extensionsGroup": "Add-ons 'n Trinkets",
-    "botSettings": "Bot Shimmy",
-    "accountSettings": "Scallywags",
+    "accountSettings": "Crew Accounts",
     "metaSettings": "Fleet Chartin'",
-    "proxySettings": "Proxies",
-    "aiSettings": "Artificial Matey (AI)",
-    "pathfindingSettings": "Pathfindin’ Charts",
+    "proxySettings": "Proxy Ships",
     "discoverPlugins": "Pirate Add-ons",
-    "instanceScripts": "Script Scrolls"
+    "togglePluginSettings": "",
+    "instanceScripts": "Script Scrolls",
+    "configurationFileType": "",
+    "exportWarning": "",
+    "fleetStatusEmpty": "",
+    "fleetStatus_one": "",
+    "fleetStatus_other": ""
   },
   "userSidebar": {
     "readDocumentation": "Read the captain's map",
     "userGroup": "Buccaneer",
     "instances": "Fleets",
     "access": "Boardin’ Rights",
-    "createInstance": "Raise a hull",
+    "createInstance": "Clone this, arrr!",
     "settings": "Chart Room",
     "adminGroup": "Admiral",
     "adminOverview": "Spyglass View",
     "adminLogs": "Captain’s Logs",
     "adminTerminal": "Deck o' Terminals",
     "users": "Crewmates",
-    "adminScripts": "Script Scrolls",
-    "serverSettings": "Server Orders",
-    "devSettings": "Swab Orders",
     "theme": {
       "title": "Theme Song",
       "system": "Ship's Wheel",
@@ -441,7 +733,8 @@
     "logOutToast": {
       "loading": "Jumpin' ship...",
       "success": "Walked the gangplank",
-      "error": "No escaping the plank! Log out failed!"
+      "error": "No escaping the plank! Log out failed!",
+      "stopError": ""
     },
     "exit": "Abandon hull",
     "stopImpersonating": "Drop that disguise, ye rogue!",
@@ -460,6 +753,21 @@
     "bots": "Crew"
   },
   "noInstancesFound": "No hulls found drifting",
+  "noInstancesDescription": "",
+  "noInstancesNoPermission": "",
+  "firstProject": {
+    "name": "",
+    "creating": "",
+    "creatingDescription": "",
+    "error": ""
+  },
+  "pageDescription": {
+    "bots": "",
+    "accountSettings": "",
+    "proxySettings": "",
+    "audit-log": "",
+    "instances": ""
+  },
   "pageName": {
     "terminal": "Deck o' Terminals",
     "logs": "Captain’s Logs",
@@ -469,31 +777,25 @@
     "instances": "Fleets",
     "access": "Boardin’ Rights",
     "settings": "Chart Room",
-    "proxySettings": "Proxies",
+    "proxySettings": "Proxy Ships",
     "overview": "Spyglass View",
     "users": "Crewmates",
-    "accountSettings": "Scallywags",
+    "accountSettings": "Crew Accounts",
     "metaSettings": "Fleet Chartin'",
     "discoverPlugins": "Pirate Add-ons",
-    "adminScripts": "Script Scrolls",
     "instanceScripts": "Script Scrolls"
   },
   "access": {
     "webdav": {
       "title": "WebDAV Gangway",
       "description": "WebDAV gives ye a way to plunder instance files, scripts, an’ other booty.",
-      "publicAddress": "Charted WebDAV Port",
-      "personalToken": "Yer own WebDAV Treasure Map (Token)",
       "securityWarning": "Keep yer personal WebDAV token buried deep—'tis yer key to the treasure! Use the token as yer WebDAV secret. No need fer a username, but if ye must, toss in any word, like 'soulfire'.",
       "addressDescription": "Use this here address to get to yer loot. Some clients want dav:// or davs:// instead o' http:// or https://, arrr."
     },
     "api": {
       "title": "API Gangway",
       "description": "Use the SoulFire API to command yer fleets from yer own programs.",
-      "publicAddress": "Charted API Port",
-      "personalToken": "Yer own API Treasure Map (Token)",
-      "securityWarning": "Keep yer API token buried, else someone steals yer wind and sails yer ship!",
-      "addressDescription": "Use this address to set sail for the API, matey."
+      "securityWarning": "Keep yer API token buried, else someone steals yer wind and sails yer ship!"
     },
     "token": {
       "generate": "Hoist a New Map!",
@@ -501,10 +803,13 @@
       "generating": "Drawin' treasure map...",
       "success": "Map made, aye!",
       "error": "Couldn’t draw ye a map, mate!",
-      "copy": "Snatch Map Code"
+      "copy": "Snatch Map Code",
+      "label": "",
+      "noPermission": ""
     },
     "address": {
-      "copy": "Copy Port"
+      "copy": "Copy Port",
+      "label": "Port"
     },
     "documentation": "The Captain's Log",
     "howToConnect": "How t’ parley with the fleet"
@@ -518,9 +823,9 @@
   "searchWithGoogle": "Search with the Telescope",
   "copyToClipboard": "Copy for yer logbook",
   "clipboardCopy": {
-    "loading": "Logbook’s fetchin’...",
     "success": "Copied \"{{content}}\" to yer logbook",
-    "error": "Clipboard mutinied!"
+    "error": "Clipboard mutinied!",
+    "sensitiveSuccess": ""
   },
   "instanceName": {
     "required": "",
@@ -532,8 +837,7 @@
   "userSettings": {
     "avatar": {
       "title": "Portrait o' thyself",
-      "description": "Yer picture be based on yer pirate mail. Change your avatar yonder:",
-      "gravatar": "Graveseas"
+      "hint": ""
     },
     "username": {
       "uiName": "Name o' the Mate",
@@ -543,62 +847,87 @@
       "uiName": "Parrot mail",
       "description": "Yer mail be used fer settin' sail an' messages, arrr."
     },
+    "autoSave": "",
+    "noPermission": "",
     "saved": "",
     "conflict": "",
     "saveError": "Couldn't update {{field}}, arr"
   },
   "auditLog": {
-    "filterPlaceholder": "Filter the captain's log...",
-    "user": "Buccaneer",
-    "action": "Pirate Deed",
-    "type": "Cargo Type",
-    "timestamp": "Bell o' Time",
+    "refresh": "Refill the lookin' glass!",
     "searchUsers": "Scout a proper pirate...",
-    "searchTimestamps": "Scout bell o’ time...",
-    "executedCommand": "Decree fired: {{data}}",
-    "changedBotDesiredState": "Changed what the bots be yearnin' fer",
-    "restartedBots": "Sent the bots back to the depths!",
-    "contextMenu": {
-      "copyUsername": "Snatch Pirate Name",
-      "copyCommand": "Snatch Command"
-    }
+    "typeFilter": "",
+    "allTypes": "All hands",
+    "timeRange": "",
+    "anyTime": "",
+    "clearTimeRange": "",
+    "today": "",
+    "yesterday": "",
+    "showingCount": "",
+    "showMore": "",
+    "unknownUser": "",
+    "unknownType": "The rest o' 'em",
+    "types": {
+      "EXECUTE_COMMAND": "",
+      "BOT_DESIRED_STATE_CHANGE": "",
+      "BOT_RESTART": "",
+      "PLUGIN_RPC": ""
+    },
+    "sentence": {
+      "command": "",
+      "changedState": "",
+      "restartedBots": "",
+      "pluginRpc": "",
+      "unknown": "",
+      "started_one": "",
+      "started_other": "",
+      "stopped_one": "",
+      "stopped_other": "",
+      "restarted_one": "",
+      "restarted_other": ""
+    },
+    "empty": {
+      "title": "",
+      "description": ""
+    },
+    "filteredEmpty": {
+      "title": "",
+      "description": "",
+      "clear": "Swab the filters"
+    },
+    "detail": {
+      "title": "",
+      "close": "",
+      "missing": "",
+      "copyField": "",
+      "copyCommand": "",
+      "user": "Buccaneer",
+      "email": "Parrot mail",
+      "time": "Hourglass",
+      "state": "",
+      "stateRunning": "Aye! Sailin'",
+      "stateStopped": "Ship at rest",
+      "botCount": "Crew",
+      "botIds": "",
+      "truncated": "",
+      "plugin": "",
+      "service": "",
+      "method": "",
+      "status": "",
+      "botId": "",
+      "taskId": "",
+      "data": "",
+      "entryId": ""
+    },
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
+    "dayCount_one": "{{count}} parchment",
+    "dayCount_other": "{{count}} parchments"
   },
   "toggleTheme": "Flip between dawn ‘n dusk",
-  "pickADate": "Choose yer date o' destiny",
   "scripts": {
-    "filterPlaceholder": "Filter script scrolls...",
-    "baseScriptDialog": {
-      "form": {
-        "scriptName": {
-          "min": "Script monikers must have at least 3 runes, matey!",
-          "max": "Script monikers must have at most 32 runes, arrr!",
-          "regex": "Use only lowercase letters, numbers, and dashes, me hearty. Name must start and finish with a letter or a number.",
-          "label": "Moniker",
-          "placeholder": "Me Pirate Script",
-          "description": "Name of the scroll yer scribblin’"
-        },
-        "elevatedPermissions": {
-          "label": "High Pirate Privileges",
-          "description": "This script runs with the might of a captain. Only the quartermasters can set it so, arrr!"
-        }
-      }
-    },
-    "addScriptDialog": {
-      "title": "Add new scroll to the chest",
-      "description": "Scripts be tiny programs that automate yer ship-work and other actions on the SoulFire server, arrr.",
-      "form": {
-        "cancel": "Lower anchor",
-        "add": "Chart course"
-      }
-    },
-    "updateScriptDialog": {
-      "title": "Overhaul scroll",
-      "description": "Refresh th’ scroll’s details, mate.",
-      "form": {
-        "cancel": "Lower anchor",
-        "update": "Patch it!"
-      }
-    },
     "removeToast": {
       "loading": "Throwing scripts overboard...",
       "success": "Scripts be overboard!",
@@ -618,36 +947,29 @@
       "loading": "Kickin’ script back to life...",
       "success": "Script be back from Davy Jones!",
       "error": "Script went under anyway—restart failed!"
-    },
-    "table": {
-      "type": "Cargo Type",
-      "scriptName": "Moniker",
-      "language": "Tongue o' Code",
-      "elevatedPermissions": "High Pirate Privileges",
-      "createdAt": "Set afloat",
-      "actions": "Duties"
-    },
-    "globalScript": "Worldly",
-    "instanceScript": "This hull only"
+    }
   },
   "contextMenu": {
+    "actions": "Duties",
     "instance": {
       "goToInstance": "Sail t' Fleet",
-      "duplicateInstance": "Make a Copy o' Instance",
+      "duplicateInstance": "Clone yer instance, matey!",
       "copyInstanceId": "Snatch Fleet ID",
       "copyInstanceName": "Snatch Fleet’s Moniker",
+      "actions": "",
       "deleteInstance": "Scuttle Hull"
     },
     "bot": {
       "goToBot": "Sail t' Bot",
+      "actions": "",
       "copyUsername": "Snatch Pirate Name",
-      "copyUuid": "Copy sailor ID",
+      "copyUuid": "Copy Pirate ID",
       "copyCoordinates": "Snatch Map Pieces (Coords)"
     },
     "plugin": {
-      "enable": "Hoist plugin!",
-      "disable": "Drop plugin!",
-      "openSettings": "Open the plugin chest",
+      "enable": "Sail onward",
+      "disable": "Drop anchor",
+      "openSettings": "Open the chart room",
       "copyPluginName": "Snatch Plugin’s Name",
       "copyVersion": "Snatch Version",
       "openWebsite": "Chart a course to th' plugin website"
@@ -659,7 +981,6 @@
     "openDirectory": "Open up th' treasure trove (data directory)",
     "openDirectoryError": "Couldn’t open th' data hold, matey!",
     "elapsed": "{{count}}s sailed by",
-    "quiet": "No fresh loot for {{count}} seconds. She may still be startin'. Snag a thread dump t'see what Java be schemin'.",
     "status": {
       "idle": "Not yet hoisted, matey",
       "preparing": "Stowin' Java an' ship's files for voyage",
@@ -672,7 +993,7 @@
     "noOutput": "Awaitin' th' sound o' the sea (process output)...",
     "noMatches": "No booty matched, matey.",
     "java": "Java cutlass (executable)",
-    "jar": "Server JAR (the rum barrel)",
+    "jar": "",
     "data": "Treasure Hold",
     "port": "RPC port o' call",
     "exit": "What number or warning did the process fly as she left (Exit code or signal)",
@@ -687,32 +1008,176 @@
     "jcmdHelp": "Thread dumps need jcmd from JDK 25, aye. Th' Java what comes with this ship don’t have it. Get yeself a JDK 25 an’ pick jcmd (jcmd.exe on Windows) from its bin hatch, savvy?",
     "openDump": "Open up th' thread dump booty",
     "filter": "Filter th' process bellowin's (output)",
-    "truncated": "{{count}} old log lines be buried. Ye can find all in the data trove.",
-    "privacy": "Reports do carry local trails an' last logs. Peer o'er 'em reports an' thread dumps fer secrets before sharin'. Nothin' leaves the ship 'less ye say so."
+    "privacy": "Reports do carry local trails an' last logs. Peer o'er 'em reports an' thread dumps fer secrets before sharin'. Nothin' leaves the ship 'less ye say so.",
+    "quiet_one": "",
+    "quiet_other": "",
+    "truncated_one": "",
+    "truncated_other": ""
   },
   "instanceUnavailable": {
     "title": "",
-    "description": ""
+    "description": "",
+    "retry": ""
   },
   "botUnavailable": {
     "title": "",
     "description": ""
   },
+  "discover": {
+    "noPluginsTitle": "",
+    "noPluginsDescription": "",
+    "search": "",
+    "noMatches": "",
+    "filterLabel": "",
+    "scope": "",
+    "tasks": {
+      "all": "All hands",
+      "connect": "",
+      "survive": "",
+      "chat": "",
+      "diagnose": "",
+      "other": "The rest o' 'em"
+    },
+    "enabledHeading": "",
+    "availableHeading": "On deck!",
+    "movesToAvailable": "",
+    "movesToEnabled": ""
+  },
   "sdk": {
-    "botOnline": "Aboard",
-    "botOffline": "Overboard"
+    "title": "",
+    "description": "",
+    "docs": "",
+    "connectionTitle": "",
+    "connectionDescription": "",
+    "serverUrl": "",
+    "noUrl": "",
+    "copyUrl": "",
+    "token": "",
+    "copyToken": "",
+    "tokenHelp": "",
+    "tokenSetupHelp": "",
+    "impersonatingHelp": "",
+    "generateToken": "",
+    "generating": "Drawin' treasure map...",
+    "tokenPermission": "",
+    "tokenError": "",
+    "tokenRetry": "",
+    "demoBody": "",
+    "demoBadge": "",
+    "localBadge": "",
+    "remoteBadge": "",
+    "unavailableBadge": "",
+    "missingUrlHelp": "",
+    "localHelp": "",
+    "integratedHelp": "",
+    "targetTitle": "",
+    "copyInstanceId": "Snatch Fleet ID",
+    "openBots": "",
+    "openAccounts": "",
+    "exampleTitle": "",
+    "language": "",
+    "recipe": "",
+    "bot": "Bot Buccaneer",
+    "botOnline": "Tied to the mast",
+    "botOffline": "Overboard",
+    "noBotsTitle": "",
+    "noBotsBody": "",
+    "stoppedTitle": "",
+    "stoppedBody": "",
+    "copyScript": "",
+    "copyAgentPrompt": "",
+    "previewAgentPrompt": "",
+    "agentPrompt": "",
+    "saveScript": "",
+    "runTitle": "",
+    "pythonRequirement": "",
+    "typescriptRequirement": "",
+    "shell": "",
+    "install": "",
+    "run": "",
+    "copyInstall": "",
+    "copyRun": "",
+    "replaceToken": "",
+    "version": "",
+    "recipes": {
+      "list-bots": {
+        "title": "",
+        "description": "",
+        "expected": ""
+      },
+      "read-state": {
+        "title": "",
+        "description": "",
+        "expected": ""
+      },
+      "send-chat": {
+        "title": "",
+        "description": "",
+        "expected": ""
+      }
+    },
+    "helpTitle": "",
+    "help": {
+      "connection": {
+        "title": "",
+        "body": ""
+      },
+      "authentication": {
+        "title": "",
+        "body": ""
+      },
+      "compatibility": {
+        "title": "",
+        "body": ""
+      }
+    },
+    "reference": "",
+    "moreExamples": ""
   },
   "minecraftActions": {
     "copyError": "Couldn't copy the words. Use HTTPS or allow the clipboard, matey.",
     "openError": "Couldn't open the link.",
     "popupBlocked": "Yer browser blocked the new tab, arr.",
-    "openLink": "Open link"
+    "openLink": ""
   },
   "instanceIcon": {
     "label": "Flag",
-    "description": "The fleet's flag shown in the app."
+    "description": "The fleet's flag shown in the app.",
+    "searchPlaceholder": "",
+    "empty": "",
+    "saveError": "",
+    "more_one": "",
+    "more_other": ""
   },
-  "unknown": "Unknown waters",
+  "unknown": "Mystery, uncharted waters",
   "minecraftHead": "Minecraft noggin",
-  "textFile": "Text scroll"
+  "textFile": "Text scroll",
+  "settingsPageName": {
+    "bot": "",
+    "account": "",
+    "proxy": "",
+    "ai": "",
+    "pathfinding": "",
+    "server": "",
+    "dev": ""
+  },
+  "livePill": {
+    "live": "",
+    "stale": "",
+    "paused": ""
+  },
+  "projectStats": {
+    "projects": "Fleets",
+    "connected": "",
+    "connectedShare": "",
+    "desired": "",
+    "desiredHint": "",
+    "attention": "",
+    "attentionHint": "",
+    "allClear": "",
+    "running_one": "",
+    "running_other": ""
+  },
+  "botFleetConnected_one": "",
+  "botFleetConnected_other": ""
 }

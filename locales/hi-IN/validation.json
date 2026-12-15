@@ -33,7 +33,10 @@
   "url": "मान्य URL दर्ज करें।",
   "jwt": "मान्य टोकन दर्ज करें।",
   "emailTooLong": "अधिकतम 255 अक्षर उपयोग करें।",
-  "jarSource": "आधिकारिक सर्वर या कस्टम jar चुनें।",
   "generationMode": "चुनें कि मौजूदा खातों का क्या किया जाए।",
-  "userRole": "कोई भूमिका चुनें।"
+  "userRole": "कोई भूमिका चुनें।",
+  "serverUrl": "",
+  "pattern": "",
+  "minLength_one": "",
+  "minLength_other": ""
 }

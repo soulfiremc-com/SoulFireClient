@@ -4,32 +4,62 @@
   "cancel": "Отмена",
   "save": "Сохранить",
   "saving": "Сохраняется...",
+  "demoReadOnly": "",
+  "errorToast": {
+    "connection": "",
+    "authentication": "",
+    "permission": ""
+  },
+  "analyticsConsent": {
+    "title": "",
+    "description": "",
+    "cookieless": "",
+    "accept": "",
+    "decline": "",
+    "preferences": "",
+    "privacyPolicy": "",
+    "cookiePolicy": ""
+  },
   "error": {
     "noAddressOrToken": "Адрес сервера или токен не найдены",
     "page": {
-      "title": "Ошибка",
-      "description": "Страница не загрузилась. Откройте консоль для получения дополнительной информации.",
       "logOut": "Выйти",
       "reloadPage": "Перезагрузить страницу",
-      "showDetails": "Показать детали"
-    },
-    "connectionFailed": "Не удалось подключиться к серверу SoulFire."
+      "showDetails": "Показать детали",
+      "connectionSettings": "",
+      "restartLocalServer": "",
+      "reconnecting": "",
+      "kindTitle": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": "Ошибка"
+      },
+      "recovery": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": ""
+      }
+    }
+  },
+  "navigation": {
+    "pending": ""
   },
   "queryStatus": {
     "failed": "",
     "retry": "",
+    "retryNow": "",
+    "connectionLost": "",
     "stale": ""
   },
   "notFound": {
     "page": {
       "title": "Не найдено",
       "description": "По этому адресу нет страницы.",
-      "logOut": "Выйти",
+      "home": "",
       "reloadPage": "Перезагрузить страницу"
     }
-  },
-  "pending": {
-    "connecting": "Подключение..."
   },
   "dialog": {
     "about": {
@@ -53,10 +83,12 @@
     },
     "support": {
       "title": "Поддержать SoulFire",
-      "description": "SoulFire — это бесплатный проект с открытым исходным кодом, созданный сообществом с любовью.",
       "body": "Если SoulFire был полезен вам, пожалуйста, рассмотрите возможность поддержать проект. Ваш вклад помогает покрывать расходы на сервер, финансировать разработку и сохранять SoulFire бесплатным для всех.",
       "dismiss": "Может быть позже",
-      "action": "Поддержать SoulFire"
+      "action": "Поддержать SoulFire",
+      "alreadySupport": "",
+      "neverRemind": "",
+      "reminderFrequency": ""
     },
     "createInstance": {
       "title": "Создать новый экземпляр",
@@ -97,9 +129,16 @@
         "fromUrl": "Из URL-адреса",
         "firstClipboardItem": "В буфере обмена несколько элементов. SoulFire использует первый элемент.",
         "fromClipboard": "Из буфера обмена",
+        "clipboardError": "",
+        "fileError": "",
+        "emptyFile": "",
+        "unsupportedFile": "",
+        "emptyClipboard": "",
         "textarea": {
+          "label": "",
           "placeholder": "Вставьте текст сюда...",
-          "submit": "Загрузить из текста"
+          "submit": "Загрузить из текста",
+          "empty": ""
         }
       },
       "url": {
@@ -107,7 +146,7 @@
         "form": {
           "url": {
             "placeholder": "Вставьте URL сюда...",
-            "empty": "Пожалуйста, введите правильную ссылку"
+            "empty": "Введите действительный URL."
           }
         },
         "submit": "Загрузить из URL",
@@ -124,13 +163,22 @@
       "title": "Удалить экземпляр?",
       "description": "Это навсегда удалит «{{name}}» и связанные данные. Отменить это нельзя.",
       "descriptionUnnamed": "Это навсегда удалит этот экземпляр и его данные. Отменить это нельзя."
+    },
+    "importConfiguration": {
+      "title": "",
+      "description": "",
+      "confirm": ""
     }
   },
   "commandInput": {
+    "label": "",
+    "suggestions": "",
     "placeholder": "Введите команду (введите 'help' для списка)",
-    "emptySuggestions": "Начните вводить для получения подсказок или нажмите Tab.",
     "noSuggestions": "Подсказки отсутствуют.",
-    "emptySuggestionsPrefix": "Начните вводить, чтобы получить подсказки, или нажмите"
+    "suggestionsUnavailable": "",
+    "botNotReady": "",
+    "connectionLost": "",
+    "demoUnavailable": ""
   },
   "controls": {
     "start": "Запуск",
@@ -142,12 +190,12 @@
     "startToast": {
       "loading": "Запуск ботов...",
       "success": "Состояние бота обновлено",
-      "error": "Не удалось запустить ботов"
+      "error": ""
     },
     "restartToast": {
       "loading": "Перезапуск ботов...",
       "success": "Боты переподключаются",
-      "error": "Не удалось перезапустить ботов"
+      "error": ""
     },
     "stopToast": {
       "loading": "Остановка ботов...",
@@ -157,9 +205,11 @@
     "permissionDenied": "У вас нет разрешения на запуск или остановку ботов в этом экземпляре.",
     "serverUpdateRequired": "Сервер не сообщил о разрешениях на управление ботами. Проверьте, совпадают ли версии вашего сервера и клиента.",
     "startBots": "Запустить ботов",
-    "moreActions": "Другие действия с ботами",
+    "allRunning": "",
     "generateFirst": "Создайте аккаунты, чтобы запустить своих первых ботов.",
     "startCountHelp": "Запускает дополнительных ботов. Уже работающие боты останутся подключёнными.",
+    "target": "",
+    "changeTarget": "",
     "startAllCount": "Запустить все {{count}}",
     "validCount": "",
     "positiveCount": "",
@@ -181,13 +231,16 @@
     "restartCount_other": ""
   },
   "botFleetSummary": "{{online}} подключено · {{desired}} должны работать · {{total}} всего",
-  "icon": {
-    "invalidName": "Недопустимое имя иконки: {{name}}"
-  },
+  "botFleetSummaryEmpty": "",
   "dataTable": {
     "noResults": "Нет данных.",
-    "rowsSelected": "Выбрано {{amount}} из {{total}} строк",
+    "noMatches": {
+      "title": "",
+      "description": ""
+    },
+    "clearFilters": "Очистить фильтры",
     "rowsPerPage": "Строк на странице",
+    "sliderLabel": "",
     "currentPage": "Страниц {{page}} из {{total}}",
     "goFirst": "Перейти на первую страницу",
     "goPrevious": "Вернуться на предыдущую страницу",
@@ -195,7 +248,6 @@
     "goLast": "Перейти на последнюю страницу",
     "selectAll": "Выбрать все",
     "selectRow": "Выбрать строку",
-    "selected": "{{count}} выбрано",
     "clearSelection": "Очистить выбор",
     "escape": "Esc",
     "filter": "Фильтр",
@@ -232,6 +284,8 @@
     "addSorting": "Добавьте сортировку для организации строк.",
     "addSort": "Добавить сортировку",
     "resetSorting": "Сбросить сортировку",
+    "removeSort": "",
+    "reorderSort": "",
     "columnHeader": {
       "asc": "По возрастанию",
       "desc": "По убыванию",
@@ -268,63 +322,182 @@
     "sortDirection": "Направление сортировки",
     "selectJoinOperator": "Выбрать оператор объединения",
     "joinOperator": "Оператор объединения",
-    "escapeKey": "Escape",
+    "escapeKey": "",
     "selectDate": "Выбрать дату",
     "selectDateRange": "Выбрать диапазон дат",
     "clearFilter": "Очистить фильтр «{{title}}»",
-    "clearFilters": "Очистить фильтры",
     "clear": "Очистить",
     "from": "От",
     "to": "До",
     "sortDirectionFor": "Направление сортировки: {{column}}",
     "minValue": "Минимальное значение: {{label}}",
-    "maxValue": "Максимальное значение: {{label}}"
+    "maxValue": "Максимальное значение: {{label}}",
+    "rowsSelected_one": "",
+    "rowsSelected_few": "",
+    "rowsSelected_many": "",
+    "rowsSelected_other": "",
+    "selected_one": "",
+    "selected_few": "",
+    "selected_many": "",
+    "selected_other": ""
   },
   "pluginCard": {
-    "version": "Версия: {{version}}",
-    "author": "Автор: {{author}}",
-    "license": "Лицензия: {{license}}",
-    "website": "Сайт"
+    "website": "Сайт",
+    "meta": "",
+    "configure": "",
+    "enable": ""
   },
   "settingsPage": {
+    "sections": {
+      "provider": {
+        "title": "",
+        "description": ""
+      },
+      "requests": {
+        "title": "",
+        "description": ""
+      },
+      "movement": {
+        "title": "",
+        "description": ""
+      },
+      "costs": {
+        "title": "",
+        "description": ""
+      },
+      "search": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "autoSave": "",
     "saveError": "Не удалось сохранить: {{name}}",
-    "namespacesNotFound": "Настройки пространства имен не найдены",
     "stringList": {
       "newEntry": "",
       "entry": "",
       "removeEntry": "",
-      "saveError": "Не удалось сохранить: {{name}}",
       "placeholder": "Добавить новую запись...",
       "add": "Добавить",
-      "remove": "Удалить"
+      "remove": "Удалить",
+      "removeAll": "",
+      "undo": "",
+      "count_one": "{{count}} запись",
+      "count_few": "{{count}} записи",
+      "count_many": "{{count}} записей",
+      "count_other": "{{count}} записи",
+      "removedAll_one": "",
+      "removedAll_few": "",
+      "removedAll_many": "",
+      "removedAll_other": ""
     },
     "combo": {
-      "searchPlaceholder": "Поиск значения..."
+      "searchPlaceholder": "Поиск значения...",
+      "selectPlaceholder": "",
+      "empty": "",
+      "more_one": "",
+      "more_few": "",
+      "more_many": "",
+      "more_other": ""
     },
     "invalidNumberToast": {
-      "title": "Неверное число",
       "description": "Значение должно быть от {{min}} до {{max}}"
     },
-    "minMaxLegend": "Настройки минимума и максимума"
+    "saving": "Сохраняется...",
+    "saved": "",
+    "notSaved": "",
+    "defaultValue": "",
+    "resetToDefault": "",
+    "filter": "",
+    "filterPlaceholder": "",
+    "closeFilter": "",
+    "searchEverywhere": "",
+    "noMatches": "",
+    "otherPages": "",
+    "demoNotSaved": "",
+    "scope": {
+      "instance": "",
+      "server": ""
+    },
+    "minMaxLegend": "Настройки минимума и максимума",
+    "generalSection": "",
+    "onThisPage": "",
+    "otherSection": "",
+    "rangeValue": "",
+    "advanced_one": "",
+    "advanced_few": "",
+    "advanced_many": "",
+    "advanced_other": ""
   },
   "terminal": {
+    "actions": {
+      "run_command": "",
+      "suggest_command": "",
+      "copy_to_clipboard": "Скопировать в буфер обмена",
+      "open_url": "",
+      "unavailable": ""
+    },
     "noLogs": "Пока нет логов. Выполните команду для вывода логов.",
-    "demo-1": "Добро пожаловать в демонстрационный режим! 🧪",
-    "demo-2": "Это экземпляр SoulFire только для чтения",
-    "demo-3": "Ознакомьтесь со всеми меню и функциями перед установкой SoulFire :D",
-    "demo-4": "Не стесняйтесь присоединиться к нашему серверу Discord: https://soulfiremc.com/discord"
+    "noLogsReadOnly": "",
+    "logsNoPermission": {
+      "title": "",
+      "description": ""
+    },
+    "logsDenied": "",
+    "botLogsNoPermission": {
+      "title": "",
+      "description": ""
+    },
+    "jumpToLatest": "",
+    "commandsNoPermission": {
+      "title": "",
+      "description": ""
+    },
+    "demo": {
+      "welcome": "",
+      "logs": "",
+      "commands": "",
+      "install": "",
+      "discord": ""
+    },
+    "toolbar": {
+      "label": "",
+      "search": "",
+      "levelFilter": "",
+      "all": "Все",
+      "levels": {
+        "FATAL": "",
+        "ERROR": "Ошибка",
+        "WARN": "",
+        "INFO": "",
+        "DEBUG": "",
+        "TRACE": ""
+      },
+      "pause": "Пауза",
+      "resume": "Возобновить",
+      "clear": "",
+      "clearHint": "",
+      "download": "",
+      "cleared": "",
+      "noMatches": ""
+    }
   },
-  "uiBreadcrumb": {
-    "more": "Ещё"
-  },
+  "skipToContent": "",
   "uiDialog": {
     "close": "Закрыть"
   },
   "uiSheet": {
     "close": "Закрыть"
   },
+  "updateReady": {
+    "title": "",
+    "description": "",
+    "restart": "",
+    "later": ""
+  },
   "uiSidebar": {
-    "toggle": "Переключить боковую панель"
+    "toggle": "Переключить боковую панель",
+    "title": "",
+    "description": ""
   },
   "window": {
     "minimize": "Свернуть",
@@ -345,14 +518,11 @@
   },
   "castMenu": {
     "title": "Транслировать экран",
-    "disconnected": "Отключен от {{device}}",
-    "alreadyConnected": "Уже подключен к {{device}}",
     "connectToast": {
       "loading": "Подключение к {{device}}...",
       "success": "Подключено к {{device}}",
       "error": "Не удалось подключиться к {{device}}"
     },
-    "noDevices": "Устройства не найдены",
     "broadcastToast": {
       "loading": "Транслирование сообщения...",
       "success": "Сообщение отправлено",
@@ -360,37 +530,196 @@
     }
   },
   "commandPalette": {
+    "title": "",
+    "trigger": "",
+    "triggerLabel": "",
+    "shortcutHint": "",
+    "description": "",
+    "placeholder": "",
+    "emptyTitle": "",
+    "emptyHint": "",
+    "emptyTitlePartial": "",
+    "emptyHintPartial": "",
+    "loading": "",
+    "loadError": "",
+    "retry": "Повторить",
+    "index": {
+      "progress": "",
+      "server": "",
+      "serverFailed": "",
+      "failed_one": "",
+      "failed_few": "",
+      "failed_many": "",
+      "failed_other": "",
+      "failedWithServer_one": "",
+      "failedWithServer_few": "",
+      "failedWithServer_many": "",
+      "failedWithServer_other": ""
+    },
+    "copyProjectId": "Скопировать ID экземпляра",
+    "copyUrl": "",
+    "copied": "",
+    "refresh": "",
+    "clearRecents": "",
+    "actionError": "",
+    "serverOverview": "",
+    "serverContext": "",
+    "browseProject": "",
+    "allProjects": "",
+    "changeScope": "",
+    "searchAllProjects": "",
+    "pickProjectPlaceholder": "",
+    "browsingPlaceholder": "",
+    "projectUnavailable": "",
+    "matchedBy": "",
+    "filterLabel": "",
+    "filters": {
+      "all": "Все",
+      "projects": "Экземпляры",
+      "bots": "Боты",
+      "scripts": "Скрипты",
+      "settings": "Настройки",
+      "actions": "Действия"
+    },
+    "pin": "",
+    "unpin": "",
+    "pinLabel": "",
+    "unpinLabel": "",
+    "confirm": {
+      "description": "",
+      "confirmStart": "Запустить ботов",
+      "confirmStop": "",
+      "confirmRestart": "",
+      "cancel": "Отмена",
+      "unavailable": "",
+      "start_one": "",
+      "start_few": "",
+      "start_many": "",
+      "start_other": "",
+      "stop_one": "",
+      "stop_few": "",
+      "stop_many": "",
+      "stop_other": "",
+      "restart_one": "",
+      "restart_few": "",
+      "restart_many": "",
+      "restart_other": ""
+    },
     "feedback": {
+      "start": {
+        "loading": "",
+        "error": "",
+        "success_one": "",
+        "success_few": "",
+        "success_many": "",
+        "success_other": ""
+      },
+      "stop": {
+        "loading": "",
+        "error": "",
+        "success_one": "",
+        "success_few": "",
+        "success_many": "",
+        "success_other": ""
+      },
+      "restart": {
+        "loading": "",
+        "error": "",
+        "success_one": "",
+        "success_few": "",
+        "success_many": "",
+        "success_other": ""
+      },
       "activate": {
-        "loading": "Включение скрипта...",
-        "success": "Скрипт включён",
+        "loading": "Активация скрипта...",
+        "success": "Скрипт возобновлён",
         "error": "Не удалось включить скрипт. Повторите попытку."
       },
       "deactivate": {
         "loading": "Выключение скрипта...",
-        "success": "Скрипт выключен",
+        "success": "Скрипт приостановлен",
         "error": "Не удалось выключить скрипт. Повторите попытку."
-      }
+      },
+      "busy": "",
+      "demo": ""
     },
     "operations": {
+      "startBot": "",
+      "stopBot": "",
+      "restartBot": "",
       "activateScript": "Включить скрипт {{name}}",
-      "deactivateScript": "Выключить скрипт {{name}}"
+      "deactivateScript": "Выключить скрипт {{name}}",
+      "startBots_one": "Запустить {{count}} бота",
+      "startBots_few": "Запустить {{count}} бота",
+      "startBots_many": "Запустить {{count}} ботов",
+      "startBots_other": "Запустить {{count}} ботов",
+      "stopBots_one": "Остановить {{count}} бота",
+      "stopBots_few": "Остановить {{count}} бота",
+      "stopBots_many": "Остановить {{count}} ботов",
+      "stopBots_other": "Остановить {{count}} ботов",
+      "retryBots_one": "",
+      "retryBots_few": "",
+      "retryBots_many": "",
+      "retryBots_other": ""
     },
     "status": {
-      "active": "Вкл.",
-      "paused": "Выкл."
-    }
+      "connected": "Подключён",
+      "starting": "Запуск",
+      "retrying": "Повторная попытка",
+      "failed": "Не удалось",
+      "stopping": "Остановка",
+      "stopped": "Остановлен",
+      "active": "",
+      "paused": "Приостановлено"
+    },
+    "theme": {
+      "light": "",
+      "dark": "",
+      "system": ""
+    },
+    "keys": {
+      "navigate": "",
+      "select": "",
+      "close": "Закрыть",
+      "back": "Назад"
+    },
+    "groups": {
+      "pinned": "",
+      "recent": "",
+      "navigation": "",
+      "currentProject": "",
+      "projects": "Экземпляры",
+      "settings": "Настройки",
+      "bots": "Боты",
+      "scripts": "Скрипты",
+      "admin": "",
+      "actions": "Действия",
+      "results": "",
+      "projectPages": ""
+    },
+    "missingPin": {
+      "label": "",
+      "description": ""
+    },
+    "moreResults_one": "",
+    "moreResults_few": "",
+    "moreResults_many": "",
+    "moreResults_other": "",
+    "pinLimit_one": "",
+    "pinLimit_few": "",
+    "pinLimit_many": "",
+    "pinLimit_other": ""
   },
   "instanceSidebar": {
     "readDocumentation": "Прочитать документацию",
-    "backToDashboard": "Назад к экземплярам",
+    "backToDashboard": "",
     "deleteToast": {
       "loading": "Удаление экземпляра...",
       "success": "Экземпляр удален",
       "error": "Не удалось удалить экземпляр"
     },
     "instancesGroup": "Экземпляры",
-    "createInstance": "Создать экземпляр",
+    "createInstance": "Дублировать",
     "loadProfileToast": {
       "loading": "Загрузка профиля...",
       "success": "Профиль загружен",
@@ -399,6 +728,7 @@
     "loadProfile": "Загрузить профиль",
     "loadFromFile": "Загрузить из файла",
     "profileSaved": "Профиль сохранён",
+    "profileSaveError": "",
     "saveProfile": "Сохранить профиль",
     "deleteInstance": "Удалить экземпляр",
     "controlsGroup": "Управление",
@@ -408,30 +738,32 @@
     "audit-log": "Журнал аудита",
     "settingsGroup": "Настройки",
     "extensionsGroup": "Расширения",
-    "botSettings": "Настройки ботов",
     "accountSettings": "Аккаунты",
     "metaSettings": "Настройки экземпляра",
     "proxySettings": "Прокси",
-    "aiSettings": "Настройки ИИ",
-    "pathfindingSettings": "Настройки поиска пути",
     "discoverPlugins": "Плагины",
-    "instanceScripts": "Скрипты"
+    "togglePluginSettings": "",
+    "instanceScripts": "Скрипты",
+    "configurationFileType": "",
+    "exportWarning": "",
+    "fleetStatusEmpty": "",
+    "fleetStatus_one": "",
+    "fleetStatus_few": "",
+    "fleetStatus_many": "",
+    "fleetStatus_other": ""
   },
   "userSidebar": {
     "readDocumentation": "Прочитать документацию",
     "userGroup": "Пользователь",
     "instances": "Экземпляры",
     "access": "Доступ",
-    "createInstance": "Создать экземпляр",
+    "createInstance": "Дублировать",
     "settings": "Настройки",
     "adminGroup": "Администратор",
     "adminOverview": "Обзор",
     "adminLogs": "Логи",
     "adminTerminal": "Терминал",
     "users": "Пользователи",
-    "adminScripts": "Скрипты",
-    "serverSettings": "Настройки сервера",
-    "devSettings": "Настройки разработчика",
     "theme": {
       "title": "Тема",
       "system": "Системная",
@@ -449,7 +781,8 @@
     "logOutToast": {
       "loading": "Выходим...",
       "success": "Вы вышли",
-      "error": "Не удалось выйти из системы"
+      "error": "Не удалось выйти из системы",
+      "stopError": ""
     },
     "exit": "Выход",
     "stopImpersonating": "Прекратить притворяться",
@@ -468,6 +801,21 @@
     "bots": "Боты"
   },
   "noInstancesFound": "Экземпляры не найдены",
+  "noInstancesDescription": "",
+  "noInstancesNoPermission": "",
+  "firstProject": {
+    "name": "",
+    "creating": "",
+    "creatingDescription": "",
+    "error": ""
+  },
+  "pageDescription": {
+    "bots": "",
+    "accountSettings": "",
+    "proxySettings": "",
+    "audit-log": "",
+    "instances": ""
+  },
   "pageName": {
     "terminal": "Терминал",
     "logs": "Логи",
@@ -483,25 +831,19 @@
     "accountSettings": "Аккаунты",
     "metaSettings": "Настройки экземпляра",
     "discoverPlugins": "Плагины",
-    "adminScripts": "Скрипты",
     "instanceScripts": "Скрипты"
   },
   "access": {
     "webdav": {
       "title": "Доступ через WebDAV",
       "description": "WebDAV предоставляет доступ к файлам экземпляра, скриптам и другим файлам.",
-      "publicAddress": "Публичный WebDAV адрес",
-      "personalToken": "Персональный токен WebDAV",
       "securityWarning": "Держите личный WebDAV-токен в секрете. Он дает доступ к вашим файлам. Используйте токен как свой WebDAV-пароль. Имя пользователя не требуется. Если приложение требует его, введите любое значение, например, \\\"soulfire\\\".",
       "addressDescription": "Используйте этот адрес для доступа к своим файлам. Некоторые клиенты требуют dav:// или davs:// вместо http:// или https://."
     },
     "api": {
       "title": "Доступ через API",
       "description": "Используйте API SoulFire, чтобы управлять экземплярами из своих программ.",
-      "publicAddress": "Публичный API адрес",
-      "personalToken": "Персональный токен API",
-      "securityWarning": "Держите свой персональный API-токен в секрете. Он предоставляет доступ к API.",
-      "addressDescription": "Используйте этот адрес для доступа к API."
+      "securityWarning": "Держите свой персональный API-токен в секрете. Он предоставляет доступ к API."
     },
     "token": {
       "generate": "Сгенерировать токен",
@@ -509,10 +851,13 @@
       "generating": "Генерация токена...",
       "success": "Токен успешно сгенерирован",
       "error": "Не удалось сгенерировать токен",
-      "copy": "Копировать токен"
+      "copy": "Копировать токен",
+      "label": "",
+      "noPermission": ""
     },
     "address": {
-      "copy": "Скопировать адрес"
+      "copy": "Скопировать адрес",
+      "label": "Адрес"
     },
     "documentation": "Документация",
     "howToConnect": "Как подключиться"
@@ -526,9 +871,9 @@
   "searchWithGoogle": "Искать в Google",
   "copyToClipboard": "Скопировать в буфер обмена",
   "clipboardCopy": {
-    "loading": "Копирование в буфер обмена...",
     "success": "\"{{content}}\" скопирован в буфер обмена",
-    "error": "Ошибка копирования в буфер обмена"
+    "error": "Ошибка копирования в буфер обмена",
+    "sensitiveSuccess": ""
   },
   "instanceName": {
     "required": "",
@@ -540,8 +885,7 @@
   "userSettings": {
     "avatar": {
       "title": "Аватар",
-      "description": "Ваш аватар пользователя основан на вашем email-адресе. Вы можете изменить аватар для вашего email-адреса на",
-      "gravatar": "Gravatar"
+      "hint": ""
     },
     "username": {
       "uiName": "Имя пользователя",
@@ -551,62 +895,95 @@
       "uiName": "E-mail",
       "description": "Ваш email используется для входа и уведомлений."
     },
+    "autoSave": "",
+    "noPermission": "",
     "saved": "",
     "conflict": "",
     "saveError": "Не удалось обновить: {{field}}"
   },
   "auditLog": {
-    "filterPlaceholder": "Фильтровать журнал аудита...",
-    "user": "Пользователь",
-    "action": "Действие",
-    "type": "Тип",
-    "timestamp": "Временная метка",
+    "refresh": "Обновить",
     "searchUsers": "Поиск пользователей...",
-    "searchTimestamps": "Поиск по временным меткам...",
-    "executedCommand": "Выполнена команда: {{data}}",
-    "changedBotDesiredState": "Изменено требуемое состояние бота",
-    "restartedBots": "Боты перезапущены",
-    "contextMenu": {
-      "copyUsername": "Скопировать имя пользователя",
-      "copyCommand": "Скопировать команду"
-    }
+    "typeFilter": "",
+    "allTypes": "Все",
+    "timeRange": "",
+    "anyTime": "",
+    "clearTimeRange": "",
+    "today": "",
+    "yesterday": "",
+    "showingCount": "",
+    "showMore": "",
+    "unknownUser": "",
+    "unknownType": "Другое",
+    "types": {
+      "EXECUTE_COMMAND": "",
+      "BOT_DESIRED_STATE_CHANGE": "",
+      "BOT_RESTART": "",
+      "PLUGIN_RPC": ""
+    },
+    "sentence": {
+      "command": "",
+      "changedState": "",
+      "restartedBots": "",
+      "pluginRpc": "",
+      "unknown": "",
+      "started_one": "",
+      "started_few": "",
+      "started_many": "",
+      "started_other": "",
+      "stopped_one": "",
+      "stopped_few": "",
+      "stopped_many": "",
+      "stopped_other": "",
+      "restarted_one": "",
+      "restarted_few": "",
+      "restarted_many": "",
+      "restarted_other": ""
+    },
+    "empty": {
+      "title": "",
+      "description": ""
+    },
+    "filteredEmpty": {
+      "title": "",
+      "description": "",
+      "clear": "Очистить фильтры"
+    },
+    "detail": {
+      "title": "",
+      "close": "",
+      "missing": "",
+      "copyField": "",
+      "copyCommand": "",
+      "user": "Пользователь",
+      "email": "E-mail",
+      "time": "Время",
+      "state": "",
+      "stateRunning": "Запущен",
+      "stateStopped": "Остановлен",
+      "botCount": "Боты",
+      "botIds": "",
+      "truncated": "",
+      "plugin": "",
+      "service": "",
+      "method": "",
+      "status": "",
+      "botId": "",
+      "taskId": "",
+      "data": "",
+      "entryId": ""
+    },
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
+    "dayCount_one": "{{count}} запись",
+    "dayCount_few": "{{count}} записи",
+    "dayCount_many": "{{count}} записей",
+    "dayCount_other": "{{count}} записи"
   },
   "toggleTheme": "Переключить тему",
-  "pickADate": "Выберите дату",
   "scripts": {
-    "filterPlaceholder": "Фильтровать скрипты...",
-    "baseScriptDialog": {
-      "form": {
-        "scriptName": {
-          "min": "Имя скрипта должно содержать не менее 3 символов",
-          "max": "Имя скрипта должно содержать не более 32 символов",
-          "regex": "Используйте строчные буквы, цифры и дефисы. Имя должно начинаться и заканчиваться буквой или цифрой.",
-          "label": "Имя",
-          "placeholder": "Мой скрипт",
-          "description": "Название скрипта."
-        },
-        "elevatedPermissions": {
-          "label": "Повышенные права доступа",
-          "description": "Скрипт запускается с повышенными правами. Только администраторы могут включить эту опцию."
-        }
-      }
-    },
-    "addScriptDialog": {
-      "title": "Добавить новый скрипт",
-      "description": "Скрипты — это небольшие программы, которые автоматизируют задачи и другие действия на сервере SoulFire.",
-      "form": {
-        "cancel": "Отмена",
-        "add": "Добавить"
-      }
-    },
-    "updateScriptDialog": {
-      "title": "Обновить скрипт",
-      "description": "Обновить информацию о скрипте.",
-      "form": {
-        "cancel": "Отмена",
-        "update": "Обновить"
-      }
-    },
     "removeToast": {
       "loading": "Удаление скрипта...",
       "success": "Скрипты удален",
@@ -626,35 +1003,28 @@
       "loading": "Перезапуск скрипта...",
       "success": "Скрипт перезапущен",
       "error": "Не удалось перезапустить скрипт"
-    },
-    "table": {
-      "type": "Тип",
-      "scriptName": "Имя",
-      "language": "Язык",
-      "elevatedPermissions": "Повышенные права доступа",
-      "createdAt": "Дата создания",
-      "actions": "Действия"
-    },
-    "globalScript": "Глобальный",
-    "instanceScript": "Экземпляр"
+    }
   },
   "contextMenu": {
+    "actions": "Действия",
     "instance": {
       "goToInstance": "Перейти к экземпляру",
       "duplicateInstance": "Дублировать экземпляр",
       "copyInstanceId": "Скопировать ID экземпляра",
       "copyInstanceName": "Скопировать имя экземпляра",
+      "actions": "",
       "deleteInstance": "Удалить экземпляр"
     },
     "bot": {
       "goToBot": "Перейти к боту",
+      "actions": "",
       "copyUsername": "Скопировать имя пользователя",
-      "copyUuid": "Копировать ID профиля",
+      "copyUuid": "Скопировать ID профиля",
       "copyCoordinates": "Скопировать координаты"
     },
     "plugin": {
-      "enable": "Включить",
-      "disable": "Отключить",
+      "enable": "Возобновить",
+      "disable": "Пауза",
       "openSettings": "Открыть настройки",
       "copyPluginName": "Скопировать имя плагина",
       "copyVersion": "Скопировать версию",
@@ -667,7 +1037,6 @@
     "openDirectory": "Открыть каталог данных",
     "openDirectoryError": "Не удалось открыть каталог данных",
     "elapsed": "",
-    "quiet": "Нет нового вывода в течение {{count}} секунд. Запуск, возможно, всё ещё продолжается. Для просмотра операций Java сделайте дамп потоков.",
     "status": {
       "idle": "Не запущено",
       "preparing": "Подготовка Java и серверных файлов",
@@ -680,7 +1049,7 @@
     "noOutput": "Ожидание вывода процесса...",
     "noMatches": "Нет подходящего вывода.",
     "java": "Java-исполняемый файл",
-    "jar": "Серверный JAR-файл",
+    "jar": "Jar сервера",
     "data": "Каталог с данными",
     "port": "RPC-порт",
     "exit": "Код завершения или сигнал",
@@ -695,20 +1064,135 @@
     "jcmdHelp": "Для создания дампа потоков нужен jcmd из JDK 25. Встроенная Java runtime его не содержит. Установите JDK 25 и выберите jcmd (jcmd.exe в Windows) в его папке bin.",
     "openDump": "Открыть дамп потоков",
     "filter": "Фильтровать вывод процесса",
-    "truncated": "",
-    "privacy": "Отчёты содержат локальные пути и последние логи. Перед отправкой убедитесь, что в отчётах и дампах потоков нет личной информации. Ничего не отправляется автоматически."
+    "privacy": "Отчёты содержат локальные пути и последние логи. Перед отправкой убедитесь, что в отчётах и дампах потоков нет личной информации. Ничего не отправляется автоматически.",
+    "quiet_one": "",
+    "quiet_few": "",
+    "quiet_many": "",
+    "quiet_other": "",
+    "truncated_one": "",
+    "truncated_few": "",
+    "truncated_many": "",
+    "truncated_other": ""
   },
   "instanceUnavailable": {
     "title": "",
-    "description": ""
+    "description": "",
+    "retry": ""
   },
   "botUnavailable": {
     "title": "",
     "description": ""
   },
+  "discover": {
+    "noPluginsTitle": "",
+    "noPluginsDescription": "",
+    "search": "",
+    "noMatches": "",
+    "filterLabel": "",
+    "scope": "",
+    "tasks": {
+      "all": "Все",
+      "connect": "",
+      "survive": "",
+      "chat": "",
+      "diagnose": "",
+      "other": "Другое"
+    },
+    "enabledHeading": "",
+    "availableHeading": "Доступно",
+    "movesToAvailable": "",
+    "movesToEnabled": ""
+  },
   "sdk": {
+    "title": "",
+    "description": "",
+    "docs": "",
+    "connectionTitle": "",
+    "connectionDescription": "",
+    "serverUrl": "",
+    "noUrl": "",
+    "copyUrl": "",
+    "token": "",
+    "copyToken": "",
+    "tokenHelp": "",
+    "tokenSetupHelp": "",
+    "impersonatingHelp": "",
+    "generateToken": "",
+    "generating": "Генерация токена...",
+    "tokenPermission": "",
+    "tokenError": "",
+    "tokenRetry": "",
+    "demoBody": "",
+    "demoBadge": "",
+    "localBadge": "",
+    "remoteBadge": "",
+    "unavailableBadge": "",
+    "missingUrlHelp": "",
+    "localHelp": "",
+    "integratedHelp": "",
+    "targetTitle": "",
+    "copyInstanceId": "Скопировать ID экземпляра",
+    "openBots": "",
+    "openAccounts": "",
+    "exampleTitle": "",
+    "language": "",
+    "recipe": "",
+    "bot": "Бот",
     "botOnline": "Подключён",
-    "botOffline": "Отключён"
+    "botOffline": "Отключён",
+    "noBotsTitle": "",
+    "noBotsBody": "",
+    "stoppedTitle": "",
+    "stoppedBody": "",
+    "copyScript": "",
+    "copyAgentPrompt": "",
+    "previewAgentPrompt": "",
+    "agentPrompt": "",
+    "saveScript": "",
+    "runTitle": "",
+    "pythonRequirement": "",
+    "typescriptRequirement": "",
+    "shell": "",
+    "install": "",
+    "run": "",
+    "copyInstall": "",
+    "copyRun": "",
+    "replaceToken": "",
+    "version": "",
+    "recipes": {
+      "list-bots": {
+        "title": "",
+        "description": "",
+        "expected": ""
+      },
+      "read-state": {
+        "title": "",
+        "description": "",
+        "expected": ""
+      },
+      "send-chat": {
+        "title": "",
+        "description": "",
+        "expected": ""
+      }
+    },
+    "helpTitle": "",
+    "help": {
+      "connection": {
+        "title": "",
+        "body": ""
+      },
+      "authentication": {
+        "title": "",
+        "body": ""
+      },
+      "compatibility": {
+        "title": "",
+        "body": ""
+      }
+    },
+    "reference": "",
+    "moreExamples": ""
   },
   "minecraftActions": {
     "copyError": "Не удалось скопировать текст. Используйте HTTPS или разрешите доступ к буферу обмена.",
@@ -718,9 +1202,48 @@
   },
   "instanceIcon": {
     "label": "Значок",
-    "description": "Значок экземпляра, который показывается в приложении."
+    "description": "Значок экземпляра, который показывается в приложении.",
+    "searchPlaceholder": "",
+    "empty": "",
+    "saveError": "",
+    "more_one": "",
+    "more_few": "",
+    "more_many": "",
+    "more_other": ""
   },
   "unknown": "Неизвестно",
   "minecraftHead": "Голова Minecraft",
-  "textFile": "Текстовый файл"
+  "textFile": "Текстовый файл",
+  "settingsPageName": {
+    "bot": "",
+    "account": "",
+    "proxy": "",
+    "ai": "",
+    "pathfinding": "",
+    "server": "",
+    "dev": ""
+  },
+  "livePill": {
+    "live": "",
+    "stale": "",
+    "paused": ""
+  },
+  "projectStats": {
+    "projects": "Экземпляры",
+    "connected": "",
+    "connectedShare": "",
+    "desired": "",
+    "desiredHint": "",
+    "attention": "",
+    "attentionHint": "",
+    "allClear": "",
+    "running_one": "",
+    "running_few": "",
+    "running_many": "",
+    "running_other": ""
+  },
+  "botFleetConnected_one": "",
+  "botFleetConnected_few": "",
+  "botFleetConnected_many": "",
+  "botFleetConnected_other": ""
 }

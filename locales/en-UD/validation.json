@@ -33,7 +33,10 @@
   "url": ".˥ᴚ∩ pᴉlɐʌ ɐ ɹǝʇuƎ",
   "jwt": ".uǝʞoʇ pᴉlɐʌ ɐ ɹǝʇuƎ",
   "emailTooLong": ".ɹǝʍǝɟ ɹo sɹǝʇɔɐɹɐɥɔ 552 ǝs∩",
-  "jarSource": ".ɹɐɐ ɯoʇsnɔ ɐ ɹo ɹǝʌɹǝs lɐᴉɔᴉɟɟo ǝɥʇ ǝsooɥↃ",
   "generationMode": ".sʇunoɔɔɐ ƃuᴉʇsᴉxǝ ǝlpuɐɥ oʇ ʍoɥ ǝsooɥↃ",
-  "userRole": ".ǝloɹ ɐ ǝsooɥↃ"
+  "userRole": ".ǝloɹ ɐ ǝsooɥↃ",
+  "serverUrl": "",
+  "pattern": "",
+  "minLength_one": "",
+  "minLength_other": ""
 }

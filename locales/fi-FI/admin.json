@@ -1,13 +1,12 @@
 {
   "overview": {
-    "welcome": "Tervetuloa takaisin, {{name}} 🧙",
     "serverMetrics": {
       "sectionTitle": "Palvelimen mittarit",
       "summary": {
         "cpu": "Suoritin",
         "heapUsed": "Käytetty kasa",
         "threads": "Säikeet",
-        "botsOnline": "Yhdistetyt botit",
+        "botsOnline": "",
         "uptime": "Käyttöaika"
       },
       "cpuUsage": {
@@ -29,33 +28,32 @@
         "committed": "Varattu",
         "max": "Enint.",
         "total": "Yhteensä",
-        "daemon": "Daemon",
+        "daemon": "",
         "online": "Yhdistetty"
-      }
+      },
+      "collecting": "",
+      "peak": ""
     },
-    "instancesChart": {
-      "title": "Instanssien kokonaismäärä tällä palvelimella",
-      "instances": "Instanssit",
-      "label": {
-        "state": "Tila",
-        "active": "Aktiivinen",
-        "stopped": "Pysäytetty",
-        "other": "Muu"
-      }
-    },
-    "usersChart": {
-      "title": "Käyttäjien kokonaismäärä tällä palvelimella",
+    "stats": {
       "users": "Käyttäjät",
-      "label": {
-        "role": "Rooli",
-        "user": "Käyttäjä",
-        "admin": "Ylläpitäjä",
-        "other": "Muu"
-      }
+      "projects": "Instanssit",
+      "admins_one": "",
+      "admins_other": "",
+      "active_one": "",
+      "active_other": ""
+    },
+    "server": {
+      "running": "",
+      "uptime": "",
+      "cores_one": "",
+      "cores_other": ""
     }
   },
   "users": {
-    "filterPlaceholder": "Suodata käyttäjiä...",
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
     "baseUserDialog": {
       "form": {
         "username": {
@@ -80,6 +78,25 @@
         }
       }
     },
+    "addUser": "Lisää käyttäjä",
+    "actions": {
+      "edit": "Muokkaa",
+      "editLabel": "",
+      "impersonate": "Aja käyttäjäksi",
+      "impersonateLabel": ""
+    },
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
+    "stats": {
+      "total": "Käyttäjät",
+      "admins": "",
+      "users": "",
+      "share": "",
+      "recent": "",
+      "recentDetail": ""
+    },
     "addUserDialog": {
       "title": "Lisää uusi käyttäjä",
       "description": "Lisää uusi käyttäjä tälle palvelimelle",
@@ -89,7 +106,7 @@
       }
     },
     "updateUserDialog": {
-      "title": "Päivitä käyttäjä",
+      "title": "Muokkaa käyttäjää",
       "description": "Päivitä käyttäjän tiedot",
       "form": {
         "cancel": "Peruuta",
@@ -109,13 +126,22 @@
     },
     "removeToast": {
       "loading": "Poistetaan käyttäjiä...",
-      "success": "Käyttäjät poistettu",
-      "error": "Käyttäjien poistaminen epäonnistui"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
     },
     "invalidateToast": {
       "loading": "Kirjataan käyttäjiä ulos...",
-      "success": "Käyttäjät kirjattu ulos",
-      "error": "Uloskirjautuminen epäonnistui"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
+    },
+    "impersonateToast": {
+      "error": ""
     },
     "table": {
       "username": "Käyttäjätunnus",
@@ -137,16 +163,16 @@
       "copyUserId": "Kopioi käyttäjätunnus"
     },
     "removeDialog": {
-      "title_one": "Poistetaanko {{count}} käyttäjä?",
-      "title_other": "Poistetaanko {{count}} käyttäjää?",
       "description": "Tämä poistaa valitut käyttäjät ja heidän käyttöoikeutensa pysyvästi. Tätä ei voi kumota.",
-      "confirm": "Poista käyttäjät"
+      "confirm": "Poista käyttäjät",
+      "title_one": "Poistetaanko {{count}} käyttäjä?",
+      "title_other": "Poistetaanko {{count}} käyttäjää?"
     },
     "invalidateDialog": {
-      "title_one": "Kirjataanko {{count}} käyttäjä ulos?",
-      "title_other": "Kirjataanko {{count}} käyttäjää ulos?",
       "description": "Tämä päättää valittujen käyttäjien kaikki istunnot ja tokenit. Heidän on kirjauduttava uudelleen.",
-      "confirm": "Kirjaa käyttäjät ulos"
+      "confirm": "Kirjaa käyttäjät ulos",
+      "title_one": "Kirjataanko {{count}} käyttäjä ulos?",
+      "title_other": "Kirjataanko {{count}} käyttäjää ulos?"
     }
   }
 }

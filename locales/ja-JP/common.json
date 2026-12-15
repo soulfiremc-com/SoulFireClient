@@ -4,32 +4,62 @@
   "cancel": "キャンセル",
   "save": "保存する",
   "saving": "保存中...",
+  "demoReadOnly": "",
+  "errorToast": {
+    "connection": "",
+    "authentication": "",
+    "permission": ""
+  },
+  "analyticsConsent": {
+    "title": "",
+    "description": "",
+    "cookieless": "",
+    "accept": "",
+    "decline": "",
+    "preferences": "",
+    "privacyPolicy": "",
+    "cookiePolicy": ""
+  },
   "error": {
     "noAddressOrToken": "サーバーアドレスまたはトークンが見つかりません",
     "page": {
-      "title": "エラー",
-      "description": "ページの読み込みに失敗しました。詳細はコンソールを開いて確認してください。",
       "logOut": "ログアウト",
       "reloadPage": "ページを再読み込み",
-      "showDetails": "詳細を表示する。"
-    },
-    "connectionFailed": "SoulFireサーバーへの接続に失敗しました。"
+      "showDetails": "詳細を表示する。",
+      "connectionSettings": "",
+      "restartLocalServer": "",
+      "reconnecting": "",
+      "kindTitle": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": "エラー"
+      },
+      "recovery": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": ""
+      }
+    }
+  },
+  "navigation": {
+    "pending": ""
   },
   "queryStatus": {
     "failed": "",
     "retry": "",
+    "retryNow": "",
+    "connectionLost": "",
     "stale": ""
   },
   "notFound": {
     "page": {
       "title": "見つかりません",
       "description": "このアドレスにはページが存在しません",
-      "logOut": "ログアウト",
+      "home": "",
       "reloadPage": "ページを再読み込み"
     }
-  },
-  "pending": {
-    "connecting": "接続中..."
   },
   "dialog": {
     "about": {
@@ -53,10 +83,12 @@
     },
     "support": {
       "title": "SoulFireを支援する",
-      "description": "SoulFireは、コミュニティによって愛情を込めて作られた、無料でオープンソースのプロジェクトです。",
       "body": "もしSoulFireが役に立ったと感じていただけたなら、プロジェクトの支援をご検討ください。ご支援はサーバーの運用費や開発資金となり、SoulFireをすべての人に無料で提供し続ける助けになります。",
       "dismiss": "後で",
-      "action": "SoulFireを支援する"
+      "action": "SoulFireを支援する",
+      "alreadySupport": "",
+      "neverRemind": "",
+      "reminderFrequency": ""
     },
     "createInstance": {
       "title": "新しいインスタンスを作成",
@@ -97,9 +129,16 @@
         "fromUrl": "URLから",
         "firstClipboardItem": "クリップボードに複数の項目があります。SoulFire は最初の項目を使用します。",
         "fromClipboard": "クリップボードから",
+        "clipboardError": "",
+        "fileError": "",
+        "emptyFile": "",
+        "unsupportedFile": "",
+        "emptyClipboard": "",
         "textarea": {
+          "label": "",
           "placeholder": "ここにテキストを入力...",
-          "submit": "テキストから読み込む"
+          "submit": "テキストから読み込む",
+          "empty": ""
         }
       },
       "url": {
@@ -107,7 +146,7 @@
         "form": {
           "url": {
             "placeholder": "ここにURLを入力...",
-            "empty": "有効なURLを入力してください"
+            "empty": "有効な URL を入力してください。"
           }
         },
         "submit": "URLから読み込む",
@@ -124,13 +163,22 @@
       "title": "インスタンスを削除しますか？",
       "description": "「{{name}}」とそのデータを完全に削除します。この操作は元に戻せません。",
       "descriptionUnnamed": "このインスタンスとそのデータを完全に削除します。この操作は元に戻せません。"
+    },
+    "importConfiguration": {
+      "title": "",
+      "description": "",
+      "confirm": ""
     }
   },
   "commandInput": {
+    "label": "",
+    "suggestions": "",
     "placeholder": "コマンドを入力 (一覧は「help」と入力)",
-    "emptySuggestions": "提案をリクエストするには入力するか、Tabキーを押してください。",
     "noSuggestions": "利用可能な提案はありません。",
-    "emptySuggestionsPrefix": "入力して候補を表示するか、次のキーを押します:"
+    "suggestionsUnavailable": "",
+    "botNotReady": "",
+    "connectionLost": "",
+    "demoUnavailable": ""
   },
   "controls": {
     "start": "開始",
@@ -142,12 +190,12 @@
     "startToast": {
       "loading": "ボットを起動中...",
       "success": "ボット状態が更新されました",
-      "error": "ボットの起動に失敗しました"
+      "error": ""
     },
     "restartToast": {
       "loading": "ボットを再起動中...",
       "success": "ボットが再接続しています",
-      "error": "ボットの再起動に失敗しました"
+      "error": ""
     },
     "stopToast": {
       "loading": "ボットを停止中...",
@@ -157,9 +205,11 @@
     "permissionDenied": "このインスタンスでボットの起動または停止を行う権限がありません。",
     "serverUpdateRequired": "サーバーがボット制御の権限を報告していません。サーバーとクライアントのバージョンが一致していることを確認してください。",
     "startBots": "ボットを起動する",
-    "moreActions": "その他のボット操作",
+    "allRunning": "",
     "generateFirst": "アカウントを作成して、最初のボットを起動しましょう。",
     "startCountHelp": "追加のボットを起動します。実行中のボットは接続されたままです。",
+    "target": "",
+    "changeTarget": "",
     "startAllCount": "すべての{{count}}体を起動",
     "validCount": "",
     "positiveCount": "",
@@ -169,13 +219,16 @@
     "restartCount_other": ""
   },
   "botFleetSummary": "接続済み {{online}} · 実行設定 {{desired}} · 合計 {{total}}",
-  "icon": {
-    "invalidName": "無効なアイコン名: {{name}}"
-  },
+  "botFleetSummaryEmpty": "",
   "dataTable": {
     "noResults": "結果がありません。",
-    "rowsSelected": "{{total}}件中{{amount}}件の行が選択されました",
+    "noMatches": {
+      "title": "",
+      "description": ""
+    },
+    "clearFilters": "フィルターをクリア",
     "rowsPerPage": "1ページあたりの行数",
+    "sliderLabel": "",
     "currentPage": "{{total}}ページ中{{page}}ページ",
     "goFirst": "最初のページへ移動",
     "goPrevious": "前のページへ移動",
@@ -183,7 +236,6 @@
     "goLast": "最後のページへ移動",
     "selectAll": "すべて選択",
     "selectRow": "行を選択",
-    "selected": "{{count}}件選択中",
     "clearSelection": "選択をクリア",
     "escape": "Esc",
     "filter": "フィルター",
@@ -220,6 +272,8 @@
     "addSorting": "行を整理するために並べ替えを追加してください。",
     "addSort": "並べ替えを追加",
     "resetSorting": "並べ替えをリセット",
+    "removeSort": "",
+    "reorderSort": "",
     "columnHeader": {
       "asc": "昇順",
       "desc": "降順",
@@ -256,63 +310,164 @@
     "sortDirection": "並べ替えの方向",
     "selectJoinOperator": "結合演算子を選択",
     "joinOperator": "結合演算子",
-    "escapeKey": "Escape",
+    "escapeKey": "",
     "selectDate": "日付を選択",
     "selectDateRange": "日付範囲を選択",
     "clearFilter": "{{title}} フィルターをクリア",
-    "clearFilters": "フィルターをクリア",
     "clear": "クリア",
     "from": "開始",
     "to": "終了",
     "sortDirectionFor": "{{column}} の並べ替えの方向",
     "minValue": "{{label}} の最小値",
-    "maxValue": "{{label}} の最大値"
+    "maxValue": "{{label}} の最大値",
+    "rowsSelected_other": "",
+    "selected_other": ""
   },
   "pluginCard": {
-    "version": "バージョン: {{version}}",
-    "author": "作成者: {{author}}",
-    "license": "ライセンス: {{license}}",
-    "website": "ウェブサイト"
+    "website": "ウェブサイト",
+    "meta": "",
+    "configure": "",
+    "enable": ""
   },
   "settingsPage": {
+    "sections": {
+      "provider": {
+        "title": "",
+        "description": ""
+      },
+      "requests": {
+        "title": "",
+        "description": ""
+      },
+      "movement": {
+        "title": "",
+        "description": ""
+      },
+      "costs": {
+        "title": "",
+        "description": ""
+      },
+      "search": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "autoSave": "",
     "saveError": "{{name}} を保存できませんでした",
-    "namespacesNotFound": "設定のネームスペースが見つかりません",
     "stringList": {
       "newEntry": "",
       "entry": "",
       "removeEntry": "",
-      "saveError": "{{name}} を保存できませんでした",
       "placeholder": "新しいエントリを追加...",
       "add": "追加",
-      "remove": "削除"
+      "remove": "削除",
+      "removeAll": "",
+      "undo": "",
+      "count_other": "{{count}}件のエントリ",
+      "removedAll_other": ""
     },
     "combo": {
-      "searchPlaceholder": "値を検索..."
+      "searchPlaceholder": "値を検索...",
+      "selectPlaceholder": "",
+      "empty": "",
+      "more_other": ""
     },
     "invalidNumberToast": {
-      "title": "無効な数値です",
       "description": "値は{{min}}〜{{max}}の間である必要があります"
     },
-    "minMaxLegend": "最小値と最大値の設定"
+    "saving": "保存中...",
+    "saved": "",
+    "notSaved": "",
+    "defaultValue": "",
+    "resetToDefault": "",
+    "filter": "",
+    "filterPlaceholder": "",
+    "closeFilter": "",
+    "searchEverywhere": "",
+    "noMatches": "",
+    "otherPages": "",
+    "demoNotSaved": "",
+    "scope": {
+      "instance": "",
+      "server": ""
+    },
+    "minMaxLegend": "最小値と最大値の設定",
+    "generalSection": "",
+    "onThisPage": "",
+    "otherSection": "",
+    "rangeValue": "",
+    "advanced_other": ""
   },
   "terminal": {
+    "actions": {
+      "run_command": "",
+      "suggest_command": "",
+      "copy_to_clipboard": "クリップボードにコピー",
+      "open_url": "",
+      "unavailable": ""
+    },
     "noLogs": "まだログがありません。コマンドを実行するとログが出力されます。",
-    "demo-1": "デモモードへようこそ！🧪",
-    "demo-2": "これはSoulFireの読み取り専用インスタンスです",
-    "demo-3": "SoulFireをインストールする前に、すべてのメニューや機能をチェックしましょう :D",
-    "demo-4": "連絡を取りたい方は、Discordサーバーにお気軽にご参加ください: https://soulfiremc.com/discord"
+    "noLogsReadOnly": "",
+    "logsNoPermission": {
+      "title": "",
+      "description": ""
+    },
+    "logsDenied": "",
+    "botLogsNoPermission": {
+      "title": "",
+      "description": ""
+    },
+    "jumpToLatest": "",
+    "commandsNoPermission": {
+      "title": "",
+      "description": ""
+    },
+    "demo": {
+      "welcome": "",
+      "logs": "",
+      "commands": "",
+      "install": "",
+      "discord": ""
+    },
+    "toolbar": {
+      "label": "",
+      "search": "",
+      "levelFilter": "",
+      "all": "すべて",
+      "levels": {
+        "FATAL": "",
+        "ERROR": "エラー",
+        "WARN": "",
+        "INFO": "",
+        "DEBUG": "",
+        "TRACE": ""
+      },
+      "pause": "一時停止",
+      "resume": "再開",
+      "clear": "",
+      "clearHint": "",
+      "download": "",
+      "cleared": "",
+      "noMatches": ""
+    }
   },
-  "uiBreadcrumb": {
-    "more": "もっと見る"
-  },
+  "skipToContent": "",
   "uiDialog": {
     "close": "閉じる"
   },
   "uiSheet": {
     "close": "閉じる"
   },
+  "updateReady": {
+    "title": "",
+    "description": "",
+    "restart": "",
+    "later": ""
+  },
   "uiSidebar": {
-    "toggle": "サイドバーの切り替え"
+    "toggle": "サイドバーの切り替え",
+    "title": "",
+    "description": ""
   },
   "window": {
     "minimize": "最小化",
@@ -333,14 +488,11 @@
   },
   "castMenu": {
     "title": "キャスト",
-    "disconnected": "{{device}}から切断されました",
-    "alreadyConnected": "すでに{{device}}に接続しています",
     "connectToast": {
       "loading": "{{device}}に接続中...",
       "success": "{{device}}に接続しました",
       "error": "{{device}}への接続に失敗しました"
     },
-    "noDevices": "デバイスが見つかりません",
     "broadcastToast": {
       "loading": "メッセージをブロードキャスト中...",
       "success": "メッセージがブロードキャストされました",
@@ -348,37 +500,157 @@
     }
   },
   "commandPalette": {
+    "title": "",
+    "trigger": "",
+    "triggerLabel": "",
+    "shortcutHint": "",
+    "description": "",
+    "placeholder": "",
+    "emptyTitle": "",
+    "emptyHint": "",
+    "emptyTitlePartial": "",
+    "emptyHintPartial": "",
+    "loading": "",
+    "loadError": "",
+    "retry": "再試行する",
+    "index": {
+      "progress": "",
+      "server": "",
+      "serverFailed": "",
+      "failed_other": "",
+      "failedWithServer_other": ""
+    },
+    "copyProjectId": "インスタンスIDをコピー",
+    "copyUrl": "",
+    "copied": "",
+    "refresh": "",
+    "clearRecents": "",
+    "actionError": "",
+    "serverOverview": "",
+    "serverContext": "",
+    "browseProject": "",
+    "allProjects": "",
+    "changeScope": "",
+    "searchAllProjects": "",
+    "pickProjectPlaceholder": "",
+    "browsingPlaceholder": "",
+    "projectUnavailable": "",
+    "matchedBy": "",
+    "filterLabel": "",
+    "filters": {
+      "all": "すべて",
+      "projects": "インスタンス",
+      "bots": "ボットたち/ボット一覧（context: サイドバー、複数のボット管理）",
+      "scripts": "スクリプト",
+      "settings": "設定",
+      "actions": "操作"
+    },
+    "pin": "",
+    "unpin": "",
+    "pinLabel": "",
+    "unpinLabel": "",
+    "confirm": {
+      "description": "",
+      "confirmStart": "ボットを起動する",
+      "confirmStop": "",
+      "confirmRestart": "",
+      "cancel": "キャンセル",
+      "unavailable": "",
+      "start_other": "",
+      "stop_other": "",
+      "restart_other": ""
+    },
     "feedback": {
+      "start": {
+        "loading": "",
+        "error": "",
+        "success_other": ""
+      },
+      "stop": {
+        "loading": "",
+        "error": "",
+        "success_other": ""
+      },
+      "restart": {
+        "loading": "",
+        "error": "",
+        "success_other": ""
+      },
       "activate": {
-        "loading": "スクリプトをオンにしています...",
-        "success": "スクリプトをオンにしました",
+        "loading": "スクリプトを有効化しています…",
+        "success": "スクリプトが再開されました",
         "error": "スクリプトをオンにできませんでした。もう一度お試しください。"
       },
       "deactivate": {
         "loading": "スクリプトをオフにしています...",
-        "success": "スクリプトをオフにしました",
+        "success": "スクリプトが一時停止しました",
         "error": "スクリプトをオフにできませんでした。もう一度お試しください。"
-      }
+      },
+      "busy": "",
+      "demo": ""
     },
     "operations": {
+      "startBot": "",
+      "stopBot": "",
+      "restartBot": "",
       "activateScript": "スクリプト {{name}} をオンにする",
-      "deactivateScript": "スクリプト {{name}} をオフにする"
+      "deactivateScript": "スクリプト {{name}} をオフにする",
+      "startBots_other": "{{count}}体のボットを起動する",
+      "stopBots_other": "{{count}}体のボットを停止する",
+      "retryBots_other": ""
     },
     "status": {
-      "active": "オン",
-      "paused": "オフ"
-    }
+      "connected": "接続済み",
+      "starting": "起動中",
+      "retrying": "再試行中",
+      "failed": "失敗しました",
+      "stopping": "停止中",
+      "stopped": "停止済み",
+      "active": "",
+      "paused": "一時停止中"
+    },
+    "theme": {
+      "light": "",
+      "dark": "",
+      "system": ""
+    },
+    "keys": {
+      "navigate": "",
+      "select": "",
+      "close": "閉じる",
+      "back": "戻る"
+    },
+    "groups": {
+      "pinned": "",
+      "recent": "",
+      "navigation": "",
+      "currentProject": "",
+      "projects": "インスタンス",
+      "settings": "設定",
+      "bots": "ボットたち/ボット一覧（context: サイドバー、複数のボット管理）",
+      "scripts": "スクリプト",
+      "admin": "",
+      "actions": "操作",
+      "results": "",
+      "projectPages": ""
+    },
+    "missingPin": {
+      "label": "",
+      "description": ""
+    },
+    "moreResults_other": "",
+    "pinLimit_other": ""
   },
   "instanceSidebar": {
     "readDocumentation": "ドキュメントを読む",
-    "backToDashboard": "インスタンス一覧に戻る",
+    "backToDashboard": "",
     "deleteToast": {
       "loading": "インスタンスを削除中...",
       "success": "インスタンスを削除しました",
       "error": "インスタンスの削除に失敗しました"
     },
     "instancesGroup": "インスタンス",
-    "createInstance": "インスタンス作成",
+    "createInstance": "複製",
     "loadProfileToast": {
       "loading": "プロファイルを読み込み中...",
       "success": "プロファイルを読み込みました",
@@ -387,6 +659,7 @@
     "loadProfile": "プロファイルを読み込む",
     "loadFromFile": "ファイルから読み込む",
     "profileSaved": "プロファイルを保存しました",
+    "profileSaveError": "",
     "saveProfile": "プロファイルを保存",
     "deleteInstance": "インスタンスを削除",
     "controlsGroup": "コントロール",
@@ -396,30 +669,29 @@
     "audit-log": "監査ログ",
     "settingsGroup": "設定",
     "extensionsGroup": "拡張機能",
-    "botSettings": "ボット設定",
     "accountSettings": "アカウント",
     "metaSettings": "インスタンス設定",
     "proxySettings": "プロキシ",
-    "aiSettings": "AI設定",
-    "pathfindingSettings": "パスファインディング設定",
     "discoverPlugins": "プラグイン",
-    "instanceScripts": "スクリプト"
+    "togglePluginSettings": "",
+    "instanceScripts": "スクリプト",
+    "configurationFileType": "",
+    "exportWarning": "",
+    "fleetStatusEmpty": "",
+    "fleetStatus_other": ""
   },
   "userSidebar": {
     "readDocumentation": "ドキュメントを読む",
     "userGroup": "ユーザー",
     "instances": "インスタンス",
     "access": "アクセス",
-    "createInstance": "インスタンス作成",
+    "createInstance": "複製",
     "settings": "設定",
     "adminGroup": "管理者",
     "adminOverview": "概要",
     "adminLogs": "ログ",
     "adminTerminal": "ターミナル",
     "users": "ユーザー",
-    "adminScripts": "スクリプト",
-    "serverSettings": "サーバー設定",
-    "devSettings": "開発者設定",
     "theme": {
       "title": "テーマ",
       "system": "システム",
@@ -437,7 +709,8 @@
     "logOutToast": {
       "loading": "ログアウト中...",
       "success": "ログアウトしました",
-      "error": "ログアウトに失敗しました"
+      "error": "ログアウトに失敗しました",
+      "stopError": ""
     },
     "exit": "終了",
     "stopImpersonating": "なりすましをやめる",
@@ -456,6 +729,21 @@
     "bots": "ボットたち/ボット一覧（context: サイドバー、複数のボット管理）"
   },
   "noInstancesFound": "インスタンスが見つかりません",
+  "noInstancesDescription": "",
+  "noInstancesNoPermission": "",
+  "firstProject": {
+    "name": "",
+    "creating": "",
+    "creatingDescription": "",
+    "error": ""
+  },
+  "pageDescription": {
+    "bots": "",
+    "accountSettings": "",
+    "proxySettings": "",
+    "audit-log": "",
+    "instances": ""
+  },
   "pageName": {
     "terminal": "ターミナル",
     "logs": "ログ",
@@ -471,25 +759,19 @@
     "accountSettings": "アカウント",
     "metaSettings": "インスタンス設定",
     "discoverPlugins": "プラグイン",
-    "adminScripts": "スクリプト",
     "instanceScripts": "スクリプト"
   },
   "access": {
     "webdav": {
       "title": "WebDAVアクセス",
       "description": "WebDAV により、インスタンスのファイルやスクリプト、その他のファイルにアクセスできます。",
-      "publicAddress": "公開WebDAVアドレス",
-      "personalToken": "個人用WebDAVトークン",
       "securityWarning": "個人の WebDAV トークンは秘密にしてください。ファイルにアクセス可能になります。トークンを WebDAV のパスワードとして使用してください。ユーザー名の入力は不要ですが、アプリが必要とする場合は 'soulfire' など、任意の値を入力してください。",
       "addressDescription": "このアドレスを使用してファイルにアクセスします。一部のクライアントでは、http:// や https:// の代わりに dav:// や davs:// が必要です。"
     },
     "api": {
       "title": "APIアクセス",
       "description": "SoulFire API を使うと、自分のプログラムからインスタンスを管理できます。",
-      "publicAddress": "公開APIアドレス",
-      "personalToken": "個人用APIトークン",
-      "securityWarning": "個人の API トークンは秘密にしてください。このトークンで API にアクセスできます。",
-      "addressDescription": "このアドレスを使って API にアクセスしてください。"
+      "securityWarning": "個人の API トークンは秘密にしてください。このトークンで API にアクセスできます。"
     },
     "token": {
       "generate": "トークンを生成",
@@ -497,10 +779,13 @@
       "generating": "トークンを生成中...",
       "success": "トークンの生成に成功しました",
       "error": "トークンの生成に失敗しました",
-      "copy": "トークンをコピー"
+      "copy": "トークンをコピー",
+      "label": "",
+      "noPermission": ""
     },
     "address": {
-      "copy": "アドレスをコピー"
+      "copy": "アドレスをコピー",
+      "label": "アドレス"
     },
     "documentation": "ドキュメント",
     "howToConnect": "接続方法"
@@ -514,9 +799,9 @@
   "searchWithGoogle": "Googleで検索する",
   "copyToClipboard": "クリップボードにコピー",
   "clipboardCopy": {
-    "loading": "クリップボードにコピー中...",
     "success": "「{{content}}」をクリップボードにコピーしました",
-    "error": "クリップボードへのコピーに失敗しました"
+    "error": "クリップボードへのコピーに失敗しました",
+    "sensitiveSuccess": ""
   },
   "instanceName": {
     "required": "",
@@ -528,8 +813,7 @@
   "userSettings": {
     "avatar": {
       "title": "アバター",
-      "description": "あなたのユーザーアバターはアカウントのメールアドレスに基づいています。メールアドレスのアバターは次のサイトで変更できます:",
-      "gravatar": "Gravatar"
+      "hint": ""
     },
     "username": {
       "uiName": "ユーザー名",
@@ -539,62 +823,83 @@
       "uiName": "メールアドレス",
       "description": "メールアドレスは、ログインや通知のために使用されます。"
     },
+    "autoSave": "",
+    "noPermission": "",
     "saved": "",
     "conflict": "",
     "saveError": "{{field}} を更新できませんでした"
   },
   "auditLog": {
-    "filterPlaceholder": "監査ログを絞り込み...",
-    "user": "ユーザー",
-    "action": "アクション",
-    "type": "種類",
-    "timestamp": "タイムスタンプ",
+    "refresh": "更新",
     "searchUsers": "ユーザーを検索...",
-    "searchTimestamps": "タイムスタンプを検索...",
-    "executedCommand": "コマンドを実行: {{data}}",
-    "changedBotDesiredState": "ボットの希望状態を変更しました",
-    "restartedBots": "ボットを再起動しました",
-    "contextMenu": {
-      "copyUsername": "ユーザー名をコピー",
-      "copyCommand": "コマンドをコピー"
-    }
+    "typeFilter": "",
+    "allTypes": "すべて",
+    "timeRange": "",
+    "anyTime": "",
+    "clearTimeRange": "",
+    "today": "",
+    "yesterday": "",
+    "showingCount": "",
+    "showMore": "",
+    "unknownUser": "",
+    "unknownType": "その他",
+    "types": {
+      "EXECUTE_COMMAND": "",
+      "BOT_DESIRED_STATE_CHANGE": "",
+      "BOT_RESTART": "",
+      "PLUGIN_RPC": ""
+    },
+    "sentence": {
+      "command": "",
+      "changedState": "",
+      "restartedBots": "",
+      "pluginRpc": "",
+      "unknown": "",
+      "started_other": "",
+      "stopped_other": "",
+      "restarted_other": ""
+    },
+    "empty": {
+      "title": "",
+      "description": ""
+    },
+    "filteredEmpty": {
+      "title": "",
+      "description": "",
+      "clear": "フィルターをクリア"
+    },
+    "detail": {
+      "title": "",
+      "close": "",
+      "missing": "",
+      "copyField": "",
+      "copyCommand": "",
+      "user": "ユーザー",
+      "email": "メールアドレス",
+      "time": "時間",
+      "state": "",
+      "stateRunning": "稼働中",
+      "stateStopped": "停止済み",
+      "botCount": "ボットたち/ボット一覧（context: サイドバー、複数のボット管理）",
+      "botIds": "",
+      "truncated": "",
+      "plugin": "",
+      "service": "",
+      "method": "",
+      "status": "",
+      "botId": "",
+      "taskId": "",
+      "data": "",
+      "entryId": ""
+    },
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
+    "dayCount_other": "{{count}}件のエントリ"
   },
   "toggleTheme": "テーマを切り替える",
-  "pickADate": "日付を選択",
   "scripts": {
-    "filterPlaceholder": "スクリプトを絞り込み...",
-    "baseScriptDialog": {
-      "form": {
-        "scriptName": {
-          "min": "スクリプト名は3文字以上である必要があります",
-          "max": "スクリプト名は最大32文字までです",
-          "regex": "小文字のアルファベット、数字、ハイフンのみを使用してください。名前は英字または数字で始まり、終わる必要があります。",
-          "label": "名前",
-          "placeholder": "マイスクリプト",
-          "description": "スクリプトの名前です。"
-        },
-        "elevatedPermissions": {
-          "label": "管理者権限",
-          "description": "このスクリプトは管理者権限で実行されます。このオプションは管理者のみ有効にできます。"
-        }
-      }
-    },
-    "addScriptDialog": {
-      "title": "新しいスクリプトを追加",
-      "description": "スクリプトは、SoulFire サーバー上でタスクや他の操作を自動化するための小さなプログラムです。",
-      "form": {
-        "cancel": "キャンセル",
-        "add": "追加"
-      }
-    },
-    "updateScriptDialog": {
-      "title": "スクリプトを更新",
-      "description": "スクリプトの情報を更新します。",
-      "form": {
-        "cancel": "キャンセル",
-        "update": "更新"
-      }
-    },
     "removeToast": {
       "loading": "スクリプトを削除中...",
       "success": "スクリプトを削除しました",
@@ -614,35 +919,28 @@
       "loading": "スクリプトを再起動中...",
       "success": "スクリプトを再起動しました",
       "error": "スクリプトの再起動に失敗しました"
-    },
-    "table": {
-      "type": "種類",
-      "scriptName": "名前",
-      "language": "言語",
-      "elevatedPermissions": "管理者権限",
-      "createdAt": "作成日",
-      "actions": "操作"
-    },
-    "globalScript": "グローバル",
-    "instanceScript": "インスタンス"
+    }
   },
   "contextMenu": {
+    "actions": "操作",
     "instance": {
       "goToInstance": "インスタンスへ移動",
-      "duplicateInstance": "インスタンスを複製",
+      "duplicateInstance": "インスタンスを複製する​",
       "copyInstanceId": "インスタンスIDをコピー",
       "copyInstanceName": "インスタンス名をコピー",
+      "actions": "",
       "deleteInstance": "インスタンスを削除"
     },
     "bot": {
       "goToBot": "Botへ移動",
+      "actions": "",
       "copyUsername": "ユーザー名をコピー",
-      "copyUuid": "プロファイル ID をコピー",
+      "copyUuid": "プロファイルIDをコピー",
       "copyCoordinates": "座標をコピー"
     },
     "plugin": {
-      "enable": "有効化",
-      "disable": "無効化",
+      "enable": "再開",
+      "disable": "一時停止",
       "openSettings": "設定を開く",
       "copyPluginName": "プラグイン名をコピー",
       "copyVersion": "バージョンをコピー",
@@ -655,7 +953,6 @@
     "openDirectory": "データディレクトリを開く",
     "openDirectoryError": "データディレクトリを開けませんでした",
     "elapsed": "{{count}}秒経過",
-    "quiet": "{{count}}秒間新しい出力がありません。起動はまだ実行中かもしれません。Javaが何をしているか確認するにはスレッドダンプを取得してください。",
     "status": {
       "idle": "未起動",
       "preparing": "Javaおよびサーバーファイルを準備中",
@@ -668,7 +965,7 @@
     "noOutput": "プロセス出力待機中...",
     "noMatches": "一致する出力がありません。",
     "java": "Java実行ファイル",
-    "jar": "サーバーJAR",
+    "jar": "サーバー jar",
     "data": "データディレクトリ",
     "port": "RPCポート",
     "exit": "終了コードまたはシグナル",
@@ -683,20 +980,129 @@
     "jcmdHelp": "スレッドダンプにはJDK 25のjcmdが必要です。バンドルされたJavaランタイムには含まれていません。JDK 25をインストールし、そのbinディレクトリ内のjcmd（Windowsではjcmd.exe）を選択してください。",
     "openDump": "スレッドダンプを開く",
     "filter": "プロセス出力をフィルター",
-    "truncated": "{{count}} 行分の古いログは表示を省略しました。完全なサーバーログはデータディレクトリに残っています。",
-    "privacy": "レポートにはローカルパスや最近のログが含まれます。個人情報が含まれていないか確認してからレポートやスレッドダンプを共有してください。自動でアップロードされることはありません。"
+    "privacy": "レポートにはローカルパスや最近のログが含まれます。個人情報が含まれていないか確認してからレポートやスレッドダンプを共有してください。自動でアップロードされることはありません。",
+    "quiet_other": "",
+    "truncated_other": ""
   },
   "instanceUnavailable": {
     "title": "",
-    "description": ""
+    "description": "",
+    "retry": ""
   },
   "botUnavailable": {
     "title": "",
     "description": ""
   },
+  "discover": {
+    "noPluginsTitle": "",
+    "noPluginsDescription": "",
+    "search": "",
+    "noMatches": "",
+    "filterLabel": "",
+    "scope": "",
+    "tasks": {
+      "all": "すべて",
+      "connect": "",
+      "survive": "",
+      "chat": "",
+      "diagnose": "",
+      "other": "その他"
+    },
+    "enabledHeading": "",
+    "availableHeading": "利用可能",
+    "movesToAvailable": "",
+    "movesToEnabled": ""
+  },
   "sdk": {
+    "title": "",
+    "description": "",
+    "docs": "",
+    "connectionTitle": "",
+    "connectionDescription": "",
+    "serverUrl": "",
+    "noUrl": "",
+    "copyUrl": "",
+    "token": "",
+    "copyToken": "",
+    "tokenHelp": "",
+    "tokenSetupHelp": "",
+    "impersonatingHelp": "",
+    "generateToken": "",
+    "generating": "トークンを生成中...",
+    "tokenPermission": "",
+    "tokenError": "",
+    "tokenRetry": "",
+    "demoBody": "",
+    "demoBadge": "",
+    "localBadge": "",
+    "remoteBadge": "",
+    "unavailableBadge": "",
+    "missingUrlHelp": "",
+    "localHelp": "",
+    "integratedHelp": "",
+    "targetTitle": "",
+    "copyInstanceId": "インスタンスIDをコピー",
+    "openBots": "",
+    "openAccounts": "",
+    "exampleTitle": "",
+    "language": "",
+    "recipe": "",
+    "bot": "ボット",
     "botOnline": "接続済み",
-    "botOffline": "切断済み"
+    "botOffline": "切断済み",
+    "noBotsTitle": "",
+    "noBotsBody": "",
+    "stoppedTitle": "",
+    "stoppedBody": "",
+    "copyScript": "",
+    "copyAgentPrompt": "",
+    "previewAgentPrompt": "",
+    "agentPrompt": "",
+    "saveScript": "",
+    "runTitle": "",
+    "pythonRequirement": "",
+    "typescriptRequirement": "",
+    "shell": "",
+    "install": "",
+    "run": "",
+    "copyInstall": "",
+    "copyRun": "",
+    "replaceToken": "",
+    "version": "",
+    "recipes": {
+      "list-bots": {
+        "title": "",
+        "description": "",
+        "expected": ""
+      },
+      "read-state": {
+        "title": "",
+        "description": "",
+        "expected": ""
+      },
+      "send-chat": {
+        "title": "",
+        "description": "",
+        "expected": ""
+      }
+    },
+    "helpTitle": "",
+    "help": {
+      "connection": {
+        "title": "",
+        "body": ""
+      },
+      "authentication": {
+        "title": "",
+        "body": ""
+      },
+      "compatibility": {
+        "title": "",
+        "body": ""
+      }
+    },
+    "reference": "",
+    "moreExamples": ""
   },
   "minecraftActions": {
     "copyError": "テキストをコピーできませんでした。HTTPS を使うか、クリップボードへのアクセスを許可してください。",
@@ -706,9 +1112,39 @@
   },
   "instanceIcon": {
     "label": "アイコン",
-    "description": "アプリに表示されるインスタンスのアイコンです。"
+    "description": "アプリに表示されるインスタンスのアイコンです。",
+    "searchPlaceholder": "",
+    "empty": "",
+    "saveError": "",
+    "more_other": ""
   },
   "unknown": "不明",
   "minecraftHead": "Minecraft の頭",
-  "textFile": "テキストファイル"
+  "textFile": "テキストファイル",
+  "settingsPageName": {
+    "bot": "",
+    "account": "",
+    "proxy": "",
+    "ai": "",
+    "pathfinding": "",
+    "server": "",
+    "dev": ""
+  },
+  "livePill": {
+    "live": "",
+    "stale": "",
+    "paused": ""
+  },
+  "projectStats": {
+    "projects": "インスタンス",
+    "connected": "",
+    "connectedShare": "",
+    "desired": "",
+    "desiredHint": "",
+    "attention": "",
+    "attentionHint": "",
+    "allClear": "",
+    "running_other": ""
+  },
+  "botFleetConnected_other": ""
 }

@@ -33,7 +33,10 @@
   "url": "Anna kelvollinen URL-osoite.",
   "jwt": "Anna kelvollinen token.",
   "emailTooLong": "Käytä enintään 255 merkkiä.",
-  "jarSource": "Valitse virallinen palvelin tai mukautettu jar.",
   "generationMode": "Valitse, miten olemassa olevia tilejä käsitellään.",
-  "userRole": "Valitse rooli."
+  "userRole": "Valitse rooli.",
+  "serverUrl": "",
+  "pattern": "",
+  "minLength_one": "",
+  "minLength_other": ""
 }

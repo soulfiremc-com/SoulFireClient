@@ -1,13 +1,12 @@
 {
   "overview": {
-    "welcome": "Welkom terug, {{name}} 🧙",
     "serverMetrics": {
       "sectionTitle": "Serverstatistieken",
       "summary": {
         "cpu": "CPU",
         "heapUsed": "Gebruikt geheugen",
         "threads": "Threads",
-        "botsOnline": "Verbonden bots",
+        "botsOnline": "",
         "uptime": "Uptime"
       },
       "cpuUsage": {
@@ -29,33 +28,32 @@
         "committed": "Gereserveerd",
         "max": "Max.",
         "total": "Totaal",
-        "daemon": "Daemon",
+        "daemon": "",
         "online": "Verbonden"
-      }
+      },
+      "collecting": "",
+      "peak": ""
     },
-    "instancesChart": {
-      "title": "Totaal aantal instanties op deze server",
-      "instances": "Instanties",
-      "label": {
-        "state": "Status",
-        "active": "Actief",
-        "stopped": "Gestopt",
-        "other": "Overig"
-      }
-    },
-    "usersChart": {
-      "title": "Totaal aantal gebruikers op deze server",
+    "stats": {
       "users": "Gebruikers",
-      "label": {
-        "role": "Rol",
-        "user": "Gebruiker",
-        "admin": "Beheerder",
-        "other": "Overig"
-      }
+      "projects": "Instanties",
+      "admins_one": "",
+      "admins_other": "",
+      "active_one": "",
+      "active_other": ""
+    },
+    "server": {
+      "running": "",
+      "uptime": "",
+      "cores_one": "",
+      "cores_other": ""
     }
   },
   "users": {
-    "filterPlaceholder": "Gebruikers filteren...",
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
     "baseUserDialog": {
       "form": {
         "username": {
@@ -80,6 +78,25 @@
         }
       }
     },
+    "addUser": "Gebruiker toevoegen",
+    "actions": {
+      "edit": "Bewerken",
+      "editLabel": "",
+      "impersonate": "Als deze gebruiker inloggen",
+      "impersonateLabel": ""
+    },
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
+    "stats": {
+      "total": "Gebruikers",
+      "admins": "",
+      "users": "",
+      "share": "",
+      "recent": "",
+      "recentDetail": ""
+    },
     "addUserDialog": {
       "title": "Nieuwe gebruiker toevoegen",
       "description": "Voeg een nieuwe gebruiker toe aan deze server",
@@ -89,7 +106,7 @@
       }
     },
     "updateUserDialog": {
-      "title": "Gebruiker bijwerken",
+      "title": "Gebruiker bewerken",
       "description": "Werk de informatie van de gebruiker bij",
       "form": {
         "cancel": "Annuleren",
@@ -109,13 +126,22 @@
     },
     "removeToast": {
       "loading": "Gebruikers worden verwijderd...",
-      "success": "Gebruikers verwijderd",
-      "error": "Verwijderen van gebruikers mislukt"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
     },
     "invalidateToast": {
       "loading": "Gebruikers worden uitgelogd...",
-      "success": "Gebruikers uitgelogd",
-      "error": "Uitloggen van gebruikers mislukt"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
+    },
+    "impersonateToast": {
+      "error": ""
     },
     "table": {
       "username": "Gebruikersnaam",
@@ -137,16 +163,16 @@
       "copyUserId": "Gebruikers-ID kopiëren"
     },
     "removeDialog": {
-      "title_one": "{{count}} gebruiker verwijderen?",
-      "title_other": "{{count}} gebruikers verwijderen?",
       "description": "Dit verwijdert de geselecteerde gebruikers en hun toegang definitief. Je kunt dit niet ongedaan maken.",
-      "confirm": "Gebruikers verwijderen"
+      "confirm": "Gebruikers verwijderen",
+      "title_one": "{{count}} gebruiker verwijderen?",
+      "title_other": "{{count}} gebruikers verwijderen?"
     },
     "invalidateDialog": {
-      "title_one": "{{count}} gebruiker afmelden?",
-      "title_other": "{{count}} gebruikers afmelden?",
       "description": "Dit beëindigt alle sessies en tokens van de geselecteerde gebruikers. Ze moeten opnieuw inloggen.",
-      "confirm": "Gebruikers afmelden"
+      "confirm": "Gebruikers afmelden",
+      "title_one": "{{count}} gebruiker afmelden?",
+      "title_other": "{{count}} gebruikers afmelden?"
     }
   }
 }

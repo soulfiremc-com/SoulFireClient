@@ -1,4 +1,13 @@
 {
+  "connection": {
+    "checking": "",
+    "connection": "",
+    "authentication": "",
+    "permission": "",
+    "unexpected": "",
+    "rateLimited": "",
+    "emailUnexpected": ""
+  },
   "header": {
     "image": {
       "alt": "SoulFire-logotyp"
@@ -11,7 +20,8 @@
     "description": "Välj vilken typ av SoulFire-server du vill ansluta till.",
     "integrated": {
       "title": "Integrerad server (lokal)",
-      "description": "Kör en SoulFire-server på denna enhet. Installationen sker automatiskt. Det här alternativet kräver desktop- eller Android-appen."
+      "description": "Kör en SoulFire-server på denna enhet. Installationen sker automatiskt. Det här alternativet kräver desktop- eller Android-appen.",
+      "webDescription": ""
     },
     "dedicated": {
       "title": "Dedikerad server (fjärr)",
@@ -19,14 +29,24 @@
     },
     "demo": {
       "title": "Demoserver",
-      "description": "Ger en skrivskyddad server med demodata. SoulFire sparar inte några ändringar."
+      "description": "Ger en skrivskyddad server med demodata. SoulFire sparar inte några ändringar.",
+      "linkDescription": ""
+    },
+    "recommended": "",
+    "path": {
+      "label": "",
+      "app": "",
+      "server": "",
+      "minecraft": ""
+    },
+    "saved": {
+      "title": "",
+      "withAddress": ""
     }
   },
   "integrated": {
-    "preparing": "Förbereder att starta integrerad server...",
     "toast": {
       "loading": "Startar integrerad server...",
-      "success": "Integrerad server startad på {{time}}s",
       "error": "Misslyckades med att starta integrerad server"
     },
     "retry": "Försök igen",
@@ -34,49 +54,38 @@
       "button": "Återställ data",
       "loading": "Återställer SoulFire-data...",
       "success": "SoulFire-data återställdes. Försök starta om.",
-      "error": "Det gick inte att återställa SoulFire-data"
+      "error": "Det gick inte att återställa SoulFire-data",
+      "confirmTitle": "",
+      "confirmDescription": "",
+      "keep": ""
     },
     "description": "Den integrerade servern körs på din dator. Du kan ändra Java-startargumenten nedan.",
     "form": {
       "jvmArgs": {
         "title": "JVM-argument",
         "description": "Java VM-argument för SoulFire. Lägg till <bold>-Xmx4G</bold> för att använda 4 GB RAM. Standard är 25% av tillgängligt RAM.",
-        "placeholder": "Dina JVM-argument här"
+        "placeholder": "Dina JVM-argument här",
+        "reset": ""
       },
       "back": "Tillbaka",
       "start": "Starta",
       "jar": {
         "title": "Server-jar",
-        "official": "Officiell",
-        "custom": "Anpassad",
         "officialTitle": "Officiell SoulFire-server",
         "customTitle": "Anpassad server-jar",
         "officialDescription": "Laddar ned och verifierar den matchande SoulFire-versionen.",
         "customDescription": "Kör en importerad jar. SoulFire verifierar eller uppdaterar den inte.",
         "import": "Importera jar",
+        "remove": "",
         "importSuccess": "Importerade {{name}}",
         "importError": "Det gick inte att importera den anpassade SoulFire-jaren",
         "selectCustomFirst": "Importera och välj en anpassad jar innan du startar.",
         "dialog": {
           "filter": "Java-arkiv",
           "title": "Välj SoulFire-serverns jar"
-        }
-      }
-    },
-    "mobile": {
-      "description": "För att köra den integrerade servern på mobil måste du genomföra några manuella steg.",
-      "form": {
-        "termuxCommand": {
-          "title": "Termux-kommando",
-          "description": "Installera <a>Termux-appen</a>. Kör detta kommando i Termux för att installera SoulFire-servern. Kör <copy>generate-token api</copy> för att skapa en token. Ange sedan token nedan."
         },
-        "token": {
-          "title": "Token",
-          "description": "Token för att autentisera mot den lokala servern.",
-          "placeholder": "Hemlig token"
-        },
-        "back": "Tillbaka",
-        "connect": "Anslut"
+        "removeError": "",
+        "loadError": ""
       }
     },
     "cancel": "Avbryt start",
@@ -85,15 +94,71 @@
     "autoStart": {
       "title": "Starta automatiskt nästa gång.",
       "description": "Hoppa över servervalet och använd dessa inställningar när SoulFire öppnas."
-    }
+    },
+    "softwareRendering": {
+      "title": "",
+      "description": ""
+    },
+    "title": "",
+    "plan": {
+      "prepare": "",
+      "start": "",
+      "connect": ""
+    },
+    "advanced": {
+      "title": "",
+      "description": ""
+    },
+    "progress": {
+      "label": "",
+      "description": "",
+      "prepare": {
+        "title": "",
+        "description": ""
+      },
+      "start": {
+        "title": "",
+        "description": ""
+      },
+      "connect": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "details": "",
+    "changeSettings": "",
+    "useExisting": "",
+    "failure": {
+      "port-in-use": {
+        "title": "",
+        "description": ""
+      },
+      "out-of-memory": {
+        "title": "",
+        "description": ""
+      },
+      "java": {
+        "title": "",
+        "description": ""
+      },
+      "custom-jar": {
+        "title": "",
+        "description": ""
+      },
+      "download": {
+        "title": "",
+        "description": ""
+      },
+      "unknown": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "failedAttempts_one": "",
+    "failedAttempts_other": ""
   },
   "dedicated": {
     "description": "Ange adressen och token för SoulFire-servern.",
-    "toast": {
-      "loading": "Ansluter till server...",
-      "success": "Ansluten till server",
-      "error": "Misslyckades med att ansluta till servern"
-    },
     "form": {
       "address": {
         "title": "Adress",
@@ -118,11 +183,11 @@
   },
   "emailCode": {
     "description": "Om du har ett konto har vi skickat en kod till <bold>{{email}}</bold>. Ange den nedan.",
-    "toast": {
-      "loading": "Kontrollerar kod...",
-      "success": "Inloggad",
-      "error": "Ogiltig kod"
-    },
+    "checking": "",
+    "invalid": "",
+    "expired": "",
+    "resend": "",
+    "resent": "",
     "back": "Tillbaka"
   },
   "footer": {
@@ -130,5 +195,102 @@
     "preview": "Letar du efter förhandsvisning?",
     "production": "Letar du efter produktion?",
     "helpTranslate": "Översätt SoulFire"
+  },
+  "welcome": {
+    "documentTitle": "",
+    "stepCount": "",
+    "continue": "",
+    "back": "Tillbaka",
+    "skip": "",
+    "goal": {
+      "title": "",
+      "description": "",
+      "automate": {
+        "title": "",
+        "description": ""
+      },
+      "test": {
+        "title": "",
+        "description": ""
+      },
+      "build": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "server": {
+      "title": "",
+      "label": "",
+      "placeholder": "",
+      "description": "",
+      "invalid": "",
+      "thisComputer": "",
+      "rules": {
+        "automate": "",
+        "test": ""
+      }
+    },
+    "accounts": {
+      "title": "",
+      "offline": {
+        "title": "",
+        "description": ""
+      },
+      "microsoft": {
+        "title": "",
+        "description": ""
+      },
+      "count": "",
+      "countInvalid": ""
+    },
+    "review": {
+      "title": {
+        "bots": "",
+        "project": "",
+        "build": ""
+      },
+      "buildDescription": "",
+      "goal": "",
+      "server": "",
+      "accounts": "Konton",
+      "microsoftAccounts": "",
+      "createProject": "Duplicera",
+      "retry": "Försök igen",
+      "openProject": "",
+      "queued": {
+        "title": "Väntar på att SoulFire ska starta",
+        "description": ""
+      },
+      "offlineAccounts_one": "",
+      "offlineAccounts_other": "",
+      "startBots_one": "Starta {{count}} bot",
+      "startBots_other": "Starta {{count}} bottar"
+    },
+    "setup": {
+      "project": "",
+      "server": "",
+      "error": {
+        "project": "",
+        "server": "",
+        "accounts": "",
+        "bots": "",
+        "description": ""
+      },
+      "accounts_one": "",
+      "accounts_other": "",
+      "bots_one": "",
+      "bots_other": ""
+    },
+    "rail": {
+      "title": "",
+      "description": "",
+      "readyTitle": "",
+      "readyDescription": "",
+      "running": ""
+    },
+    "connect": {
+      "title": "",
+      "description": ""
+    }
   }
 }

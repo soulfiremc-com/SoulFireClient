@@ -1,4 +1,13 @@
 {
+  "connection": {
+    "checking": "",
+    "connection": "",
+    "authentication": "",
+    "permission": "",
+    "unexpected": "",
+    "rateLimited": "",
+    "emailUnexpected": ""
+  },
   "header": {
     "image": {
       "alt": "SoulFire Logo"
@@ -11,7 +20,8 @@
     "description": "Wähle den Typ des SoulFire Servers, mit dem du dich verbinden möchtest.",
     "integrated": {
       "title": "Integrierter Server (lokal)",
-      "description": "Startet einen SoulFire-Server auf diesem Gerät. Die Einrichtung erfolgt automatisch. Diese Option erfordert die Desktop- oder Android-App."
+      "description": "Startet einen SoulFire-Server auf diesem Gerät. Die Einrichtung erfolgt automatisch. Diese Option erfordert die Desktop- oder Android-App.",
+      "webDescription": ""
     },
     "dedicated": {
       "title": "Dedizierter Server (Remote)",
@@ -19,14 +29,24 @@
     },
     "demo": {
       "title": "Demo Server",
-      "description": "Stellt einen schreibgeschützten Server mit Demodaten bereit. SoulFire speichert keine Änderungen."
+      "description": "Stellt einen schreibgeschützten Server mit Demodaten bereit. SoulFire speichert keine Änderungen.",
+      "linkDescription": ""
+    },
+    "recommended": "",
+    "path": {
+      "label": "",
+      "app": "",
+      "server": "",
+      "minecraft": ""
+    },
+    "saved": {
+      "title": "",
+      "withAddress": ""
     }
   },
   "integrated": {
-    "preparing": "Bereite vor, den integrierten Server zu starten...",
     "toast": {
       "loading": "Starte den integrierten Server...",
-      "success": "Integrierter Server in {{time}} s gestartet",
       "error": "Fehler beim Starten des integrierten Servers"
     },
     "retry": "Erneut versuchen",
@@ -34,49 +54,38 @@
       "button": "Daten zurücksetzen",
       "loading": "SoulFire-Daten werden zurückgesetzt...",
       "success": "SoulFire-Daten wurden erfolgreich zurückgesetzt. Versuchen Sie, erneut zu starten.",
-      "error": "Fehler beim Zurücksetzen der SoulFire-Daten"
+      "error": "Fehler beim Zurücksetzen der SoulFire-Daten",
+      "confirmTitle": "",
+      "confirmDescription": "",
+      "keep": ""
     },
     "description": "Der integrierte Server läuft auf Ihrem Computer. Sie können unten die Java-Startargumente ändern.",
     "form": {
       "jvmArgs": {
         "title": "JVM-Argumente",
         "description": "Java-VM-Argumente für SoulFire. Fügen Sie <bold>-Xmx4G</bold> hinzu, um 4 GB RAM zu verwenden. Standardmäßig werden 25 % des verfügbaren Arbeitsspeichers genutzt.",
-        "placeholder": "Deine JVM-Argumente hier"
+        "placeholder": "Deine JVM-Argumente hier",
+        "reset": ""
       },
       "back": "Zurück",
       "start": "Start",
       "jar": {
         "title": "Server-Jar",
-        "official": "Offiziell",
-        "custom": "Benutzerdefiniert",
         "officialTitle": "Offizieller SoulFire-Server",
         "customTitle": "Benutzerdefinierte Server-Jar",
         "officialDescription": "Lädt die passende SoulFire-Version herunter und prüft sie.",
         "customDescription": "Führt eine importierte Jar aus. SoulFire prüft und aktualisiert sie nicht.",
         "import": "Jar importieren",
+        "remove": "",
         "importSuccess": "{{name}} importiert",
         "importError": "Die benutzerdefinierte SoulFire-Jar konnte nicht importiert werden",
         "selectCustomFirst": "Importiere und wähle eine benutzerdefinierte Jar, bevor du startest.",
         "dialog": {
           "filter": "Java-Archiv",
           "title": "SoulFire-Server-Jar auswählen"
-        }
-      }
-    },
-    "mobile": {
-      "description": "Um den integrierten Server auf dem Mobilgerät auszuführen, müssen Sie einige manuelle Schritte durchführen.",
-      "form": {
-        "termuxCommand": {
-          "title": "Termux-Befehl",
-          "description": "Installiere die <a>Termux-App</a>. Führe diesen Befehl in Termux aus, um den SoulFire-Server zu installieren. Führe <copy>generate-token api</copy> aus, um ein Token zu erstellen. Gib anschließend das Token unten ein."
         },
-        "token": {
-          "title": "Token",
-          "description": "Token zur Authentifizierung mit dem lokalen Server.",
-          "placeholder": "Geheimer Token"
-        },
-        "back": "Zurück",
-        "connect": "Verbinden"
+        "removeError": "",
+        "loadError": ""
       }
     },
     "cancel": "Startvorgang abbrechen",
@@ -85,15 +94,71 @@
     "autoStart": {
       "title": "Beim nächsten Mal automatisch starten.",
       "description": "Serverauswahl überspringen und diese Einstellungen beim Start von SoulFire verwenden."
-    }
+    },
+    "softwareRendering": {
+      "title": "",
+      "description": ""
+    },
+    "title": "",
+    "plan": {
+      "prepare": "",
+      "start": "",
+      "connect": ""
+    },
+    "advanced": {
+      "title": "",
+      "description": ""
+    },
+    "progress": {
+      "label": "",
+      "description": "",
+      "prepare": {
+        "title": "",
+        "description": ""
+      },
+      "start": {
+        "title": "",
+        "description": ""
+      },
+      "connect": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "details": "",
+    "changeSettings": "",
+    "useExisting": "",
+    "failure": {
+      "port-in-use": {
+        "title": "",
+        "description": ""
+      },
+      "out-of-memory": {
+        "title": "",
+        "description": ""
+      },
+      "java": {
+        "title": "",
+        "description": ""
+      },
+      "custom-jar": {
+        "title": "",
+        "description": ""
+      },
+      "download": {
+        "title": "",
+        "description": ""
+      },
+      "unknown": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "failedAttempts_one": "",
+    "failedAttempts_other": ""
   },
   "dedicated": {
     "description": "Geben Sie die Adresse und das Token des SoulFire-Servers ein.",
-    "toast": {
-      "loading": "Verbinde mit Server...",
-      "success": "Mit Server verbunden",
-      "error": "Verbindung zum Server fehlgeschlagen"
-    },
     "form": {
       "address": {
         "title": "Adresse",
@@ -118,11 +183,11 @@
   },
   "emailCode": {
     "description": "Wenn du ein Konto hast, haben wir einen Code an <bold>{{email}}</bold> gesendet. Gib ihn unten ein.",
-    "toast": {
-      "loading": "Code wird überprüft...",
-      "success": "Angemeldet",
-      "error": "Code ist ungültig"
-    },
+    "checking": "",
+    "invalid": "",
+    "expired": "",
+    "resend": "",
+    "resent": "",
     "back": "Zurück"
   },
   "footer": {
@@ -130,5 +195,102 @@
     "preview": "Suchst du Vorschau?",
     "production": "Suchst du Produktion?",
     "helpTranslate": "SoulFire übersetzen"
+  },
+  "welcome": {
+    "documentTitle": "",
+    "stepCount": "",
+    "continue": "",
+    "back": "Zurück",
+    "skip": "",
+    "goal": {
+      "title": "",
+      "description": "",
+      "automate": {
+        "title": "",
+        "description": ""
+      },
+      "test": {
+        "title": "",
+        "description": ""
+      },
+      "build": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "server": {
+      "title": "",
+      "label": "",
+      "placeholder": "",
+      "description": "",
+      "invalid": "",
+      "thisComputer": "",
+      "rules": {
+        "automate": "",
+        "test": ""
+      }
+    },
+    "accounts": {
+      "title": "",
+      "offline": {
+        "title": "",
+        "description": ""
+      },
+      "microsoft": {
+        "title": "",
+        "description": ""
+      },
+      "count": "",
+      "countInvalid": ""
+    },
+    "review": {
+      "title": {
+        "bots": "",
+        "project": "",
+        "build": ""
+      },
+      "buildDescription": "",
+      "goal": "",
+      "server": "",
+      "accounts": "Konten",
+      "microsoftAccounts": "",
+      "createProject": "Duplizieren",
+      "retry": "Erneut versuchen",
+      "openProject": "",
+      "queued": {
+        "title": "Warte auf den Start von SoulFire",
+        "description": ""
+      },
+      "offlineAccounts_one": "",
+      "offlineAccounts_other": "",
+      "startBots_one": "{{count}} Bot starten",
+      "startBots_other": "{{count}} Bots starten"
+    },
+    "setup": {
+      "project": "",
+      "server": "",
+      "error": {
+        "project": "",
+        "server": "",
+        "accounts": "",
+        "bots": "",
+        "description": ""
+      },
+      "accounts_one": "",
+      "accounts_other": "",
+      "bots_one": "",
+      "bots_other": ""
+    },
+    "rail": {
+      "title": "",
+      "description": "",
+      "readyTitle": "",
+      "readyDescription": "",
+      "running": ""
+    },
+    "connect": {
+      "title": "",
+      "description": ""
+    }
   }
 }

@@ -97,11 +97,6 @@ effectNodeTest("source translation keys exist in en-US", () =>
 // Placeholders that translations may use although en-US does not. Entries are
 // `ns:key {{name}}` for every locale, or `locale ns:key {{name}}` for one.
 const placeholderAllowlist = [
-  // Renamed to {{selected}} and {{count}} for plural forms. The call site
-  // still passes the old names until Crowdin translates the new forms.
-  "common:dataTable.rowsSelected {{amount}}",
-  "common:dataTable.rowsSelected {{total}}",
-  "instance:proxy.checkToast.successKept {{total}}",
   // Crowdin: en-UD flipped the placeholder names. Fix these in Crowdin.
   "en-UD instance:scripts.editor.dryRun.valuePlaceholder {{ʎdǝʇ}}",
   "en-UD login:emailCode.description {{lᴉɐɯǝ}}",
@@ -110,25 +105,7 @@ const placeholderAllowlist = [
 
 // Crowdin translations written in ICU MessageFormat, which i18next shows as
 // literal text. Fix these in Crowdin, then remove them here.
-const icuAllowlist = [
-  "az-AZ common:dataTable.rowsSelected",
-  "cs-CZ common:dataTable.rowsSelected",
-  "de-DE common:dataTable.selected",
-  "es-ES common:dataTable.selected",
-  "fi-FI common:dataTable.selected",
-  "fr-FR common:dataTable.selected",
-  "it-IT common:dataTable.rowsSelected",
-  "it-IT common:dataTable.selected",
-  "nl-NL common:dataTable.selected",
-  "pl-PL common:dataTable.selected",
-  "sk-SK common:dataTable.selected",
-  "sv-SE common:dataTable.selected",
-  "uk-UA common:dataTable.selected",
-  "pt-BR instance:proxy.listImportToast.success",
-  "pt-BR instance:proxy.removeToast.success",
-  "pt-BR instance:proxy.checkToast.success",
-  "pt-BR instance:account.removeToast.success",
-];
+const icuAllowlist: string[] = [];
 
 effectNodeTest("translations use the placeholders and syntax of en-US", () =>
   Effect.gen(function* () {

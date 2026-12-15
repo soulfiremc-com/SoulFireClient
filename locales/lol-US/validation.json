@@ -30,10 +30,13 @@
     "infinity": "Enter a valid valu."
   },
   "email": "Enter a valid email addres.",
-  "url": "Enter a valid URL.",
-  "jwt": "Enter a valid token.",
+  "url": "",
+  "jwt": "",
   "emailTooLong": "Uze 255 letterz or fewer.",
-  "jarSource": "Pick teh official server or a custom jar.",
   "generationMode": "Pick how 2 handle existin accountz.",
-  "userRole": "Pick a role."
+  "userRole": "Pick a role.",
+  "serverUrl": "",
+  "pattern": "",
+  "minLength_one": "",
+  "minLength_other": ""
 }

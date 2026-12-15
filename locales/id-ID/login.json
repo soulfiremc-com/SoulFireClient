@@ -1,4 +1,13 @@
 {
+  "connection": {
+    "checking": "",
+    "connection": "",
+    "authentication": "",
+    "permission": "",
+    "unexpected": "",
+    "rateLimited": "",
+    "emailUnexpected": ""
+  },
   "header": {
     "image": {
       "alt": "Logo SoulFire"
@@ -11,7 +20,8 @@
     "description": "Pilih tipe server SoulFire yang ingin Anda hubungkan.",
     "integrated": {
       "title": "Server terintegrasi (lokal)",
-      "description": "Menjalankan server SoulFire di perangkat ini. Pengaturan dilakukan secara otomatis. Opsi ini memerlukan aplikasi desktop atau Android."
+      "description": "Menjalankan server SoulFire di perangkat ini. Pengaturan dilakukan secara otomatis. Opsi ini memerlukan aplikasi desktop atau Android.",
+      "webDescription": ""
     },
     "dedicated": {
       "title": "Server khusus (jarak jauh)",
@@ -19,14 +29,24 @@
     },
     "demo": {
       "title": "Server demo",
-      "description": "Menyediakan server hanya-baca dengan data demo. SoulFire tidak menyimpan perubahan."
+      "description": "Menyediakan server hanya-baca dengan data demo. SoulFire tidak menyimpan perubahan.",
+      "linkDescription": ""
+    },
+    "recommended": "",
+    "path": {
+      "label": "",
+      "app": "",
+      "server": "",
+      "minecraft": ""
+    },
+    "saved": {
+      "title": "",
+      "withAddress": ""
     }
   },
   "integrated": {
-    "preparing": "Mempersiapkan untuk memulai server terintegrasi...",
     "toast": {
       "loading": "Memulai server terintegrasi...",
-      "success": "Server terintegrasi berhasil dimulai dalam {{time}} detik",
       "error": "Gagal memulai server terintegrasi"
     },
     "retry": "Coba Lagi",
@@ -34,49 +54,38 @@
       "button": "Atur Ulang Data",
       "loading": "Mengatur ulang data SoulFire...",
       "success": "Data SoulFire berhasil diatur ulang. Coba mulai lagi.",
-      "error": "Gagal mengatur ulang data SoulFire"
+      "error": "Gagal mengatur ulang data SoulFire",
+      "confirmTitle": "",
+      "confirmDescription": "",
+      "keep": ""
     },
     "description": "Server terintegrasi berjalan di komputer Anda. Anda dapat mengubah argumen startup Java di bawah ini.",
     "form": {
       "jvmArgs": {
         "title": "Argumen JVM",
         "description": "Argumen Java VM untuk SoulFire. Tambahkan <bold>-Xmx4G</bold> untuk menggunakan 4 GB RAM. Standarnya adalah 25% dari RAM yang tersedia.",
-        "placeholder": "Argumen JVM Anda di sini"
+        "placeholder": "Argumen JVM Anda di sini",
+        "reset": ""
       },
       "back": "Kembali",
       "start": "Mulai",
       "jar": {
         "title": "Jar server",
-        "official": "Resmi",
-        "custom": "Kustom",
         "officialTitle": "Server SoulFire resmi",
         "customTitle": "Jar server kustom",
         "officialDescription": "Mengunduh dan memverifikasi rilis SoulFire yang sesuai.",
         "customDescription": "Menjalankan jar yang diimpor. SoulFire tidak memverifikasi atau memperbaruinya.",
         "import": "Impor jar",
+        "remove": "",
         "importSuccess": "{{name}} diimpor",
         "importError": "Tidak dapat mengimpor jar SoulFire kustom",
         "selectCustomFirst": "Impor dan pilih jar kustom sebelum memulai.",
         "dialog": {
           "filter": "Arsip Java",
           "title": "Pilih jar server SoulFire"
-        }
-      }
-    },
-    "mobile": {
-      "description": "Untuk menjalankan server terintegrasi di ponsel, Anda perlu menyelesaikan beberapa langkah manual.",
-      "form": {
-        "termuxCommand": {
-          "title": "Perintah Termux",
-          "description": "Pasang aplikasi <a>Termux</a>. Jalankan perintah ini di Termux untuk memasang server SoulFire. Jalankan <copy>generate-token api</copy> untuk membuat token. Masukkan token di bawah ini."
         },
-        "token": {
-          "title": "Token",
-          "description": "Token untuk otentikasi dengan server lokal.",
-          "placeholder": "Token rahasia"
-        },
-        "back": "Kembali",
-        "connect": "Hubungkan"
+        "removeError": "",
+        "loadError": ""
       }
     },
     "cancel": "Batalkan permulaan startup",
@@ -85,15 +94,70 @@
     "autoStart": {
       "title": "Mulai secara otomatis lain kali.",
       "description": "Lewati pemilihan server dan gunakan pengaturan ini saat SoulFire dibuka."
-    }
+    },
+    "softwareRendering": {
+      "title": "",
+      "description": ""
+    },
+    "title": "",
+    "plan": {
+      "prepare": "",
+      "start": "",
+      "connect": ""
+    },
+    "advanced": {
+      "title": "",
+      "description": ""
+    },
+    "progress": {
+      "label": "",
+      "description": "",
+      "prepare": {
+        "title": "",
+        "description": ""
+      },
+      "start": {
+        "title": "",
+        "description": ""
+      },
+      "connect": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "details": "",
+    "changeSettings": "",
+    "useExisting": "",
+    "failure": {
+      "port-in-use": {
+        "title": "",
+        "description": ""
+      },
+      "out-of-memory": {
+        "title": "",
+        "description": ""
+      },
+      "java": {
+        "title": "",
+        "description": ""
+      },
+      "custom-jar": {
+        "title": "",
+        "description": ""
+      },
+      "download": {
+        "title": "",
+        "description": ""
+      },
+      "unknown": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "failedAttempts_other": ""
   },
   "dedicated": {
     "description": "Masukkan alamat dan token server SoulFire.",
-    "toast": {
-      "loading": "Menghubungkan ke server...",
-      "success": "Berhasil terhubung ke server",
-      "error": "Gagal terhubung ke server"
-    },
     "form": {
       "address": {
         "title": "Alamat",
@@ -118,11 +182,11 @@
   },
   "emailCode": {
     "description": "Jika Anda memiliki akun, kami telah mengirimkan kode ke <bold>{{email}}</bold>. Masukkan di bawah.",
-    "toast": {
-      "loading": "Memeriksa kode...",
-      "success": "Berhasil masuk",
-      "error": "Kode tidak valid"
-    },
+    "checking": "",
+    "invalid": "",
+    "expired": "",
+    "resend": "",
+    "resent": "",
     "back": "Kembali"
   },
   "footer": {
@@ -130,5 +194,98 @@
     "preview": "Mencari pratinjau?",
     "production": "Mencari produksi?",
     "helpTranslate": "Terjemahkan SoulFire"
+  },
+  "welcome": {
+    "documentTitle": "",
+    "stepCount": "",
+    "continue": "",
+    "back": "Kembali",
+    "skip": "",
+    "goal": {
+      "title": "",
+      "description": "",
+      "automate": {
+        "title": "",
+        "description": ""
+      },
+      "test": {
+        "title": "",
+        "description": ""
+      },
+      "build": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "server": {
+      "title": "",
+      "label": "",
+      "placeholder": "",
+      "description": "",
+      "invalid": "",
+      "thisComputer": "",
+      "rules": {
+        "automate": "",
+        "test": ""
+      }
+    },
+    "accounts": {
+      "title": "",
+      "offline": {
+        "title": "",
+        "description": ""
+      },
+      "microsoft": {
+        "title": "",
+        "description": ""
+      },
+      "count": "",
+      "countInvalid": ""
+    },
+    "review": {
+      "title": {
+        "bots": "",
+        "project": "",
+        "build": ""
+      },
+      "buildDescription": "",
+      "goal": "",
+      "server": "",
+      "accounts": "Akun",
+      "microsoftAccounts": "",
+      "createProject": "Duplikat",
+      "retry": "Coba Lagi",
+      "openProject": "",
+      "queued": {
+        "title": "Menunggu SoulFire untuk mulai",
+        "description": ""
+      },
+      "offlineAccounts_other": "",
+      "startBots_other": "Mulai {{count}} bot"
+    },
+    "setup": {
+      "project": "",
+      "server": "",
+      "error": {
+        "project": "",
+        "server": "",
+        "accounts": "",
+        "bots": "",
+        "description": ""
+      },
+      "accounts_other": "",
+      "bots_other": ""
+    },
+    "rail": {
+      "title": "",
+      "description": "",
+      "readyTitle": "",
+      "readyDescription": "",
+      "running": ""
+    },
+    "connect": {
+      "title": "",
+      "description": ""
+    }
   }
 }

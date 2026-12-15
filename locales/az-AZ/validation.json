@@ -33,7 +33,10 @@
   "url": "Düzgün URL daxil edin.",
   "jwt": "Düzgün token daxil edin.",
   "emailTooLong": "Ən çox 255 simvol istifadə edin.",
-  "jarSource": "Rəsmi serveri və ya fərdi jar faylını seçin.",
   "generationMode": "Mövcud hesablarla nə ediləcəyini seçin.",
-  "userRole": "Rol seçin."
+  "userRole": "Rol seçin.",
+  "serverUrl": "",
+  "pattern": "",
+  "minLength_one": "",
+  "minLength_other": ""
 }

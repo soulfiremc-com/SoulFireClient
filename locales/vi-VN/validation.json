@@ -33,7 +33,9 @@
   "url": "Nhập URL hợp lệ.",
   "jwt": "Nhập token hợp lệ.",
   "emailTooLong": "Dùng tối đa 255 ký tự.",
-  "jarSource": "Chọn máy chủ chính thức hoặc jar tùy chỉnh.",
   "generationMode": "Chọn cách xử lý các tài khoản hiện có.",
-  "userRole": "Chọn một vai trò."
+  "userRole": "Chọn một vai trò.",
+  "serverUrl": "",
+  "pattern": "",
+  "minLength_other": ""
 }

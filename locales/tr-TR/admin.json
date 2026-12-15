@@ -1,13 +1,12 @@
 {
   "overview": {
-    "welcome": "Hoş geldiniz, {{name}} 🧙",
     "serverMetrics": {
       "sectionTitle": "Sunucu Metrikleri",
       "summary": {
         "cpu": "CPU",
         "heapUsed": "Kullanılan Yığın",
         "threads": "İş Parçacıkları",
-        "botsOnline": "Bağlı botlar",
+        "botsOnline": "",
         "uptime": "Çalışma Süresi"
       },
       "cpuUsage": {
@@ -29,33 +28,32 @@
         "committed": "Ayrılan",
         "max": "Maks.",
         "total": "Toplam",
-        "daemon": "Daemon",
-        "online": "Bağlı"
-      }
+        "daemon": "",
+        "online": "Bağlandı"
+      },
+      "collecting": "",
+      "peak": ""
     },
-    "instancesChart": {
-      "title": "Bu sunucudaki toplam Olay sayısı",
-      "instances": "Örnekler",
-      "label": {
-        "state": "Durum",
-        "active": "Aktif",
-        "stopped": "Durduruldu",
-        "other": "Diğer"
-      }
-    },
-    "usersChart": {
-      "title": "Bu sunucudaki toplam kullanıcı sayısı",
+    "stats": {
       "users": "Kullanıcılar",
-      "label": {
-        "role": "Rol",
-        "user": "Kullanıcı",
-        "admin": "Yönetici",
-        "other": "Diğer"
-      }
+      "projects": "Örnekler",
+      "admins_one": "",
+      "admins_other": "",
+      "active_one": "",
+      "active_other": ""
+    },
+    "server": {
+      "running": "",
+      "uptime": "",
+      "cores_one": "",
+      "cores_other": ""
     }
   },
   "users": {
-    "filterPlaceholder": "Kullanıcıları filtrele...",
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
     "baseUserDialog": {
       "form": {
         "username": {
@@ -80,6 +78,25 @@
         }
       }
     },
+    "addUser": "Kullanıcı Ekle",
+    "actions": {
+      "edit": "Düzenle",
+      "editLabel": "",
+      "impersonate": "Kimliğe Bürün",
+      "impersonateLabel": ""
+    },
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
+    "stats": {
+      "total": "Kullanıcılar",
+      "admins": "",
+      "users": "",
+      "share": "",
+      "recent": "",
+      "recentDetail": ""
+    },
     "addUserDialog": {
       "title": "Yeni bir kullanıcı ekle",
       "description": "Bu sunucuya yeni bir kullanıcı ekleyin",
@@ -89,7 +106,7 @@
       }
     },
     "updateUserDialog": {
-      "title": "Kullanıcıyı güncelle",
+      "title": "Kullanıcıyı Düzenle",
       "description": "Kullanıcının bilgilerini güncelleyin",
       "form": {
         "cancel": "İptal",
@@ -109,13 +126,22 @@
     },
     "removeToast": {
       "loading": "Kullanıcılar kaldırılıyor...",
-      "success": "Kullanıcılar kaldırıldı",
-      "error": "Kullanıcılar kaldırılamadı"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
     },
     "invalidateToast": {
       "loading": "Kullanıcılar çıkış yaptırılıyor...",
-      "success": "Kullanıcılar çıkış yaptı",
-      "error": "Kullanıcıların çıkışı yapılamadı"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
+    },
+    "impersonateToast": {
+      "error": ""
     },
     "table": {
       "username": "Kullanıcı Adı",
@@ -137,16 +163,16 @@
       "copyUserId": "Kullanıcı Kimliğini Kopyala"
     },
     "removeDialog": {
-      "title_one": "{{count}} kullanıcı kaldırılsın mı?",
-      "title_other": "{{count}} kullanıcı kaldırılsın mı?",
       "description": "Bu işlem, seçilen kullanıcıları ve erişimlerini kalıcı olarak siler. Geri alınamaz.",
-      "confirm": "Kullanıcıları kaldır"
+      "confirm": "Kullanıcıları kaldır",
+      "title_one": "{{count}} kullanıcı kaldırılsın mı?",
+      "title_other": "{{count}} kullanıcı kaldırılsın mı?"
     },
     "invalidateDialog": {
-      "title_one": "{{count}} kullanıcının oturumu kapatılsın mı?",
-      "title_other": "{{count}} kullanıcının oturumu kapatılsın mı?",
       "description": "Bu işlem, seçilen kullanıcıların tüm oturumlarını ve jetonlarını sonlandırır. Yeniden giriş yapmaları gerekir.",
-      "confirm": "Kullanıcıların oturumunu kapat"
+      "confirm": "Kullanıcıların oturumunu kapat",
+      "title_one": "{{count}} kullanıcının oturumu kapatılsın mı?",
+      "title_other": "{{count}} kullanıcının oturumu kapatılsın mı?"
     }
   }
 }

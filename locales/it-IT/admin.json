@@ -1,13 +1,12 @@
 {
   "overview": {
-    "welcome": "Bentornato, {{name}} 🧙",
     "serverMetrics": {
       "sectionTitle": "Metriche del server",
       "summary": {
         "cpu": "CPU",
         "heapUsed": "Heap utilizzata",
         "threads": "Thread",
-        "botsOnline": "Bot connessi",
+        "botsOnline": "",
         "uptime": "Tempo di attività"
       },
       "cpuUsage": {
@@ -27,35 +26,34 @@
         "system": "Sistema",
         "used": "In uso",
         "committed": "Riservata",
-        "max": "Max",
+        "max": "",
         "total": "Totale",
-        "daemon": "Daemon",
+        "daemon": "",
         "online": "Connesso"
-      }
+      },
+      "collecting": "",
+      "peak": ""
     },
-    "instancesChart": {
-      "title": "Istanza totali su questo server",
-      "instances": "Istanze",
-      "label": {
-        "state": "Stato",
-        "active": "Attivo",
-        "stopped": "Arrestato",
-        "other": "Altro"
-      }
-    },
-    "usersChart": {
-      "title": "Utenti totali su questo server",
+    "stats": {
       "users": "Utenti",
-      "label": {
-        "role": "Ruolo",
-        "user": "Utente",
-        "admin": "Admin",
-        "other": "Altro"
-      }
+      "projects": "Istanze",
+      "admins_one": "",
+      "admins_other": "",
+      "active_one": "",
+      "active_other": ""
+    },
+    "server": {
+      "running": "",
+      "uptime": "",
+      "cores_one": "",
+      "cores_other": ""
     }
   },
   "users": {
-    "filterPlaceholder": "Filtra utenti...",
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
     "baseUserDialog": {
       "form": {
         "username": {
@@ -80,6 +78,25 @@
         }
       }
     },
+    "addUser": "Aggiungi utente",
+    "actions": {
+      "edit": "Modifica",
+      "editLabel": "",
+      "impersonate": "Impersona",
+      "impersonateLabel": ""
+    },
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
+    "stats": {
+      "total": "Utenti",
+      "admins": "",
+      "users": "",
+      "share": "",
+      "recent": "",
+      "recentDetail": ""
+    },
     "addUserDialog": {
       "title": "Aggiungi un nuovo utente",
       "description": "Aggiungi un nuovo utente a questo server",
@@ -89,7 +106,7 @@
       }
     },
     "updateUserDialog": {
-      "title": "Aggiorna utente",
+      "title": "Modifica utente",
       "description": "Aggiorna le informazioni dell'utente",
       "form": {
         "cancel": "Annulla",
@@ -109,13 +126,22 @@
     },
     "removeToast": {
       "loading": "Rimozione utenti...",
-      "success": "Utenti rimossi",
-      "error": "Impossibile rimuovere gli utenti"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
     },
     "invalidateToast": {
       "loading": "Uscita utenti in corso...",
-      "success": "Utenti disconnessi",
-      "error": "Impossibile disconnettere gli utenti"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
+    },
+    "impersonateToast": {
+      "error": ""
     },
     "table": {
       "username": "Nome utente",
@@ -137,16 +163,16 @@
       "copyUserId": "Copia ID utente"
     },
     "removeDialog": {
-      "title_one": "Rimuovere {{count}} utente?",
-      "title_other": "Rimuovere {{count}} utenti?",
       "description": "Questa azione elimina in modo permanente gli utenti selezionati e il loro accesso. Non si può annullare.",
-      "confirm": "Rimuovi utenti"
+      "confirm": "Rimuovi utenti",
+      "title_one": "Rimuovere {{count}} utente?",
+      "title_other": "Rimuovere {{count}} utenti?"
     },
     "invalidateDialog": {
-      "title_one": "Disconnettere {{count}} utente?",
-      "title_other": "Disconnettere {{count}} utenti?",
       "description": "Questa azione termina tutte le sessioni e i token degli utenti selezionati. Dovranno accedere di nuovo.",
-      "confirm": "Disconnetti utenti"
+      "confirm": "Disconnetti utenti",
+      "title_one": "Disconnettere {{count}} utente?",
+      "title_other": "Disconnettere {{count}} utenti?"
     }
   }
 }

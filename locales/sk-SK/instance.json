@@ -1,67 +1,20 @@
 {
   "overview": {
     "logsDescription": "Surový výstup inštancie je k dispozícii tu, keď potrebujete skontrolovať podrobnosti konzoly.",
-    "summary": {
-      "accounts": "Účty",
-      "proxies": "Proxy",
-      "configured": "Konfigurovaných: {{count}}",
-      "configuredShort": "Konfigurované",
-      "currentRate": "Aktuálna rýchlosť",
-      "imported": "Importované"
-    },
-    "readiness": {
-      "title": "Nastavenie",
-      "accounts": "Účty",
-      "accountsValue": "{{count}} importovaných pre {{requested}} požadovaných botov",
-      "proxies": "Proxy",
-      "proxiesValue": "Konfigurovaných: {{count}}",
-      "plugins": "Doplnky",
-      "pluginsValue": "{{count}} dostupných"
-    },
-    "activity": {
-      "title": "Aktivita",
-      "tick": "Tick",
-      "health": "Zdravie",
-      "world": "Svet",
-      "worldValue": "{{chunks}} čunkov, {{entities}} entít",
-      "connections": "Pripojenia",
-      "connectionsValue": "+{{connections}} / -{{disconnections}}",
-      "noDataTitle": "Metiky",
-      "noDataDescription": "Žiadne runtime metriky zatiaľ nie sú dostupné."
-    },
-    "metricsUnavailable": {
-      "title": "Metiky",
-      "inactive": "Spustite bota na zhromažďovanie živých metrík.",
-      "noPermission": "Nemáte povolenie na zobrazenie metrík botov."
-    },
-    "status": {
-      "ready": "Pripravené",
-      "attention": "Vyžaduje pozornosť",
-      "configured": "Konfigurované",
-      "optional": "Voliteľné",
-      "available": "Dostupné",
-      "none": "Žiadne"
-    },
-    "actions": {
-      "manage": "Spravovať",
-      "open": "Otvoriť"
-    },
-    "spotlight": {
-      "noBots": "Zatiaľ nie sú nakonfigurované žiadne boty.",
-      "idle": "Nečinný, čaká na inštrukcie.",
-      "level": "Úroveň {{level}}"
-    },
     "liveFeed": {
       "title": "Živý prenos",
       "empty": "Čaká sa na aktivitu inštancie...",
+      "emptyBot": "",
       "noPermission": "Nemáte povolenie na zobrazenie živého prenosu.",
       "lifecycle": {
         "connecting": "sa pripája",
         "connected": "pripojený",
         "spawned": "sa pripojil do hry",
         "died": "zomrel",
+        "diedWithReason": "",
         "respawned": "znovuoživený",
         "disconnected": "odpojený",
+        "disconnectedWithReason": "",
         "unknown": "zmenil stav"
       },
       "pause": "Pozastaviť",
@@ -79,11 +32,14 @@
         "time": "Čas",
         "bot": "Bot",
         "message": "Správa"
-      }
+      },
+      "botCount_one": "",
+      "botCount_few": "",
+      "botCount_many": "",
+      "botCount_other": ""
     },
     "bots": {
       "title": "Boti",
-      "viewAll": "Zobraziť všetkych {{total}} botov",
       "viewAllShort": "Zobraziť všetkých",
       "detailsFor": "Podrobnosti bota pre {{name}}"
     },
@@ -91,27 +47,53 @@
       "title": "Nedávne akcie",
       "viewAll": "Zobraziť históriu",
       "empty": "Zatiaľ nie je zaznamenaná žiadna aktivita.",
-      "noPermission": "Nemáte povolenie na zobrazenie audit logu.",
       "types": {
         "executeCommand": "spustil príkaz: {{data}}",
         "botDesiredStateChange": "zmenený požadovaný stav bota",
         "botRestart": "boty boli reštartované",
+        "pluginRpc": "",
         "unknown": "vykonal akciu"
       }
     },
     "plugins": {
       "title": "Doplnky",
-      "empty": "Žiadne pluginy zatiaľ nehlásia štatistiky.",
-      "noPermission": "Nemáte povolenie na zobrazenie štatistík pluginov.",
       "active": "Aktívne",
-      "activeBots": "{{count}} aktívnych botov",
-      "uptime": "online {{time}}"
+      "uptime": "online {{time}}",
+      "activeBots_one": "",
+      "activeBots_few": "",
+      "activeBots_many": "",
+      "activeBots_other": ""
     },
     "detailed": {
       "title": "Podrobné metriky",
       "composition": "Zloženie sveta"
     },
-    "loadError": "Najnovšie údaje sa nepodarilo načítať."
+    "loadError": "Najnovšie údaje sa nepodarilo načítať.",
+    "stats": {
+      "connected": "Pripojený",
+      "traffic": "",
+      "tick": "",
+      "packets": "",
+      "peak": ""
+    },
+    "fleetTimeline": {
+      "title": "",
+      "connected": "",
+      "now": "",
+      "range": "",
+      "underMinute": "",
+      "segmentLabel": "",
+      "openBot": "",
+      "empty": "",
+      "minutes_one": "",
+      "minutes_few": "",
+      "minutes_many": "",
+      "minutes_other": "",
+      "more_one": "",
+      "more_few": "",
+      "more_many": "",
+      "more_other": ""
+    }
   },
   "proxy": {
     "transport": {
@@ -119,15 +101,55 @@
       "unix": "Unixový socket"
     },
     "getProxies": "Poskytovatelia proxy serverov",
-    "addProxies": "Pridať proxy servery",
-    "filterPlaceholder": "Filtrovať proxy...",
+    "addProxies": "",
+    "settingsTitle": "",
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
     "listImportToast": {
-      "loading": "Importovanie proxy...",
-      "success": "Bolo importovaných {{count}} proxy",
-      "error": "Nepodarilo sa importovať proxy.",
-      "noProxies": "Žiadne proxy na importovanie"
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": "",
+      "skipped_one": "",
+      "skipped_few": "",
+      "skipped_many": "",
+      "skipped_other": "",
+      "duplicates_one": "",
+      "duplicates_few": "",
+      "duplicates_many": "",
+      "duplicates_other": ""
     },
     "import": {
+      "review": {
+        "title": "",
+        "description": "",
+        "input": "",
+        "importing": "Importovanie proxy...",
+        "error": {
+          "connection": "",
+          "authentication": "",
+          "permission": "",
+          "unexpected": ""
+        },
+        "accepted_one": "",
+        "accepted_few": "",
+        "accepted_many": "",
+        "accepted_other": "",
+        "alreadyInProject_one": "",
+        "alreadyInProject_few": "",
+        "alreadyInProject_many": "",
+        "alreadyInProject_other": "",
+        "rejected_one": "",
+        "rejected_few": "",
+        "rejected_many": "",
+        "rejected_other": "",
+        "confirm_one": "",
+        "confirm_few": "",
+        "confirm_many": "",
+        "confirm_other": ""
+      },
       "proxyType": "Typ proxy",
       "http": "HTTP",
       "socks4": "SOCKS4",
@@ -140,31 +162,42 @@
     },
     "removeToast": {
       "loading": "Odstraňovanie proxy...",
-      "success": "Odstránených {{count}} proxy",
-      "error": "Nepodarilo sa odstrániť proxy."
+      "error": "Nepodarilo sa odstrániť proxy.",
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": ""
     },
     "checkToast": {
       "loading": "Kontrolujú sa proxy... {{checked}}/{{total}} (Úspešné: {{success}} Neúspešné: {{failed}})",
-      "success": "Odstránených {{count}} nefunkčných proxy",
       "error": "Nepodarilo sa skontrolovať proxy.",
-      "successKept": "Kontrolou neprešlo {{failed}} z {{total}} proxy serverov. Žiadny proxy server nebol odstránený."
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": "",
+      "successKept_one": "",
+      "successKept_few": "",
+      "successKept_many": "",
+      "successKept_other": ""
     },
     "checkDialog": {
       "title": "Skontrolovať proxy servery",
-      "description": "Chystáte sa skontrolovať proxy servery: {{count}}.",
       "confirm": "Spustiť kontrolu",
       "removeFailed": "Odstrániť proxy servery, ktoré zlyhajú",
-      "removeFailedHelp": "Proxy server môže zlyhať pre dočasný problém so sieťou. Zrušte túto možnosť, ak chcete ponechať všetky proxy servery a iba vidieť výsledok."
+      "removeFailedHelp": "Proxy server môže zlyhať pre dočasný problém so sieťou. Zrušte túto možnosť, ak chcete ponechať všetky proxy servery a iba vidieť výsledok.",
+      "description_one": "",
+      "description_few": "",
+      "description_many": "",
+      "description_other": ""
     },
-    "invalidFormat": "Neplatný formát proxy",
     "table": {
       "type": "Typ",
+      "unknownType": "Neznámy",
       "address": "Adresa",
       "username": "Používateľské meno",
       "password": "Heslo",
       "searchAddresses": "Hľadať adresy...",
-      "searchUsernames": "Hľadať používateľské mená...",
-      "searchPasswords": "Hľadať heslá..."
+      "searchUsernames": "Hľadať používateľské mená..."
     },
     "removeSelectedTooltip": "Odstrániť vybrané proxy",
     "exportSelectedTooltip": "Exportovať vybrané proxy",
@@ -177,9 +210,12 @@
     },
     "postImportCheckDialog": {
       "title": "Skontrolovať importované proxy?",
-      "description": "Importované proxy servery: {{count}}. Skontrolovať ich teraz?",
       "confirm": "Skontrolovať proxy servery",
-      "skip": "Preskočiť"
+      "skip": "Preskočiť",
+      "description_one": "",
+      "description_few": "",
+      "description_many": "",
+      "description_other": ""
     },
     "export": {
       "format": "Exportný formát",
@@ -190,36 +226,71 @@
       "noProxies": "Žiadne proxy na export"
     },
     "removeDialog": {
+      "description": "Týmto sa z tejto inštancie odstránia vybrané proxy servery a ich prihlasovacie údaje. Túto akciu nemožno vrátiť späť.",
+      "confirm": "Odstrániť proxy servery",
       "title_one": "Odstrániť {{count}} proxy server?",
       "title_few": "Odstrániť {{count}} proxy servery?",
       "title_many": "Odstrániť {{count}} proxy servera?",
-      "title_other": "Odstrániť {{count}} proxy serverov?",
-      "description": "Týmto sa z tejto inštancie odstránia vybrané proxy servery a ich prihlasovacie údaje. Túto akciu nemožno vrátiť späť.",
-      "confirm": "Odstrániť proxy servery"
+      "title_other": "Odstrániť {{count}} proxy serverov?"
+    },
+    "removeSingleDialog": {
+      "title": "",
+      "description": "",
+      "confirm": "Odstrániť proxy"
     },
     "showPassword": "Zobraziť heslo",
-    "hidePassword": "Skryť heslo"
+    "hidePassword": "Skryť heslo",
+    "stats": {
+      "total": "Proxy",
+      "withLogin": "",
+      "share": ""
+    }
   },
   "account": {
     "getAccounts": "Poskytovatelia účtov",
     "addAccounts": "Pridať účty",
+    "settingsTitle": "",
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
     "generateAccounts": "Generovať účty",
-    "filterPlaceholder": "Filtrovať účty...",
     "listImportToast": {
       "loading": "Importovanie účtov... {{checked}}/{{total}} (Úspešné: {{success}} Neúspešné: {{failed}})",
       "allFailed": "Nepodarilo sa importovať žiadne účty.",
-      "someFailed": "Importovaných {{count}} účtov, nepodarilo sa importovať {{failed}} účtov.",
-      "noneFailed": "{{count}} účtov bolo importovaných",
+      "cancelled": "",
       "error": "Nepodarilo sa importovať účty.",
-      "noAccounts": "Žiadne účty na importovanie"
+      "copyCredentials": "",
+      "noAccounts": "Žiadne účty na importovanie",
+      "errorReason": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": ""
+      },
+      "someFailed_one": "",
+      "someFailed_few": "",
+      "someFailed_many": "",
+      "someFailed_other": "",
+      "noneFailed_one": "",
+      "noneFailed_few": "",
+      "noneFailed_many": "",
+      "noneFailed_other": "",
+      "cancelledSaved_one": "",
+      "cancelledSaved_few": "",
+      "cancelledSaved_many": "",
+      "cancelledSaved_other": "",
+      "errorSaved_one": "",
+      "errorSaved_few": "",
+      "errorSaved_many": "",
+      "errorSaved_other": ""
     },
-    "unknownError": "Neznáma chyba",
     "types": {
       "OFFLINE": "Offline",
       "MICROSOFT_JAVA_CREDENTIALS": "Java (prihlasovacie údaje)",
       "MICROSOFT_JAVA_DEVICE_CODE": "Java (kód zariadenia)",
       "MICROSOFT_JAVA_REFRESH_TOKEN": "Java (obnovovací token)",
-      "MICROSOFT_JAVA_COOKIES": "Java (cookies)",
+      "MICROSOFT_JAVA_COOKIES": "",
       "MICROSOFT_JAVA_ACCESS_TOKEN": "Java (prístupový token)",
       "THE_ALTENING": "Java (TheAltening)",
       "MICROSOFT_BEDROCK_CREDENTIALS": "Bedrock (prihlasovacie údaje)",
@@ -228,9 +299,20 @@
     "deviceCodeImportToast": {
       "loading": "Importovanie účtu...",
       "success": "Účet bol importovaný",
-      "error": "Nepodarilo sa importovať účet."
+      "error": "Nepodarilo sa importovať účet.",
+      "saving": "",
+      "saveError": "",
+      "retrySave": ""
     },
     "generate": {
+      "replaceAllDialog": {
+        "description": "",
+        "confirm": "",
+        "title_one": "",
+        "title_few": "",
+        "title_many": "",
+        "title_other": ""
+      },
       "title": "Generovať offline účty",
       "description": "Generujte offline Java účty s vlastným formátom názvu.",
       "amount": "Množstvo",
@@ -244,12 +326,19 @@
       "submit": "Generovať",
       "generating": "Generovanie...",
       "progress": "Generujú sa účty... {{checked}}/{{total}} (Úspešné: {{success}} Neúspešné: {{failed}})",
-      "success": "Vygenerovaných {{count}} účtov",
       "allFailed": "Nepodarilo sa vygenerovať žiadne účty",
       "allExist": "Všetky používateľské mená už existujú. Zvoľte „Nahradiť existujúce“ a vygenerujte ich znova.",
       "error": "Nepodarilo sa vygenerovať účty",
-      "invalidAmount": "Zadajte platné množstvo (aspoň 1)",
-      "missingPlaceholder": "Formát názvu musí obsahovať zástupný znak %d"
+      "amountOutOfRange": "",
+      "missingNameFormat": "",
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": "",
+      "preview_one": "",
+      "preview_few": "",
+      "preview_many": "",
+      "preview_other": ""
     },
     "import": {
       "javaEdition": "Java Edition",
@@ -258,26 +347,37 @@
       "microsoftCredentials": "Microsoft poverenia",
       "microsoftDeviceCode": "Microsoft kód zariadenia",
       "microsoftRefreshToken": "Microsoft obnovovací token",
-      "microsoftCookies": "Microsoft cookies",
+      "microsoftCookies": "",
       "microsoftAccessToken": "Microsoft prístupový token",
-      "theAltening": "TheAltening token",
+      "theAltening": "",
       "altProviders": "Alternatívni poskytovatelia",
       "dialog": {
-        "title": "Importovať {{type}} účty",
-        "description": "Vložte vaše účty sem, po jednom na riadok"
+        "title": "Importovať {{type}} účty"
+      },
+      "demo": "",
+      "format": {
+        "offline": "",
+        "microsoftCredentials": "",
+        "refreshToken": "",
+        "cookies": "",
+        "accessToken": "",
+        "theAltening": ""
       }
     },
     "removeToast": {
       "loading": "Odstraňovanie účtov...",
-      "success": "Odstránených {{count}} účtov",
-      "error": "Nepodarilo sa odstrániť účty."
+      "error": "Nepodarilo sa odstrániť účty.",
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": ""
     },
     "table": {
       "type": "Typ",
-      "profileId": "ID profilu",
+      "profileId": "",
       "lastKnownName": "Používateľské meno",
       "searchProfileIds": "Hľadať ID profilov...",
-      "searchLastKnownNames": "Hľadať posledné známe mená...",
+      "searchLastKnownNames": "Hľadať používateľské mená...",
       "actions": "Akcie"
     },
     "removeSelectedTooltip": "Odstrániť vybrané účty",
@@ -291,9 +391,9 @@
       "title": "Nastaviť {{name}}",
       "description": "Nastavte individuálne možnosti pre bota na tomto účte",
       "openButton": "Nastaviť účet",
-      "pageTitle": "{{name}} – Nastavenia {{page}}",
       "noSettings": "Pre túto stránku nie sú k dispozícii žiadne nastavenia",
       "search": "Nastavenia vyhľadávania",
+      "pages": "",
       "overrides": "Prepísania",
       "allSettings": "Všetky nastavenia",
       "noOverrides": "Tento bot zatiaľ nemá žiadne explicitné prepísania.",
@@ -309,14 +409,14 @@
       "resetOverride": "Obnoviť prepísanie",
       "value": {
         "notSet": "Nenastavené",
-        "on": "Zap.",
-        "off": "Vyp.",
-        "empty": "Prázdne",
-        "entries_one": "{{count}} položka",
-        "entries_few": "{{count}} položky",
-        "entries_many": "{{count}} položky",
-        "entries_other": "{{count}} položiek",
-        "range": "Rozsah"
+        "on": "",
+        "off": "Pozastavené",
+        "empty": "",
+        "range": "Rozsah",
+        "entries_one": "{{count}} záznam",
+        "entries_few": "{{count}} záznamy",
+        "entries_many": "{{count}} záznamov",
+        "entries_other": "{{count}} záznamov"
       },
       "source": {
         "bot": "Prepísané pre bota",
@@ -335,102 +435,84 @@
       "openInBrowser": "Otvoriť v prehliadači",
       "orManually": "Alebo zadajte kód ručne",
       "codeLabel": "Váš kód",
-      "urlLabel": "Prejsť na"
+      "urlLabel": "Prejsť na",
+      "copyCode": "",
+      "copyUrl": ""
     },
     "metadata": {
       "openButton": "Upraviť metadáta",
       "title": "Metadáta: {{name}}",
-      "description": "Spravujte trvalé záznamy metaúdajov pre tento účet. Každý záznam má menný priestor, kľúč a hodnotu vo formáte JSON.",
-      "namespacePlaceholder": "Menný priestor",
-      "keyPlaceholder": "Kľúč",
-      "valuePlaceholder": "Hodnota (JSON)",
-      "noEntries": "Žiadne záznamy metaúdajov. Pridajte jeden vyššie.",
-      "loadError": "Metadáta sa nepodarilo načítať",
-      "loadErrorDescription": "",
-      "retryLoad": "Opakovať",
-      "addSuccess": "Záznam pridaný",
-      "addError": "Záznam sa nepodarilo pridať",
-      "updateError": "Záznam sa nepodarilo aktualizovať",
-      "deleteSuccess": "Záznam bol odstránený",
-      "deleteError": "Zlyhalo odstránenie záznamu",
-      "duplicateError": "Záznam s touto mennou oblasťou a kľúčom už existuje",
-      "invalidJson": "Neplatná hodnota JSON",
-      "namespaceLabel": "Menný priestor",
-      "keyLabel": "Kľúč",
-      "valueLabel": "Hodnota",
-      "addEntryLegend": "Pridať položku metadát",
-      "addEntryButton": "Pridať položku",
-      "entryLegend": "Položka metadát",
-      "removeEntryButton": "Odstrániť"
+      "description": "Spravujte trvalé záznamy metaúdajov pre tento účet. Každý záznam má menný priestor, kľúč a hodnotu vo formáte JSON."
     },
     "removeDialog": {
+      "description": "Týmto sa z tejto inštancie odstránia vybrané účty, ich uložené prihlasovacie údaje a ich boti. Túto akciu nemožno vrátiť späť.",
+      "confirm": "Odstrániť účty",
       "title_one": "Odstrániť {{count}} účet?",
       "title_few": "Odstrániť {{count}} účty?",
       "title_many": "Odstrániť {{count}} účtu?",
-      "title_other": "Odstrániť {{count}} účtov?",
-      "description": "Týmto sa z tejto inštancie odstránia vybrané účty, ich uložené prihlasovacie údaje a ich boti. Túto akciu nemožno vrátiť späť.",
-      "confirm": "Odstrániť účty"
+      "title_other": "Odstrániť {{count}} účtov?"
+    },
+    "stats": {
+      "total": "Účty",
+      "share": "",
+      "connected_one": "",
+      "connected_few": "",
+      "connected_many": "",
+      "connected_other": ""
     }
   },
   "instanceMetadata": {
     "title": "Metadáta inštancie",
-    "description": "Spravujte pretrvávajúce metadáta tejto inštancie. Každá položka obsahuje menný priestor, kľúč a hodnotu v JSON formáte.",
-    "namespacePlaceholder": "Menný priestor",
-    "keyPlaceholder": "Kľúč",
-    "valuePlaceholder": "Hodnota (JSON)",
-    "noEntries": "Žiadne záznamy metaúdajov. Pridajte jeden vyššie.",
-    "loadError": "Metadáta sa nepodarilo načítať",
-    "addSuccess": "Záznam pridaný",
-    "addError": "Záznam sa nepodarilo pridať",
-    "updateError": "Záznam sa nepodarilo aktualizovať",
-    "deleteSuccess": "Záznam bol odstránený",
-    "deleteError": "Zlyhalo odstránenie záznamu",
-    "duplicateError": "Záznam s touto mennou oblasťou a kľúčom už existuje",
-    "invalidJson": "Neplatná hodnota JSON",
-    "namespaceLabel": "Menný priestor",
-    "keyLabel": "Kľúč",
+    "description": "Spravujte pretrvávajúce metadáta tejto inštancie. Každá položka obsahuje menný priestor, kľúč a hodnotu v JSON formáte."
+  },
+  "metadataEditor": {
+    "namespacePlaceholder": "",
+    "keyPlaceholder": "",
+    "valuePlaceholder": "",
+    "valueRequired": "",
+    "noEntries": "",
+    "loadError": "",
+    "loadErrorDescription": "",
+    "retryLoad": "Opakovať",
+    "addSuccess": "",
+    "addError": "",
+    "updateError": "",
+    "deleteSuccess": "",
+    "deleteError": "",
+    "duplicateError": "",
+    "invalidJson": "",
+    "namespaceLabel": "",
+    "keyLabel": "",
     "valueLabel": "Hodnota",
-    "addEntryLegend": "Pridať položku metadát",
-    "addEntryButton": "Pridať položku",
-    "entryLegend": "Položka metadát",
+    "addEntryLegend": "",
+    "addEntryButton": "",
+    "entryLegend": "",
     "removeEntryButton": "Odstrániť"
   },
   "bots": {
     "searchPlaceholder": "Hľadať botov...",
-    "onlineCount": "{{online}} pripojených / {{total}} spolu",
     "noBots": "Nie sú nakonfigurované žiadne boty. Pridajte účty na stránke Nastavenia účtu.",
     "noBotsFound": "Žiadny bot nezodpovedá vášmu vyhľadávaniu.",
-    "loadingMore": "Načítavajú sa ďalšie...",
     "showingCount": "Zobrazuje sa {{loaded}} z {{total}}",
     "allLoaded": "Všetkých {{total}} botov načítaných",
-    "online": "Pripojené",
-    "offline": "Odpojené",
-    "notJoined": "Nepripojený",
     "connectionPhase": {
       "connecting": "Pripájanie",
       "connected": "Prihlasovanie",
-      "spawned": "Pripojené",
+      "spawned": "Pripojený",
       "died": "Mŕtvy",
       "disconnected": "Odpojené",
       "ping": "{{ms}} ms"
     },
-    "runtimeState": {
-      "starting": "Spúšťanie",
-      "running": "Beží",
-      "retrying": "Opakovanie pokusu",
-      "stopping": "Zastavovanie",
-      "failed": "Zlyhalo",
-      "waiting": "Čaká sa",
-      "stopped": "Zastavené"
-    },
     "backToBots": "Späť na botov",
+    "demoControls": "",
+    "notConnected": "",
     "tabs": {
       "overview": "Pohľad bota",
       "inventory": "Inventár",
       "controls": "Ovládanie",
-      "terminal": "Terminál"
+      "terminal": "Terminál",
+      "label": ""
     },
-    "terminalPanel": {},
     "connectionPanel": {
       "proxy": "Proxy server",
       "direct": "Priame pripojenie (bez proxy)",
@@ -438,54 +520,64 @@
     },
     "positionPanel": {
       "title": "Pozícia a rotácia",
-      "position": "Pozícia",
-      "rotation": "Rotácia",
+      "x": "",
+      "y": "",
+      "z": "",
+      "pitch": "",
+      "yaw": "",
+      "coordinates": "",
       "offline": "Bot je odpojený. Údaje o pozícii sú dostupné len vtedy, keď je bot pripojený."
     },
     "chatPanel": {
-      "title": "Chat správy"
-    },
-    "commandPanel": {
-      "title": "Príkazy bota",
-      "placeholder": "Odoslať príkaz tomuto botovi..."
-    },
-    "povPanel": {
-      "title": "Pohľad bota",
-      "capture": "Snímať",
-      "refresh": "Obnoviť",
-      "auto": "Auto",
-      "startAutoRefresh": "Spustiť automatické obnovenie (interval 1 sekunda)",
-      "stopAutoRefresh": "Zastaviť automatické obnovenie",
-      "clickToCapture": "Kliknite na Snímať pre zobrazenie pohľadu bota",
-      "offline": "Bot je offline. Zobrazenie pohľadu je dostupné len keď je bot pripojený."
+      "title": "Chat správy",
+      "label": "",
+      "placeholder": "",
+      "send": "",
+      "help": "",
+      "offlineHint": "",
+      "demo": "",
+      "sendError": "",
+      "sendErrorReason": "",
+      "cancelled": "",
+      "sending": "",
+      "sent": ""
     },
     "statsPanel": {
       "health": "Zdravie",
+      "healthLabel": "",
+      "healthValue": "",
       "food": "Jedlo",
-      "saturation": "Sýtosť",
+      "foodLabel": "",
+      "foodValue": "",
       "experience": "Skúsenosti",
-      "level": "Úroveň",
-      "toNextLevel": "do ďalšej úrovne",
-      "gameMode": "Herný režim",
+      "levelShort": "",
       "survival": "Prežitie",
       "creative": "Kreatívny",
       "adventure": "Dobrodružstvo",
       "spectator": "Divák",
-      "unknown": "Neznámy",
-      "offline": "Bot je odpojený. Štatistiky sú dostupné len keď je bot pripojený."
+      "unknown": "Neznámy"
     },
     "inventoryPanel": {
       "title": "Inventár",
       "actionRejected": "",
-      "hotbar": "Rýchla lišta",
-      "main": "Hlavný inventár",
-      "items": "položky",
+      "actionError": "",
+      "output": "",
+      "slotInfo": {
+        "slot": "",
+        "item": "",
+        "region": "",
+        "hotbar": ""
+      },
       "carrying": "Nesie",
       "dropOne": "Vyhodiť jednu",
       "dropAll": "Vyhodiť všetko",
       "closeContainer": "Zavrieť",
       "clickHint": "Ľavé kliknutie: zdvihnúť/umiestniť | Pravé kliknutie: polovica/jeden | Shift+klik: rýchly presun | Stredné kliknutie: výber slotu rýchleho panela",
       "offline": "Bot je odpojený. Inventár je dostupný len keď je bot pripojený.",
+      "waiting": "",
+      "demo": "",
+      "heldSlot": "",
+      "holdSlot": "",
       "buttons": {
         "stonecutterRecipes": "Recepty",
         "enchantments": "Očarovania",
@@ -512,12 +604,23 @@
       "creativeCatalogHint": "",
       "creativeTrashHint": "",
       "destroyItem": "Zničiť predmet",
-      "clickHints": {
-        "left": "Ľavé tlačidlo: vziať alebo položiť",
-        "right": "Pravé tlačidlo: vziať polovicu alebo položiť jeden",
-        "shift": "Shift+klik: rýchly presun",
-        "middle": "Stredné tlačidlo: vybrať ako aktívny slot"
-      }
+      "emptySlot": "",
+      "clickMode": {
+        "label": "",
+        "left": "Ľavé kliknutie",
+        "right": "Pravé kliknutie",
+        "shift": "",
+        "middle": ""
+      },
+      "keyboardHint": "",
+      "stack_one": "",
+      "stack_few": "",
+      "stack_many": "",
+      "stack_other": "",
+      "itemCount_one": "",
+      "itemCount_few": "",
+      "itemCount_many": "",
+      "itemCount_other": ""
     },
     "visualPanel": {
       "title": "Smer a svet",
@@ -526,9 +629,23 @@
       "lookingUp": "Pozerá hore",
       "lookingDown": "Pozerá dole",
       "lookingStraight": "Pozerá priamo",
+      "directions": {
+        "n": "",
+        "ne": "",
+        "e": "",
+        "se": "",
+        "s": "",
+        "sw": "",
+        "w": "",
+        "nw": ""
+      },
+      "dimensions": {
+        "overworld": "",
+        "the_nether": "",
+        "the_end": ""
+      },
       "worldInfo": "Informácie o svete",
       "dimension": "Dimenzia",
-      "biome": "Biom",
       "offline": "Bot je odpojený. Zobrazovanie vizuálnych dát je dostupné len keď je bot pripojený."
     },
     "actionsPanel": {
@@ -537,10 +654,13 @@
       "rightClick": "Pravé kliknutie",
       "leftClickDescription": "Zaútočiť na entitu alebo zničiť blok",
       "rightClickDescription": "Použiť predmet alebo interagovať",
+      "clickError": "",
       "offline": "Bot je odpojený. Akcie sú dostupné len keď je bot pripojený."
     },
     "movementPanel": {
       "updateServer": "",
+      "movementError": "",
+      "rotationError": "",
       "title": "Ovládanie pohybu",
       "movement": "Pohyb (WASD)",
       "forward": "Pohyb vpred (W)",
@@ -556,12 +676,12 @@
       "lookDown": "Pozrieť dole",
       "lookLeft": "Pozrieť doľava",
       "lookRight": "Pozrieť doprava",
-      "offline": "Bot je odpojený. Ovládanie pohybu je k dispozícii len keď je bot pripojený."
+      "offline": "Bot je odpojený. Ovládanie pohybu je k dispozícii len keď je bot pripojený.",
+      "modifiers": ""
     },
     "dialogPanel": {
       "title": "Serverový dialóg",
       "noDialog": "Momentálne nie je zobrazený žiadny serverový dialóg.",
-      "dialogType": "Typ",
       "dialogId": "ID dialógu",
       "notice": "Oznámenie",
       "confirmation": "Potvrdenie",
@@ -569,12 +689,51 @@
       "serverLinks": "Odkazy na server",
       "dialogList": "Zoznam dialógov",
       "unknownType": "Neznámy",
+      "submitError": "",
       "dismiss": "Zavrieť",
       "submit": "Odoslať",
       "offline": "Bot je odpojený. Dialógy sú dostupné len keď je bot pripojený."
     },
+    "filterLabel": "",
+    "filterAll": "Všetko",
+    "noBotsInState": "",
+    "displayState": {
+      "connected": "Pripojený",
+      "starting": "Spúšťanie",
+      "retrying": "Opakovanie pokusu",
+      "failed": "Zlyhalo",
+      "stopping": "Zastavovanie",
+      "stopped": "Zastavené"
+    },
+    "detailsToggle": "",
+    "profileId": "",
+    "notice": {
+      "starting": "",
+      "stopped": "",
+      "failed": "",
+      "retrying": "",
+      "dialogOpen": {
+        "title": "",
+        "description": "",
+        "action": ""
+      }
+    },
     "pov": {
       "title": "Pohľad bota",
+      "watch": "",
+      "stopWatching": "",
+      "watchBot": "",
+      "takeControl": "",
+      "release": "",
+      "fullscreen": "",
+      "detach": "",
+      "offline": "",
+      "connecting": "",
+      "reconnecting": "",
+      "idle": "",
+      "watching": "",
+      "controlling": "",
+      "touchHint": "",
       "touchControlling": "Ovládate tohto bota. Ukončíte to tlačidlom „Release control“.",
       "popupBlocked": "Povoľte vyskakovacie okná, aby ste mohli odpojiť okno pohľadu bota.",
       "windowTitle": "Pohľad bota SoulFire",
@@ -586,6 +745,9 @@
       "startError": "Pohľad bota sa nepodarilo spustiť.",
       "releaseHint": "Stlačením {{shortcut}} uvoľníte klávesnicu a myš.",
       "captureHint": "Kliknite na pohľad a povoľte zachytávanie klávesnice a myši.",
+      "capturing": "",
+      "captureCooldown": "",
+      "captureTimeout": "",
       "audioWaiting": "Čaká sa na pripojenie pohľadu bota.",
       "audioWatchFirst": "Sledujte bota, aby ste mohli používať zvuk.",
       "audioUpdateServer": "Aktualizujte server, aby ste mohli používať zvuk v pohľade bota.",
@@ -597,34 +759,70 @@
       "audio": "Zvuk",
       "audioUnavailable": "Zvuk nie je dostupný",
       "volume": "Hlasitosť pohľadu bota",
-      "reconnect": "Znova pripojiť",
+      "reconnect": "",
       "showWindow": "Zobraziť okno pohľadu bota",
       "attachWindow": "Pripojiť okno pohľadu bota",
       "touch": {
         "jump": "Skok",
-        "sneak": "Zakrádanie",
+        "sneak": "Plíženie",
         "attack": "Útok",
         "use": "Použiť",
         "inventory": "Inventár",
         "keyboard": "Klávesnica",
         "closeMenu": "Zavrieť ponuku"
       },
-      "needsServer": "Pohľad bota vyžaduje pripojený server SoulFire."
+      "needsServer": "Pohľad bota vyžaduje pripojený server SoulFire.",
+      "connectTimeout": "",
+      "reconnectFailed": "",
+      "inputUpdateServer": "",
+      "inputUnavailable": "",
+      "decoderUnsupported": "",
+      "videoUnsupportedBrowser": "",
+      "audioUnsupportedBrowser": "",
+      "audioDecodeUnsupported": "",
+      "audioBlocked": "",
+      "audioInvalidFrame": "",
+      "streamMetrics": {
+        "title": "",
+        "waitingForVideo": "",
+        "unknown": "",
+        "fps": "",
+        "video": "",
+        "target": "",
+        "decoder": "",
+        "decoderWaitingForKey": "",
+        "keyframes": ""
+      },
+      "step": {
+        "online": "",
+        "queued": "",
+        "starting": "",
+        "joining": "",
+        "retrying": "",
+        "failed": "",
+        "stopping": "",
+        "stopped": ""
+      }
+    },
+    "detail": {
+      "title": "Podrobnosti bota",
+      "close": "",
+      "open": "",
+      "actions": "Akcie",
+      "missing": "",
+      "since": "",
+      "type": "Typ",
+      "ping": "",
+      "health": "Zdravie",
+      "food": "Jedlo",
+      "position": "",
+      "lastError": "",
+      "activity": ""
     }
   },
   "metrics": {
     "empty": {
       "noData": "Žiadne údaje"
-    },
-    "botsOnline": {
-      "title": "Pripojení boti",
-      "online": "Pripojené",
-      "total": "Celkovo"
-    },
-    "packets": {
-      "title": "Pakety / sekunda",
-      "sent": "Odoslané/s",
-      "received": "Prijaté/s"
     },
     "bandwidth": {
       "title": "Šírka pásma",
@@ -636,32 +834,11 @@
       "avg": "Priemer (ms)",
       "max": "Max (ms)"
     },
-    "healthFood": {
-      "title": "Zdravie / Jedlo",
-      "health": "Priemerné zdravie",
-      "food": "Priemerné jedlo"
-    },
-    "chunksEntities": {
-      "title": "Chunky / Entity",
-      "chunks": "Chunky",
-      "entities": "Entity"
-    },
-    "connections": {
-      "title": "Udalosti pripojení",
-      "connections": "Pripojenia",
-      "disconnections": "Odpojenia"
-    },
-    "healthDistribution": {
-      "title": "Rozloženie zdravia",
-      "bots": "Boti"
-    },
     "dimensions": {
-      "title": "Dimenzie",
-      "bots": "Boti"
+      "title": "Dimenzie"
     },
     "gameModes": {
-      "title": "Herné režimy",
-      "bots": "Boti"
+      "title": "Herné režimy"
     },
     "positions": {
       "title": "Pozície bota (XZ)",
@@ -671,10 +848,8 @@
   "scripts": {
     "title": "Vizuálne skripty",
     "description": "Vytvárajte automatizačné skripty použitím vizuálneho editora na základe uzlov.",
-    "experimentalTitle": "Experimentálna funkcia",
-    "experimentalWarning": "Táto funkcia je experimentálna. Budúce aktualizácie môžu narušiť existujúce skripty. Používajte ju opatrne.",
     "createScript": "Vytvoriť skript",
-    "createScriptTitle": "Vytvoriť nový skript",
+    "createScriptTitle": "Vytvoriť skript",
     "createScriptDescription": "Vytvorte nový vizuálny skript pre túto inštanciu. Skripty môžu automatizovať akcie bota a reagovať na udalosti.",
     "scriptName": "Názov skriptu",
     "scriptNamePlaceholder": "Zadajte názov skriptu...",
@@ -685,11 +860,23 @@
     "createError": "Nepodarilo sa vytvoriť skript",
     "noScripts": "Zatiaľ žiadne skripty",
     "noScriptsDescription": "Vytvorte svoj prvý skript na automatizáciu akcií bota pomocou vizuálneho editora na základe uzlov.",
-    "createFirstScript": "Vytvoriť skript",
-    "running": "Beží",
+    "running": "",
     "paused": "Pozastavené",
-    "nodes": "uzly",
     "noDescription": "Žiadny popis",
+    "edited": "",
+    "searchPlaceholder": "",
+    "filterLabel": "",
+    "filter": {
+      "all": "Všetko",
+      "on": "",
+      "off": "Pozastavené"
+    },
+    "sort": {
+      "label": "",
+      "edited": "",
+      "name": "Názov"
+    },
+    "noMatches": "",
     "edit": "Upraviť",
     "pause": "Pozastaviť",
     "pauseSuccess": "Skript pozastavený",
@@ -702,18 +889,17 @@
     "deleteError": "Nepodarilo sa odstrániť skript",
     "saveSuccess": "Skript bol úspešne uložený",
     "saveError": "Nepodarilo sa uložiť skript",
-    "activateSuccess": "Skript aktivovaný",
-    "activateError": "Nepodarilo sa aktivovať skript",
-    "deactivateSuccess": "Skript deaktivovaný",
+    "activateSuccess": "Skript obnovený",
+    "activateError": "Skript sa nepodarilo obnoviť",
+    "deactivateSuccess": "Skript pozastavený",
     "untitledScript": "Nepomenovaný skript",
     "saveFirstBeforeActivating": "Najprv uložte skript pred aktivovaním",
     "activating": "Aktivujem skript...",
-    "activated": "Skript aktivovaný",
+    "activated": "Skript obnovený",
     "executionCompleted": "Skript dokončený",
-    "executionCompletedSuccess": "Skript úspešne dokončený",
-    "deactivated": "Skript deaktivovaný",
+    "executionCompletedSuccess": "Skript dokončený",
+    "deactivated": "Skript pozastavený",
     "deactivatedByUser": "Skript deaktivovaný používateľom",
-    "executionFailed": "Skript zlyhal pri vykonávaní",
     "executionError": "Chyba vykonania: {{error}}",
     "monitoringError": "",
     "monitoringDisconnected": "",
@@ -740,15 +926,17 @@
         "pauseTooltip": "Pozastaviť vykonávanie skriptu",
         "unsaved": "Neuložené",
         "unsavedChanges": "Neuložené zmeny",
-        "clearCanvas": "Vyčistiť plátno",
-        "zoomIn": "Priblížiť",
-        "zoomOut": "Oddialiť",
-        "fit": "Prispôsobiť",
         "export": "Exportovať skript",
         "import": "Importovať skript",
         "exportSuccess": "Skript bol úspešne exportovaný",
         "importSuccess": "Skript bol úspešne importovaný",
-        "importError": "Nepodarilo sa importovať skript"
+        "importError": "Nepodarilo sa importovať skript",
+        "resumeBlocked": "",
+        "undo": "",
+        "redo": "",
+        "resumeSaveFirst": "",
+        "resumeNeedsTrigger": "",
+        "scriptName": "Názov skriptu"
       },
       "palette": {
         "title": "Paleta uzlov",
@@ -760,6 +948,12 @@
         "title": "Záznamy vykonávania",
         "clearTitle": "Vyčistiť záznamy",
         "noLogs": "Zatiaľ žiadne záznamy. Spustite skript na zobrazenie záznamov vykonávania.",
+        "levels": {
+          "debug": "",
+          "info": "",
+          "warn": "",
+          "error": "Chyba"
+        },
         "entries_one": "{{count}} záznam",
         "entries_few": "{{count}} záznamy",
         "entries_many": "{{count}} záznamov",
@@ -775,25 +969,44 @@
         "unmute": "Zrušiť stlmenie",
         "showPreview": "Zobraziť ukážku",
         "hidePreview": "Skryť ukážku",
+        "openGroup": "",
+        "ungroup": "",
         "delete": "Odstrániť"
+      },
+      "connection": {
+        "self": "",
+        "execution": "",
+        "type": ""
       },
       "node": {
         "expand": "Rozbaliť uzol",
         "collapse": "Zbaliť uzol",
-        "avgTime": "Priemerný čas behu: {{avg}} ms (posledné behy: {{count}})",
-        "preview": "Náhľad"
+        "avgTimeBadge": "",
+        "preview": "Náhľad",
+        "muted": "",
+        "avgDuration_one": "",
+        "avgDuration_few": "",
+        "avgDuration_many": "",
+        "avgDuration_other": ""
       },
       "debug": {
         "copyValue": "Kopírovať aktuálnu hodnotu",
         "clearHistory": "Vymazať históriu",
         "current": "Aktuálna ({{time}}):",
-        "noValue": "Zatiaľ nebola prijatá žiadna hodnota"
+        "noValue": "Zatiaľ nebola prijatá žiadna hodnota",
+        "input": "",
+        "output": "",
+        "history_one": "",
+        "history_few": "",
+        "history_many": "",
+        "history_other": ""
       },
       "edge": {
         "direction": "Smer hrany"
       },
       "note": {
-        "placeholder": "Napíšte poznámku..."
+        "placeholder": "Napíšte poznámku...",
+        "contentLabel": ""
       },
       "complexity": {
         "title": "Skóre komplexnosti skriptu"
@@ -801,6 +1014,7 @@
       "group": {
         "returnToRoot": "Vrátiť sa na koreň (Tab)",
         "root": "Koreň",
+        "defaultLabel": "",
         "exitHint": "Stlačením <key>Tab</key> odídete",
         "editHint": "Dvojklikom upravíte",
         "noInputs": "Nie sú definované žiadne vstupy",
@@ -810,8 +1024,8 @@
         "menuLabel": "Rýchle pridanie uzla — menu",
         "searchPlaceholder": "Hľadať uzly...",
         "noResults": "Nenašli sa žiadne uzly",
-        "noResultsDescription": "Skúste iný hľadaný výraz.",
-        "navigate": "Navigácia",
+        "noResultsDescription": "Skúste iný výraz na vyhľadávanie.",
+        "navigate": "",
         "select": "Enter vyberie",
         "close": "Esc zavrie"
       },
@@ -860,6 +1074,7 @@
         "mockInputs": "Simulované vstupy",
         "valuePlaceholder": "{{type}} hodnota",
         "start": "Začať testovací beh nasucho",
+        "button": "Skript testovacieho behu nasucho",
         "stats_one": "",
         "stats_few": "",
         "stats_many": "",
@@ -891,6 +1106,143 @@
         "empty": "Žiadne prichádzajúce hodnoty",
         "title": "Viacnásobný vstup: prijíma viac spojení",
         "connectTo": "Pripojte hodnoty k {{label}}"
+      },
+      "shortcuts": {
+        "title": "",
+        "description": "",
+        "mouse": {
+          "drag": "",
+          "rightClick": ""
+        },
+        "actions": {
+          "quickAdd": "",
+          "quickAddAtCursor": "",
+          "selectAll": "",
+          "deselectAll": "",
+          "selectLinked": "",
+          "selectUpstream": "",
+          "selectDownstream": "",
+          "selectSimilar": "",
+          "duplicate": "",
+          "copy": "",
+          "paste": "",
+          "delete": "",
+          "rename": "",
+          "mute": "",
+          "collapse": "",
+          "hideSockets": "",
+          "preview": "",
+          "group": "",
+          "ungroup": "",
+          "enterGroup": "",
+          "frame": "",
+          "align": "",
+          "distribute": "",
+          "cutLinks": "",
+          "reroute": "",
+          "undo": "",
+          "redo": ""
+        }
+      },
+      "unsavedDialog": {
+        "title": "",
+        "description": "",
+        "stay": "",
+        "leave": ""
+      },
+      "layoutNodes": {
+        "category": {
+          "name": "",
+          "description": ""
+        },
+        "reroute": {
+          "label": "",
+          "description": ""
+        },
+        "frame": {
+          "label": "",
+          "description": ""
+        },
+        "group": {
+          "label": "",
+          "description": ""
+        },
+        "groupInput": {
+          "label": "",
+          "description": ""
+        },
+        "groupOutput": {
+          "label": "",
+          "description": ""
+        },
+        "debug": {
+          "label": "",
+          "description": ""
+        },
+        "note": {
+          "label": "",
+          "description": ""
+        }
+      }
+    },
+    "lifecycle": {
+      "title": "",
+      "saved": {
+        "term": "",
+        "description": ""
+      },
+      "on": {
+        "term": "",
+        "description": ""
+      },
+      "run": {
+        "term": "",
+        "description": ""
+      },
+      "test": {
+        "term": "Skript testovacieho behu nasucho",
+        "description": ""
+      }
+    },
+    "firstUse": {
+      "title": "",
+      "description": "",
+      "trigger": "",
+      "browse": "",
+      "template": "",
+      "connectHint": ""
+    },
+    "health": {
+      "title": "",
+      "description": "",
+      "empty": "",
+      "ok": "",
+      "noProblems": "",
+      "errors_one": "",
+      "errors_few": "",
+      "errors_many": "",
+      "errors_other": "",
+      "warnings_one": "",
+      "warnings_few": "",
+      "warnings_many": "",
+      "warnings_other": ""
+    },
+    "templates": {
+      "greet-on-join": {
+        "title": "",
+        "description": ""
+      },
+      "respawn-on-death": {
+        "title": "",
+        "description": ""
+      },
+      "reply-to-chat": {
+        "title": "",
+        "description": ""
+      },
+      "health-report": {
+        "title": "",
+        "description": ""
       }
     },
     "deleteDialog": {
@@ -898,10 +1250,749 @@
       "description": "Týmto sa natrvalo odstráni „{{name}}“. Túto akciu nemožno vrátiť späť.",
       "descriptionUnnamed": "Týmto sa skript natrvalo odstráni. Túto akciu nemožno vrátiť späť."
     },
-    "executionStats": "Štatistika behu: spustených {{executed}}/{{max}} uzlov"
+    "executionStats": "Štatistika behu: spustených {{executed}}/{{max}} uzlov",
+    "empty": {
+      "title": "",
+      "description": ""
+    },
+    "nodes_one": "",
+    "nodes_few": "",
+    "nodes_many": "",
+    "nodes_other": ""
   },
   "metadataValidation": {
     "invalidNamespace": "",
     "invalidKey": ""
+  },
+  "providers": {
+    "provider": "",
+    "action": "Akcia",
+    "product": "",
+    "protocol": "",
+    "progress": "",
+    "openShop": "",
+    "connectionHelp": "",
+    "openCheckout": "",
+    "createAccount": "",
+    "connectBuy": "",
+    "connectImport": "",
+    "connect": "Pripojiť",
+    "back": "Späť",
+    "allProvidersBack": "",
+    "reviewOrder": "",
+    "refresh": "",
+    "done": "",
+    "buyMore": "",
+    "affiliateDisclosure": "",
+    "accountsDescription": "",
+    "proxiesDescription": "",
+    "accountFileImport": "",
+    "proxyFileImport": "",
+    "allProviders": "",
+    "demo": "",
+    "filterLabel": "",
+    "filters": {
+      "all": "Všetko",
+      "buy": "",
+      "import": "",
+      "checkout": ""
+    },
+    "capabilityShort": {
+      "buy": "",
+      "import": "",
+      "recover": "",
+      "checkout": ""
+    },
+    "capability": {
+      "buy": "",
+      "import": "",
+      "recover": ""
+    },
+    "inSoulFire": "",
+    "youNeed": "",
+    "requirement": {
+      "apiKey": "",
+      "proxyLogin": "",
+      "accountSign": "",
+      "orderId": "",
+      "subaccountId": "",
+      "balance": ""
+    },
+    "listedOffer": "",
+    "tags": {
+      "residential": "",
+      "datacenter": "",
+      "isp": "",
+      "ipv6": "",
+      "mobile": "",
+      "freeTier": "",
+      "cookieAccounts": "",
+      "fullAccess": "",
+      "instantDelivery": "",
+      "marketplace": ""
+    },
+    "catalog": {
+      "webshare": {
+        "summary": ""
+      },
+      "proxy-seller": {
+        "summary": "",
+        "offer": ""
+      },
+      "proxyscrape": {
+        "summary": ""
+      },
+      "iproyal": {
+        "summary": ""
+      },
+      "decodo": {
+        "summary": ""
+      },
+      "oxylabs": {
+        "summary": ""
+      },
+      "thordata": {
+        "summary": "",
+        "offer": ""
+      },
+      "bright-data": {
+        "summary": ""
+      },
+      "legionproxy": {
+        "summary": ""
+      },
+      "plainproxies": {
+        "summary": ""
+      },
+      "flameproxies": {
+        "summary": ""
+      },
+      "flashproxy": {
+        "summary": ""
+      },
+      "loopway": {
+        "summary": ""
+      },
+      "serpproxies": {
+        "summary": ""
+      },
+      "ravealts": {
+        "summary": "",
+        "offer": ""
+      },
+      "fernan": {
+        "summary": "",
+        "offer": ""
+      },
+      "localts": {
+        "summary": "",
+        "offer": ""
+      },
+      "alts-fast": {
+        "summary": "",
+        "offer": ""
+      },
+      "kynoselling": {
+        "summary": "",
+        "offer": ""
+      },
+      "g2g": {
+        "summary": ""
+      },
+      "shibamc": {
+        "summary": ""
+      },
+      "nicealts": {
+        "summary": ""
+      }
+    },
+    "steps": {
+      "connect": "Pripojiť",
+      "choose": "",
+      "review": "",
+      "import": ""
+    },
+    "noAccountTitle": "",
+    "noAccountBody": "",
+    "modeBuy": "",
+    "modeRecover": "",
+    "recentOrders": "",
+    "noRecentOrders": "",
+    "orderId": "",
+    "loadOrder": "",
+    "importFormat": "",
+    "checkDelivery": "",
+    "balance": "",
+    "balanceAfter": "",
+    "total": "Celkovo",
+    "unitPrice": "",
+    "outOfStock": "",
+    "onCooldown": "",
+    "noProducts": "",
+    "liveCatalog": "",
+    "lowBalanceTitle": "",
+    "lowBalanceBody": "",
+    "addFunds": "",
+    "purchaseComplete": "",
+    "orderLoaded": "",
+    "placedRefresh": "",
+    "uncertainTitle": "",
+    "checkOrders": "",
+    "referralCode": "",
+    "noCode": "Žiadne",
+    "removeCode": "",
+    "showValue": "",
+    "hideValue": "",
+    "decrease": "",
+    "increase": "",
+    "copyLabel": "",
+    "importExisting": "",
+    "buyWithBalance": "",
+    "direct": "",
+    "backbone": "",
+    "webshareBackboneHint": "",
+    "sharedDatacenter": "",
+    "dedicatedDatacenter": "",
+    "proxyscrapeCredentials": "",
+    "fields": {
+      "apiKey": "",
+      "username": "",
+      "password": "",
+      "resourceId": "",
+      "sign": "",
+      "limit": "",
+      "country": ""
+    },
+    "resourceHelp": {
+      "proxyscrape": "",
+      "iproyal": "",
+      "oxylabs": ""
+    },
+    "scope": {
+      "webshare": "",
+      "proxy-seller": "",
+      "proxyscrape": "",
+      "iproyal": "",
+      "decodo": "",
+      "oxylabs": "",
+      "thordata": ""
+    },
+    "continue": "",
+    "loadProxies": "",
+    "alreadyImported": "",
+    "orderCountry": "",
+    "quantity": "",
+    "coupon": "",
+    "sellerPurchaseHelp": "",
+    "checkPrice": "",
+    "purchase": "",
+    "period": "",
+    "oneMonth": "",
+    "orderCreatedTitle": "",
+    "orderCreated": "",
+    "optionalOrderId": "",
+    "optionalOrderHelp": "",
+    "purchaseUncertain": "",
+    "keyPrivacy": "",
+    "errors": {
+      "network": "",
+      "authentication": "",
+      "rejected": "",
+      "response": "",
+      "empty": "",
+      "limit": "",
+      "priceChanged": "",
+      "save": ""
+    },
+    "proxy": {
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": ""
+      }
+    },
+    "sellerBuy": {
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      }
+    },
+    "localts": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "keyHelp": "",
+      "credits": "",
+      "priceStock": "",
+      "perAccount": "",
+      "discountTier": "",
+      "reviewNote": "",
+      "purchase": "",
+      "purchased": "",
+      "cookieTokens": "",
+      "packagingTitle": "",
+      "packagingBody": "",
+      "refundedTitle": "",
+      "refundedBody": "",
+      "quantityHelp": "",
+      "access": {
+        "fullAccess": "",
+        "nonFullAccess": ""
+      },
+      "orderStatus_one": "",
+      "orderStatus_few": "",
+      "orderStatus_many": "",
+      "orderStatus_other": ""
+    },
+    "fernan": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "keyHelp": "",
+      "perAccount": "",
+      "listedTotal": "",
+      "referralHelp": "",
+      "total": "",
+      "paid": "",
+      "limit_one": "",
+      "limit_few": "",
+      "limit_many": "",
+      "limit_other": "",
+      "purchase_one": "",
+      "purchase_few": "",
+      "purchase_many": "",
+      "purchase_other": "",
+      "delivered_one": "",
+      "delivered_few": "",
+      "delivered_many": "",
+      "delivered_other": ""
+    },
+    "keyPrivacySaved": "",
+    "forgetKey": "",
+    "altsmc": {
+      "description": "",
+      "steps": {
+        "connect": "Pripojiť",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "keyHelp": "",
+      "createKey": "",
+      "perAccount": "",
+      "bulkTier": "",
+      "estimate": "",
+      "getQuote": "",
+      "newQuote": "",
+      "discounts": "",
+      "quoteExpired": "",
+      "pay": "",
+      "retryPay": "",
+      "notPlaced": "",
+      "topUp": "",
+      "status": {
+        "processing": "",
+        "completed": "",
+        "partially_refunded": "",
+        "refunded": "",
+        "failed": "Zlyhalo"
+      },
+      "orderPage": "",
+      "processingTitle": "",
+      "orderPlaced": "",
+      "processingBody": "",
+      "processingStopped": "",
+      "refundedTitle": "",
+      "refundedBody": "",
+      "failedTitle": "",
+      "failedBody": "",
+      "secureTitle": "",
+      "secureStep1": "",
+      "secureStep2": "",
+      "secureStep3": "",
+      "secureStep3Manual": "",
+      "openSecure": "",
+      "copyAll": "",
+      "signIn": "",
+      "warrantyUntil": "",
+      "deliveredAccounts": "",
+      "noItems": "",
+      "fields": {
+        "email": "E-mail",
+        "password": "Heslo",
+        "recoveryCode": "",
+        "recoveryEmail": ""
+      },
+      "twoFactor": "",
+      "codeInbox": "",
+      "withRequestId": "",
+      "errors": {
+        "INVALID_INPUT": "",
+        "INVALID_REFERRAL": "",
+        "UNSUPPORTED_FORMAT": "",
+        "QUOTE_EXPIRED": "",
+        "PRICE_CHANGED": "",
+        "OUT_OF_STOCK": "",
+        "INSUFFICIENT_BALANCE": "",
+        "IDEMPOTENCY_CONFLICT": "",
+        "QUANTITY_LIMIT": "",
+        "INVALID_API_KEY": "",
+        "INSUFFICIENT_SCOPE": "",
+        "FORBIDDEN": "",
+        "NOT_FOUND": "",
+        "INTERNAL_ERROR": "",
+        "UNAVAILABLE": "",
+        "other": "",
+        "RATE_LIMITED_one": "",
+        "RATE_LIMITED_few": "",
+        "RATE_LIMITED_many": "",
+        "RATE_LIMITED_other": ""
+      },
+      "quoteHolds_one": "",
+      "quoteHolds_few": "",
+      "quoteHolds_many": "",
+      "quoteHolds_other": "",
+      "orderLine_one": "",
+      "orderLine_few": "",
+      "orderLine_many": "",
+      "orderLine_other": "",
+      "partialBody_one": "",
+      "partialBody_few": "",
+      "partialBody_many": "",
+      "partialBody_other": ""
+    },
+    "nicealts": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": "",
+        "importCookies": ""
+      },
+      "keyHelp": "",
+      "findKey": "",
+      "credits": "",
+      "priceStock": "",
+      "perAccount": "",
+      "groups": {
+        "hypixelUnbanned": "",
+        "donutSmp": "",
+        "banned": ""
+      },
+      "products": {
+        "1": "",
+        "2": "",
+        "3": "",
+        "9": "",
+        "10": "",
+        "11": "",
+        "5": "",
+        "4": "",
+        "6": ""
+      },
+      "cookies": "",
+      "cookieHelp": "",
+      "cookiePending": "",
+      "downloadCookies": "",
+      "reviewNote": "",
+      "purchase": "",
+      "purchased": "",
+      "cooldown": "",
+      "refunded": "",
+      "historyHelp": "",
+      "formatHelp": "",
+      "errors": {
+        "balance": "",
+        "forbidden": "",
+        "outOfStock": "",
+        "rateLimited_one": "",
+        "rateLimited_few": "",
+        "rateLimited_many": "",
+        "rateLimited_other": ""
+      },
+      "delivered_one": "",
+      "delivered_few": "",
+      "delivered_many": "",
+      "delivered_other": ""
+    },
+    "ravealts": {
+      "price": "",
+      "restockSoon": ""
+    },
+    "importAccounts_one": "",
+    "importAccounts_few": "",
+    "importAccounts_many": "",
+    "importAccounts_other": "",
+    "inStock_one": "",
+    "inStock_few": "",
+    "inStock_many": "",
+    "inStock_other": "",
+    "previewMore_one": "",
+    "previewMore_few": "",
+    "previewMore_many": "",
+    "previewMore_other": "",
+    "preview_one": "",
+    "preview_few": "",
+    "preview_many": "",
+    "preview_other": "",
+    "importProxies_one": "",
+    "importProxies_few": "",
+    "importProxies_many": "",
+    "importProxies_other": ""
+  },
+  "fleet": {
+    "headline": {
+      "noneRunning_one": "",
+      "noneRunning_few": "",
+      "noneRunning_many": "",
+      "noneRunning_other": "",
+      "allConnected_one": "",
+      "allConnected_few": "",
+      "allConnected_many": "",
+      "allConnected_other": "",
+      "partial_one": "",
+      "partial_few": "",
+      "partial_many": "",
+      "partial_other": "",
+      "connecting_one": "",
+      "connecting_few": "",
+      "connecting_many": "",
+      "connecting_other": ""
+    },
+    "state": {
+      "connected": "pripojený",
+      "starting": "",
+      "retrying": "",
+      "failed": "",
+      "stopping": "",
+      "stopped": ""
+    },
+    "attention": "",
+    "groupTitle": {
+      "failed_one": "",
+      "failed_few": "",
+      "failed_many": "",
+      "failed_other": "",
+      "retrying_one": "",
+      "retrying_few": "",
+      "retrying_many": "",
+      "retrying_other": ""
+    },
+    "kind": {
+      "unreachable": {
+        "title": "",
+        "description": ""
+      },
+      "onlineAuth": {
+        "title": "",
+        "description": ""
+      },
+      "account": {
+        "title": "",
+        "description": ""
+      },
+      "blocked": {
+        "title": "",
+        "description": ""
+      },
+      "throttled": {
+        "title": "",
+        "description": ""
+      },
+      "version": {
+        "title": "",
+        "description": ""
+      },
+      "proxy": {
+        "title": "",
+        "description": ""
+      },
+      "other": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "fix": {
+      "checkServer": "",
+      "slowDown": "",
+      "accounts": "",
+      "proxies": ""
+    },
+    "restartError": "",
+    "startHint": "",
+    "startHintNoPermission": "",
+    "summary": {
+      "connected": "",
+      "noAttention": "",
+      "ping": "",
+      "attention_one": "",
+      "attention_few": "",
+      "attention_many": "",
+      "attention_other": ""
+    },
+    "restartGroup_one": "",
+    "restartGroup_few": "",
+    "restartGroup_many": "",
+    "restartGroup_other": "",
+    "restartRequested_one": "",
+    "restartRequested_few": "",
+    "restartRequested_many": "",
+    "restartRequested_other": "",
+    "namesMore_one": "",
+    "namesMore_few": "",
+    "namesMore_many": "",
+    "namesMore_other": "",
+    "connectingHint_one": "",
+    "connectingHint_few": "",
+    "connectingHint_many": "",
+    "connectingHint_other": ""
+  },
+  "setup": {
+    "title": "",
+    "description": "",
+    "later": "",
+    "optional": "Voliteľné",
+    "continue": "",
+    "stepDone": "",
+    "noPermission": "",
+    "expert": "",
+    "expertLink": "Otvoriť všetky nastavenia",
+    "server": {
+      "title": "",
+      "description": "",
+      "summary": "",
+      "versionHint": ""
+    },
+    "accounts": {
+      "title": "",
+      "description": "",
+      "summaryEmpty": "",
+      "offline": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "existing": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "provider": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "summary_one": "",
+      "summary_few": "",
+      "summary_many": "",
+      "summary_other": ""
+    },
+    "proxies": {
+      "title": "",
+      "description": "",
+      "summaryNone": "",
+      "skip": "",
+      "add": "",
+      "provider": "",
+      "summary_one": "",
+      "summary_few": "",
+      "summary_many": "",
+      "summary_other": ""
+    },
+    "start": {
+      "title": "",
+      "summary": "",
+      "reviewServer": "",
+      "reviewVersion": "",
+      "reviewAccounts": "Účty",
+      "reviewProxies": "Proxy",
+      "defaultAddress": "",
+      "needAccounts": "",
+      "count": "",
+      "help": "",
+      "addAccounts": "",
+      "error": "",
+      "noneStarted": "",
+      "action_one": "Spustiť {{count}} bota",
+      "action_few": "Spustiť {{count}} boty",
+      "action_many": "Spustiť {{count}} botov",
+      "action_other": "Spustiť {{count}} botov",
+      "countLimit_one": "",
+      "countLimit_few": "",
+      "countLimit_many": "",
+      "countLimit_other": "",
+      "countInvalid_one": "",
+      "countInvalid_few": "",
+      "countInvalid_many": "",
+      "countInvalid_other": "",
+      "useAll_one": "",
+      "useAll_few": "",
+      "useAll_many": "",
+      "useAll_other": ""
+    },
+    "connecting": {
+      "title": "",
+      "description": "",
+      "seeStatus": ""
+    },
+    "connected": {
+      "title": "",
+      "description": "",
+      "open": "",
+      "done": ""
+    },
+    "backToSetup": ""
   }
 }

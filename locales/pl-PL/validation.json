@@ -33,7 +33,12 @@
   "url": "Wpisz prawidłowy adres URL.",
   "jwt": "Wpisz prawidłowy token.",
   "emailTooLong": "Użyj maksymalnie 255 znaków.",
-  "jarSource": "Wybierz oficjalny serwer lub własny plik jar.",
   "generationMode": "Wybierz, co zrobić z istniejącymi kontami.",
-  "userRole": "Wybierz rolę."
+  "userRole": "Wybierz rolę.",
+  "serverUrl": "",
+  "pattern": "",
+  "minLength_one": "",
+  "minLength_few": "",
+  "minLength_many": "",
+  "minLength_other": ""
 }

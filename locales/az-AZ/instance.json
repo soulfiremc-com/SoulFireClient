@@ -1,67 +1,20 @@
 {
   "overview": {
     "logsDescription": "Konsol detalları ilə tanış olmağa ehtiyacınız olduqda, xam instance çıxışı burada əlçatandır.",
-    "summary": {
-      "accounts": "Hesablar",
-      "proxies": "Proksilər",
-      "configured": "{{count}} konfiqurasiya edilib",
-      "configuredShort": "Konfiqurasiya olunub",
-      "currentRate": "Cari sürət",
-      "imported": "İdxal edilib"
-    },
-    "readiness": {
-      "title": "Quraşdırma",
-      "accounts": "Hesablar",
-      "accountsValue": "{{requested}} tələb olunan bot üçün {{count}} idxal edildi.",
-      "proxies": "Proksilər",
-      "proxiesValue": "{{count}} konfiqurasiya edilib",
-      "plugins": "Pluginlər",
-      "pluginsValue": "{{count}} mövcuddur"
-    },
-    "activity": {
-      "title": "Fəaliyyət",
-      "tick": "Tik",
-      "health": "Sağlamlıq",
-      "world": "Dünya",
-      "worldValue": "{{chunks}} çank, {{entities}} obyekt",
-      "connections": "Bağlantılar",
-      "connectionsValue": "+{{connections}} / -{{disconnections}}",
-      "noDataTitle": "Metriklər",
-      "noDataDescription": "Hələ iş vaxtı metrikləri yoxdur."
-    },
-    "metricsUnavailable": {
-      "title": "Metriklər",
-      "inactive": "Canlı metrikləri toplamaq üçün botu başladın.",
-      "noPermission": "Bot metriklərinə baxmaq icazəniz yoxdur."
-    },
-    "status": {
-      "ready": "Hazırdır",
-      "attention": "Diqqət tələb olunur",
-      "configured": "Konfiqurasiya olunub",
-      "optional": "İstəğe bağlı",
-      "available": "Mövcuddur",
-      "none": "Heç biri"
-    },
-    "actions": {
-      "manage": "İdarə et",
-      "open": "Aç"
-    },
-    "spotlight": {
-      "noBots": "Hələ heç bir bot konfiqurasiya edilməyib.",
-      "idle": "Boş, təlimat gözləyir.",
-      "level": "Lvl {{level}}"
-    },
     "liveFeed": {
       "title": "Canlı yayım",
       "empty": "İnstansta fəaliyyət gözlənilir...",
+      "emptyBot": "",
       "noPermission": "Canlı yayımı izləmək icazəniz yoxdur.",
       "lifecycle": {
         "connecting": "bağlanır",
         "connected": "bağlandı",
         "spawned": "oyuna qoşuldu",
         "died": "öldü",
+        "diedWithReason": "",
         "respawned": "canlandı",
         "disconnected": "ayrıldı",
+        "disconnectedWithReason": "",
         "unknown": "vəziyyəti dəyişdi"
       },
       "pause": "Fasilə",
@@ -79,11 +32,12 @@
         "time": "Vaxt",
         "bot": "Bot",
         "message": "Mesaj"
-      }
+      },
+      "botCount_one": "",
+      "botCount_other": ""
     },
     "bots": {
       "title": "Botlar",
-      "viewAll": "Bütün {{total}} botlara bax",
       "viewAllShort": "Hamısına bax",
       "detailsFor": "{{name}} üçün bot detalları"
     },
@@ -91,27 +45,47 @@
       "title": "Son hərəkətlər",
       "viewAll": "Tarixçəyə bax",
       "empty": "Hələ heç bir qeyd olunmuş fəaliyyət yoxdur.",
-      "noPermission": "Audit jurnalına baxmaq icazəniz yoxdur.",
       "types": {
         "executeCommand": "əmr icra etdi: {{data}}",
         "botDesiredStateChange": "botun istənilən vəziyyətini dəyişdi",
         "botRestart": "botları yenidən başladıb",
+        "pluginRpc": "",
         "unknown": "hərəkət icra etdi"
       }
     },
     "plugins": {
       "title": "Pluginlər",
-      "empty": "Hələ heç bir plugin statistikası yoxdur.",
-      "noPermission": "Plugin statistikasına baxmaq icazəniz yoxdur.",
       "active": "Aktiv",
-      "activeBots": "{{count}} aktiv bot",
-      "uptime": "{{time}} işləyir"
+      "uptime": "{{time}} işləyir",
+      "activeBots_one": "",
+      "activeBots_other": ""
     },
     "detailed": {
       "title": "Ətraflı metriklər",
       "composition": "Dünya tərkibi"
     },
-    "loadError": "Ən son məlumatları yükləmək mümkün olmadı."
+    "loadError": "Ən son məlumatları yükləmək mümkün olmadı.",
+    "stats": {
+      "connected": "Bağlandı",
+      "traffic": "",
+      "tick": "",
+      "packets": "",
+      "peak": ""
+    },
+    "fleetTimeline": {
+      "title": "",
+      "connected": "",
+      "now": "",
+      "range": "",
+      "underMinute": "",
+      "segmentLabel": "",
+      "openBot": "",
+      "empty": "",
+      "minutes_one": "",
+      "minutes_other": "",
+      "more_one": "",
+      "more_other": ""
+    }
   },
   "proxy": {
     "transport": {
@@ -119,15 +93,41 @@
       "unix": "Unix soketi"
     },
     "getProxies": "Proksi təminatçıları",
-    "addProxies": "Proksi əlavə et",
-    "filterPlaceholder": "Proxy-ləri filtrlə...",
+    "addProxies": "",
+    "settingsTitle": "",
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
     "listImportToast": {
-      "loading": "Proxy-lər idxal edilir...",
-      "success": "{{count}} proxy idxal olundu",
-      "error": "Proxy-ləri idxal etmək mümkün olmadı.",
-      "noProxies": "Idxal üçün proxy yoxdur"
+      "success_one": "",
+      "success_other": "",
+      "skipped_one": "",
+      "skipped_other": "",
+      "duplicates_one": "",
+      "duplicates_other": ""
     },
     "import": {
+      "review": {
+        "title": "",
+        "description": "",
+        "input": "",
+        "importing": "Proxy-lər idxal edilir...",
+        "error": {
+          "connection": "",
+          "authentication": "",
+          "permission": "",
+          "unexpected": ""
+        },
+        "accepted_one": "",
+        "accepted_other": "",
+        "alreadyInProject_one": "",
+        "alreadyInProject_other": "",
+        "rejected_one": "",
+        "rejected_other": "",
+        "confirm_one": "",
+        "confirm_other": ""
+      },
       "proxyType": "Proxy Növü",
       "http": "HTTP",
       "socks4": "SOCKS4",
@@ -140,31 +140,34 @@
     },
     "removeToast": {
       "loading": "Proxy-lər silinir...",
-      "success": "{{count}} proxy silindi",
-      "error": "Proxy-ləri silmək mümkün olmadı."
+      "error": "Proxy-ləri silmək mümkün olmadı.",
+      "success_one": "",
+      "success_other": ""
     },
     "checkToast": {
       "loading": "Proxy-lər yoxlanılır... {{checked}}/{{total}} (Uğurlu: {{success}} Uğursuz: {{failed}})",
-      "success": "{{count}} pozulmuş proxy silindi",
       "error": "Proxy-ləri yoxlamaq mümkün olmadı",
-      "successKept": "{{total}} proksidən {{failed}} ədədi yoxlamadan keçmədi. Heç bir proksi silinmədi."
+      "success_one": "",
+      "success_other": "",
+      "successKept_one": "",
+      "successKept_other": ""
     },
     "checkDialog": {
       "title": "Proksiləri Yoxla",
-      "description": "{{count}} proksi yoxlanılacaq.",
       "confirm": "Yoxlamaya Başla",
       "removeFailed": "Uğursuz proksiləri sil",
-      "removeFailedHelp": "Proksi müvəqqəti şəbəkə problemi səbəbindən uğursuz ola bilər. Bütün proksiləri saxlamaq və yalnız nəticəni görmək üçün bu seçimi söndürün."
+      "removeFailedHelp": "Proksi müvəqqəti şəbəkə problemi səbəbindən uğursuz ola bilər. Bütün proksiləri saxlamaq və yalnız nəticəni görmək üçün bu seçimi söndürün.",
+      "description_one": "",
+      "description_other": ""
     },
-    "invalidFormat": "Yanlış proxy formatı",
     "table": {
       "type": "Növ",
+      "unknownType": "Naməlum",
       "address": "Ünvan",
       "username": "İstifadəçi adı",
       "password": "Şifrə",
       "searchAddresses": "Ünvanlarda axtarış...",
-      "searchUsernames": "İstifadəçi adlarında axtarış...",
-      "searchPasswords": "Şifrlərdə axtarış..."
+      "searchUsernames": "İstifadəçi adlarında axtarış..."
     },
     "removeSelectedTooltip": "Seçilmiş proksiləri sil",
     "exportSelectedTooltip": "Seçilmiş proksiləri ixrac et.",
@@ -177,9 +180,10 @@
     },
     "postImportCheckDialog": {
       "title": "İdxal edilmiş proksiləri yoxlamaq istəyirsiniz?",
-      "description": "{{count}} proksi idxal etdiniz. İndi yoxlanılsın?",
       "confirm": "Proksiləri Yoxla",
-      "skip": "Keç"
+      "skip": "Keç",
+      "description_one": "",
+      "description_other": ""
     },
     "export": {
       "format": "İxrac formatı",
@@ -190,28 +194,55 @@
       "noProxies": "İxrac etmək üçün proksi yoxdur"
     },
     "removeDialog": {
-      "title_one": "{{count}} proksi silinsin?",
-      "title_other": "{{count}} proksi silinsin?",
       "description": "Bu, seçilmiş proksiləri və onların giriş məlumatlarını bu instansiyadan silir. Bunu geri qaytarmaq olmur.",
-      "confirm": "Proksiləri sil"
+      "confirm": "Proksiləri sil",
+      "title_one": "{{count}} proksi silinsin?",
+      "title_other": "{{count}} proksi silinsin?"
+    },
+    "removeSingleDialog": {
+      "title": "",
+      "description": "",
+      "confirm": "Proksini Sil"
     },
     "showPassword": "Şifrəni göstər",
-    "hidePassword": "Şifrəni gizlət"
+    "hidePassword": "Şifrəni gizlət",
+    "stats": {
+      "total": "Proksilər",
+      "withLogin": "",
+      "share": ""
+    }
   },
   "account": {
     "getAccounts": "Hesab təminatçıları",
     "addAccounts": "Hesab əlavə et",
+    "settingsTitle": "",
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
     "generateAccounts": "Hesablar yarat",
-    "filterPlaceholder": "Hesabları filtrlə...",
     "listImportToast": {
       "loading": "Hesablar idxal edilir... {{checked}}/{{total}} (Uğurlu: {{success}} Uğursuz: {{failed}})",
       "allFailed": "Heç bir hesabı idxal etmək mümkün olmadı.",
-      "someFailed": "{{count}} hesab idxal olundu, {{failed}} hesabı idxal etmək mümkün olmadı.",
-      "noneFailed": "{{count}} hesab idxal olundu",
+      "cancelled": "",
       "error": "Hesabları idxal etmək mümkün olmadı.",
-      "noAccounts": "Idxal üçün hesab yoxdur"
+      "copyCredentials": "",
+      "noAccounts": "Idxal üçün hesab yoxdur",
+      "errorReason": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": ""
+      },
+      "someFailed_one": "",
+      "someFailed_other": "",
+      "noneFailed_one": "",
+      "noneFailed_other": "",
+      "cancelledSaved_one": "",
+      "cancelledSaved_other": "",
+      "errorSaved_one": "",
+      "errorSaved_other": ""
     },
-    "unknownError": "Naməlum xəta",
     "types": {
       "OFFLINE": "Offline",
       "MICROSOFT_JAVA_CREDENTIALS": "Java (Təhlükəsizlik Məlumatları)",
@@ -226,9 +257,18 @@
     "deviceCodeImportToast": {
       "loading": "Hesab idxal edilir...",
       "success": "Hesab idxal olundu",
-      "error": "Hesabı idxal etmək mümkün olmadı"
+      "error": "Hesabı idxal etmək mümkün olmadı",
+      "saving": "",
+      "saveError": "",
+      "retrySave": ""
     },
     "generate": {
+      "replaceAllDialog": {
+        "description": "",
+        "confirm": "",
+        "title_one": "",
+        "title_other": ""
+      },
       "title": "Offline Hesablar Yarat",
       "description": "Xüsusi ad formatı ilə offline Java hesabları yaradın.",
       "amount": "Miqdar",
@@ -242,12 +282,15 @@
       "submit": "Yarat",
       "generating": "Yaradılır...",
       "progress": "Hesablar yaradılır... {{checked}}/{{total}} (Uğur: {{success}} Uğursuz: {{failed}})",
-      "success": "{{count}} hesab yaradıldı",
       "allFailed": "Heç bir hesab yaradılmadı",
       "allExist": "Bütün istifadəçi adları artıq mövcuddur. Onları yenidən yaratmaq üçün \"Mövcudları Əvəz Et\" seçin.",
       "error": "Hesabları yaratmaq mümkün olmadı",
-      "invalidAmount": "Zəhmət olmasa düzgün miqdar daxil edin (ən azı 1)",
-      "missingPlaceholder": "Ad formatında %d saxlayıcı olmalıdır"
+      "amountOutOfRange": "",
+      "missingNameFormat": "",
+      "success_one": "",
+      "success_other": "",
+      "preview_one": "",
+      "preview_other": ""
     },
     "import": {
       "javaEdition": "Java Edition",
@@ -261,21 +304,30 @@
       "theAltening": "TheAltening Tokenu",
       "altProviders": "Alternativ Təchizatçılar",
       "dialog": {
-        "title": "{{type}} hesabları idxal et",
-        "description": "Hesablarınızı buraya yapışdırın, hər sətrin birində bir hesab olmalıdır"
+        "title": "{{type}} hesabları idxal et"
+      },
+      "demo": "",
+      "format": {
+        "offline": "",
+        "microsoftCredentials": "",
+        "refreshToken": "",
+        "cookies": "",
+        "accessToken": "",
+        "theAltening": ""
       }
     },
     "removeToast": {
       "loading": "Hesablar silinir...",
-      "success": "{{count}} hesab silindi",
-      "error": "Hesabları silmək mümkün olmadı"
+      "error": "Hesabları silmək mümkün olmadı",
+      "success_one": "",
+      "success_other": ""
     },
     "table": {
       "type": "Növ",
-      "profileId": "Profil ID",
+      "profileId": "",
       "lastKnownName": "İstifadəçi adı",
       "searchProfileIds": "Profil ID-lərində axtarış...",
-      "searchLastKnownNames": "Son məlum adlarda axtarış...",
+      "searchLastKnownNames": "İstifadəçi adlarında axtarış...",
       "actions": "Əməliyyatlar"
     },
     "removeSelectedTooltip": "Seçilmiş hesabları sil",
@@ -289,9 +341,9 @@
       "title": "{{name}}-i tənzimləyin",
       "description": "Bu hesab üçün hər bot üçün ayarları tənzimləyin",
       "openButton": "Hesabı tənzimləyin",
-      "pageTitle": "{{name}} - {{page}} Ayarları",
       "noSettings": "Bu səhifə üçün heç bir ayar mövcud deyil",
       "search": "Axtarış parametrləri",
+      "pages": "",
       "overrides": "Dəyişikliklər",
       "allSettings": "Bütün parametrlər",
       "noOverrides": "Bu bot üçün hələ heç bir xüsusi dəyişiklik təyin edilməyib.",
@@ -307,12 +359,12 @@
       "resetOverride": "İstisnanı sıfırla",
       "value": {
         "notSet": "Təyin edilməyib",
-        "on": "Açıq",
-        "off": "Sönülü",
-        "empty": "Boş",
+        "on": "",
+        "off": "Dayandırılıb",
+        "empty": "",
+        "range": "Aralıq",
         "entries_one": "{{count}} qeyd",
-        "entries_other": "{{count}} qeyd",
-        "range": "Aralıq"
+        "entries_other": "{{count}} qeyd"
       },
       "source": {
         "bot": "Bota xas dəyər",
@@ -331,100 +383,80 @@
       "openInBrowser": "Brauzerdə Aç",
       "orManually": "Və ya kodu əl ilə daxil edin",
       "codeLabel": "Sizin kodunuz",
-      "urlLabel": "Keçin"
+      "urlLabel": "Keçin",
+      "copyCode": "",
+      "copyUrl": ""
     },
     "metadata": {
       "openButton": "Metadatanı redaktə et",
       "title": "Metadata: {{name}}",
-      "description": "Bu hesab üçün davamlı metadataya girişləri idarə edin. Hər bir girişdə məkan (namespace), açar (key) və JSON dəyəri var.",
-      "namespacePlaceholder": "Məkan (Namespace)",
-      "keyPlaceholder": "Açar",
-      "valuePlaceholder": "Dəyər (JSON)",
-      "noEntries": "Heç bir metadata girişi yoxdur. Yuxarıdan birini əlavə edin.",
-      "loadError": "Metadatanı yükləmək alınmadı",
-      "loadErrorDescription": "",
-      "retryLoad": "Təkrar cəhd et",
-      "addSuccess": "Giriş əlavə olundu",
-      "addError": "Girişi əlavə etmək mümkün olmadı",
-      "updateError": "Girişi yeniləmək mümkün olmadı",
-      "deleteSuccess": "Qeyd silindi",
-      "deleteError": "Qeydi silmək mümkün olmadı",
-      "duplicateError": "Bu ad sahəsi və açarla giriş artıq mövcuddur",
-      "invalidJson": "Yanlış JSON dəyəri",
-      "namespaceLabel": "Ad sahəsi",
-      "keyLabel": "Açar",
-      "valueLabel": "Dəyər",
-      "addEntryLegend": "Metadata qeydi əlavə et",
-      "addEntryButton": "Qeyd əlavə et",
-      "entryLegend": "Metadata qeydi",
-      "removeEntryButton": "Sil"
+      "description": "Bu hesab üçün davamlı metadataya girişləri idarə edin. Hər bir girişdə məkan (namespace), açar (key) və JSON dəyəri var."
     },
     "removeDialog": {
-      "title_one": "{{count}} hesab silinsin?",
-      "title_other": "{{count}} hesab silinsin?",
       "description": "Bu, seçilmiş hesabları, onların saxlanmış giriş məlumatlarını və botlarını bu instansiyadan silir. Bunu geri qaytarmaq olmur.",
-      "confirm": "Hesabları sil"
+      "confirm": "Hesabları sil",
+      "title_one": "{{count}} hesab silinsin?",
+      "title_other": "{{count}} hesab silinsin?"
+    },
+    "stats": {
+      "total": "Hesablar",
+      "share": "",
+      "connected_one": "",
+      "connected_other": ""
     }
   },
   "instanceMetadata": {
     "title": "İnstantın Metadatası.",
-    "description": "Bu instant üçün davamlı metadata qeydlərini idarə edin. Hər qeyd bir namespace, açar və JSON dəyərinə malikdir.",
-    "namespacePlaceholder": "Məkan (Namespace)",
-    "keyPlaceholder": "Açar",
-    "valuePlaceholder": "Dəyər (JSON)",
-    "noEntries": "Heç bir metadata girişi yoxdur. Yuxarıdan birini əlavə edin.",
-    "loadError": "Metadatanı yükləmək alınmadı",
-    "addSuccess": "Giriş əlavə olundu",
-    "addError": "Girişi əlavə etmək mümkün olmadı",
-    "updateError": "Girişi yeniləmək mümkün olmadı",
-    "deleteSuccess": "Qeyd silindi",
-    "deleteError": "Qeydi silmək mümkün olmadı",
-    "duplicateError": "Bu ad sahəsi və açarla giriş artıq mövcuddur",
-    "invalidJson": "Yanlış JSON dəyəri",
-    "namespaceLabel": "Ad sahəsi",
-    "keyLabel": "Açar",
+    "description": "Bu instant üçün davamlı metadata qeydlərini idarə edin. Hər qeyd bir namespace, açar və JSON dəyərinə malikdir."
+  },
+  "metadataEditor": {
+    "namespacePlaceholder": "",
+    "keyPlaceholder": "",
+    "valuePlaceholder": "",
+    "valueRequired": "",
+    "noEntries": "",
+    "loadError": "",
+    "loadErrorDescription": "",
+    "retryLoad": "Təkrar cəhd et",
+    "addSuccess": "",
+    "addError": "",
+    "updateError": "",
+    "deleteSuccess": "",
+    "deleteError": "",
+    "duplicateError": "",
+    "invalidJson": "",
+    "namespaceLabel": "",
+    "keyLabel": "",
     "valueLabel": "Dəyər",
-    "addEntryLegend": "Metadata qeydi əlavə et",
-    "addEntryButton": "Qeyd əlavə et",
-    "entryLegend": "Metadata qeydi",
+    "addEntryLegend": "",
+    "addEntryButton": "",
+    "entryLegend": "",
     "removeEntryButton": "Sil"
   },
   "bots": {
     "searchPlaceholder": "Botları axtar...",
-    "onlineCount": "{{online}} qoşulub / {{total}} cəmi",
     "noBots": "Heç bir bot qurulmayıb. Hesab Ayarları səhifəsindən hesab əlavə edin.",
     "noBotsFound": "Axtarışınıza uyğun bot tapılmadı.",
-    "loadingMore": "Daha çox yüklənir...",
     "showingCount": "{{total}}-dən {{loaded}} göstərilir",
     "allLoaded": "Bütün {{total}} bot yükləndi",
-    "online": "Qoşulub",
-    "offline": "Bağlantı kəsilib",
-    "notJoined": "Qoşulmayıb",
     "connectionPhase": {
       "connecting": "Bağlanır",
       "connected": "Daxil olunur",
-      "spawned": "Qoşulub",
+      "spawned": "Bağlandı",
       "died": "Ölü",
       "disconnected": "Bağlantı kəsilib",
       "ping": "{{ms}} ms"
     },
-    "runtimeState": {
-      "starting": "Başladılır",
-      "running": "İşləyir",
-      "retrying": "Təkrar cəhd edilir",
-      "stopping": "Dayandırılır",
-      "failed": "Uğursuz oldu",
-      "waiting": "Gözləyir",
-      "stopped": "Dayandırılıb"
-    },
     "backToBots": "Botlara qayıt",
+    "demoControls": "",
+    "notConnected": "",
     "tabs": {
       "overview": "Bot görünüşü",
       "inventory": "İnventar",
       "controls": "İdarəetmə",
-      "terminal": "Terminal"
+      "terminal": "Terminal",
+      "label": ""
     },
-    "terminalPanel": {},
     "connectionPanel": {
       "proxy": "Proksi",
       "direct": "Birbaşa (proksisiz)",
@@ -432,54 +464,64 @@
     },
     "positionPanel": {
       "title": "Mövqe & Fırlanma",
-      "position": "Mövqe",
-      "rotation": "Fırlanma",
+      "x": "",
+      "y": "",
+      "z": "",
+      "pitch": "",
+      "yaw": "",
+      "coordinates": "",
       "offline": "Botun bağlantısı kəsilib. Mövqe məlumatları yalnız bot qoşulduqda mövcuddur."
     },
     "chatPanel": {
-      "title": "Çat Mesajları"
-    },
-    "commandPanel": {
-      "title": "Bot Əmrləri",
-      "placeholder": "Bu bota əmr göndərin..."
-    },
-    "povPanel": {
-      "title": "Botun Baxışı",
-      "capture": "Çəkmək",
-      "refresh": "Yenilə",
-      "auto": "Avto",
-      "startAutoRefresh": "Avto-yeniləməni başlat (1 saniyəlik interval)",
-      "stopAutoRefresh": "Avto-yeniləməni dayandır",
-      "clickToCapture": "Botun baxış bucağını göstərmək üçün \"Çəkmək\" düyməsini klikləyin",
-      "offline": "Bot oflayndadır. Baxış bucağı yalnız bot qoşulduqda əlçatandır."
+      "title": "Çat Mesajları",
+      "label": "",
+      "placeholder": "",
+      "send": "",
+      "help": "",
+      "offlineHint": "",
+      "demo": "",
+      "sendError": "",
+      "sendErrorReason": "",
+      "cancelled": "",
+      "sending": "",
+      "sent": ""
     },
     "statsPanel": {
       "health": "Sağlamlıq",
+      "healthLabel": "",
+      "healthValue": "",
       "food": "Yemək",
-      "saturation": "Doyğunluq",
+      "foodLabel": "",
+      "foodValue": "",
       "experience": "Təcrübə",
-      "level": "Səviyyə",
-      "toNextLevel": "növbəti səviyyəyə qədər",
-      "gameMode": "Oyun Rejimi",
+      "levelShort": "",
       "survival": "Sağ qalma",
       "creative": "Yaradıcı",
       "adventure": "Macəra",
       "spectator": "Nəzarətçi",
-      "unknown": "Naməlum",
-      "offline": "Botun bağlantısı kəsilib. Statistikalar yalnız bot qoşulduqda əlçatandır."
+      "unknown": "Naməlum"
     },
     "inventoryPanel": {
       "title": "İnventar",
       "actionRejected": "",
-      "hotbar": "Qısa Panel",
-      "main": "Əsas Ehtiyat",
-      "items": "əşyalar",
+      "actionError": "",
+      "output": "",
+      "slotInfo": {
+        "slot": "",
+        "item": "",
+        "region": "",
+        "hotbar": ""
+      },
       "carrying": "Daşıyır",
       "dropOne": "Birini At",
       "dropAll": "Hamısını At",
       "closeContainer": "Bağla",
       "clickHint": "Sol klik: götür/burax | Sağ klik: yarı/bir | Shift+klik: tez hərəkət | Orta klik: isti panel slotunu seç",
       "offline": "Botun bağlantısı kəsilib. Ehtiyat yalnız bot qoşulduqda əlçatandır.",
+      "waiting": "",
+      "demo": "",
+      "heldSlot": "",
+      "holdSlot": "",
       "buttons": {
         "stonecutterRecipes": "Reseptlər",
         "enchantments": "Sehrləmələr",
@@ -506,12 +548,19 @@
       "creativeCatalogHint": "",
       "creativeTrashHint": "",
       "destroyItem": "Əşyanı məhv et",
-      "clickHints": {
-        "left": "Sol klik: götür və ya qoy",
-        "right": "Sağ klik: yarısını götür və ya birini qoy",
-        "shift": "Shift+klik: sürətli köçür",
-        "middle": "Orta klik: aktiv slot kimi seç"
-      }
+      "emptySlot": "",
+      "clickMode": {
+        "label": "",
+        "left": "Sol Klik",
+        "right": "Sağ Klik",
+        "shift": "",
+        "middle": ""
+      },
+      "keyboardHint": "",
+      "stack_one": "",
+      "stack_other": "",
+      "itemCount_one": "",
+      "itemCount_other": ""
     },
     "visualPanel": {
       "title": "İstiqamət və dünya",
@@ -520,9 +569,23 @@
       "lookingUp": "Yuxarıya baxır",
       "lookingDown": "Aşağıya baxır",
       "lookingStraight": "Birbaşa baxır",
+      "directions": {
+        "n": "",
+        "ne": "",
+        "e": "",
+        "se": "",
+        "s": "",
+        "sw": "",
+        "w": "",
+        "nw": ""
+      },
+      "dimensions": {
+        "overworld": "",
+        "the_nether": "",
+        "the_end": ""
+      },
       "worldInfo": "Dünya Məlumatı",
       "dimension": "Ölçü",
-      "biome": "Biom",
       "offline": "Botun bağlantısı kəsilib. Vizual məlumatlar yalnız bot qoşulduqda əlçatandır."
     },
     "actionsPanel": {
@@ -531,10 +594,13 @@
       "rightClick": "Sağ Klik",
       "leftClickDescription": "Obyekti hücum et və ya bloku sındır",
       "rightClickDescription": "Əşyadan istifadə et və ya qarşılıqlı təsir et",
+      "clickError": "",
       "offline": "Botun bağlantısı kəsilib. Fəaliyyətlər yalnız bot qoşulu olduqda mövcuddur."
     },
     "movementPanel": {
       "updateServer": "",
+      "movementError": "",
+      "rotationError": "",
       "title": "Hərəkət İdarəetməsi",
       "movement": "Hərəkət (WASD)",
       "forward": "İrəli Hərəkət et (W)",
@@ -550,12 +616,12 @@
       "lookDown": "Aşağı bax",
       "lookLeft": "Sola bax",
       "lookRight": "Sağa bax",
-      "offline": "Botun bağlantısı kəsilib. Hərəkət idarəetməsi yalnız bot qoşulu olduqda mövcuddur."
+      "offline": "Botun bağlantısı kəsilib. Hərəkət idarəetməsi yalnız bot qoşulu olduqda mövcuddur.",
+      "modifiers": ""
     },
     "dialogPanel": {
       "title": "Server Dialoqu",
       "noDialog": "Hazırda heç bir server dialoqu göstərilmir.",
-      "dialogType": "Növ",
       "dialogId": "Dialoq İD-si",
       "notice": "Bildiriş",
       "confirmation": "Təsdiq",
@@ -563,12 +629,51 @@
       "serverLinks": "Server Keçidləri",
       "dialogList": "Dialoq Siyahısı",
       "unknownType": "Naməlum",
+      "submitError": "",
       "dismiss": "Bağla",
       "submit": "Təsdiqlə",
       "offline": "Botun bağlantısı kəsilib. Dialoqlar yalnız bot qoşulu olduqda mövcuddur."
     },
+    "filterLabel": "",
+    "filterAll": "Hamısı",
+    "noBotsInState": "",
+    "displayState": {
+      "connected": "Bağlandı",
+      "starting": "Başladılır",
+      "retrying": "Təkrar cəhd edilir",
+      "failed": "Uğursuz oldu",
+      "stopping": "Dayandırılır",
+      "stopped": "Dayandırılıb"
+    },
+    "detailsToggle": "",
+    "profileId": "",
+    "notice": {
+      "starting": "",
+      "stopped": "",
+      "failed": "",
+      "retrying": "",
+      "dialogOpen": {
+        "title": "",
+        "description": "",
+        "action": ""
+      }
+    },
     "pov": {
       "title": "Bot görünüşü",
+      "watch": "",
+      "stopWatching": "",
+      "watchBot": "",
+      "takeControl": "",
+      "release": "",
+      "fullscreen": "",
+      "detach": "",
+      "offline": "",
+      "connecting": "",
+      "reconnecting": "",
+      "idle": "",
+      "watching": "",
+      "controlling": "",
+      "touchHint": "",
       "touchControlling": "Bu botu siz idarə edirsiniz. Dayanmaq üçün \"Release control\" istifadə edin.",
       "popupBlocked": "Bot görünüşü pəncərəsini ayırmaq üçün açılan pəncərələrə icazə verin.",
       "windowTitle": "SoulFire bot görünüşü",
@@ -580,45 +685,84 @@
       "startError": "Bot görünüşünü başlatmaq alınmadı.",
       "releaseHint": "Klaviatura və siçanı azad etmək üçün {{shortcut}} basın.",
       "captureHint": "Görünüşə klikləyin və klaviatura ilə siçanın tutulmasına icazə verin.",
+      "capturing": "",
+      "captureCooldown": "",
+      "captureTimeout": "",
       "audioWaiting": "Bot görünüşünün qoşulması gözlənilir.",
       "audioWatchFirst": "Səsdən istifadə üçün botu izləyin.",
       "audioUpdateServer": "Bot görünüşündə səsdən istifadə üçün serveri yeniləyin.",
       "muteAudio": "Səsi söndür",
       "unmuteAudio": "Səsi aç",
       "audioStarting": "Səs başladılır...",
-      "mute": "Səssiz et",
+      "mute": "Səsi söndür",
       "unmute": "Səsi aç",
       "audio": "Səs",
       "audioUnavailable": "Səs əlçatan deyil",
       "volume": "Bot görünüşünün səs səviyyəsi",
-      "reconnect": "Yenidən qoşul",
+      "reconnect": "",
       "showWindow": "Bot görünüşü pəncərəsini göstər",
       "attachWindow": "Bot görünüşü pəncərəsini birləşdir",
       "touch": {
         "jump": "Tullan",
-        "sneak": "Gizlən",
+        "sneak": "Sürün",
         "attack": "Hücum",
         "use": "İstifadə et",
         "inventory": "İnventar",
         "keyboard": "Klaviatura",
         "closeMenu": "Menyunu bağla"
       },
-      "needsServer": "Bot görünüşü üçün qoşulmuş SoulFire serveri lazımdır."
+      "needsServer": "Bot görünüşü üçün qoşulmuş SoulFire serveri lazımdır.",
+      "connectTimeout": "",
+      "reconnectFailed": "",
+      "inputUpdateServer": "",
+      "inputUnavailable": "",
+      "decoderUnsupported": "",
+      "videoUnsupportedBrowser": "",
+      "audioUnsupportedBrowser": "",
+      "audioDecodeUnsupported": "",
+      "audioBlocked": "",
+      "audioInvalidFrame": "",
+      "streamMetrics": {
+        "title": "",
+        "waitingForVideo": "",
+        "unknown": "",
+        "fps": "",
+        "video": "",
+        "target": "",
+        "decoder": "",
+        "decoderWaitingForKey": "",
+        "keyframes": ""
+      },
+      "step": {
+        "online": "",
+        "queued": "",
+        "starting": "",
+        "joining": "",
+        "retrying": "",
+        "failed": "",
+        "stopping": "",
+        "stopped": ""
+      }
+    },
+    "detail": {
+      "title": "Bot Təfərrüatları",
+      "close": "",
+      "open": "",
+      "actions": "Əməliyyatlar",
+      "missing": "",
+      "since": "",
+      "type": "Növ",
+      "ping": "",
+      "health": "Sağlamlıq",
+      "food": "Yemək",
+      "position": "",
+      "lastError": "",
+      "activity": ""
     }
   },
   "metrics": {
     "empty": {
       "noData": "Məlumat yoxdur"
-    },
-    "botsOnline": {
-      "title": "Qoşulmuş botlar",
-      "online": "Qoşulub",
-      "total": "Cəmi"
-    },
-    "packets": {
-      "title": "Paketlər / Saniyə",
-      "sent": "Göndərilən/s",
-      "received": "Alınan/s"
     },
     "bandwidth": {
       "title": "Bant genişliyi",
@@ -630,32 +774,11 @@
       "avg": "Orta (ms)",
       "max": "Maksimum (ms)"
     },
-    "healthFood": {
-      "title": "Sağlamlıq / Yemək",
-      "health": "Orta Sağlamlıq",
-      "food": "Orta Yemək"
-    },
-    "chunksEntities": {
-      "title": "Bloklar / Entitilər",
-      "chunks": "Bloklar",
-      "entities": "Entitilər"
-    },
-    "connections": {
-      "title": "Bağlantı Hadisələri",
-      "connections": "Bağlantılar",
-      "disconnections": "Bağlantıların kəsilməsi"
-    },
-    "healthDistribution": {
-      "title": "Sağlamlıq bölgüsü",
-      "bots": "Botlar"
-    },
     "dimensions": {
-      "title": "Ölçülər",
-      "bots": "Botlar"
+      "title": "Ölçülər"
     },
     "gameModes": {
-      "title": "Oyun rejimləri",
-      "bots": "Botlar"
+      "title": "Oyun rejimləri"
     },
     "positions": {
       "title": "Bot Mövqeləri (XZ)",
@@ -665,10 +788,8 @@
   "scripts": {
     "title": "Vizual Skriptlər",
     "description": "Vizual düyün əsaslı redaktor vasitəsi ilə avtomatlaşdırma skriptləri yaradın.",
-    "experimentalTitle": "Eksperimental Funksiya",
-    "experimentalWarning": "Bu funksiya eksperimentaldır. Gələcək yeniləmələr mövcud skriptlərin işləməsinə təsir edə bilər. Onu ehtiyatla istifadə edin.",
     "createScript": "Skript Yarat",
-    "createScriptTitle": "Yeni Skript Yarat",
+    "createScriptTitle": "Skript Yarat",
     "createScriptDescription": "Bu instansiya üçün yeni vizual skript yaradın. Skriptlər bot fəaliyyətlərini avtomatlaşdıra və hadisələrə cavab verə bilər.",
     "scriptName": "Skript Adı",
     "scriptNamePlaceholder": "Skript adını daxil edin...",
@@ -679,11 +800,23 @@
     "createError": "Skript yaratmaq uğursuz oldu",
     "noScripts": "Hələ Skript yoxdur",
     "noScriptsDescription": "Vizual düyün əsaslı redaktor vasitəsi ilə bot hərəkətlərini avtomatlaşdırmaq üçün ilk skriptinizi yaradın.",
-    "createFirstScript": "Skript Yarat",
-    "running": "İşləyir",
+    "running": "",
     "paused": "Dayandırılıb",
-    "nodes": "düyünlər",
     "noDescription": "Təsvir yoxdur",
+    "edited": "",
+    "searchPlaceholder": "",
+    "filterLabel": "",
+    "filter": {
+      "all": "Hamısı",
+      "on": "",
+      "off": "Dayandırılıb"
+    },
+    "sort": {
+      "label": "",
+      "edited": "",
+      "name": "Adı"
+    },
+    "noMatches": "",
     "edit": "Redaktə et",
     "pause": "Fasilə",
     "pauseSuccess": "Skript dayandırıldı",
@@ -696,18 +829,17 @@
     "deleteError": "Skriptin silinməsi mümkün olmadı",
     "saveSuccess": "Skript uğurla yadda saxlanıldı",
     "saveError": "Skriptin yadda saxlanılması mümkün olmadı",
-    "activateSuccess": "Skript aktivləşdirildi",
-    "activateError": "Skriptin aktivləşdirilməsi uğursuz oldu",
-    "deactivateSuccess": "Skript deaktiv edildi",
+    "activateSuccess": "Skript davam etdirildi",
+    "activateError": "Skripti davam etdirmək mümkün olmadı",
+    "deactivateSuccess": "Skript dayandırıldı",
     "untitledScript": "Adsız Skript",
     "saveFirstBeforeActivating": "Aktiv etməzdən əvvəl skripti əvvəlcə yadda saxlayın",
     "activating": "Skript aktivləşdirilir...",
-    "activated": "Skript aktivləşdirildi",
+    "activated": "Skript davam etdirildi",
     "executionCompleted": "Skript tamamlandı",
-    "executionCompletedSuccess": "Skript uğurla tamamlandı",
-    "deactivated": "Skript deaktiv edildi",
+    "executionCompletedSuccess": "Skript tamamlandı",
+    "deactivated": "Skript dayandırıldı",
     "deactivatedByUser": "Skript istifadəçi tərəfindən deaktiv edildi",
-    "executionFailed": "Skriptin icrası uğursuz oldu",
     "executionError": "İcra xətası: {{error}}",
     "monitoringError": "",
     "monitoringDisconnected": "",
@@ -734,15 +866,17 @@
         "pauseTooltip": "Skriptin icrasını dayandırın",
         "unsaved": "Yadda saxlanılmayıb",
         "unsavedChanges": "Saxlanılmamış dəyişikliklər",
-        "clearCanvas": "Kanvası təmizlə",
-        "zoomIn": "Yaxınlaşdır",
-        "zoomOut": "Uzaqlaşdır",
-        "fit": "Sığdır",
         "export": "Skripti ixrac et",
         "import": "Skripti idxal et",
         "exportSuccess": "Skript uğurla ixrac edildi",
         "importSuccess": "Skript uğurla idxal edildi",
-        "importError": "Skripti idxal etmək alınmadı"
+        "importError": "Skripti idxal etmək alınmadı",
+        "resumeBlocked": "",
+        "undo": "",
+        "redo": "",
+        "resumeSaveFirst": "",
+        "resumeNeedsTrigger": "",
+        "scriptName": "Skript Adı"
       },
       "palette": {
         "title": "Düyün Palitrası",
@@ -754,6 +888,12 @@
         "title": "İcra Jurnalları",
         "clearTitle": "Jurnalları təmizlə",
         "noLogs": "Hələ jurnal yoxdur. İcra jurnallarını görmək üçün skripti işə salın.",
+        "levels": {
+          "debug": "",
+          "info": "",
+          "warn": "",
+          "error": "Xəta"
+        },
         "entries_one": "{{count}} qeyd",
         "entries_other": "{{count}} qeyd"
       },
@@ -767,25 +907,40 @@
         "unmute": "Səsi aç",
         "showPreview": "İlkin Baxışı Göstər",
         "hidePreview": "İlkin Baxışı Gizlət",
+        "openGroup": "",
+        "ungroup": "",
         "delete": "Sil"
+      },
+      "connection": {
+        "self": "",
+        "execution": "",
+        "type": ""
       },
       "node": {
         "expand": "Qovşağı genişlət",
         "collapse": "Qovşağı daralt",
-        "avgTime": "Orta icra vaxtı: {{avg}} ms (son {{count}} icra)",
-        "preview": "Önizləmə"
+        "avgTimeBadge": "",
+        "preview": "Önizləmə",
+        "muted": "",
+        "avgDuration_one": "",
+        "avgDuration_other": ""
       },
       "debug": {
         "copyValue": "Cari dəyəri kopyala",
         "clearHistory": "Tarixçəni təmizlə",
         "current": "Cari ({{time}}):",
-        "noValue": "Hələ dəyər alınmayıb"
+        "noValue": "Hələ dəyər alınmayıb",
+        "input": "",
+        "output": "",
+        "history_one": "",
+        "history_other": ""
       },
       "edge": {
         "direction": "Kənar istiqaməti"
       },
       "note": {
-        "placeholder": "Bir qeyd yazın..."
+        "placeholder": "Bir qeyd yazın...",
+        "contentLabel": ""
       },
       "complexity": {
         "title": "Skript mürəkkəblik balı"
@@ -793,6 +948,7 @@
       "group": {
         "returnToRoot": "Kökə qayıt (Tab)",
         "root": "Kök",
+        "defaultLabel": "",
         "exitHint": "Çıxmaq üçün <key>Tab</key> basın",
         "editHint": "Redaktə üçün iki dəfə klikləyin",
         "noInputs": "Giriş təyin edilməyib",
@@ -802,14 +958,14 @@
         "menuLabel": "Tez əlavə qovşağı menyusu",
         "searchPlaceholder": "Düyünləri axtarın...",
         "noResults": "Düyün tapılmadı",
-        "noResultsDescription": "Başqa axtarış sözü yoxlayın.",
-        "navigate": "Hərəkət et",
+        "noResultsDescription": "Başqa axtarış sözünü yoxlayın.",
+        "navigate": "",
         "select": "Seçmək üçün Enter",
         "close": "Bağlamaq üçün Esc"
       },
       "diff": {
         "tooltip": "Dəyişiklikləri nəzərdən keçir",
-        "title": "Yadda saxlanmamış dəyişikliklər",
+        "title": "Saxlanılmamış dəyişikliklər",
         "description": "Son yadda saxlamadan bəri dəyişikliklər.",
         "nodesAdded_one": "{{count}} düyün əlavə edildi",
         "nodesAdded_other": "{{count}} düyün əlavə edildi",
@@ -842,6 +998,7 @@
         "mockInputs": "Saxta Girişlər",
         "valuePlaceholder": "{{type}} dəyər",
         "start": "Quru İcranı Başlat",
+        "button": "Quru İcra Skripti",
         "stats_one": "",
         "stats_other": ""
       },
@@ -871,6 +1028,139 @@
         "empty": "Gələn dəyər yoxdur",
         "title": "Çoxlu giriş: bir neçə əlaqə qəbul edir",
         "connectTo": "Dəyərləri {{label}} girişinə qoşun"
+      },
+      "shortcuts": {
+        "title": "",
+        "description": "",
+        "mouse": {
+          "drag": "",
+          "rightClick": ""
+        },
+        "actions": {
+          "quickAdd": "",
+          "quickAddAtCursor": "",
+          "selectAll": "",
+          "deselectAll": "",
+          "selectLinked": "",
+          "selectUpstream": "",
+          "selectDownstream": "",
+          "selectSimilar": "",
+          "duplicate": "",
+          "copy": "",
+          "paste": "",
+          "delete": "",
+          "rename": "",
+          "mute": "",
+          "collapse": "",
+          "hideSockets": "",
+          "preview": "",
+          "group": "",
+          "ungroup": "",
+          "enterGroup": "",
+          "frame": "",
+          "align": "",
+          "distribute": "",
+          "cutLinks": "",
+          "reroute": "",
+          "undo": "",
+          "redo": ""
+        }
+      },
+      "unsavedDialog": {
+        "title": "",
+        "description": "",
+        "stay": "",
+        "leave": ""
+      },
+      "layoutNodes": {
+        "category": {
+          "name": "",
+          "description": ""
+        },
+        "reroute": {
+          "label": "",
+          "description": ""
+        },
+        "frame": {
+          "label": "",
+          "description": ""
+        },
+        "group": {
+          "label": "",
+          "description": ""
+        },
+        "groupInput": {
+          "label": "",
+          "description": ""
+        },
+        "groupOutput": {
+          "label": "",
+          "description": ""
+        },
+        "debug": {
+          "label": "",
+          "description": ""
+        },
+        "note": {
+          "label": "",
+          "description": ""
+        }
+      }
+    },
+    "lifecycle": {
+      "title": "",
+      "saved": {
+        "term": "",
+        "description": ""
+      },
+      "on": {
+        "term": "",
+        "description": ""
+      },
+      "run": {
+        "term": "",
+        "description": ""
+      },
+      "test": {
+        "term": "Quru İcra Skripti",
+        "description": ""
+      }
+    },
+    "firstUse": {
+      "title": "",
+      "description": "",
+      "trigger": "",
+      "browse": "",
+      "template": "",
+      "connectHint": ""
+    },
+    "health": {
+      "title": "",
+      "description": "",
+      "empty": "",
+      "ok": "",
+      "noProblems": "",
+      "errors_one": "",
+      "errors_other": "",
+      "warnings_one": "",
+      "warnings_other": ""
+    },
+    "templates": {
+      "greet-on-join": {
+        "title": "",
+        "description": ""
+      },
+      "respawn-on-death": {
+        "title": "",
+        "description": ""
+      },
+      "reply-to-chat": {
+        "title": "",
+        "description": ""
+      },
+      "health-report": {
+        "title": "",
+        "description": ""
       }
     },
     "deleteDialog": {
@@ -878,10 +1168,683 @@
       "description": "Bu, \"{{name}}\" elementini həmişəlik silir. Bunu geri qaytarmaq olmur.",
       "descriptionUnnamed": "Bu, skripti həmişəlik silir. Bunu geri qaytarmaq olmur."
     },
-    "executionStats": "İcra statistikası: {{executed}}/{{max}} düyün icra edildi"
+    "executionStats": "İcra statistikası: {{executed}}/{{max}} düyün icra edildi",
+    "empty": {
+      "title": "",
+      "description": ""
+    },
+    "nodes_one": "",
+    "nodes_other": ""
   },
   "metadataValidation": {
     "invalidNamespace": "",
     "invalidKey": ""
+  },
+  "providers": {
+    "provider": "",
+    "action": "Əməliyyat",
+    "product": "",
+    "protocol": "",
+    "progress": "",
+    "openShop": "",
+    "connectionHelp": "",
+    "openCheckout": "",
+    "createAccount": "",
+    "connectBuy": "",
+    "connectImport": "",
+    "connect": "Qoşul",
+    "back": "Geri",
+    "allProvidersBack": "",
+    "reviewOrder": "",
+    "refresh": "",
+    "done": "",
+    "buyMore": "",
+    "affiliateDisclosure": "",
+    "accountsDescription": "",
+    "proxiesDescription": "",
+    "accountFileImport": "",
+    "proxyFileImport": "",
+    "allProviders": "",
+    "demo": "",
+    "filterLabel": "",
+    "filters": {
+      "all": "Hamısı",
+      "buy": "",
+      "import": "",
+      "checkout": ""
+    },
+    "capabilityShort": {
+      "buy": "",
+      "import": "",
+      "recover": "",
+      "checkout": ""
+    },
+    "capability": {
+      "buy": "",
+      "import": "",
+      "recover": ""
+    },
+    "inSoulFire": "",
+    "youNeed": "",
+    "requirement": {
+      "apiKey": "",
+      "proxyLogin": "",
+      "accountSign": "",
+      "orderId": "",
+      "subaccountId": "",
+      "balance": ""
+    },
+    "listedOffer": "",
+    "tags": {
+      "residential": "",
+      "datacenter": "",
+      "isp": "",
+      "ipv6": "",
+      "mobile": "",
+      "freeTier": "",
+      "cookieAccounts": "",
+      "fullAccess": "",
+      "instantDelivery": "",
+      "marketplace": ""
+    },
+    "catalog": {
+      "webshare": {
+        "summary": ""
+      },
+      "proxy-seller": {
+        "summary": "",
+        "offer": ""
+      },
+      "proxyscrape": {
+        "summary": ""
+      },
+      "iproyal": {
+        "summary": ""
+      },
+      "decodo": {
+        "summary": ""
+      },
+      "oxylabs": {
+        "summary": ""
+      },
+      "thordata": {
+        "summary": "",
+        "offer": ""
+      },
+      "bright-data": {
+        "summary": ""
+      },
+      "legionproxy": {
+        "summary": ""
+      },
+      "plainproxies": {
+        "summary": ""
+      },
+      "flameproxies": {
+        "summary": ""
+      },
+      "flashproxy": {
+        "summary": ""
+      },
+      "loopway": {
+        "summary": ""
+      },
+      "serpproxies": {
+        "summary": ""
+      },
+      "ravealts": {
+        "summary": "",
+        "offer": ""
+      },
+      "fernan": {
+        "summary": "",
+        "offer": ""
+      },
+      "localts": {
+        "summary": "",
+        "offer": ""
+      },
+      "alts-fast": {
+        "summary": "",
+        "offer": ""
+      },
+      "kynoselling": {
+        "summary": "",
+        "offer": ""
+      },
+      "g2g": {
+        "summary": ""
+      },
+      "shibamc": {
+        "summary": ""
+      },
+      "nicealts": {
+        "summary": ""
+      }
+    },
+    "steps": {
+      "connect": "Qoşul",
+      "choose": "",
+      "review": "",
+      "import": ""
+    },
+    "noAccountTitle": "",
+    "noAccountBody": "",
+    "modeBuy": "",
+    "modeRecover": "",
+    "recentOrders": "",
+    "noRecentOrders": "",
+    "orderId": "",
+    "loadOrder": "",
+    "importFormat": "",
+    "checkDelivery": "",
+    "balance": "",
+    "balanceAfter": "",
+    "total": "Cəmi",
+    "unitPrice": "",
+    "outOfStock": "",
+    "onCooldown": "",
+    "noProducts": "",
+    "liveCatalog": "",
+    "lowBalanceTitle": "",
+    "lowBalanceBody": "",
+    "addFunds": "",
+    "purchaseComplete": "",
+    "orderLoaded": "",
+    "placedRefresh": "",
+    "uncertainTitle": "",
+    "checkOrders": "",
+    "referralCode": "",
+    "noCode": "Heç biri",
+    "removeCode": "",
+    "showValue": "",
+    "hideValue": "",
+    "decrease": "",
+    "increase": "",
+    "copyLabel": "",
+    "importExisting": "",
+    "buyWithBalance": "",
+    "direct": "",
+    "backbone": "",
+    "webshareBackboneHint": "",
+    "sharedDatacenter": "",
+    "dedicatedDatacenter": "",
+    "proxyscrapeCredentials": "",
+    "fields": {
+      "apiKey": "",
+      "username": "",
+      "password": "",
+      "resourceId": "",
+      "sign": "",
+      "limit": "",
+      "country": ""
+    },
+    "resourceHelp": {
+      "proxyscrape": "",
+      "iproyal": "",
+      "oxylabs": ""
+    },
+    "scope": {
+      "webshare": "",
+      "proxy-seller": "",
+      "proxyscrape": "",
+      "iproyal": "",
+      "decodo": "",
+      "oxylabs": "",
+      "thordata": ""
+    },
+    "continue": "",
+    "loadProxies": "",
+    "alreadyImported": "",
+    "orderCountry": "",
+    "quantity": "",
+    "coupon": "",
+    "sellerPurchaseHelp": "",
+    "checkPrice": "",
+    "purchase": "",
+    "period": "",
+    "oneMonth": "",
+    "orderCreatedTitle": "",
+    "orderCreated": "",
+    "optionalOrderId": "",
+    "optionalOrderHelp": "",
+    "purchaseUncertain": "",
+    "keyPrivacy": "",
+    "errors": {
+      "network": "",
+      "authentication": "",
+      "rejected": "",
+      "response": "",
+      "empty": "",
+      "limit": "",
+      "priceChanged": "",
+      "save": ""
+    },
+    "proxy": {
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": ""
+      }
+    },
+    "sellerBuy": {
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      }
+    },
+    "localts": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "keyHelp": "",
+      "credits": "",
+      "priceStock": "",
+      "perAccount": "",
+      "discountTier": "",
+      "reviewNote": "",
+      "purchase": "",
+      "purchased": "",
+      "cookieTokens": "",
+      "packagingTitle": "",
+      "packagingBody": "",
+      "refundedTitle": "",
+      "refundedBody": "",
+      "quantityHelp": "",
+      "access": {
+        "fullAccess": "",
+        "nonFullAccess": ""
+      },
+      "orderStatus_one": "",
+      "orderStatus_other": ""
+    },
+    "fernan": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "keyHelp": "",
+      "perAccount": "",
+      "listedTotal": "",
+      "referralHelp": "",
+      "total": "",
+      "paid": "",
+      "limit_one": "",
+      "limit_other": "",
+      "purchase_one": "",
+      "purchase_other": "",
+      "delivered_one": "",
+      "delivered_other": ""
+    },
+    "keyPrivacySaved": "",
+    "forgetKey": "",
+    "altsmc": {
+      "description": "",
+      "steps": {
+        "connect": "Qoşul",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "keyHelp": "",
+      "createKey": "",
+      "perAccount": "",
+      "bulkTier": "",
+      "estimate": "",
+      "getQuote": "",
+      "newQuote": "",
+      "discounts": "",
+      "quoteExpired": "",
+      "pay": "",
+      "retryPay": "",
+      "notPlaced": "",
+      "topUp": "",
+      "status": {
+        "processing": "",
+        "completed": "",
+        "partially_refunded": "",
+        "refunded": "",
+        "failed": "Uğursuz oldu"
+      },
+      "orderPage": "",
+      "processingTitle": "",
+      "orderPlaced": "",
+      "processingBody": "",
+      "processingStopped": "",
+      "refundedTitle": "",
+      "refundedBody": "",
+      "failedTitle": "",
+      "failedBody": "",
+      "secureTitle": "",
+      "secureStep1": "",
+      "secureStep2": "",
+      "secureStep3": "",
+      "secureStep3Manual": "",
+      "openSecure": "",
+      "copyAll": "",
+      "signIn": "",
+      "warrantyUntil": "",
+      "deliveredAccounts": "",
+      "noItems": "",
+      "fields": {
+        "email": "Email",
+        "password": "Şifrə",
+        "recoveryCode": "",
+        "recoveryEmail": ""
+      },
+      "twoFactor": "",
+      "codeInbox": "",
+      "withRequestId": "",
+      "errors": {
+        "INVALID_INPUT": "",
+        "INVALID_REFERRAL": "",
+        "UNSUPPORTED_FORMAT": "",
+        "QUOTE_EXPIRED": "",
+        "PRICE_CHANGED": "",
+        "OUT_OF_STOCK": "",
+        "INSUFFICIENT_BALANCE": "",
+        "IDEMPOTENCY_CONFLICT": "",
+        "QUANTITY_LIMIT": "",
+        "INVALID_API_KEY": "",
+        "INSUFFICIENT_SCOPE": "",
+        "FORBIDDEN": "",
+        "NOT_FOUND": "",
+        "INTERNAL_ERROR": "",
+        "UNAVAILABLE": "",
+        "other": "",
+        "RATE_LIMITED_one": "",
+        "RATE_LIMITED_other": ""
+      },
+      "quoteHolds_one": "",
+      "quoteHolds_other": "",
+      "orderLine_one": "",
+      "orderLine_other": "",
+      "partialBody_one": "",
+      "partialBody_other": ""
+    },
+    "nicealts": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": "",
+        "importCookies": ""
+      },
+      "keyHelp": "",
+      "findKey": "",
+      "credits": "",
+      "priceStock": "",
+      "perAccount": "",
+      "groups": {
+        "hypixelUnbanned": "",
+        "donutSmp": "",
+        "banned": ""
+      },
+      "products": {
+        "1": "",
+        "2": "",
+        "3": "",
+        "9": "",
+        "10": "",
+        "11": "",
+        "5": "",
+        "4": "",
+        "6": ""
+      },
+      "cookies": "",
+      "cookieHelp": "",
+      "cookiePending": "",
+      "downloadCookies": "",
+      "reviewNote": "",
+      "purchase": "",
+      "purchased": "",
+      "cooldown": "",
+      "refunded": "",
+      "historyHelp": "",
+      "formatHelp": "",
+      "errors": {
+        "balance": "",
+        "forbidden": "",
+        "outOfStock": "",
+        "rateLimited_one": "",
+        "rateLimited_other": ""
+      },
+      "delivered_one": "",
+      "delivered_other": ""
+    },
+    "ravealts": {
+      "price": "",
+      "restockSoon": ""
+    },
+    "importAccounts_one": "",
+    "importAccounts_other": "",
+    "inStock_one": "",
+    "inStock_other": "",
+    "previewMore_one": "",
+    "previewMore_other": "",
+    "preview_one": "",
+    "preview_other": "",
+    "importProxies_one": "",
+    "importProxies_other": ""
+  },
+  "fleet": {
+    "headline": {
+      "noneRunning_one": "",
+      "noneRunning_other": "",
+      "allConnected_one": "",
+      "allConnected_other": "",
+      "partial_one": "",
+      "partial_other": "",
+      "connecting_one": "",
+      "connecting_other": ""
+    },
+    "state": {
+      "connected": "bağlandı",
+      "starting": "",
+      "retrying": "",
+      "failed": "",
+      "stopping": "",
+      "stopped": ""
+    },
+    "attention": "",
+    "groupTitle": {
+      "failed_one": "",
+      "failed_other": "",
+      "retrying_one": "",
+      "retrying_other": ""
+    },
+    "kind": {
+      "unreachable": {
+        "title": "",
+        "description": ""
+      },
+      "onlineAuth": {
+        "title": "",
+        "description": ""
+      },
+      "account": {
+        "title": "",
+        "description": ""
+      },
+      "blocked": {
+        "title": "",
+        "description": ""
+      },
+      "throttled": {
+        "title": "",
+        "description": ""
+      },
+      "version": {
+        "title": "",
+        "description": ""
+      },
+      "proxy": {
+        "title": "",
+        "description": ""
+      },
+      "other": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "fix": {
+      "checkServer": "",
+      "slowDown": "",
+      "accounts": "",
+      "proxies": ""
+    },
+    "restartError": "",
+    "startHint": "",
+    "startHintNoPermission": "",
+    "summary": {
+      "connected": "",
+      "noAttention": "",
+      "ping": "",
+      "attention_one": "",
+      "attention_other": ""
+    },
+    "restartGroup_one": "{{count}} botu yenidən başladın",
+    "restartGroup_other": "{{count}} bot yenidən başladın",
+    "restartRequested_one": "",
+    "restartRequested_other": "",
+    "namesMore_one": "",
+    "namesMore_other": "",
+    "connectingHint_one": "",
+    "connectingHint_other": ""
+  },
+  "setup": {
+    "title": "",
+    "description": "",
+    "later": "",
+    "optional": "İstəğe bağlı",
+    "continue": "",
+    "stepDone": "",
+    "noPermission": "",
+    "expert": "",
+    "expertLink": "Bütün parametrləri açın",
+    "server": {
+      "title": "",
+      "description": "",
+      "summary": "",
+      "versionHint": ""
+    },
+    "accounts": {
+      "title": "",
+      "description": "",
+      "summaryEmpty": "",
+      "offline": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "existing": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "provider": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "summary_one": "",
+      "summary_other": ""
+    },
+    "proxies": {
+      "title": "",
+      "description": "",
+      "summaryNone": "",
+      "skip": "",
+      "add": "",
+      "provider": "",
+      "summary_one": "",
+      "summary_other": ""
+    },
+    "start": {
+      "title": "",
+      "summary": "",
+      "reviewServer": "",
+      "reviewVersion": "",
+      "reviewAccounts": "Hesablar",
+      "reviewProxies": "Proksilər",
+      "defaultAddress": "",
+      "needAccounts": "",
+      "count": "",
+      "help": "",
+      "addAccounts": "",
+      "error": "",
+      "noneStarted": "",
+      "action_one": "{{count}} botu başladın",
+      "action_other": "{{count}} botu başladın",
+      "countLimit_one": "",
+      "countLimit_other": "",
+      "countInvalid_one": "",
+      "countInvalid_other": "",
+      "useAll_one": "",
+      "useAll_other": ""
+    },
+    "connecting": {
+      "title": "",
+      "description": "",
+      "seeStatus": ""
+    },
+    "connected": {
+      "title": "",
+      "description": "",
+      "open": "",
+      "done": ""
+    },
+    "backToSetup": ""
   }
 }

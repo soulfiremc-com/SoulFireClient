@@ -33,7 +33,9 @@
   "url": "Masukkan URL yang valid.",
   "jwt": "Masukkan token yang valid.",
   "emailTooLong": "Gunakan paling banyak 255 karakter.",
-  "jarSource": "Pilih server resmi atau jar kustom.",
   "generationMode": "Pilih cara menangani akun yang sudah ada.",
-  "userRole": "Pilih peran."
+  "userRole": "Pilih peran.",
+  "serverUrl": "",
+  "pattern": "",
+  "minLength_other": ""
 }

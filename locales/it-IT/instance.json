@@ -1,67 +1,20 @@
 {
   "overview": {
     "logsDescription": "L'output grezzo dell'istanza è disponibile qui quando hai bisogno di ispezionare i dettagli della console.",
-    "summary": {
-      "accounts": "Account",
-      "proxies": "Proxy",
-      "configured": "{{count}} configurato",
-      "configuredShort": "Configurato",
-      "currentRate": "Tasso attuale",
-      "imported": "Importato"
-    },
-    "readiness": {
-      "title": "Impostazione",
-      "accounts": "Account",
-      "accountsValue": "{{count}} importati per {{requested}} bot richiesti",
-      "proxies": "Proxy",
-      "proxiesValue": "{{count}} configurato",
-      "plugins": "Plugin",
-      "pluginsValue": "{{count}} disponibili"
-    },
-    "activity": {
-      "title": "Attività",
-      "tick": "Tick",
-      "health": "Salute",
-      "world": "Mondo",
-      "worldValue": "{{chunks}} chunk, {{entities}} entità",
-      "connections": "Connessioni",
-      "connectionsValue": "+{{connections}} / -{{disconnections}}",
-      "noDataTitle": "Metriche",
-      "noDataDescription": "Nessuna metrica runtime al momento."
-    },
-    "metricsUnavailable": {
-      "title": "Metriche",
-      "inactive": "Avvia un bot per raccogliere metriche in tempo reale.",
-      "noPermission": "Non hai il permesso di visualizzare le metriche dei bot."
-    },
-    "status": {
-      "ready": "Pronto",
-      "attention": "Richiede attenzione",
-      "configured": "Configurato",
-      "optional": "Opzionale",
-      "available": "Disponibile",
-      "none": "Nessuno"
-    },
-    "actions": {
-      "manage": "Gestisci",
-      "open": "Apri"
-    },
-    "spotlight": {
-      "noBots": "Nessun bot configurato al momento.",
-      "idle": "Inattivo, in attesa di istruzioni.",
-      "level": "Livello {{level}}"
-    },
     "liveFeed": {
       "title": "Feed live",
       "empty": "In attesa dell'attività dell'istanza...",
+      "emptyBot": "",
       "noPermission": "Non hai il permesso di visualizzare il feed live.",
       "lifecycle": {
         "connecting": "sta connettendo",
         "connected": "connesso",
         "spawned": "è entrato nel gioco",
         "died": "morto",
+        "diedWithReason": "",
         "respawned": "rinato",
         "disconnected": "disconnesso",
+        "disconnectedWithReason": "",
         "unknown": "ha cambiato stato"
       },
       "pause": "Pausa",
@@ -79,11 +32,12 @@
         "time": "Ora",
         "bot": "Bot",
         "message": "Messaggio"
-      }
+      },
+      "botCount_one": "",
+      "botCount_other": ""
     },
     "bots": {
       "title": "Bot",
-      "viewAll": "Visualizza tutti i {{total}} bot",
       "viewAllShort": "Visualizza tutti",
       "detailsFor": "Dettagli bot per {{name}}"
     },
@@ -91,27 +45,47 @@
       "title": "Azioni recenti",
       "viewAll": "Visualizza cronologia",
       "empty": "Nessuna attività registrata al momento.",
-      "noPermission": "Non hai il permesso di visualizzare il registro di controllo.",
       "types": {
         "executeCommand": "ha eseguito un comando: {{data}}",
         "botDesiredStateChange": "stato desiderato del bot modificato",
         "botRestart": "bot riavviati",
+        "pluginRpc": "",
         "unknown": "ha eseguito un'azione"
       }
     },
     "plugins": {
       "title": "Plugin",
-      "empty": "Nessun plugin sta ancora riportando statistiche.",
-      "noPermission": "Non hai il permesso di visualizzare le statistiche dei plugin.",
       "active": "Attivo",
-      "activeBots": "{{count}} bot attivi",
-      "uptime": "attivo da {{time}}"
+      "uptime": "attivo da {{time}}",
+      "activeBots_one": "",
+      "activeBots_other": ""
     },
     "detailed": {
       "title": "Metriche dettagliate",
       "composition": "Composizione del mondo"
     },
-    "loadError": "Impossibile caricare gli ultimi dati."
+    "loadError": "Impossibile caricare gli ultimi dati.",
+    "stats": {
+      "connected": "Connesso",
+      "traffic": "",
+      "tick": "",
+      "packets": "",
+      "peak": ""
+    },
+    "fleetTimeline": {
+      "title": "",
+      "connected": "",
+      "now": "",
+      "range": "",
+      "underMinute": "",
+      "segmentLabel": "",
+      "openBot": "",
+      "empty": "",
+      "minutes_one": "",
+      "minutes_other": "",
+      "more_one": "",
+      "more_other": ""
+    }
   },
   "proxy": {
     "transport": {
@@ -119,15 +93,41 @@
       "unix": "Socket Unix"
     },
     "getProxies": "Fornitori di proxy",
-    "addProxies": "Aggiungi Proxy",
-    "filterPlaceholder": "Filtra proxy...",
+    "addProxies": "",
+    "settingsTitle": "",
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
     "listImportToast": {
-      "loading": "Importazione proxy in corso...",
-      "success": "{{count}} proxy importati",
-      "error": "Impossibile importare i proxy.",
-      "noProxies": "Nessun proxy da importare"
+      "success_one": "",
+      "success_other": "",
+      "skipped_one": "",
+      "skipped_other": "",
+      "duplicates_one": "",
+      "duplicates_other": ""
     },
     "import": {
+      "review": {
+        "title": "",
+        "description": "",
+        "input": "",
+        "importing": "Importazione proxy in corso...",
+        "error": {
+          "connection": "",
+          "authentication": "",
+          "permission": "",
+          "unexpected": ""
+        },
+        "accepted_one": "",
+        "accepted_other": "",
+        "alreadyInProject_one": "",
+        "alreadyInProject_other": "",
+        "rejected_one": "",
+        "rejected_other": "",
+        "confirm_one": "",
+        "confirm_other": ""
+      },
       "proxyType": "Tipo di proxy",
       "http": "HTTP",
       "socks4": "SOCKS4",
@@ -140,31 +140,34 @@
     },
     "removeToast": {
       "loading": "Rimozione proxy in corso...",
-      "success": "{{count}} proxy rimossi",
-      "error": "Impossibile rimuovere i proxy."
+      "error": "Impossibile rimuovere i proxy.",
+      "success_one": "",
+      "success_other": ""
     },
     "checkToast": {
       "loading": "Verifica dei proxy in corso... {{checked}}/{{total}} (Successo: {{success}} Falliti: {{failed}})",
-      "success": "{{count}} proxy difettosi rimossi",
       "error": "Impossibile verificare i proxy.",
-      "successKept": "{{failed}} proxy su {{total}} non hanno superato il controllo. Nessun proxy è stato rimosso."
+      "success_one": "",
+      "success_other": "",
+      "successKept_one": "",
+      "successKept_other": ""
     },
     "checkDialog": {
       "title": "Controlla Proxy",
-      "description": "Stai per controllare {{count}} proxy.",
       "confirm": "Avvia Controllo",
       "removeFailed": "Rimuovi i proxy che falliscono",
-      "removeFailedHelp": "Un proxy può fallire per un problema di rete temporaneo. Deseleziona questa opzione per mantenere tutti i proxy e vedere solo il risultato."
+      "removeFailedHelp": "Un proxy può fallire per un problema di rete temporaneo. Deseleziona questa opzione per mantenere tutti i proxy e vedere solo il risultato.",
+      "description_one": "",
+      "description_other": ""
     },
-    "invalidFormat": "Formato proxy non valido",
     "table": {
       "type": "Tipo",
+      "unknownType": "Sconosciuto",
       "address": "Indirizzo",
       "username": "Nome utente",
       "password": "Password",
       "searchAddresses": "Cerca indirizzi...",
-      "searchUsernames": "Cerca nomi utente...",
-      "searchPasswords": "Cerca password..."
+      "searchUsernames": "Cerca nomi utente..."
     },
     "removeSelectedTooltip": "Rimuovi i proxy selezionati",
     "exportSelectedTooltip": "Esporta i proxy selezionati",
@@ -177,9 +180,10 @@
     },
     "postImportCheckDialog": {
       "title": "Verificare i proxy importati?",
-      "description": "Hai importato {{count}} proxy. Controllarli ora?",
       "confirm": "Controlla Proxy",
-      "skip": "Salta"
+      "skip": "Salta",
+      "description_one": "",
+      "description_other": ""
     },
     "export": {
       "format": "Formato di esportazione",
@@ -190,28 +194,55 @@
       "noProxies": "Nessun proxy da esportare"
     },
     "removeDialog": {
-      "title_one": "Rimuovere {{count}} proxy?",
-      "title_other": "Rimuovere {{count}} proxy?",
       "description": "Questa azione rimuove da questa istanza i proxy selezionati e le loro credenziali. Non si può annullare.",
-      "confirm": "Rimuovi proxy"
+      "confirm": "Rimuovi proxy",
+      "title_one": "Rimuovere {{count}} proxy?",
+      "title_other": "Rimuovere {{count}} proxy?"
+    },
+    "removeSingleDialog": {
+      "title": "",
+      "description": "",
+      "confirm": "Elimina proxy"
     },
     "showPassword": "Mostra password",
-    "hidePassword": "Nascondi password"
+    "hidePassword": "Nascondi password",
+    "stats": {
+      "total": "Proxy",
+      "withLogin": "",
+      "share": ""
+    }
   },
   "account": {
     "getAccounts": "Fornitori di account",
     "addAccounts": "Aggiungi Account",
+    "settingsTitle": "",
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
     "generateAccounts": "Genera Account",
-    "filterPlaceholder": "Filtra account...",
     "listImportToast": {
       "loading": "Importazione account in corso... {{checked}}/{{total}} (Successo: {{success}} Falliti: {{failed}})",
       "allFailed": "Impossibile importare gli account.",
-      "someFailed": "Importati {{count}} account, impossibile importarli {{failed}}.",
-      "noneFailed": "{{count}} account importati",
+      "cancelled": "",
       "error": "Impossibile importare gli account.",
-      "noAccounts": "Nessun account da importare"
+      "copyCredentials": "",
+      "noAccounts": "Nessun account da importare",
+      "errorReason": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": ""
+      },
+      "someFailed_one": "",
+      "someFailed_other": "",
+      "noneFailed_one": "",
+      "noneFailed_other": "",
+      "cancelledSaved_one": "",
+      "cancelledSaved_other": "",
+      "errorSaved_one": "",
+      "errorSaved_other": ""
     },
-    "unknownError": "Errore sconosciuto",
     "types": {
       "OFFLINE": "Offline",
       "MICROSOFT_JAVA_CREDENTIALS": "Java (Credenziali)",
@@ -226,9 +257,18 @@
     "deviceCodeImportToast": {
       "loading": "Importazione account in corso...",
       "success": "Account importato",
-      "error": "Impossibile importare l'account."
+      "error": "Impossibile importare l'account.",
+      "saving": "",
+      "saveError": "",
+      "retrySave": ""
     },
     "generate": {
+      "replaceAllDialog": {
+        "description": "",
+        "confirm": "",
+        "title_one": "",
+        "title_other": ""
+      },
       "title": "Genera Account Offline",
       "description": "Genera account Java offline con un formato nome personalizzato.",
       "amount": "Quantità",
@@ -242,12 +282,15 @@
       "submit": "Genera",
       "generating": "Generazione in corso...",
       "progress": "Generazione account in corso... {{checked}}/{{total}} (Successo: {{success}} Falliti: {{failed}})",
-      "success": "{{count}} account generati",
       "allFailed": "Impossibile generare alcun account",
       "allExist": "Tutti i nomi utente esistono già. Scegli «Sostituisci Esistenti» per generarli di nuovo.",
       "error": "Impossibile generare gli account.",
-      "invalidAmount": "Inserisci una quantità valida (almeno 1)",
-      "missingPlaceholder": "Il formato nome deve contenere il segnaposto %d"
+      "amountOutOfRange": "",
+      "missingNameFormat": "",
+      "success_one": "",
+      "success_other": "",
+      "preview_one": "",
+      "preview_other": ""
     },
     "import": {
       "javaEdition": "Java Edition",
@@ -261,21 +304,30 @@
       "theAltening": "Token TheAltening",
       "altProviders": "Provider alternativi",
       "dialog": {
-        "title": "Importa account {{type}}",
-        "description": "Incolla qui i tuoi account, uno per riga"
+        "title": "Importa account {{type}}"
+      },
+      "demo": "",
+      "format": {
+        "offline": "",
+        "microsoftCredentials": "",
+        "refreshToken": "",
+        "cookies": "",
+        "accessToken": "",
+        "theAltening": ""
       }
     },
     "removeToast": {
       "loading": "Rimozione account in corso...",
-      "success": "{{count}} account rimossi",
-      "error": "Impossibile rimuovere gli account."
+      "error": "Impossibile rimuovere gli account.",
+      "success_one": "",
+      "success_other": ""
     },
     "table": {
       "type": "Tipo",
-      "profileId": "ID profilo",
+      "profileId": "",
       "lastKnownName": "Nome utente",
       "searchProfileIds": "Cerca ID profilo...",
-      "searchLastKnownNames": "Cerca ultimi nomi noti...",
+      "searchLastKnownNames": "Cerca nomi utente...",
       "actions": "Azioni"
     },
     "removeSelectedTooltip": "Rimuovi account selezionati",
@@ -289,9 +341,9 @@
       "title": "Configura {{name}}",
       "description": "Configura le impostazioni per-bot di questo account",
       "openButton": "Configura account",
-      "pageTitle": "Impostazioni di {{name}} - {{page}}",
       "noSettings": "Nessuna impostazione disponibile per questa pagina",
       "search": "Impostazioni di ricerca",
+      "pages": "",
       "overrides": "Sostituzioni",
       "allSettings": "Tutte le impostazioni",
       "noOverrides": "Questo bot non ha ancora nessuna sostituzione esplicita.",
@@ -307,12 +359,12 @@
       "resetOverride": "Reimposta sostituzione",
       "value": {
         "notSet": "Non impostato",
-        "on": "Attivo",
-        "off": "Disattivato",
-        "empty": "Vuoto",
+        "on": "",
+        "off": "In pausa",
+        "empty": "",
+        "range": "Intervallo",
         "entries_one": "{{count}} voce",
-        "entries_other": "{{count}} voci",
-        "range": "Intervallo"
+        "entries_other": "{{count}} voci"
       },
       "source": {
         "bot": "Valore specifico del bot",
@@ -331,75 +383,62 @@
       "openInBrowser": "Apri nel browser",
       "orManually": "Oppure inserisci il codice manualmente",
       "codeLabel": "Il tuo codice",
-      "urlLabel": "Vai a"
+      "urlLabel": "Vai a",
+      "copyCode": "",
+      "copyUrl": ""
     },
     "metadata": {
       "openButton": "Modifica Metadati",
       "title": "Metadati: {{name}}",
-      "description": "Gestisci le voci di metadati persistenti per questo account. Ogni voce ha uno spazio dei nomi, una chiave e un valore JSON.",
-      "namespacePlaceholder": "Spazio dei nomi",
-      "keyPlaceholder": "Chiave",
-      "valuePlaceholder": "Valore (JSON)",
-      "noEntries": "Nessuna voce di metadati. Aggiungine una sopra.",
-      "loadError": "Impossibile caricare i metadati",
-      "loadErrorDescription": "",
-      "retryLoad": "Riprova",
-      "addSuccess": "Voce aggiunta",
-      "addError": "Impossibile aggiungere la voce",
-      "updateError": "Impossibile aggiornare la voce",
-      "deleteSuccess": "Voce eliminata",
-      "deleteError": "Impossibile eliminare la voce",
-      "duplicateError": "Esiste già una voce con questo namespace e chiave",
-      "invalidJson": "Valore JSON non valido",
-      "namespaceLabel": "Spazio dei nomi",
-      "keyLabel": "Chiave",
-      "valueLabel": "Valore",
-      "addEntryLegend": "Aggiungi voce di metadati",
-      "addEntryButton": "Aggiungi voce",
-      "entryLegend": "Voce di metadati",
-      "removeEntryButton": "Rimuovi"
+      "description": "Gestisci le voci di metadati persistenti per questo account. Ogni voce ha uno spazio dei nomi, una chiave e un valore JSON."
     },
     "removeDialog": {
-      "title_one": "Rimuovere {{count}} account?",
-      "title_other": "Rimuovere {{count}} account?",
       "description": "Questa azione rimuove da questa istanza gli account selezionati, le credenziali salvate e i relativi bot. Non si può annullare.",
-      "confirm": "Rimuovi account"
+      "confirm": "Rimuovi account",
+      "title_one": "Rimuovere {{count}} account?",
+      "title_other": "Rimuovere {{count}} account?"
+    },
+    "stats": {
+      "total": "Account",
+      "share": "",
+      "connected_one": "",
+      "connected_other": ""
     }
   },
   "instanceMetadata": {
     "title": "Metadati dell'istanza",
-    "description": "Gestisci le voci di metadati persistenti per questa istanza. Ogni voce ha uno spazio dei nomi, una chiave e un valore JSON.",
-    "namespacePlaceholder": "Spazio dei nomi",
-    "keyPlaceholder": "Chiave",
-    "valuePlaceholder": "Valore (JSON)",
-    "noEntries": "Nessuna voce di metadati. Aggiungine una sopra.",
-    "loadError": "Impossibile caricare i metadati",
-    "addSuccess": "Voce aggiunta",
-    "addError": "Impossibile aggiungere la voce",
-    "updateError": "Impossibile aggiornare la voce",
-    "deleteSuccess": "Voce eliminata",
-    "deleteError": "Impossibile eliminare la voce",
-    "duplicateError": "Esiste già una voce con questo namespace e chiave",
-    "invalidJson": "Valore JSON non valido",
-    "namespaceLabel": "Spazio dei nomi",
-    "keyLabel": "Chiave",
+    "description": "Gestisci le voci di metadati persistenti per questa istanza. Ogni voce ha uno spazio dei nomi, una chiave e un valore JSON."
+  },
+  "metadataEditor": {
+    "namespacePlaceholder": "",
+    "keyPlaceholder": "",
+    "valuePlaceholder": "",
+    "valueRequired": "",
+    "noEntries": "",
+    "loadError": "",
+    "loadErrorDescription": "",
+    "retryLoad": "Riprova",
+    "addSuccess": "",
+    "addError": "",
+    "updateError": "",
+    "deleteSuccess": "",
+    "deleteError": "",
+    "duplicateError": "",
+    "invalidJson": "",
+    "namespaceLabel": "",
+    "keyLabel": "",
     "valueLabel": "Valore",
-    "addEntryLegend": "Aggiungi voce di metadati",
-    "addEntryButton": "Aggiungi voce",
-    "entryLegend": "Voce di metadati",
+    "addEntryLegend": "",
+    "addEntryButton": "",
+    "entryLegend": "",
     "removeEntryButton": "Rimuovi"
   },
   "bots": {
     "searchPlaceholder": "Cerca bot...",
-    "onlineCount": "{{online}} connessi / {{total}} in totale",
     "noBots": "Nessun bot configurato. Aggiungi account dalla pagina Impostazioni Account.",
     "noBotsFound": "Nessun bot corrisponde alla tua ricerca.",
-    "loadingMore": "Caricamento in corso...",
     "showingCount": "Mostrando {{loaded}} di {{total}}",
     "allLoaded": "Tutti i {{total}} bot caricati",
-    "online": "Connesso",
-    "offline": "Disconnesso",
-    "notJoined": "Non unito",
     "connectionPhase": {
       "connecting": "Connessione in corso",
       "connected": "Accesso in corso",
@@ -408,23 +447,16 @@
       "disconnected": "Disconnesso",
       "ping": "{{ms}} ms"
     },
-    "runtimeState": {
-      "starting": "Avvio in corso",
-      "running": "In esecuzione",
-      "retrying": "Nuovo tentativo in corso",
-      "stopping": "Arresto in corso",
-      "failed": "Fallito",
-      "waiting": "In attesa",
-      "stopped": "Arrestato"
-    },
     "backToBots": "Torna ai Bot",
+    "demoControls": "",
+    "notConnected": "",
     "tabs": {
       "overview": "Vista bot",
       "inventory": "Inventario",
       "controls": "Controlli",
-      "terminal": "Terminale"
+      "terminal": "Terminale",
+      "label": ""
     },
-    "terminalPanel": {},
     "connectionPanel": {
       "proxy": "Proxy",
       "direct": "Diretto (nessun proxy)",
@@ -432,54 +464,64 @@
     },
     "positionPanel": {
       "title": "Posizione e Rotazione",
-      "position": "Posizione",
-      "rotation": "Rotazione",
+      "x": "",
+      "y": "",
+      "z": "",
+      "pitch": "",
+      "yaw": "",
+      "coordinates": "",
       "offline": "Il bot è disconnesso. I dati sulla posizione sono disponibili solo quando il bot è connesso."
     },
     "chatPanel": {
-      "title": "Messaggi della chat"
-    },
-    "commandPanel": {
-      "title": "Comandi Bot",
-      "placeholder": "Invia comando a questo bot..."
-    },
-    "povPanel": {
-      "title": "POV Bot",
-      "capture": "Cattura",
-      "refresh": "Aggiorna",
-      "auto": "Auto",
-      "startAutoRefresh": "Avvia auto-aggiornamento (intervallo di 1 secondo)",
-      "stopAutoRefresh": "Ferma auto-aggiornamento",
-      "clickToCapture": "Fai clic su Cattura per mostrare il punto di vista del bot",
-      "offline": "Il bot è offline. La visualizzazione POV è disponibile solo quando il bot è connesso."
+      "title": "Messaggi della chat",
+      "label": "",
+      "placeholder": "",
+      "send": "",
+      "help": "",
+      "offlineHint": "",
+      "demo": "",
+      "sendError": "",
+      "sendErrorReason": "",
+      "cancelled": "",
+      "sending": "",
+      "sent": ""
     },
     "statsPanel": {
       "health": "Salute",
+      "healthLabel": "",
+      "healthValue": "",
       "food": "Cibo",
-      "saturation": "Saturazione",
+      "foodLabel": "",
+      "foodValue": "",
       "experience": "Esperienza",
-      "level": "Livello",
-      "toNextLevel": "al prossimo livello",
-      "gameMode": "Modalità di Gioco",
+      "levelShort": "",
       "survival": "Sopravvivenza",
       "creative": "Creativa",
       "adventure": "Avventura",
       "spectator": "Spettatore",
-      "unknown": "Sconosciuto",
-      "offline": "Il bot è disconnesso. Le statistiche sono disponibili solo quando il bot è connesso."
+      "unknown": "Sconosciuto"
     },
     "inventoryPanel": {
       "title": "Inventario",
       "actionRejected": "",
-      "hotbar": "Hotbar",
-      "main": "Inventario principale",
-      "items": "oggetti",
+      "actionError": "",
+      "output": "",
+      "slotInfo": {
+        "slot": "",
+        "item": "",
+        "region": "",
+        "hotbar": ""
+      },
       "carrying": "In possesso",
       "dropOne": "Lascia uno",
       "dropAll": "Lascia tutto",
       "closeContainer": "Chiudi",
       "clickHint": "Click sinistro: prendi/posa | Click destro: metà/uno | Shift+click: sposta velocemente | Click centrale: seleziona slot barra rapida",
       "offline": "Il bot è disconnesso. L'inventario è disponibile solo quando il bot è connesso.",
+      "waiting": "",
+      "demo": "",
+      "heldSlot": "",
+      "holdSlot": "",
       "buttons": {
         "stonecutterRecipes": "Ricette",
         "enchantments": "Incantamenti",
@@ -506,12 +548,19 @@
       "creativeCatalogHint": "",
       "creativeTrashHint": "",
       "destroyItem": "Distruggi oggetto",
-      "clickHints": {
-        "left": "Clic sinistro: prendi o posa",
-        "right": "Clic destro: prendi metà o posa uno",
-        "shift": "Maiusc+clic: spostamento rapido",
-        "middle": "Clic centrale: seleziona come slot attivo"
-      }
+      "emptySlot": "",
+      "clickMode": {
+        "label": "",
+        "left": "Click Sinistro",
+        "right": "Click Destro",
+        "shift": "",
+        "middle": ""
+      },
+      "keyboardHint": "",
+      "stack_one": "",
+      "stack_other": "",
+      "itemCount_one": "",
+      "itemCount_other": ""
     },
     "visualPanel": {
       "title": "Direzione e mondo",
@@ -520,9 +569,23 @@
       "lookingUp": "Guarda in alto",
       "lookingDown": "Guarda in basso",
       "lookingStraight": "Guarda dritto",
+      "directions": {
+        "n": "",
+        "ne": "",
+        "e": "",
+        "se": "",
+        "s": "",
+        "sw": "",
+        "w": "",
+        "nw": ""
+      },
+      "dimensions": {
+        "overworld": "",
+        "the_nether": "",
+        "the_end": ""
+      },
       "worldInfo": "Info mondo",
       "dimension": "Dimensione",
-      "biome": "Bioma",
       "offline": "Il bot è disconnesso. I dati visivi sono disponibili solo quando il bot è connesso."
     },
     "actionsPanel": {
@@ -531,10 +594,13 @@
       "rightClick": "Click Destro",
       "leftClickDescription": "Attacca entità o distruggi blocco",
       "rightClickDescription": "Usa oggetto o interagisci",
+      "clickError": "",
       "offline": "Il bot è disconnesso. Le azioni sono disponibili solo quando il bot è connesso."
     },
     "movementPanel": {
       "updateServer": "",
+      "movementError": "",
+      "rotationError": "",
       "title": "Controllo Movimento",
       "movement": "Movimento (WASD)",
       "forward": "Avanti (W)",
@@ -550,12 +616,12 @@
       "lookDown": "Guarda in Basso",
       "lookLeft": "Guarda a Sinistra",
       "lookRight": "Guarda a Destra",
-      "offline": "Il bot è disconnesso. I controlli di movimento sono disponibili solo quando il bot è connesso."
+      "offline": "Il bot è disconnesso. I controlli di movimento sono disponibili solo quando il bot è connesso.",
+      "modifiers": ""
     },
     "dialogPanel": {
       "title": "Dialogo Server",
       "noDialog": "Nessun dialogo del server attualmente visualizzato.",
-      "dialogType": "Tipo",
       "dialogId": "ID Dialogo",
       "notice": "Avviso",
       "confirmation": "Conferma",
@@ -563,12 +629,51 @@
       "serverLinks": "Link Server",
       "dialogList": "Lista Dialoghi",
       "unknownType": "Sconosciuto",
+      "submitError": "",
       "dismiss": "Chiudi",
       "submit": "Invia",
       "offline": "Il bot è disconnesso. I dialoghi sono disponibili solo quando il bot è connesso."
     },
+    "filterLabel": "",
+    "filterAll": "Tutto",
+    "noBotsInState": "",
+    "displayState": {
+      "connected": "Connesso",
+      "starting": "Avvio in corso",
+      "retrying": "Nuovo tentativo in corso",
+      "failed": "Fallito",
+      "stopping": "Arresto in corso",
+      "stopped": "Arrestato"
+    },
+    "detailsToggle": "",
+    "profileId": "",
+    "notice": {
+      "starting": "",
+      "stopped": "",
+      "failed": "",
+      "retrying": "",
+      "dialogOpen": {
+        "title": "",
+        "description": "",
+        "action": ""
+      }
+    },
     "pov": {
       "title": "Vista bot",
+      "watch": "",
+      "stopWatching": "",
+      "watchBot": "",
+      "takeControl": "",
+      "release": "",
+      "fullscreen": "",
+      "detach": "",
+      "offline": "",
+      "connecting": "",
+      "reconnecting": "",
+      "idle": "",
+      "watching": "",
+      "controlling": "",
+      "touchHint": "",
       "touchControlling": "Stai controllando questo bot. Usa «Release control» per smettere.",
       "popupBlocked": "Consenti i popup per staccare la finestra della vista bot.",
       "windowTitle": "Vista bot di SoulFire",
@@ -580,6 +685,9 @@
       "startError": "Impossibile avviare la vista bot.",
       "releaseHint": "Premi {{shortcut}} per rilasciare tastiera e mouse.",
       "captureHint": "Fai clic sulla vista e consenti l'acquisizione di tastiera e mouse.",
+      "capturing": "",
+      "captureCooldown": "",
+      "captureTimeout": "",
       "audioWaiting": "In attesa della connessione della vista bot.",
       "audioWatchFirst": "Guarda il bot per usare l'audio.",
       "audioUpdateServer": "Aggiorna il server per usare l'audio della vista bot.",
@@ -587,11 +695,11 @@
       "unmuteAudio": "Riattiva l'audio",
       "audioStarting": "Avvio dell'audio...",
       "mute": "Disattiva audio",
-      "unmute": "Riattiva audio",
-      "audio": "Audio",
+      "unmute": "Attiva audio",
+      "audio": "",
       "audioUnavailable": "Audio non disponibile",
       "volume": "Volume della vista bot",
-      "reconnect": "Riconnetti",
+      "reconnect": "",
       "showWindow": "Mostra la finestra della vista bot",
       "attachWindow": "Aggancia la finestra della vista bot",
       "touch": {
@@ -603,22 +711,58 @@
         "keyboard": "Tastiera",
         "closeMenu": "Chiudi menu"
       },
-      "needsServer": "La vista bot richiede un server SoulFire connesso."
+      "needsServer": "La vista bot richiede un server SoulFire connesso.",
+      "connectTimeout": "",
+      "reconnectFailed": "",
+      "inputUpdateServer": "",
+      "inputUnavailable": "",
+      "decoderUnsupported": "",
+      "videoUnsupportedBrowser": "",
+      "audioUnsupportedBrowser": "",
+      "audioDecodeUnsupported": "",
+      "audioBlocked": "",
+      "audioInvalidFrame": "",
+      "streamMetrics": {
+        "title": "",
+        "waitingForVideo": "",
+        "unknown": "",
+        "fps": "",
+        "video": "",
+        "target": "",
+        "decoder": "",
+        "decoderWaitingForKey": "",
+        "keyframes": ""
+      },
+      "step": {
+        "online": "",
+        "queued": "",
+        "starting": "",
+        "joining": "",
+        "retrying": "",
+        "failed": "",
+        "stopping": "",
+        "stopped": ""
+      }
+    },
+    "detail": {
+      "title": "Dettagli Bot",
+      "close": "",
+      "open": "",
+      "actions": "Azioni",
+      "missing": "",
+      "since": "",
+      "type": "Tipo",
+      "ping": "",
+      "health": "Salute",
+      "food": "Cibo",
+      "position": "",
+      "lastError": "",
+      "activity": ""
     }
   },
   "metrics": {
     "empty": {
       "noData": "Nessun dato"
-    },
-    "botsOnline": {
-      "title": "Bot connessi",
-      "online": "Connesso",
-      "total": "Totale"
-    },
-    "packets": {
-      "title": "Pacchetti / Secondo",
-      "sent": "Inviati/s",
-      "received": "Ricevuti/s"
     },
     "bandwidth": {
       "title": "Banda",
@@ -630,32 +774,11 @@
       "avg": "Media (ms)",
       "max": "Max (ms)"
     },
-    "healthFood": {
-      "title": "Salute / Cibo",
-      "health": "Salute media",
-      "food": "Cibo medio"
-    },
-    "chunksEntities": {
-      "title": "Chunk / Entità",
-      "chunks": "Chunk",
-      "entities": "Entità"
-    },
-    "connections": {
-      "title": "Eventi di connessione",
-      "connections": "Connessioni",
-      "disconnections": "Disconnessioni"
-    },
-    "healthDistribution": {
-      "title": "Distribuzione della salute",
-      "bots": "Bot"
-    },
     "dimensions": {
-      "title": "Dimensioni",
-      "bots": "Bot"
+      "title": "Dimensioni"
     },
     "gameModes": {
-      "title": "Modalità di gioco",
-      "bots": "Bot"
+      "title": "Modalità di gioco"
     },
     "positions": {
       "title": "Posizioni Bot (XZ)",
@@ -665,10 +788,8 @@
   "scripts": {
     "title": "Script Visuali",
     "description": "Crea script di automazione usando un editor visuale basato su nodi.",
-    "experimentalTitle": "Funzionalità Sperimentale",
-    "experimentalWarning": "Questa funzione è sperimentale. Gli aggiornamenti futuri potrebbero interrompere gli script esistenti. Usala con cautela.",
     "createScript": "Crea Script",
-    "createScriptTitle": "Crea Nuovo Script",
+    "createScriptTitle": "Crea Script",
     "createScriptDescription": "Crea un nuovo script visuale per questa istanza. Gli script possono automatizzare le azioni del bot e rispondere agli eventi.",
     "scriptName": "Nome Script",
     "scriptNamePlaceholder": "Inserisci il nome dello script...",
@@ -679,11 +800,23 @@
     "createError": "Impossibile creare lo script",
     "noScripts": "Nessuno Script",
     "noScriptsDescription": "Crea il tuo primo script per automatizzare le azioni del bot usando l'editor visuale basato su nodi.",
-    "createFirstScript": "Crea Script",
-    "running": "In esecuzione",
+    "running": "",
     "paused": "In pausa",
-    "nodes": "nodi",
     "noDescription": "Nessuna descrizione",
+    "edited": "",
+    "searchPlaceholder": "",
+    "filterLabel": "",
+    "filter": {
+      "all": "Tutto",
+      "on": "",
+      "off": "In pausa"
+    },
+    "sort": {
+      "label": "",
+      "edited": "",
+      "name": "Nome"
+    },
+    "noMatches": "",
     "edit": "Modifica",
     "pause": "Pausa",
     "pauseSuccess": "Script in pausa",
@@ -696,18 +829,17 @@
     "deleteError": "Impossibile eliminare lo script",
     "saveSuccess": "Script salvato con successo",
     "saveError": "Impossibile salvare lo script",
-    "activateSuccess": "Script attivato",
-    "activateError": "Impossibile attivare lo script",
-    "deactivateSuccess": "Script disattivato",
+    "activateSuccess": "Script ripreso",
+    "activateError": "Impossibile riprendere lo script",
+    "deactivateSuccess": "Script in pausa",
     "untitledScript": "Script senza titolo",
     "saveFirstBeforeActivating": "Salva prima lo script prima di attivarlo",
     "activating": "Attivazione script in corso...",
-    "activated": "Script attivato",
+    "activated": "Script ripreso",
     "executionCompleted": "Script completato",
-    "executionCompletedSuccess": "Script completato con successo",
-    "deactivated": "Script disattivato",
+    "executionCompletedSuccess": "Script completato",
+    "deactivated": "Script in pausa",
     "deactivatedByUser": "Script disattivato dall'utente",
-    "executionFailed": "Esecuzione script fallita",
     "executionError": "Errore di esecuzione: {{error}}",
     "monitoringError": "",
     "monitoringDisconnected": "",
@@ -734,15 +866,17 @@
         "pauseTooltip": "Metti in pausa l'esecuzione dello script",
         "unsaved": "Non salvato",
         "unsavedChanges": "Modifiche non salvate",
-        "clearCanvas": "Pulisci area di lavoro",
-        "zoomIn": "Ingrandisci",
-        "zoomOut": "Riduci",
-        "fit": "Adatta",
         "export": "Esporta script",
         "import": "Importa script",
         "exportSuccess": "Script esportato con successo",
         "importSuccess": "Script importato con successo",
-        "importError": "Importazione dello script non riuscita"
+        "importError": "Importazione dello script non riuscita",
+        "resumeBlocked": "",
+        "undo": "",
+        "redo": "",
+        "resumeSaveFirst": "",
+        "resumeNeedsTrigger": "",
+        "scriptName": "Nome Script"
       },
       "palette": {
         "title": "Palette Nodi",
@@ -754,6 +888,12 @@
         "title": "Log di Esecuzione",
         "clearTitle": "Pulisci log",
         "noLogs": "Nessun log presente. Esegui lo script per vedere i log di esecuzione.",
+        "levels": {
+          "debug": "",
+          "info": "",
+          "warn": "",
+          "error": "Errore"
+        },
         "entries_one": "{{count}} voce",
         "entries_other": "{{count}} voci"
       },
@@ -767,25 +907,40 @@
         "unmute": "Attiva audio",
         "showPreview": "Mostra anteprima",
         "hidePreview": "Nascondi anteprima",
+        "openGroup": "",
+        "ungroup": "",
         "delete": "Elimina"
+      },
+      "connection": {
+        "self": "",
+        "execution": "",
+        "type": ""
       },
       "node": {
         "expand": "Espandi nodo",
         "collapse": "Comprimi nodo",
-        "avgTime": "Tempo medio di esecuzione: {{avg}} ms (ultime {{count}} esecuzioni)",
-        "preview": "Anteprima"
+        "avgTimeBadge": "",
+        "preview": "Anteprima",
+        "muted": "",
+        "avgDuration_one": "",
+        "avgDuration_other": ""
       },
       "debug": {
         "copyValue": "Copia valore attuale",
         "clearHistory": "Cancella cronologia",
         "current": "Attuale ({{time}}):",
-        "noValue": "Nessun valore ricevuto finora"
+        "noValue": "Nessun valore ricevuto finora",
+        "input": "",
+        "output": "",
+        "history_one": "",
+        "history_other": ""
       },
       "edge": {
         "direction": "Direzione lato"
       },
       "note": {
-        "placeholder": "Scrivi una nota..."
+        "placeholder": "Scrivi una nota...",
+        "contentLabel": ""
       },
       "complexity": {
         "title": "Punteggio complessità script"
@@ -793,6 +948,7 @@
       "group": {
         "returnToRoot": "Torna alla radice (Tab)",
         "root": "Radice",
+        "defaultLabel": "",
         "exitHint": "Premi <key>Tab</key> per uscire",
         "editHint": "Doppio clic per modificare",
         "noInputs": "Nessun ingresso definito",
@@ -802,8 +958,8 @@
         "menuLabel": "Menu aggiunta rapida nodo",
         "searchPlaceholder": "Cerca nodi...",
         "noResults": "Nessun nodo trovato",
-        "noResultsDescription": "Prova un altro termine di ricerca.",
-        "navigate": "Naviga",
+        "noResultsDescription": "Prova un termine di ricerca diverso.",
+        "navigate": "",
         "select": "Invio per selezionare",
         "close": "Esc per chiudere"
       },
@@ -842,6 +998,7 @@
         "mockInputs": "Input di prova",
         "valuePlaceholder": "Valore {{type}}",
         "start": "Avvia esecuzione di prova",
+        "button": "Script di prova",
         "stats_one": "",
         "stats_other": ""
       },
@@ -871,6 +1028,139 @@
         "empty": "Nessun valore in ingresso",
         "title": "Ingresso multiplo: accetta più connessioni",
         "connectTo": "Collega valori a {{label}}"
+      },
+      "shortcuts": {
+        "title": "",
+        "description": "",
+        "mouse": {
+          "drag": "",
+          "rightClick": ""
+        },
+        "actions": {
+          "quickAdd": "",
+          "quickAddAtCursor": "",
+          "selectAll": "",
+          "deselectAll": "",
+          "selectLinked": "",
+          "selectUpstream": "",
+          "selectDownstream": "",
+          "selectSimilar": "",
+          "duplicate": "",
+          "copy": "",
+          "paste": "",
+          "delete": "",
+          "rename": "",
+          "mute": "",
+          "collapse": "",
+          "hideSockets": "",
+          "preview": "",
+          "group": "",
+          "ungroup": "",
+          "enterGroup": "",
+          "frame": "",
+          "align": "",
+          "distribute": "",
+          "cutLinks": "",
+          "reroute": "",
+          "undo": "",
+          "redo": ""
+        }
+      },
+      "unsavedDialog": {
+        "title": "",
+        "description": "",
+        "stay": "",
+        "leave": ""
+      },
+      "layoutNodes": {
+        "category": {
+          "name": "",
+          "description": ""
+        },
+        "reroute": {
+          "label": "",
+          "description": ""
+        },
+        "frame": {
+          "label": "",
+          "description": ""
+        },
+        "group": {
+          "label": "",
+          "description": ""
+        },
+        "groupInput": {
+          "label": "",
+          "description": ""
+        },
+        "groupOutput": {
+          "label": "",
+          "description": ""
+        },
+        "debug": {
+          "label": "",
+          "description": ""
+        },
+        "note": {
+          "label": "",
+          "description": ""
+        }
+      }
+    },
+    "lifecycle": {
+      "title": "",
+      "saved": {
+        "term": "",
+        "description": ""
+      },
+      "on": {
+        "term": "",
+        "description": ""
+      },
+      "run": {
+        "term": "",
+        "description": ""
+      },
+      "test": {
+        "term": "Script di prova",
+        "description": ""
+      }
+    },
+    "firstUse": {
+      "title": "",
+      "description": "",
+      "trigger": "",
+      "browse": "",
+      "template": "",
+      "connectHint": ""
+    },
+    "health": {
+      "title": "",
+      "description": "",
+      "empty": "",
+      "ok": "",
+      "noProblems": "",
+      "errors_one": "",
+      "errors_other": "",
+      "warnings_one": "",
+      "warnings_other": ""
+    },
+    "templates": {
+      "greet-on-join": {
+        "title": "",
+        "description": ""
+      },
+      "respawn-on-death": {
+        "title": "",
+        "description": ""
+      },
+      "reply-to-chat": {
+        "title": "",
+        "description": ""
+      },
+      "health-report": {
+        "title": "",
+        "description": ""
       }
     },
     "deleteDialog": {
@@ -878,10 +1168,683 @@
       "description": "Questa azione elimina in modo permanente «{{name}}». Non si può annullare.",
       "descriptionUnnamed": "Questa azione elimina lo script in modo permanente. Non si può annullare."
     },
-    "executionStats": "Statistiche di esecuzione: {{executed}}/{{max}} nodi eseguiti"
+    "executionStats": "Statistiche di esecuzione: {{executed}}/{{max}} nodi eseguiti",
+    "empty": {
+      "title": "",
+      "description": ""
+    },
+    "nodes_one": "",
+    "nodes_other": ""
   },
   "metadataValidation": {
     "invalidNamespace": "",
     "invalidKey": ""
+  },
+  "providers": {
+    "provider": "",
+    "action": "Azione",
+    "product": "",
+    "protocol": "",
+    "progress": "",
+    "openShop": "",
+    "connectionHelp": "",
+    "openCheckout": "",
+    "createAccount": "",
+    "connectBuy": "",
+    "connectImport": "",
+    "connect": "Connetti",
+    "back": "Indietro",
+    "allProvidersBack": "",
+    "reviewOrder": "",
+    "refresh": "",
+    "done": "",
+    "buyMore": "",
+    "affiliateDisclosure": "",
+    "accountsDescription": "",
+    "proxiesDescription": "",
+    "accountFileImport": "",
+    "proxyFileImport": "",
+    "allProviders": "",
+    "demo": "",
+    "filterLabel": "",
+    "filters": {
+      "all": "Tutto",
+      "buy": "",
+      "import": "",
+      "checkout": ""
+    },
+    "capabilityShort": {
+      "buy": "",
+      "import": "",
+      "recover": "",
+      "checkout": ""
+    },
+    "capability": {
+      "buy": "",
+      "import": "",
+      "recover": ""
+    },
+    "inSoulFire": "",
+    "youNeed": "",
+    "requirement": {
+      "apiKey": "",
+      "proxyLogin": "",
+      "accountSign": "",
+      "orderId": "",
+      "subaccountId": "",
+      "balance": ""
+    },
+    "listedOffer": "",
+    "tags": {
+      "residential": "",
+      "datacenter": "",
+      "isp": "",
+      "ipv6": "",
+      "mobile": "",
+      "freeTier": "",
+      "cookieAccounts": "",
+      "fullAccess": "",
+      "instantDelivery": "",
+      "marketplace": ""
+    },
+    "catalog": {
+      "webshare": {
+        "summary": ""
+      },
+      "proxy-seller": {
+        "summary": "",
+        "offer": ""
+      },
+      "proxyscrape": {
+        "summary": ""
+      },
+      "iproyal": {
+        "summary": ""
+      },
+      "decodo": {
+        "summary": ""
+      },
+      "oxylabs": {
+        "summary": ""
+      },
+      "thordata": {
+        "summary": "",
+        "offer": ""
+      },
+      "bright-data": {
+        "summary": ""
+      },
+      "legionproxy": {
+        "summary": ""
+      },
+      "plainproxies": {
+        "summary": ""
+      },
+      "flameproxies": {
+        "summary": ""
+      },
+      "flashproxy": {
+        "summary": ""
+      },
+      "loopway": {
+        "summary": ""
+      },
+      "serpproxies": {
+        "summary": ""
+      },
+      "ravealts": {
+        "summary": "",
+        "offer": ""
+      },
+      "fernan": {
+        "summary": "",
+        "offer": ""
+      },
+      "localts": {
+        "summary": "",
+        "offer": ""
+      },
+      "alts-fast": {
+        "summary": "",
+        "offer": ""
+      },
+      "kynoselling": {
+        "summary": "",
+        "offer": ""
+      },
+      "g2g": {
+        "summary": ""
+      },
+      "shibamc": {
+        "summary": ""
+      },
+      "nicealts": {
+        "summary": ""
+      }
+    },
+    "steps": {
+      "connect": "Connetti",
+      "choose": "",
+      "review": "",
+      "import": ""
+    },
+    "noAccountTitle": "",
+    "noAccountBody": "",
+    "modeBuy": "",
+    "modeRecover": "",
+    "recentOrders": "",
+    "noRecentOrders": "",
+    "orderId": "",
+    "loadOrder": "",
+    "importFormat": "",
+    "checkDelivery": "",
+    "balance": "",
+    "balanceAfter": "",
+    "total": "Totale",
+    "unitPrice": "",
+    "outOfStock": "",
+    "onCooldown": "",
+    "noProducts": "",
+    "liveCatalog": "",
+    "lowBalanceTitle": "",
+    "lowBalanceBody": "",
+    "addFunds": "",
+    "purchaseComplete": "",
+    "orderLoaded": "",
+    "placedRefresh": "",
+    "uncertainTitle": "",
+    "checkOrders": "",
+    "referralCode": "",
+    "noCode": "Nessuno",
+    "removeCode": "",
+    "showValue": "",
+    "hideValue": "",
+    "decrease": "",
+    "increase": "",
+    "copyLabel": "",
+    "importExisting": "",
+    "buyWithBalance": "",
+    "direct": "",
+    "backbone": "",
+    "webshareBackboneHint": "",
+    "sharedDatacenter": "",
+    "dedicatedDatacenter": "",
+    "proxyscrapeCredentials": "",
+    "fields": {
+      "apiKey": "",
+      "username": "",
+      "password": "",
+      "resourceId": "",
+      "sign": "",
+      "limit": "",
+      "country": ""
+    },
+    "resourceHelp": {
+      "proxyscrape": "",
+      "iproyal": "",
+      "oxylabs": ""
+    },
+    "scope": {
+      "webshare": "",
+      "proxy-seller": "",
+      "proxyscrape": "",
+      "iproyal": "",
+      "decodo": "",
+      "oxylabs": "",
+      "thordata": ""
+    },
+    "continue": "",
+    "loadProxies": "",
+    "alreadyImported": "",
+    "orderCountry": "",
+    "quantity": "",
+    "coupon": "",
+    "sellerPurchaseHelp": "",
+    "checkPrice": "",
+    "purchase": "",
+    "period": "",
+    "oneMonth": "",
+    "orderCreatedTitle": "",
+    "orderCreated": "",
+    "optionalOrderId": "",
+    "optionalOrderHelp": "",
+    "purchaseUncertain": "",
+    "keyPrivacy": "",
+    "errors": {
+      "network": "",
+      "authentication": "",
+      "rejected": "",
+      "response": "",
+      "empty": "",
+      "limit": "",
+      "priceChanged": "",
+      "save": ""
+    },
+    "proxy": {
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": ""
+      }
+    },
+    "sellerBuy": {
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      }
+    },
+    "localts": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "keyHelp": "",
+      "credits": "",
+      "priceStock": "",
+      "perAccount": "",
+      "discountTier": "",
+      "reviewNote": "",
+      "purchase": "",
+      "purchased": "",
+      "cookieTokens": "",
+      "packagingTitle": "",
+      "packagingBody": "",
+      "refundedTitle": "",
+      "refundedBody": "",
+      "quantityHelp": "",
+      "access": {
+        "fullAccess": "",
+        "nonFullAccess": ""
+      },
+      "orderStatus_one": "",
+      "orderStatus_other": ""
+    },
+    "fernan": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "keyHelp": "",
+      "perAccount": "",
+      "listedTotal": "",
+      "referralHelp": "",
+      "total": "",
+      "paid": "",
+      "limit_one": "",
+      "limit_other": "",
+      "purchase_one": "",
+      "purchase_other": "",
+      "delivered_one": "",
+      "delivered_other": ""
+    },
+    "keyPrivacySaved": "",
+    "forgetKey": "",
+    "altsmc": {
+      "description": "",
+      "steps": {
+        "connect": "Connetti",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "keyHelp": "",
+      "createKey": "",
+      "perAccount": "",
+      "bulkTier": "",
+      "estimate": "",
+      "getQuote": "",
+      "newQuote": "",
+      "discounts": "",
+      "quoteExpired": "",
+      "pay": "",
+      "retryPay": "",
+      "notPlaced": "",
+      "topUp": "",
+      "status": {
+        "processing": "",
+        "completed": "",
+        "partially_refunded": "",
+        "refunded": "",
+        "failed": "Fallito"
+      },
+      "orderPage": "",
+      "processingTitle": "",
+      "orderPlaced": "",
+      "processingBody": "",
+      "processingStopped": "",
+      "refundedTitle": "",
+      "refundedBody": "",
+      "failedTitle": "",
+      "failedBody": "",
+      "secureTitle": "",
+      "secureStep1": "",
+      "secureStep2": "",
+      "secureStep3": "",
+      "secureStep3Manual": "",
+      "openSecure": "",
+      "copyAll": "",
+      "signIn": "",
+      "warrantyUntil": "",
+      "deliveredAccounts": "",
+      "noItems": "",
+      "fields": {
+        "email": "Email",
+        "password": "Password",
+        "recoveryCode": "",
+        "recoveryEmail": ""
+      },
+      "twoFactor": "",
+      "codeInbox": "",
+      "withRequestId": "",
+      "errors": {
+        "INVALID_INPUT": "",
+        "INVALID_REFERRAL": "",
+        "UNSUPPORTED_FORMAT": "",
+        "QUOTE_EXPIRED": "",
+        "PRICE_CHANGED": "",
+        "OUT_OF_STOCK": "",
+        "INSUFFICIENT_BALANCE": "",
+        "IDEMPOTENCY_CONFLICT": "",
+        "QUANTITY_LIMIT": "",
+        "INVALID_API_KEY": "",
+        "INSUFFICIENT_SCOPE": "",
+        "FORBIDDEN": "",
+        "NOT_FOUND": "",
+        "INTERNAL_ERROR": "",
+        "UNAVAILABLE": "",
+        "other": "",
+        "RATE_LIMITED_one": "",
+        "RATE_LIMITED_other": ""
+      },
+      "quoteHolds_one": "",
+      "quoteHolds_other": "",
+      "orderLine_one": "",
+      "orderLine_other": "",
+      "partialBody_one": "",
+      "partialBody_other": ""
+    },
+    "nicealts": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": "",
+        "importCookies": ""
+      },
+      "keyHelp": "",
+      "findKey": "",
+      "credits": "",
+      "priceStock": "",
+      "perAccount": "",
+      "groups": {
+        "hypixelUnbanned": "",
+        "donutSmp": "",
+        "banned": ""
+      },
+      "products": {
+        "1": "",
+        "2": "",
+        "3": "",
+        "9": "",
+        "10": "",
+        "11": "",
+        "5": "",
+        "4": "",
+        "6": ""
+      },
+      "cookies": "",
+      "cookieHelp": "",
+      "cookiePending": "",
+      "downloadCookies": "",
+      "reviewNote": "",
+      "purchase": "",
+      "purchased": "",
+      "cooldown": "",
+      "refunded": "",
+      "historyHelp": "",
+      "formatHelp": "",
+      "errors": {
+        "balance": "",
+        "forbidden": "",
+        "outOfStock": "",
+        "rateLimited_one": "",
+        "rateLimited_other": ""
+      },
+      "delivered_one": "",
+      "delivered_other": ""
+    },
+    "ravealts": {
+      "price": "",
+      "restockSoon": ""
+    },
+    "importAccounts_one": "",
+    "importAccounts_other": "",
+    "inStock_one": "",
+    "inStock_other": "",
+    "previewMore_one": "",
+    "previewMore_other": "",
+    "preview_one": "",
+    "preview_other": "",
+    "importProxies_one": "",
+    "importProxies_other": ""
+  },
+  "fleet": {
+    "headline": {
+      "noneRunning_one": "",
+      "noneRunning_other": "",
+      "allConnected_one": "",
+      "allConnected_other": "",
+      "partial_one": "",
+      "partial_other": "",
+      "connecting_one": "",
+      "connecting_other": ""
+    },
+    "state": {
+      "connected": "connesso",
+      "starting": "",
+      "retrying": "",
+      "failed": "",
+      "stopping": "",
+      "stopped": ""
+    },
+    "attention": "",
+    "groupTitle": {
+      "failed_one": "",
+      "failed_other": "",
+      "retrying_one": "",
+      "retrying_other": ""
+    },
+    "kind": {
+      "unreachable": {
+        "title": "",
+        "description": ""
+      },
+      "onlineAuth": {
+        "title": "",
+        "description": ""
+      },
+      "account": {
+        "title": "",
+        "description": ""
+      },
+      "blocked": {
+        "title": "",
+        "description": ""
+      },
+      "throttled": {
+        "title": "",
+        "description": ""
+      },
+      "version": {
+        "title": "",
+        "description": ""
+      },
+      "proxy": {
+        "title": "",
+        "description": ""
+      },
+      "other": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "fix": {
+      "checkServer": "",
+      "slowDown": "",
+      "accounts": "",
+      "proxies": ""
+    },
+    "restartError": "",
+    "startHint": "",
+    "startHintNoPermission": "",
+    "summary": {
+      "connected": "",
+      "noAttention": "",
+      "ping": "",
+      "attention_one": "",
+      "attention_other": ""
+    },
+    "restartGroup_one": "",
+    "restartGroup_other": "",
+    "restartRequested_one": "",
+    "restartRequested_other": "",
+    "namesMore_one": "",
+    "namesMore_other": "",
+    "connectingHint_one": "",
+    "connectingHint_other": ""
+  },
+  "setup": {
+    "title": "",
+    "description": "",
+    "later": "",
+    "optional": "Opzionale",
+    "continue": "",
+    "stepDone": "",
+    "noPermission": "",
+    "expert": "",
+    "expertLink": "Apri tutte le impostazioni.",
+    "server": {
+      "title": "",
+      "description": "",
+      "summary": "",
+      "versionHint": ""
+    },
+    "accounts": {
+      "title": "",
+      "description": "",
+      "summaryEmpty": "",
+      "offline": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "existing": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "provider": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "summary_one": "",
+      "summary_other": ""
+    },
+    "proxies": {
+      "title": "",
+      "description": "",
+      "summaryNone": "",
+      "skip": "",
+      "add": "",
+      "provider": "",
+      "summary_one": "",
+      "summary_other": ""
+    },
+    "start": {
+      "title": "",
+      "summary": "",
+      "reviewServer": "",
+      "reviewVersion": "",
+      "reviewAccounts": "Account",
+      "reviewProxies": "Proxy",
+      "defaultAddress": "",
+      "needAccounts": "",
+      "count": "",
+      "help": "",
+      "addAccounts": "",
+      "error": "",
+      "noneStarted": "",
+      "action_one": "Avvia {{count}} bot.",
+      "action_other": "Avvia {{count}} bot.",
+      "countLimit_one": "",
+      "countLimit_other": "",
+      "countInvalid_one": "",
+      "countInvalid_other": "",
+      "useAll_one": "",
+      "useAll_other": ""
+    },
+    "connecting": {
+      "title": "",
+      "description": "",
+      "seeStatus": ""
+    },
+    "connected": {
+      "title": "",
+      "description": "",
+      "open": "",
+      "done": ""
+    },
+    "backToSetup": ""
   }
 }

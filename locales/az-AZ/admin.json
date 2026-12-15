@@ -1,13 +1,12 @@
 {
   "overview": {
-    "welcome": "Yenidən xoş gəldin, {{name}} 🧙",
     "serverMetrics": {
       "sectionTitle": "Serverin Metrikləri",
       "summary": {
         "cpu": "CPU",
         "heapUsed": "İstifadə olunan Yığın (Heap)",
         "threads": "Thread-lər",
-        "botsOnline": "Qoşulmuş botlar",
+        "botsOnline": "",
         "uptime": "İşləmə vaxtı"
       },
       "cpuUsage": {
@@ -29,33 +28,32 @@
         "committed": "Ayrılmış",
         "max": "Maks.",
         "total": "Cəmi",
-        "daemon": "Daemon",
-        "online": "Qoşulub"
-      }
+        "daemon": "",
+        "online": "Bağlandı"
+      },
+      "collecting": "",
+      "peak": ""
     },
-    "instancesChart": {
-      "title": "Bu serverdəki ümumi instanslar",
-      "instances": "Instansiyalar",
-      "label": {
-        "state": "Vəziyyət",
-        "active": "Aktiv",
-        "stopped": "Dayandırılıb",
-        "other": "Digər"
-      }
-    },
-    "usersChart": {
-      "title": "Bu serverdəki ümumi istifadəçi sayı",
+    "stats": {
       "users": "İstifadəçilər",
-      "label": {
-        "role": "Rol",
-        "user": "İstifadəçi",
-        "admin": "Admin",
-        "other": "Digər"
-      }
+      "projects": "Instansiyalar",
+      "admins_one": "",
+      "admins_other": "",
+      "active_one": "",
+      "active_other": ""
+    },
+    "server": {
+      "running": "",
+      "uptime": "",
+      "cores_one": "",
+      "cores_other": ""
     }
   },
   "users": {
-    "filterPlaceholder": "İstifadəçiləri filtr et...",
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
     "baseUserDialog": {
       "form": {
         "username": {
@@ -80,6 +78,25 @@
         }
       }
     },
+    "addUser": "İstifadəçi əlavə et",
+    "actions": {
+      "edit": "Redaktə et",
+      "editLabel": "",
+      "impersonate": "Təqlid et",
+      "impersonateLabel": ""
+    },
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
+    "stats": {
+      "total": "İstifadəçilər",
+      "admins": "",
+      "users": "",
+      "share": "",
+      "recent": "",
+      "recentDetail": ""
+    },
     "addUserDialog": {
       "title": "Yeni istifadəçi əlavə et",
       "description": "Bu serverə yeni istifadəçi əlavə edin",
@@ -89,7 +106,7 @@
       }
     },
     "updateUserDialog": {
-      "title": "İstifadəçini yenilə",
+      "title": "İstifadəçini düzəliş et",
       "description": "İstifadəçi məlumatlarını yeniləyin",
       "form": {
         "cancel": "Ləğv et",
@@ -109,13 +126,22 @@
     },
     "removeToast": {
       "loading": "İstifadəçilər silinir...",
-      "success": "İstifadəçilər silindi",
-      "error": "İstifadəçiləri silmək mümkün olmadı"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
     },
     "invalidateToast": {
       "loading": "İstifadəçilər çıxarılır...",
-      "success": "İstifadəçilər çıxarıldı",
-      "error": "İstifadəçiləri çıxarmaq mümkün olmadı"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
+    },
+    "impersonateToast": {
+      "error": ""
     },
     "table": {
       "username": "İstifadəçi adı",
@@ -137,16 +163,16 @@
       "copyUserId": "İstifadəçi ID-sini köçür"
     },
     "removeDialog": {
-      "title_one": "{{count}} istifadəçi silinsin?",
-      "title_other": "{{count}} istifadəçi silinsin?",
       "description": "Bu, seçilmiş istifadəçiləri və onların girişini həmişəlik silir. Bunu geri qaytarmaq olmur.",
-      "confirm": "İstifadəçiləri sil"
+      "confirm": "İstifadəçiləri sil",
+      "title_one": "{{count}} istifadəçi silinsin?",
+      "title_other": "{{count}} istifadəçi silinsin?"
     },
     "invalidateDialog": {
-      "title_one": "{{count}} istifadəçi sistemdən çıxarılsın?",
-      "title_other": "{{count}} istifadəçi sistemdən çıxarılsın?",
       "description": "Bu, seçilmiş istifadəçilərin bütün sessiyalarını və tokenlərini bitirir. Onlar yenidən daxil olmalıdır.",
-      "confirm": "İstifadəçiləri sistemdən çıxar"
+      "confirm": "İstifadəçiləri sistemdən çıxar",
+      "title_one": "{{count}} istifadəçi sistemdən çıxarılsın?",
+      "title_other": "{{count}} istifadəçi sistemdən çıxarılsın?"
     }
   }
 }

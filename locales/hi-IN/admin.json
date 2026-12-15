@@ -1,13 +1,12 @@
 {
   "overview": {
-    "welcome": "फिर से स्वागत है, {{name}} 🧙",
     "serverMetrics": {
       "sectionTitle": "सर्वर मीट्रिक्स​",
       "summary": {
         "cpu": "सीपीयू",
         "heapUsed": "हीप उपयोग",
         "threads": "थ्रेड्स",
-        "botsOnline": "कनेक्टेड बॉट्स",
+        "botsOnline": "",
         "uptime": "अपटाइम"
       },
       "cpuUsage": {
@@ -29,33 +28,32 @@
         "committed": "आरक्षित",
         "max": "अधिकतम",
         "total": "कुल",
-        "daemon": "Daemon",
+        "daemon": "",
         "online": "कनेक्टेड"
-      }
+      },
+      "collecting": "",
+      "peak": ""
     },
-    "instancesChart": {
-      "title": "इस सर्वर पर कुल इंस्टेंस",
-      "instances": "इंस्टेंस",
-      "label": {
-        "state": "स्थिति",
-        "active": "सक्रिय",
-        "stopped": "बंद हुआ",
-        "other": "अन्य"
-      }
-    },
-    "usersChart": {
-      "title": "इस सर्वर पर कुल उपयोगकर्ता",
+    "stats": {
       "users": "उपयोगकर्ता",
-      "label": {
-        "role": "भूमिका",
-        "user": "उपयोगकर्ता",
-        "admin": "प्रशासक",
-        "other": "अन्य"
-      }
+      "projects": "इंस्टेंस",
+      "admins_one": "",
+      "admins_other": "",
+      "active_one": "",
+      "active_other": ""
+    },
+    "server": {
+      "running": "",
+      "uptime": "",
+      "cores_one": "",
+      "cores_other": ""
     }
   },
   "users": {
-    "filterPlaceholder": "उपयोगकर्ता छाँटें...",
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
     "baseUserDialog": {
       "form": {
         "username": {
@@ -80,6 +78,25 @@
         }
       }
     },
+    "addUser": "उपयोगकर्ता जोड़ें",
+    "actions": {
+      "edit": "संपादित करें",
+      "editLabel": "",
+      "impersonate": "रूप धारण करें",
+      "impersonateLabel": ""
+    },
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
+    "stats": {
+      "total": "उपयोगकर्ता",
+      "admins": "",
+      "users": "",
+      "share": "",
+      "recent": "",
+      "recentDetail": ""
+    },
     "addUserDialog": {
       "title": "एक नया उपयोगकर्ता जोड़ें",
       "description": "इस सर्वर पर एक नया उपयोगकर्ता जोड़ें",
@@ -89,7 +106,7 @@
       }
     },
     "updateUserDialog": {
-      "title": "उपयोगकर्ता अपडेट करें",
+      "title": "यूज़र संपादित करें",
       "description": "उपयोगकर्ता की जानकारी अपडेट करें",
       "form": {
         "cancel": "रद्द करें",
@@ -109,13 +126,22 @@
     },
     "removeToast": {
       "loading": "उपयोगकर्ताओं को हटाया जा रहा है...",
-      "success": "उपयोगकर्ता हटाए गए",
-      "error": "उपयोगकर्ताओं को हटाने में विफल"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
     },
     "invalidateToast": {
       "loading": "उपयोगकर्ताओं को लॉग आउट किया जा रहा है...",
-      "success": "उपयोगकर्ता लॉग आउट कर दिए गए",
-      "error": "उपयोगकर्ताओं को लॉग आउट करने में विफल"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
+    },
+    "impersonateToast": {
+      "error": ""
     },
     "table": {
       "username": "उपयोगकर्ता नाम",
@@ -137,16 +163,16 @@
       "copyUserId": "यूज़र आईडी कॉपी करें"
     },
     "removeDialog": {
-      "title_one": "{{count}} उपयोगकर्ता हटाएँ?",
-      "title_other": "{{count}} उपयोगकर्ता हटाएँ?",
       "description": "इससे चुने गए उपयोगकर्ता और उनकी पहुँच स्थायी रूप से हट जाती है। इसे पूर्ववत नहीं किया जा सकता।",
-      "confirm": "उपयोगकर्ता हटाएँ"
+      "confirm": "उपयोगकर्ता हटाएँ",
+      "title_one": "{{count}} उपयोगकर्ता हटाएँ?",
+      "title_other": "{{count}} उपयोगकर्ता हटाएँ?"
     },
     "invalidateDialog": {
-      "title_one": "{{count}} उपयोगकर्ता को साइन आउट करें?",
-      "title_other": "{{count}} उपयोगकर्ताओं को साइन आउट करें?",
       "description": "इससे चुने गए उपयोगकर्ताओं के सभी सेशन और टोकन समाप्त हो जाते हैं। उन्हें फिर से साइन इन करना होगा।",
-      "confirm": "उपयोगकर्ताओं को साइन आउट करें"
+      "confirm": "उपयोगकर्ताओं को साइन आउट करें",
+      "title_one": "{{count}} उपयोगकर्ता को साइन आउट करें?",
+      "title_other": "{{count}} उपयोगकर्ताओं को साइन आउट करें?"
     }
   }
 }
