@@ -1,4 +1,5 @@
-import { DateTime, Schema } from "effect";
+import { TaggedError as TaggedFailure } from "effect/Schema";
+import { DateTime, Effect, Schema } from "effect";
 import { fromJson, type JsonValue, toJson } from "@bufbuild/protobuf";
 import { ScriptQuotasSchema } from "@/generated/soulfire/script_pb";
 import { stringifyJson } from "@/lib/json.ts";
@@ -35,11 +36,24 @@ export function serializeScriptFile(data: ScriptDocumentData): string {
   );
 }
 
-export function parseScriptFile(content: string): ImportedScript {
-  // oxlint-disable-next-line effecttsgo/schema-sync -- parseScriptFile is a synchronous parser that the script editor store tests call inline. ScriptToolbar wraps it in Effect.try and reports the thrown error as an import failure.
-  const data = Schema.decodeSync(Schema.fromJsonString(scriptFileSchema), {
-    errors: "all",
-  })(content);
+/** A script file that is not valid JSON or does not match the script format. */
+export class ScriptFileError extends TaggedFailure<
+  ScriptFileError,
+  { readonly brand: unique symbol }
+>()("ScriptFileError", {
+  cause: Schema.Unknown,
+}) {}
+
+const decodeScriptFile = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(scriptFileSchema),
+);
+
+export const parseScriptFile = Effect.fn("parseScriptFile")(function* (
+  content: string,
+): Effect.fn.Return<ImportedScript, ScriptFileError> {
+  const data = yield* decodeScriptFile(content, { errors: "all" }).pipe(
+    Effect.mapError((cause) => ScriptFileError.make({ cause })),
+  );
 
   // Earlier version 1 exports included the protobuf runtime type name.
   const quotas = data.quotas == null ? undefined : { ...data.quotas };
@@ -54,7 +68,10 @@ export function parseScriptFile(content: string): ImportedScript {
     quotas:
       quotas == null
         ? undefined
-        : // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the quota object comes from the script file JSON, which fromJson validates
-          fromJson(ScriptQuotasSchema, quotas as JsonValue),
+        : yield* Effect.try({
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the quota object comes from the script file JSON, which fromJson validates
+            try: () => fromJson(ScriptQuotasSchema, quotas as JsonValue),
+            catch: (cause) => ScriptFileError.make({ cause }),
+          }),
   };
-}
+});

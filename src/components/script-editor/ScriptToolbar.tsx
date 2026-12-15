@@ -181,11 +181,11 @@ export function ScriptToolbar({
     runImport(
       readImportText(file).pipe(
         Effect.flatMap((content) =>
-          Effect.try({
-            try: () => parseScriptFile(content),
-            catch: (cause) =>
+          parseScriptFile(content).pipe(
+            Effect.mapError(({ cause }) =>
               ImportReadError.make({ message: "Invalid script file", cause }),
-          }),
+            ),
+          ),
         ),
         Effect.matchEffect({
           onSuccess: (importData) =>

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Effect } from "effect";
+import { effectTest } from "@/tests/effect-test";
 import { create } from "@bufbuild/protobuf";
 import { EdgeChangeset, NodeChangeset } from "@xyflow/react";
 import {
@@ -792,111 +794,113 @@ test("new group interfaces sit outside all selected content bounds", () => {
   }
 });
 
-test("grouping preserves unique nodes through nesting, export, and clipboard cloning", () => {
-  const editor = createScriptEditorSession();
-  const source = editor.actions.addNode("trigger.on_join", { x: 0, y: 0 });
-  const first = editor.actions.addNode(
-    "action.print",
-    { x: 300, y: 100 },
-    { message: 11 },
-  );
-  const second = editor.actions.addNode(
-    "action.print",
-    { x: 500, y: 100 },
-    { message: 22 },
-  );
-  const after = editor.actions.addNode(
-    "action.print",
-    { x: 800, y: 100 },
-    { message: 33 },
-  );
-  for (const [from, to] of [
-    [source, first],
-    [first, second],
-    [second, after],
-  ] as const) {
-    editor.actions.onConnect({
-      source: from,
-      sourceHandle: "out",
-      target: to,
-      targetHandle: "in",
-    });
-  }
-  let selection = [first, second];
-  for (let depth = 0; depth < 2; depth++) {
-    editor.actions.deselectAll();
-    editor.actions.onNodesChange(
-      new NodeChangeset(
-        selection.map((id) => ({ type: "select", id, selected: true })),
-      ),
-    );
-    const before = editor.actions.getScriptData();
-    const oldIds = new Set(before.nodes.map((node) => node.id));
-    editor.actions.createGroupFromSelection();
-    const grouped = editor.actions.getScriptData();
-    assert.equal(grouped.nodes.length, before.nodes.length + 3);
-    assert.equal(
-      new Set(grouped.nodes.map((node) => node.id)).size,
-      grouped.nodes.length,
-    );
-    assert.ok(
-      grouped.edges.every(
-        (edge) =>
-          grouped.nodes.some((node) => node.id === edge.source) &&
-          grouped.nodes.some((node) => node.id === edge.target),
-      ),
-    );
-    const group = assertDefined(
-      grouped.nodes.find(
-        (node) => node.type === "layout.group" && !oldIds.has(node.id),
-      ),
-      "Expected grouped.nodes.find((node) => node.type === layout.group &... to exist",
-    );
-    assert.ok(
-      selection.every(
-        (id) =>
-          grouped.nodes.find((node) => node.id === id)?.data[
-            "parentGroupId"
-          ] === group.id,
-      ),
-    );
-    assert.equal(
-      parseScriptFile(serializeScriptFile(grouped)).nodes.length,
-      grouped.nodes.length,
-    );
-    selection = [group.id, after];
-  }
-  editor.actions.deselectAll();
-  const [selectedGroup] = selection;
-  assert.ok(selectedGroup);
-  editor.actions.onNodesChange(
-    new NodeChangeset([{ type: "select", id: selectedGroup, selected: true }]),
-  );
-  const copied = assertDefined(
-    editor.actions.getSelectedForClipboard(),
-    "Expected editor.actions.getSelectedForClipboard() to exist",
-  );
-  assert.equal(copied.nodes.length, 9);
-  assert.equal(
-    new Set(copied.nodes.map((node) => node.id)).size,
-    copied.nodes.length,
-  );
-  const beforePaste = editor.actions.getScriptData();
-  editor.actions.pasteClipboardData(copied, { x: 1000, y: 500 });
-  const pasted = editor.actions.getScriptData();
-  assert.equal(
-    pasted.nodes.length,
-    beforePaste.nodes.length + copied.nodes.length,
-  );
-  assert.equal(
-    new Set(pasted.nodes.map((node) => node.id)).size,
-    pasted.nodes.length,
-  );
-  assert.equal(
-    parseScriptFile(serializeScriptFile(pasted)).nodes.length,
-    pasted.nodes.length,
-  );
-});
+effectTest(
+  "grouping preserves unique nodes through nesting, export, and clipboard cloning",
+  () =>
+    Effect.gen(function* () {
+      const editor = createScriptEditorSession();
+      const source = editor.actions.addNode("trigger.on_join", { x: 0, y: 0 });
+      const first = editor.actions.addNode(
+        "action.print",
+        { x: 300, y: 100 },
+        { message: 11 },
+      );
+      const second = editor.actions.addNode(
+        "action.print",
+        { x: 500, y: 100 },
+        { message: 22 },
+      );
+      const after = editor.actions.addNode(
+        "action.print",
+        { x: 800, y: 100 },
+        { message: 33 },
+      );
+      for (const [from, to] of [
+        [source, first],
+        [first, second],
+        [second, after],
+      ] as const) {
+        editor.actions.onConnect({
+          source: from,
+          sourceHandle: "out",
+          target: to,
+          targetHandle: "in",
+        });
+      }
+      let selection = [first, second];
+      for (let depth = 0; depth < 2; depth++) {
+        editor.actions.deselectAll();
+        editor.actions.onNodesChange(
+          new NodeChangeset(
+            selection.map((id) => ({ type: "select", id, selected: true })),
+          ),
+        );
+        const before = editor.actions.getScriptData();
+        const oldIds = new Set(before.nodes.map((node) => node.id));
+        editor.actions.createGroupFromSelection();
+        const grouped = editor.actions.getScriptData();
+        assert.equal(grouped.nodes.length, before.nodes.length + 3);
+        assert.equal(
+          new Set(grouped.nodes.map((node) => node.id)).size,
+          grouped.nodes.length,
+        );
+        assert.ok(
+          grouped.edges.every(
+            (edge) =>
+              grouped.nodes.some((node) => node.id === edge.source) &&
+              grouped.nodes.some((node) => node.id === edge.target),
+          ),
+        );
+        const group = assertDefined(
+          grouped.nodes.find(
+            (node) => node.type === "layout.group" && !oldIds.has(node.id),
+          ),
+          "Expected grouped.nodes.find((node) => node.type === layout.group &... to exist",
+        );
+        assert.ok(
+          selection.every(
+            (id) =>
+              grouped.nodes.find((node) => node.id === id)?.data[
+                "parentGroupId"
+              ] === group.id,
+          ),
+        );
+        const imported = yield* parseScriptFile(serializeScriptFile(grouped));
+        assert.equal(imported.nodes.length, grouped.nodes.length);
+        selection = [group.id, after];
+      }
+      editor.actions.deselectAll();
+      const [selectedGroup] = selection;
+      assert.ok(selectedGroup);
+      editor.actions.onNodesChange(
+        new NodeChangeset([
+          { type: "select", id: selectedGroup, selected: true },
+        ]),
+      );
+      const copied = assertDefined(
+        editor.actions.getSelectedForClipboard(),
+        "Expected editor.actions.getSelectedForClipboard() to exist",
+      );
+      assert.equal(copied.nodes.length, 9);
+      assert.equal(
+        new Set(copied.nodes.map((node) => node.id)).size,
+        copied.nodes.length,
+      );
+      const beforePaste = editor.actions.getScriptData();
+      editor.actions.pasteClipboardData(copied, { x: 1000, y: 500 });
+      const pasted = editor.actions.getScriptData();
+      assert.equal(
+        pasted.nodes.length,
+        beforePaste.nodes.length + copied.nodes.length,
+      );
+      assert.equal(
+        new Set(pasted.nodes.map((node) => node.id)).size,
+        pasted.nodes.length,
+      );
+      const importedPaste = yield* parseScriptFile(serializeScriptFile(pasted));
+      assert.equal(importedPaste.nodes.length, pasted.nodes.length);
+    }),
+);
 
 test("canvas revisions follow document replacement independently of edits and navigation", () => {
   const editor = createScriptEditorSession();
