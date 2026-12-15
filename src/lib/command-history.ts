@@ -1,3 +1,4 @@
+import { localStorageOrUndefined } from "@/lib/browser-storage";
 import { Option } from "effect";
 import { parseJson, stringifyJson } from "@/lib/json.ts";
 
@@ -35,8 +36,9 @@ function tokenSubject(token: string): string | undefined {
  * subject, so an impersonated user gets the history of that user.
  */
 export function commandHistoryKey(
-  storage: Pick<Storage, "getItem"> = localStorage,
+  storage: Pick<Storage, "getItem"> | undefined = localStorageOrUndefined(),
 ): string {
+  if (!storage) return COMMAND_HISTORY_KEY;
   return Option.getOrElse(
     Option.liftThrowable(() => {
       const address = storage.getItem(SERVER_ADDRESS_KEY);
@@ -54,9 +56,11 @@ export function commandHistoryKey(
 
 /** Removes the command history of every user and server. */
 export function clearCommandHistory(
-  storage: Pick<Storage, "length" | "key" | "removeItem"> = localStorage,
+  storage:
+    | Pick<Storage, "length" | "key" | "removeItem">
+    | undefined = localStorageOrUndefined(),
 ): void {
-  // Nothing is stored when browser storage is unavailable.
+  if (!storage) return;
   Option.liftThrowable(() => {
     const keys = Array.from({ length: storage.length }, (_, index) =>
       storage.key(index),
@@ -71,8 +75,9 @@ export function clearCommandHistory(
 
 export function readCommandHistory(
   key: string,
-  storage: Pick<Storage, "getItem"> = localStorage,
+  storage: Pick<Storage, "getItem"> | undefined = localStorageOrUndefined(),
 ): string[] {
+  if (!storage) return [];
   return Option.getOrElse(
     Option.liftThrowable(() => {
       const value = Option.getOrNull(parseJson(storage.getItem(key) ?? "[]"));
@@ -101,11 +106,11 @@ export function appendCommandHistory(
 export function saveCommandHistory(
   key: string,
   history: string[],
-  storage: Pick<Storage, "setItem"> = localStorage,
+  storage: Pick<Storage, "setItem"> | undefined = localStorageOrUndefined(),
 ): void {
   // History remains available in memory when browser storage is unavailable.
   Option.liftThrowable(() => {
-    storage.setItem(key, stringifyJson(history));
+    storage?.setItem(key, stringifyJson(history));
   })();
 }
 

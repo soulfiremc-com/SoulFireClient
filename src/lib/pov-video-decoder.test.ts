@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { create } from "@bufbuild/protobuf";
 import { PovFrameSchema } from "@/generated/soulfire/pov_pb";
 import { Effect } from "effect";
-import { denyBrowserAccess } from "@/tests/blocked-storage";
 import { PovVideoDecoder } from "./pov-video-decoder";
 import { effectTest, runTestPromise } from "@/tests/effect-test";
 
@@ -73,14 +72,13 @@ effectTest(
       });
       let requestedKeys = 0;
       let displayed = 0;
-      let denyOutput = false;
+      const output = Proxy.revocable(() => {
+        displayed++;
+      }, {});
       let closedFrames = 0;
       const errors: Error[] = [];
       const decoder = new PovVideoDecoder(
-        () => {
-          if (denyOutput) denyBrowserAccess();
-          displayed++;
-        },
+        output.proxy,
         () => {
           requestedKeys++;
         },
@@ -202,12 +200,13 @@ effectTest(
       assert.equal(displayed, 1);
       assert.equal(decoder.stats.pending, 1);
 
-      denyOutput = true;
+      // Disconnect the output while a decoded frame is still in flight.
+      output.revoke();
       assert.equal(errors.length, 0);
       reconnected.callbacks.output(frame(1));
       assert.deepEqual(
         errors.map((error) => error.name),
-        ["SecurityError"],
+        ["TypeError"],
       );
       assert.equal(
         closedFrames,

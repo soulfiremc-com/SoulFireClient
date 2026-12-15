@@ -1,4 +1,4 @@
-import { Option } from "effect";
+import { localStorageOrUndefined } from "@/lib/browser-storage";
 import { type CaptureOptions, posthog } from "posthog-js";
 import {
   analyticsConsentConfig,
@@ -55,13 +55,6 @@ export function captureEvent<Event extends AnalyticsEventName>(
 ): boolean {
   if (!isPostHogConfigured) return false;
   return posthog.capture(event, { ...properties }, options) !== undefined;
-}
-
-function localStorageOrUndefined() {
-  // Some privacy settings block storage access.
-  return Option.getOrUndefined(
-    Option.liftThrowable(() => globalThis.localStorage)(),
-  );
 }
 
 /**

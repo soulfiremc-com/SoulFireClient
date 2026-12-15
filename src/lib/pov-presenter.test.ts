@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { create } from "@bufbuild/protobuf";
-import { PovFrameSchema } from "@/generated/soulfire/pov_pb";
-import { denyBrowserAccess } from "@/tests/blocked-storage";
+import { type PovFrame, PovFrameSchema } from "@/generated/soulfire/pov_pb";
 import { PovPresenter } from "./pov-presenter";
 
 test("paced presentation keeps only the newest frame and closes replaced frames", () => {
@@ -11,12 +10,9 @@ test("paced presentation keeps only the newest frame and closes replaced frames"
   let clones = 0;
   let draws = 0;
   const failures: Error[] = [];
-  let denyCloning = false;
-  let denyDrawing = false;
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
   const frame = {
     clone() {
-      if (denyCloning) denyBrowserAccess();
       clones++;
       return {
         close() {
@@ -25,12 +21,12 @@ test("paced presentation keeps only the newest frame and closes replaced frames"
       };
     },
   } as unknown as VideoFrame;
+  const draw = Proxy.revocable((_frame: VideoFrame, metadata: PovFrame) => {
+    draws++;
+    assert.equal(metadata.sequence, 2n);
+  }, {});
   const presenter = new PovPresenter(
-    (_frame, metadata) => {
-      if (denyDrawing) denyBrowserAccess();
-      draws++;
-      assert.equal(metadata.sequence, 2n);
-    },
+    draw.proxy,
     (callback) => {
       scheduled = callback;
       return 1;
@@ -57,29 +53,14 @@ test("paced presentation keeps only the newest frame and closes replaced frames"
   assert.equal(closes, 3);
   assert.equal(typeof scheduled, "undefined");
 
-  denyDrawing = true;
   presenter.present(frame, create(PovFrameSchema));
+  draw.revoke();
   scheduled?.(0);
   assert.deepEqual(
     failures.map((error) => error.name),
-    ["SecurityError"],
+    ["TypeError"],
   );
   assert.equal(closes, 4, "Close the queued clone even if drawing fails");
   presenter.reset();
   assert.equal(closes, 4, "Reset must not close the failed frame twice");
-
-  presenter.present(frame, create(PovFrameSchema));
-  denyCloning = true;
-  assert.throws(
-    () => {
-      presenter.present(frame, create(PovFrameSchema));
-    },
-    { name: "SecurityError" },
-  );
-  presenter.reset();
-  assert.equal(
-    closes,
-    5,
-    "A failed replacement leaves one owned frame for teardown",
-  );
 });

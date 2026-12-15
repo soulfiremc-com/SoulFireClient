@@ -77,10 +77,14 @@ export const setAuthentication = (
   removeLegacyTokens();
 };
 
-export const getServerType = () => {
-  const serverType = localStorage.getItem(LOCAL_STORAGE_SERVER_TYPE_KEY);
-  return isOneOf(serverType, SF_SERVER_TYPES) ? serverType : null;
-};
+export const getServerType = () =>
+  Result.getOrElse(
+    readSession(() => {
+      const serverType = localStorage.getItem(LOCAL_STORAGE_SERVER_TYPE_KEY);
+      return isOneOf(serverType, SF_SERVER_TYPES) ? serverType : null;
+    }),
+    () => null,
+  );
 
 export const getServerAddress = () =>
   localStorage.getItem(LOCAL_STORAGE_SERVER_ADDRESS_KEY);

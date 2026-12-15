@@ -1,3 +1,4 @@
+import { localStorageOrUndefined } from "@/lib/browser-storage";
 import { useCallback, useState } from "react";
 import { useIsMobile } from "@/hooks/use-mobile.ts";
 import { readSidebarOpen, writeSidebarOpen } from "@/lib/sidebar-state.ts";
@@ -8,10 +9,12 @@ import { readSidebarOpen, writeSidebarOpen } from "@/lib/sidebar-state.ts";
  */
 export function useStoredSidebarOpen() {
   const isMobile = useIsMobile();
-  const [stored, setStored] = useState(() => readSidebarOpen(localStorage));
+  const [stored, setStored] = useState(() =>
+    readSidebarOpen(localStorageOrUndefined()),
+  );
   const setOpen = useCallback((open: boolean) => {
     setStored(open);
-    writeSidebarOpen(localStorage, open);
+    writeSidebarOpen(localStorageOrUndefined(), open);
   }, []);
 
   return { open: stored ?? !isMobile, setOpen };

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { denyBrowserAccess } from "@/tests/blocked-storage";
 import { Effect, Exit } from "effect";
 import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { copyMinecraftText } from "./minecraft-client-actions";
@@ -9,21 +8,31 @@ function browser(clipboard?: { writeText: (text: string) => Promise<void> }) {
   return { navigator: { clipboard } } as unknown as Window;
 }
 
-effectTest("native copy forwards text to the requested browser window", () =>
-  Effect.gen(function* () {
-    const value = "Minecraft text";
-    const copied: string[] = [];
-    const win = browser({
-      writeText: (text) =>
-        runTestPromise(
-          Effect.sync(() => {
-            copied.push(text);
-          }),
-        ),
-    });
-    yield* copyMinecraftText(value, win);
-    assert.deepEqual(copied, [value]);
-  }),
+effectTest(
+  "native copy uses the requested window until clipboard access is revoked",
+  () =>
+    Effect.gen(function* () {
+      const value = "Minecraft text";
+      const copied: string[] = [];
+      const write = Proxy.revocable(
+        (text: string) =>
+          runTestPromise(
+            Effect.sync(() => {
+              copied.push(text);
+            }),
+          ),
+        {},
+      );
+      const win = browser({ writeText: write.proxy });
+      yield* copyMinecraftText(value, win);
+      assert.deepEqual(copied, [value]);
+      write.revoke();
+      const exit = yield* Effect.exit(
+        copyMinecraftText("after revocation", win),
+      );
+      assert.ok(Exit.isSuccess(exit));
+      assert.deepEqual(copied, [value]);
+    }),
 );
 
 effectTest(
@@ -33,16 +42,6 @@ effectTest(
       const exit = yield* Effect.exit(
         copyMinecraftText("Minecraft text", browser()),
       );
-      assert.ok(Exit.isSuccess(exit));
-    }),
-);
-
-effectTest(
-  "a clipboard method that throws synchronously cannot fail a completed action",
-  () =>
-    Effect.gen(function* () {
-      const win = browser({ writeText: denyBrowserAccess });
-      const exit = yield* Effect.exit(copyMinecraftText("Minecraft text", win));
       assert.ok(Exit.isSuccess(exit));
     }),
 );

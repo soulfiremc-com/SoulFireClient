@@ -35,9 +35,10 @@ export function firstProjectStorageKey(
 // Blocked site data makes storage throw. Treat the project as created then,
 // so a broken flag never creates a project on every visit.
 export function hasCreatedFirstProject(
-  storage: Pick<Storage, "getItem">,
+  storage: Pick<Storage, "getItem"> | undefined,
   key: string,
 ): boolean {
+  if (!storage) return true;
   return Option.getOrElse(
     Option.liftThrowable(() => storage.getItem(key) === "true")(),
     () => true,
@@ -45,11 +46,11 @@ export function hasCreatedFirstProject(
 }
 
 export function markFirstProjectCreated(
-  storage: Pick<Storage, "setItem">,
+  storage: Pick<Storage, "setItem"> | undefined,
   key: string,
 ): void {
   // hasCreatedFirstProject already treats unreadable storage as created.
   Option.liftThrowable(() => {
-    storage.setItem(key, "true");
+    storage?.setItem(key, "true");
   })();
 }

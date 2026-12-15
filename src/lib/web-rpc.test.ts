@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { blockedStorage } from "@/tests/blocked-storage";
 import { onTestFinished, afterAll, expect, mock, test } from "bun:test";
 
@@ -58,6 +59,7 @@ void mock.module("@/lib/posthog.ts", () => ({
 const { subscribeToQuerySession } = await import("./query-session.ts");
 const {
   currentTransport,
+  getServerType,
   readAuthentication,
   readPacedPresentation,
   fromSignedInServer,
@@ -208,12 +210,15 @@ effectTest(
         storage.getItem = original;
       });
       storage.getItem = blockedStorage.getItem;
+      const denied = Result.try(() => storage.getItem("server-type"));
+      assert.ok(Result.isFailure(denied) && denied.failure instanceof Error);
+      expect(getServerType()).toBeNull();
       expect(Result.isFailure(readAuthentication())).toBe(true);
       expect(isAuthenticated()).toBe(false);
       expect(Result.isFailure(readPacedPresentation())).toBe(true);
       const failure = yield* Effect.flip(currentTransport);
       expect(failure._tag).toBe("ServerTransportError");
-      expect(failure.message).toBe("Access blocked");
+      expect(failure.message).toBe(denied.failure.message);
     }),
 );
 

@@ -1,3 +1,4 @@
+import { localStorageOrUndefined } from "@/lib/browser-storage";
 import { forkApp } from "@/lib/runtime";
 import { useAtomAction } from "@/hooks/use-atom-action";
 import { type QueryKey, useQueryClient } from "@tanstack/react-query";
@@ -42,7 +43,10 @@ export function useFirstProject({
     instanceCount,
     canCreate,
     demo: transport === null,
-    alreadyCreated: hasCreatedFirstProject(localStorage, storageKey),
+    alreadyCreated: hasCreatedFirstProject(
+      localStorageOrUndefined(),
+      storageKey,
+    ),
   });
 
   const createFirstProject = useAtomAction(createFirstProjectAtom);
@@ -54,7 +58,7 @@ export function useFirstProject({
     if (!shouldCreate || requested.current) return;
     requested.current = true;
     // Try once only. On failure the empty page still offers the create button.
-    markFirstProjectCreated(localStorage, storageKey);
+    markFirstProjectCreated(localStorageOrUndefined(), storageKey);
     forkApp(
       createFirstProject({
         queryClient,

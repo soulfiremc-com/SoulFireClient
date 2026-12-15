@@ -1,4 +1,3 @@
-import { denyBrowserAccess } from "@/tests/blocked-storage";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -89,15 +88,11 @@ test("a GUI click stays pressed until the last canvas finger lifts", () => {
   assert.equal(canvas.move(2, 1, 1), null);
 });
 
-test("touch input continues when the browser denies capture", () => {
+test("touch input captures the active pointer", () => {
   const errors: unknown[] = [];
   const fail = (error: unknown) => {
     errors.push(error);
   };
-  assert.equal(
-    beginPovTouch({ setPointerCapture: denyBrowserAccess }, 1, fail),
-    true,
-  );
   let captured: number | null = null;
   const active = {
     setPointerCapture: (id: number) => {

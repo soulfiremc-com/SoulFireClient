@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { denyBrowserAccess } from "@/tests/blocked-storage";
 import { test } from "node:test";
 import { Effect } from "effect";
 import { effectTest, runTestPromise } from "@/tests/effect-test";
@@ -18,9 +17,11 @@ function useStorage(storage: Storage | null) {
         globalThis,
         "localStorage",
       );
+      const host = Proxy.revocable({ localStorage: storage }, {});
+      if (storage === null) host.revoke();
       Object.defineProperty(globalThis, "localStorage", {
         configurable: true,
-        get: storage === null ? denyBrowserAccess : () => storage,
+        get: () => host.proxy.localStorage,
       });
       return original;
     }),

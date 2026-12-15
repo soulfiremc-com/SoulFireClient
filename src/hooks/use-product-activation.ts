@@ -1,3 +1,4 @@
+import { localStorageOrUndefined } from "@/lib/browser-storage";
 import { Option } from "effect";
 import { useQueryClient } from "@tanstack/react-query";
 import { use, useEffect } from "react";
@@ -30,13 +31,9 @@ export function useProductActivation(userId: string, enabled: boolean) {
     )
       return undefined;
 
-    const storage = Option.getOrUndefined(
-      Option.liftThrowable(() => globalThis.localStorage)(),
-    );
-
     const tracker = createProductActivationTracker({
       surface: isDesktopApp() ? "desktop" : "web",
-      storage,
+      storage: localStorageOrUndefined(),
       capture: (event, properties) => {
         if (analyticsConsent.getStatus() !== "granted") return false;
         return Option.getOrElse(
