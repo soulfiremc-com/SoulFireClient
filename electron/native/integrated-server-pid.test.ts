@@ -1,161 +1,189 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { once } from "node:events";
-import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
-import { test } from "node:test";
-import { setTimeout as delay } from "node:timers/promises";
+import {
+  Deferred,
+  Effect,
+  Fiber,
+  FileSystem,
+  Path,
+  Sink,
+  Stream,
+} from "effect";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { effectTest } from "@/tests/effect-test";
 import {
   clearIntegratedServerPid,
   recordIntegratedServerPid,
   stopStaleIntegratedServer,
   writeIntegratedServerPid,
 } from "./integrated-server-pid";
-import { Deferred, Effect, Sink, Stream } from "effect";
-import { ChildProcessSpawner } from "effect/process";
 import {
   type IntegratedProcess,
-  runMainProcessEffect,
+  mainProcessLayer,
 } from "./integrated-server-process";
 
-async function setup(context: { after: (fn: () => unknown) => void }) {
-  const directory = await mkdtemp(path.join(os.tmpdir(), "soulfire-pid-"));
-  context.after(() => rm(directory, { recursive: true, force: true }));
+// Stopping a stale server reads the command line of a process ID, which these tests only do on Unix.
+const unixTest = process.platform === "win32" ? effectTest.skip : effectTest;
+
+const tempDirectory = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  return yield* fs.makeTempDirectoryScoped({ prefix: "soulfire-pid-" });
+});
+
+/** Starts a long-running process that the test scope kills. */
+const setup = Effect.gen(function* () {
+  const path = yield* Path.Path;
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const directory = yield* tempDirectory;
   const jarPath = path.join(directory, "SoulFireDedicated-test.jar");
   // The script ignores its arguments, so the jar path only marks the process.
-  const child = spawn(
-    process.execPath,
-    ["-e", "setInterval(() => {}, 1000)", jarPath],
-    { stdio: "ignore" },
+  const child = yield* spawner.spawn(
+    ChildProcess.make(
+      process.execPath,
+      ["-e", "setInterval(() => {}, 1000)", jarPath],
+      {
+        stdin: "ignore",
+        stdout: "ignore",
+        stderr: "ignore",
+        killSignal: "SIGKILL",
+      },
+    ),
   );
-  context.after(() => child.kill("SIGKILL"));
-  assert.ok(child.pid);
   return {
     child,
     pid: child.pid,
     jarPath,
     pidFilePath: path.join(directory, "integrated-server.pid"),
   };
-}
+});
 
 const fileExists = (filePath: string) =>
-  stat(filePath)
-    .then(() => true)
-    .catch(() => false);
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    return yield* fs.exists(filePath);
+  });
 
-test(
+unixTest(
   "a server left running by an earlier session is stopped before the next start",
-  { timeout: 15_000, skip: process.platform === "win32" },
-  async (context) => {
-    const { child, pid, jarPath, pidFilePath } = await setup(context);
-    await runMainProcessEffect(
-      writeIntegratedServerPid(pidFilePath, {
+  () =>
+    Effect.gen(function* () {
+      const { child, pid, jarPath, pidFilePath } = yield* setup;
+      yield* writeIntegratedServerPid(pidFilePath, {
         pid,
         jarPath,
         startedAt: 0,
-      }),
-    );
-    const exited = once(child, "exit");
-    const reports: string[] = [];
+      });
+      const reports: string[] = [];
 
-    await runMainProcessEffect(
-      stopStaleIntegratedServer(pidFilePath, (message) => {
+      yield* stopStaleIntegratedServer(pidFilePath, (message) => {
         reports.push(message);
-      }),
-    );
+      });
 
-    await exited;
-    assert.equal(child.signalCode, "SIGTERM");
-    assert.equal(reports.length, 1);
-    assert.equal(await fileExists(pidFilePath), false);
-  },
+      const status = yield* child.exitStatus;
+      assert.deepEqual(status, { _tag: "Signaled", signal: "SIGTERM" });
+      assert.equal(reports.length, 1);
+      const recorded = yield* fileExists(pidFilePath);
+      assert.equal(recorded, false);
+    }),
+  { layer: mainProcessLayer, timeout: 15_000 },
 );
 
-test(
+unixTest(
   "a reused process ID is not stopped when the command line names another jar",
-  { timeout: 15_000, skip: process.platform === "win32" },
-  async (context) => {
-    const { child, pid, pidFilePath } = await setup(context);
-    await runMainProcessEffect(
-      writeIntegratedServerPid(pidFilePath, {
+  () =>
+    Effect.gen(function* () {
+      const { child, pid, pidFilePath } = yield* setup;
+      yield* writeIntegratedServerPid(pidFilePath, {
         pid,
         jarPath: "/elsewhere/other.jar",
         startedAt: 0,
-      }),
-    );
+      });
 
-    await runMainProcessEffect(
-      stopStaleIntegratedServer(pidFilePath, () => {
+      yield* stopStaleIntegratedServer(pidFilePath, () => {
         assert.fail("Nothing should be reported");
-      }),
-    );
+      });
 
-    assert.equal(child.exitCode, null);
-    assert.equal(child.signalCode, null);
-    assert.equal(await fileExists(pidFilePath), false);
-  },
+      const running = yield* child.isRunning;
+      assert.equal(running, true);
+      const recorded = yield* fileExists(pidFilePath);
+      assert.equal(recorded, false);
+    }),
+  { layer: mainProcessLayer, timeout: 15_000 },
 );
 
-test("an unreadable record is discarded and only the owner clears a record", async (context) => {
-  const directory = await mkdtemp(path.join(os.tmpdir(), "soulfire-pid-"));
-  context.after(() => rm(directory, { recursive: true, force: true }));
-  const pidFilePath = path.join(directory, "integrated-server.pid");
-  await writeFile(pidFilePath, "not json");
-  await runMainProcessEffect(stopStaleIntegratedServer(pidFilePath, () => {}));
-  assert.equal(await fileExists(pidFilePath), false);
+effectTest(
+  "an unreadable record is discarded and only the owner clears a record",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const directory = yield* tempDirectory;
+      const pidFilePath = path.join(directory, "integrated-server.pid");
+      yield* fs.writeFileString(pidFilePath, "not json");
+      yield* stopStaleIntegratedServer(pidFilePath, () => {});
+      const discarded = yield* fileExists(pidFilePath);
+      assert.equal(discarded, false);
 
-  await runMainProcessEffect(
-    writeIntegratedServerPid(pidFilePath, {
-      pid: 123,
-      jarPath: "a.jar",
-      startedAt: 0,
+      yield* writeIntegratedServerPid(pidFilePath, {
+        pid: 123,
+        jarPath: "a.jar",
+        startedAt: 0,
+      });
+      yield* clearIntegratedServerPid(pidFilePath, 456);
+      const kept = yield* fileExists(pidFilePath);
+      assert.equal(kept, true);
+      yield* clearIntegratedServerPid(pidFilePath, 123);
+      const cleared = yield* fileExists(pidFilePath);
+      assert.equal(cleared, false);
     }),
-  );
-  await runMainProcessEffect(clearIntegratedServerPid(pidFilePath, 456));
-  assert.equal(await fileExists(pidFilePath), true);
-  await runMainProcessEffect(clearIntegratedServerPid(pidFilePath, 123));
-  assert.equal(await fileExists(pidFilePath), false);
-});
+  { layer: mainProcessLayer },
+);
 
-test(
+effectTest(
   "the process record exists while Java runs and is cleared after it closes",
-  { timeout: 15_000 },
-  async (context) => {
-    const { child, pid, jarPath, pidFilePath } = await setup(context);
-    const closed = Deferred.makeUnsafe<undefined>();
-    child.once("close", () => {
-      Deferred.doneUnsafe(closed, Effect.undefined);
-    });
-    // The record uses only the process ID and the closed signal.
-    const integrated: IntegratedProcess = {
-      pid,
-      running: true,
-      closed,
-      handle: ChildProcessSpawner.makeHandle({
-        pid: ChildProcessSpawner.ProcessId(pid),
-        exitCode: Effect.never,
-        exitStatus: Effect.never,
-        isRunning: Effect.succeed(true),
-        kill: () => Effect.void,
-        stdin: Sink.drain,
-        stdout: Stream.empty,
-        stderr: Stream.empty,
-        all: Stream.empty,
-        getInputFd: () => Sink.drain,
-        getOutputFd: () => Stream.empty,
-        unref: Effect.succeed(Effect.void),
-      }),
-    };
-    const recording = runMainProcessEffect(
-      recordIntegratedServerPid(integrated, pidFilePath, jarPath, 0, () => {
-        assert.fail("The record should be written");
-      }),
-    );
-    while (!(await fileExists(pidFilePath))) await delay(10);
+  () =>
+    Effect.gen(function* () {
+      const { child, pid, jarPath, pidFilePath } = yield* setup;
+      const closed = yield* Deferred.make<undefined>();
+      yield* child.exitStatus.pipe(
+        Effect.ignore,
+        Effect.andThen(Deferred.succeed(closed, undefined)),
+        Effect.forkChild,
+      );
+      // The record uses only the process ID and the closed signal.
+      const integrated: IntegratedProcess = {
+        pid,
+        running: true,
+        closed,
+        handle: ChildProcessSpawner.makeHandle({
+          pid,
+          exitCode: Effect.never,
+          exitStatus: Effect.never,
+          isRunning: Effect.succeed(true),
+          kill: () => Effect.void,
+          stdin: Sink.drain,
+          stdout: Stream.empty,
+          stderr: Stream.empty,
+          all: Stream.empty,
+          getInputFd: () => Sink.drain,
+          getOutputFd: () => Stream.empty,
+          unref: Effect.succeed(Effect.void),
+        }),
+      };
+      const recording = yield* Effect.forkChild(
+        recordIntegratedServerPid(integrated, pidFilePath, jarPath, 0, () => {
+          assert.fail("The record should be written");
+        }),
+      );
+      let recorded = yield* fileExists(pidFilePath);
+      while (!recorded) {
+        yield* Effect.sleep("10 millis");
+        recorded = yield* fileExists(pidFilePath);
+      }
 
-    child.kill("SIGKILL");
-    await recording;
-    assert.equal(await fileExists(pidFilePath), false);
-  },
+      yield* child.kill({ killSignal: "SIGKILL" });
+      yield* Fiber.join(recording);
+      const cleared = yield* fileExists(pidFilePath);
+      assert.equal(cleared, false);
+    }),
+  { layer: mainProcessLayer, timeout: 15_000 },
 );

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect, Schema } from "effect";
-import { effectTest } from "@/tests/effect-test";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 import type { SavedApiKeyName } from "../../src/lib/saved-api-key-names";
 import {
   classifyDecryptError,
@@ -16,21 +16,29 @@ const flip = (bytes: Buffer) => Buffer.from(bytes.map((byte) => byte ^ 0xff));
 function fakeCipher(options: { available?: boolean; rotate?: boolean } = {}) {
   let encryptions = 0;
   const cipher: SecretCipher = {
-    available: async () => options.available ?? true,
-    encrypt: async (plainText) => {
-      encryptions += 1;
-      return flip(Buffer.from(plainText));
-    },
-    decrypt: async (encrypted) => {
-      if (encrypted.toString() === "stale")
-        throw UndecryptableSecretError.make({ message: "Wrong key" });
-      if (encrypted.toString() === "locked")
-        throw new Error("Keyring is locked");
-      return {
-        result: flip(encrypted).toString(),
-        shouldReEncrypt: options.rotate ?? false,
-      };
-    },
+    available: () => runTestPromise(Effect.succeed(options.available ?? true)),
+    encrypt: (plainText) =>
+      runTestPromise(
+        Effect.sync(() => {
+          encryptions += 1;
+          return flip(Buffer.from(plainText));
+        }),
+      ),
+    decrypt: (encrypted) =>
+      runTestPromise(
+        Effect.suspend(() => {
+          if (encrypted.toString() === "stale")
+            return Effect.fail(
+              UndecryptableSecretError.make({ message: "Wrong key" }),
+            );
+          if (encrypted.toString() === "locked")
+            return Effect.die(new Error("Keyring is locked"));
+          return Effect.succeed({
+            result: flip(encrypted).toString(),
+            shouldReEncrypt: options.rotate ?? false,
+          });
+        }),
+      ),
   };
   return { cipher, encryptions: () => encryptions };
 }

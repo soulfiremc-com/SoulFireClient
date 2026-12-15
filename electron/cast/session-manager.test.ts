@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 /// <reference types="bun" />
 import { expect } from "bun:test";
 import {
@@ -129,7 +128,8 @@ const fixture = Effect.fn(function* (
           return yield* castError("incompatible receiver", false);
         if (options.hang) return yield* Effect.never;
         return {
-          sessionId: randomUUID(),
+          // Each opened channel gets its own session.
+          sessionId: `session-${channels.length}`,
           onFailure: (callback) => {
             entry.fail = callback;
             return () => {};

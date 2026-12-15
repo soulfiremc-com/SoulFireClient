@@ -103,6 +103,21 @@ function run<A, E, RS, ES, ROut, LE, T extends boolean>(
   );
 }
 
+/**
+ * Calls a Promise-returning API of the code under test and gives the error it
+ * rejects with. The test fails when the Promise resolves.
+ */
+export const rejectionOf = (call: () => Promise<unknown>) =>
+  Effect.promise(call).pipe(
+    Effect.matchCauseEffect({
+      onFailure: (cause) => cause.pipe(Cause.squash, Effect.succeed),
+      onSuccess: () =>
+        Effect.die(
+          new Error("Expected the Promise to reject, but it resolved"),
+        ),
+    }),
+  );
+
 /** Runs an Effect test body in a scope. Bun's timeout or the test end interrupts it. */
 export function runEffectTest<
   A,

@@ -1424,34 +1424,6 @@
           }
         ]
       }
-    },
-    // Transitional. check-effect.ts still counts these files. Remove each file
-    // once its baseline entries reach zero, and delete this override when the
-    // baseline is empty. check-effect.ts fails when this list and the files in
-    // .effect-baseline.json differ.
-    {
-      "files": [
-        "electron/cast/session-manager.test.ts",
-        "electron/native/integrated-server-pid.test.ts",
-        "electron/native/integrated-server-process.test.ts",
-        "electron/native/integrated-server.test.ts",
-        "electron/native/path-access.test.ts",
-        "electron/native/secret-store.test.ts",
-        "electron/quit-flow.test.ts"
-      ],
-      "rules": {
-        "effecttsgo/async-function": "off",
-        "effecttsgo/crypto-random-uuid": "off",
-        "effecttsgo/global-console": "off",
-        "effecttsgo/global-date": "off",
-        "effecttsgo/global-json": "off",
-        "effecttsgo/global-timers": "off",
-        "effecttsgo/new-promise": "off",
-        "effecttsgo/node-builtin-import": "off",
-        "effecttsgo/process-env": "off",
-        "effecttsgo/schema-sync": "off",
-        "eslint/no-restricted-properties": "off"
-      }
     }
   ],
   "settings": {

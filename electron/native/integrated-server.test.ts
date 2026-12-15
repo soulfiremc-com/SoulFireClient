@@ -1,19 +1,11 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import {
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  rm,
-  stat,
-  writeFile,
-} from "node:fs/promises";
 import { createRequire } from "node:module";
-import os from "node:os";
-import path from "node:path";
-import { test } from "node:test";
+import { Effect, FileSystem, Layer, Path } from "effect";
+import { Digest } from "effect/crypto";
+import { Hex } from "effect/encoding";
 import type { App } from "electron";
+import { stringifyJson } from "@/lib/json.ts";
+import { effectTest, rejectionOf, runTestPromise } from "@/tests/effect-test";
 import {
   importCustomSoulFireServerJar,
   integratedServerEnvironment,
@@ -23,249 +15,295 @@ import {
 } from "./integrated-server";
 import {
   createIntegratedServerState,
-  runMainProcessEffect,
+  mainProcessLayer,
 } from "./integrated-server-process";
+
+const testLayer = Layer.mergeAll(mainProcessLayer, Digest.layerWebCrypto);
 
 function requestUrl(input: RequestInfo | URL): string {
   return input instanceof Request ? input.url : input.toString();
 }
 
-test("failed JVM extraction removes its archive and directory before startup is released", async (context) => {
-  const directory = await mkdtemp(
-    path.join(os.tmpdir(), "soulfire-preparation-"),
-  );
-  context.after(() => rm(directory, { recursive: true, force: true }));
-  const originalFetch = globalThis.fetch;
-  context.after(() => {
-    globalThis.fetch = originalFetch;
-  });
-  const archive = Buffer.from("invalid zip archive");
-  let downloads = 0;
-  globalThis.fetch = async (input) => {
-    if (requestUrl(input).startsWith("https://api.adoptium.net/"))
-      return Response.json([
-        {
-          binary: {
-            package: {
-              checksum: createHash("sha256").update(archive).digest("hex"),
-              link: "https://example.test/jvm.zip",
-            },
-          },
-          release_name: "test-jvm",
-        },
-      ]);
-    assert.equal(requestUrl(input), "https://example.test/jvm.zip");
-    downloads++;
-    return new Response(archive);
-  };
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
-  const app = {
-    getAppPath: () => directory,
-    getPath: () => directory,
-  } as unknown as App;
-  const state = createIntegratedServerState();
-  for (let attempt = 0; attempt < 2; attempt++) {
-    await assert.rejects(
-      runIntegratedServer(app, state, [], { type: "official" }, "2.11.0"),
-    );
-    for (const suffix of [".download", ".extract"])
-      assert.equal(
-        await stat(path.join(directory, "local-data", `jvm-25${suffix}`)).catch(
-          () => null,
-        ),
-        null,
-      );
-    assert.equal(state.startup, null);
-    assert.equal(state.child, null);
-    assert.equal(state.diagnostics.status, "failed");
-  }
-  assert.equal(downloads, 2);
-});
-
-test(
-  "a verified jar starts without fetching release metadata",
-  { skip: process.platform === "win32" },
-  async (context) => {
-    const directory = await mkdtemp(
-      path.join(os.tmpdir(), "soulfire-offline-jar-"),
-    );
-    context.after(() => rm(directory, { recursive: true, force: true }));
-    const originalFetch = globalThis.fetch;
-    context.after(() => {
-      globalThis.fetch = originalFetch;
-    });
-    const requests: string[] = [];
-    globalThis.fetch = async (input) => {
-      requests.push(requestUrl(input));
-      throw new TypeError("Failed to fetch");
-    };
-    const localData = path.join(directory, "local-data");
-    const javaHome =
-      process.platform === "darwin"
-        ? path.join(localData, "jvm-25", "Contents", "Home")
-        : path.join(localData, "jvm-25");
-    await mkdir(path.join(javaHome, "bin"), { recursive: true });
-    // The fake Java exits at once, so startup fails after the jar check.
-    await writeFile(path.join(javaHome, "bin", "java"), "#!/bin/sh\nexit 1\n", {
-      mode: 0o755,
-    });
-    const jarPath = path.join(
-      localData,
-      "jars",
-      "SoulFireDedicated-2.11.0.jar",
-    );
-    await mkdir(path.dirname(jarPath), { recursive: true });
-    const jar = Buffer.from("verified jar");
-    await writeFile(jarPath, jar);
-    await writeFile(
-      `${jarPath}.sha256`,
-      createHash("sha256").update(jar).digest("hex"),
-    );
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
-    const app = {
-      getAppPath: () => directory,
-      getPath: () => directory,
-    } as unknown as App;
-    const state = createIntegratedServerState();
-
-    await assert.rejects(
-      runIntegratedServer(app, state, [], { type: "official" }, "2.11.0"),
-      { message: "Java exited with code 1 before SoulFire finished loading." },
-    );
-
-    assert.deepEqual(requests, []);
-    assert.ok(
-      state.diagnostics.logs.some(
-        (log) => log.message === "SoulFire already downloaded and verified",
-      ),
-    );
-  },
-);
-
-test("incomplete JVM metadata fails startup with a clear message", async (context) => {
-  const directory = await mkdtemp(path.join(os.tmpdir(), "soulfire-jvm-meta-"));
-  context.after(() => rm(directory, { recursive: true, force: true }));
-  const originalFetch = globalThis.fetch;
-  context.after(() => {
-    globalThis.fetch = originalFetch;
-  });
-  globalThis.fetch = async () => Response.json({ message: "not a list" });
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
-  const app = {
-    getAppPath: () => directory,
-    getPath: () => directory,
-  } as unknown as App;
-  const state = createIntegratedServerState();
-
-  await assert.rejects(
-    runIntegratedServer(app, state, [], { type: "official" }, "2.11.0"),
-    { message: "JVM metadata was incomplete" },
-  );
-  assert.equal(state.diagnostics.error, "JVM metadata was incomplete");
-  assert.equal(state.diagnostics.status, "failed");
-});
-
-test(
-  "a jar download with the wrong checksum is removed and keeps the old jar",
-  { skip: process.platform === "win32" },
-  async (context) => {
-    const directory = await mkdtemp(
-      path.join(os.tmpdir(), "soulfire-jar-checksum-"),
-    );
-    context.after(() => rm(directory, { recursive: true, force: true }));
-    const originalFetch = globalThis.fetch;
-    context.after(() => {
-      globalThis.fetch = originalFetch;
-    });
-    const expected = createHash("sha256").update("expected jar").digest("hex");
-    globalThis.fetch = async (input) =>
-      requestUrl(input).startsWith("https://api.github.com/")
-        ? Response.json({
-            assets: [
-              {
-                name: "SoulFireDedicated-2.11.0.jar",
-                digest: `sha256:${expected}`,
-              },
-            ],
-          })
-        : new Response("tampered jar");
-    const localData = path.join(directory, "local-data");
-    const javaHome =
-      process.platform === "darwin"
-        ? path.join(localData, "jvm-25", "Contents", "Home")
-        : path.join(localData, "jvm-25");
-    await mkdir(path.join(javaHome, "bin"), { recursive: true });
-    await writeFile(path.join(javaHome, "bin", "java"), "#!/bin/sh\nexit 1\n", {
-      mode: 0o755,
-    });
-    const jarPath = path.join(
-      localData,
-      "jars",
-      "SoulFireDedicated-2.11.0.jar",
-    );
-    await mkdir(path.dirname(jarPath), { recursive: true });
-    await writeFile(jarPath, "old jar");
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
-    const app = {
-      getAppPath: () => directory,
-      getPath: () => directory,
-    } as unknown as App;
-    const state = createIntegratedServerState();
-
-    await assert.rejects(
-      runIntegratedServer(app, state, [], { type: "official" }, "2.11.0"),
-      { message: "SoulFire jar checksum verification failed" },
-    );
-
-    assert.equal(await readFile(jarPath, "utf8"), "old jar");
-    assert.equal(await stat(`${jarPath}.download`).catch(() => null), null);
-    assert.equal(state.startup, null);
-    assert.equal(state.diagnostics.status, "failed");
-  },
-);
-
-test("a custom jar ID that is not a hash cannot choose the data directory", async () => {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
-  const app = {
-    getAppPath: () => os.tmpdir(),
-    getPath: () => os.tmpdir(),
-  } as unknown as App;
-  const state = createIntegratedServerState();
-
-  await assert.rejects(
-    runIntegratedServer(
-      app,
-      state,
-      [],
-      { type: "custom", jarId: "../../../../outside" },
-      "2.11.0",
-    ),
-    /no longer available/u,
-  );
-  assert.equal(state.diagnostics.dataDirectory, "");
-});
-
-test("the Java library path never includes the working directory", async () => {
-  const javaHome = path.join("/opt", "java");
-  const lib = path.join(javaHome, "lib");
-  const server = path.join(javaHome, "lib", "server");
-  const withoutParent = await runMainProcessEffect(
-    integratedServerEnvironment(javaHome, {}),
-  );
-  assert.equal(
-    withoutParent.LD_LIBRARY_PATH,
-    [lib, server].join(path.delimiter),
-  );
-  const withParent = await runMainProcessEffect(
-    integratedServerEnvironment(javaHome, {
-      DYLD_LIBRARY_PATH: `${path.delimiter}/usr/lib${path.delimiter}`,
+/** Serves every fetch of the code under test from the fake until the test ends. */
+function useFetch(fake: (input: RequestInfo | URL) => Effect.Effect<Response>) {
+  return Effect.acquireRelease(
+    Effect.sync(() => {
+      const original = globalThis.fetch;
+      globalThis.fetch = (input) => runTestPromise(fake(input));
+      return original;
     }),
+    (original) =>
+      Effect.sync(() => {
+        globalThis.fetch = original;
+      }),
   );
-  assert.equal(
-    withParent.DYLD_LIBRARY_PATH,
-    [lib, server, "/usr/lib"].join(path.delimiter),
+}
+
+const sha256Hex = Effect.fn("sha256Hex")(function* (data: Uint8Array | string) {
+  const digest = yield* Digest.Digest;
+  const bytes =
+    typeof data === "string" ? new TextEncoder().encode(data) : data;
+  const hash = yield* digest.digest(Digest.sha256, bytes);
+  return Hex.encode(hash);
+});
+
+/** An Electron app whose data paths all point at the directory. */
+function fakeApp(directory: string): App {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
+  return {
+    getAppPath: () => directory,
+    getPath: () => directory,
+  } as unknown as App;
+}
+
+const tempApp = Effect.fn("tempApp")(function* (prefix: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const directory = yield* fs.makeTempDirectoryScoped({ prefix });
+  return { app: fakeApp(directory), directory };
+});
+
+/** Writes a fake Java that exits at once, so startup fails after the jar check. */
+const writeFailingJava = Effect.fn("writeFailingJava")(function* (
+  localData: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const javaHome =
+    process.platform === "darwin"
+      ? path.join(localData, "jvm-25", "Contents", "Home")
+      : path.join(localData, "jvm-25");
+  yield* fs.makeDirectory(path.join(javaHome, "bin"), { recursive: true });
+  yield* fs.writeFileString(
+    path.join(javaHome, "bin", "java"),
+    "#!/bin/sh\nexit 1\n",
+    { mode: 0o755 },
   );
 });
+
+function errorMessage(error: unknown): string {
+  assert.ok(error instanceof Error);
+  return error.message;
+}
+
+// The fake Java is a shell script, which Windows cannot run.
+const unixTest = process.platform === "win32" ? effectTest.skip : effectTest;
+
+effectTest(
+  "failed JVM extraction removes its archive and directory before startup is released",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { app, directory } = yield* tempApp("soulfire-preparation-");
+      const archive = new TextEncoder().encode("invalid zip archive");
+      const checksum = yield* sha256Hex(archive);
+      let downloads = 0;
+      yield* useFetch((input) =>
+        Effect.sync(() => {
+          if (requestUrl(input).startsWith("https://api.adoptium.net/"))
+            return Response.json([
+              {
+                binary: {
+                  package: {
+                    checksum,
+                    link: "https://example.test/jvm.zip",
+                  },
+                },
+                release_name: "test-jvm",
+              },
+            ]);
+          assert.equal(requestUrl(input), "https://example.test/jvm.zip");
+          downloads++;
+          return new Response(archive);
+        }),
+      );
+      const state = createIntegratedServerState();
+      for (let attempt = 0; attempt < 2; attempt++) {
+        yield* rejectionOf(() =>
+          runIntegratedServer(app, state, [], { type: "official" }, "2.11.0"),
+        );
+        for (const suffix of [".download", ".extract"]) {
+          const leftover = path.join(
+            directory,
+            "local-data",
+            `jvm-25${suffix}`,
+          );
+          const left = yield* fs.exists(leftover);
+          assert.equal(left, false);
+        }
+        assert.equal(state.startup, null);
+        assert.equal(state.child, null);
+        assert.equal(state.diagnostics.status, "failed");
+      }
+      assert.equal(downloads, 2);
+    }),
+  { layer: testLayer },
+);
+
+unixTest(
+  "a verified jar starts without fetching release metadata",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { app, directory } = yield* tempApp("soulfire-offline-jar-");
+      const requests: string[] = [];
+      yield* useFetch((input) =>
+        Effect.suspend(() => {
+          requests.push(requestUrl(input));
+          return Effect.die(new TypeError("Failed to fetch"));
+        }),
+      );
+      const localData = path.join(directory, "local-data");
+      yield* writeFailingJava(localData);
+      const jarPath = path.join(
+        localData,
+        "jars",
+        "SoulFireDedicated-2.11.0.jar",
+      );
+      yield* fs.makeDirectory(path.dirname(jarPath), { recursive: true });
+      yield* fs.writeFileString(jarPath, "verified jar");
+      const checksum = yield* sha256Hex("verified jar");
+      yield* fs.writeFileString(`${jarPath}.sha256`, checksum);
+      const state = createIntegratedServerState();
+
+      const failure = yield* rejectionOf(() =>
+        runIntegratedServer(app, state, [], { type: "official" }, "2.11.0"),
+      );
+
+      assert.equal(
+        errorMessage(failure),
+        "Java exited with code 1 before SoulFire finished loading.",
+      );
+      assert.deepEqual(requests, []);
+      assert.ok(
+        state.diagnostics.logs.some(
+          (log) => log.message === "SoulFire already downloaded and verified",
+        ),
+      );
+    }),
+  { layer: testLayer },
+);
+
+effectTest(
+  "incomplete JVM metadata fails startup with a clear message",
+  () =>
+    Effect.gen(function* () {
+      const { app } = yield* tempApp("soulfire-jvm-meta-");
+      yield* useFetch(() =>
+        Effect.sync(() => Response.json({ message: "not a list" })),
+      );
+      const state = createIntegratedServerState();
+
+      const failure = yield* rejectionOf(() =>
+        runIntegratedServer(app, state, [], { type: "official" }, "2.11.0"),
+      );
+
+      assert.equal(errorMessage(failure), "JVM metadata was incomplete");
+      assert.equal(state.diagnostics.error, "JVM metadata was incomplete");
+      assert.equal(state.diagnostics.status, "failed");
+    }),
+  { layer: testLayer },
+);
+
+unixTest(
+  "a jar download with the wrong checksum is removed and keeps the old jar",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { app, directory } = yield* tempApp("soulfire-jar-checksum-");
+      const expected = yield* sha256Hex("expected jar");
+      yield* useFetch((input) =>
+        Effect.sync(() =>
+          requestUrl(input).startsWith("https://api.github.com/")
+            ? Response.json({
+                assets: [
+                  {
+                    name: "SoulFireDedicated-2.11.0.jar",
+                    digest: `sha256:${expected}`,
+                  },
+                ],
+              })
+            : new Response("tampered jar"),
+        ),
+      );
+      const localData = path.join(directory, "local-data");
+      yield* writeFailingJava(localData);
+      const jarPath = path.join(
+        localData,
+        "jars",
+        "SoulFireDedicated-2.11.0.jar",
+      );
+      yield* fs.makeDirectory(path.dirname(jarPath), { recursive: true });
+      yield* fs.writeFileString(jarPath, "old jar");
+      const state = createIntegratedServerState();
+
+      const failure = yield* rejectionOf(() =>
+        runIntegratedServer(app, state, [], { type: "official" }, "2.11.0"),
+      );
+
+      assert.equal(
+        errorMessage(failure),
+        "SoulFire jar checksum verification failed",
+      );
+      const kept = yield* fs.readFileString(jarPath);
+      assert.equal(kept, "old jar");
+      const download = yield* fs.exists(`${jarPath}.download`);
+      assert.equal(download, false);
+      assert.equal(state.startup, null);
+      assert.equal(state.diagnostics.status, "failed");
+    }),
+  { layer: testLayer },
+);
+
+effectTest(
+  "a custom jar ID that is not a hash cannot choose the data directory",
+  () =>
+    Effect.gen(function* () {
+      const { app } = yield* tempApp("soulfire-custom-id-");
+      const state = createIntegratedServerState();
+
+      const failure = yield* rejectionOf(() =>
+        runIntegratedServer(
+          app,
+          state,
+          [],
+          { type: "custom", jarId: "../../../../outside" },
+          "2.11.0",
+        ),
+      );
+
+      assert.match(errorMessage(failure), /no longer available/u);
+      assert.equal(state.diagnostics.dataDirectory, "");
+    }),
+  { layer: testLayer },
+);
+
+effectTest(
+  "the Java library path never includes the working directory",
+  () =>
+    Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const delimiter = process.platform === "win32" ? ";" : ":";
+      const javaHome = path.join("/opt", "java");
+      const lib = path.join(javaHome, "lib");
+      const server = path.join(javaHome, "lib", "server");
+      const withoutParent = yield* integratedServerEnvironment(javaHome, {});
+      assert.equal(
+        withoutParent.LD_LIBRARY_PATH,
+        [lib, server].join(delimiter),
+      );
+      const withParent = yield* integratedServerEnvironment(javaHome, {
+        DYLD_LIBRARY_PATH: `${delimiter}/usr/lib${delimiter}`,
+      });
+      assert.equal(
+        withParent.DYLD_LIBRARY_PATH,
+        [lib, server, "/usr/lib"].join(delimiter),
+      );
+    }),
+  { layer: testLayer },
+);
 
 const require = createRequire(__filename);
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- adm-zip is loaded with require so its types are declared here
@@ -281,107 +319,146 @@ function serverJar(marker: string): Buffer {
   return archive.toBuffer();
 }
 
-async function customJarFixture(context: {
-  after: (fn: () => unknown) => void;
-}) {
-  const directory = await mkdtemp(path.join(os.tmpdir(), "soulfire-custom-"));
-  context.after(() => rm(directory, { recursive: true, force: true }));
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
-  const app = {
-    getAppPath: () => directory,
-    getPath: () => directory,
-  } as unknown as App;
+const customJarFixture = Effect.fn("customJarFixture")(function* () {
+  const path = yield* Path.Path;
+  const { app, directory } = yield* tempApp("soulfire-custom-");
   return {
     app,
     directory,
     customJarsDir: path.join(directory, "local-data", "custom-jars"),
   };
-}
-
-test("parallel custom jar imports are all kept in the index", async (context) => {
-  const { app, directory, customJarsDir } = await customJarFixture(context);
-  const sources = await Promise.all(
-    ["a", "b", "c", "d"].map(async (name) => {
-      const source = path.join(directory, `${name}.jar`);
-      await writeFile(source, serverJar(name));
-      return source;
-    }),
-  );
-
-  const imported = await Promise.all(
-    sources.map((source) => importCustomSoulFireServerJar(app, source)),
-  );
-
-  const listed = await listCustomSoulFireServerJars(app);
-  assert.deepEqual(
-    listed.map((jar) => jar.id).toSorted(),
-    imported.map((jar) => jar.id).toSorted(),
-  );
-  // Only the stored jars and the index remain, without temporary files.
-  assert.deepEqual(
-    (await readdir(customJarsDir)).toSorted(),
-    [...imported.map((jar) => `${jar.id}.jar`), "index.json"].toSorted(),
-  );
 });
 
-test("importing replaces a damaged stored copy and rejects files without a manifest", async (context) => {
-  const { app, directory, customJarsDir } = await customJarFixture(context);
-  const source = path.join(directory, "server.jar");
-  const contents = serverJar("server");
-  await writeFile(source, contents);
-  const id = createHash("sha256").update(contents).digest("hex");
-  await mkdir(customJarsDir, { recursive: true });
-  await writeFile(path.join(customJarsDir, `${id}.jar`), "truncated");
-
-  const jar = await importCustomSoulFireServerJar(app, source);
-
-  assert.equal(jar.id, id);
-  assert.deepEqual(await readFile(jar.path), contents);
-
-  const invalid = path.join(directory, "invalid.jar");
-  await writeFile(invalid, "not a zip archive");
-  await assert.rejects(
-    importCustomSoulFireServerJar(app, invalid),
-    /not a valid jar/u,
-  );
-  assert.deepEqual((await readdir(customJarsDir)).toSorted(), [
-    `${id}.jar`,
-    "index.json",
-  ]);
+const sortedEntries = Effect.fn("sortedEntries")(function* (directory: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const entries = yield* fs.readDirectory(directory);
+  return entries.toSorted();
 });
 
-test("a damaged index is moved aside and removal cannot delete other files", async (context) => {
-  const { app, directory, customJarsDir } = await customJarFixture(context);
-  await mkdir(customJarsDir, { recursive: true });
-  const indexPath = path.join(customJarsDir, "index.json");
-  await writeFile(indexPath, "{ broken");
-
-  assert.deepEqual(await listCustomSoulFireServerJars(app), []);
-  assert.equal(await readFile(`${indexPath}.invalid`, "utf8"), "{ broken");
-
-  const outside = path.join(directory, "outside.txt");
-  await writeFile(outside, "keep");
-  const id = "a".repeat(64);
-  await writeFile(
-    indexPath,
-    JSON.stringify({
-      jars: [
-        {
-          id,
-          importedAt: "2026-01-01T00:00:00.000Z",
-          originalName: "server.jar",
-          path: outside,
-          sha256: id,
-          size: 4,
+effectTest(
+  "parallel custom jar imports are all kept in the index",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { app, directory, customJarsDir } = yield* customJarFixture();
+      const sources = yield* Effect.forEach(
+        ["a", "b", "c", "d"],
+        (name) => {
+          const source = path.join(directory, `${name}.jar`);
+          return fs.writeFile(source, serverJar(name)).pipe(Effect.as(source));
         },
-      ],
-    }),
-  );
-  await writeFile(path.join(customJarsDir, `${id}.jar`), "jar");
+        { concurrency: "unbounded" },
+      );
 
-  const [listed] = await listCustomSoulFireServerJars(app);
-  assert.equal(listed?.path, path.join(customJarsDir, `${id}.jar`));
-  await removeCustomSoulFireServerJar(app, id);
-  assert.equal(await readFile(outside, "utf8"), "keep");
-  assert.deepEqual(await listCustomSoulFireServerJars(app), []);
-});
+      const imported = yield* Effect.forEach(
+        sources,
+        (source) =>
+          Effect.promise(() => importCustomSoulFireServerJar(app, source)),
+        { concurrency: "unbounded" },
+      );
+
+      const listed = yield* Effect.promise(() =>
+        listCustomSoulFireServerJars(app),
+      );
+      assert.deepEqual(
+        listed.map((jar) => jar.id).toSorted(),
+        imported.map((jar) => jar.id).toSorted(),
+      );
+      // Only the stored jars and the index remain, without temporary files.
+      const entries = yield* sortedEntries(customJarsDir);
+      assert.deepEqual(
+        entries,
+        [...imported.map((jar) => `${jar.id}.jar`), "index.json"].toSorted(),
+      );
+    }),
+  { layer: testLayer },
+);
+
+effectTest(
+  "importing replaces a damaged stored copy and rejects files without a manifest",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { app, directory, customJarsDir } = yield* customJarFixture();
+      const source = path.join(directory, "server.jar");
+      const contents = serverJar("server");
+      yield* fs.writeFile(source, contents);
+      const id = yield* sha256Hex(contents);
+      yield* fs.makeDirectory(customJarsDir, { recursive: true });
+      yield* fs.writeFileString(
+        path.join(customJarsDir, `${id}.jar`),
+        "truncated",
+      );
+
+      const jar = yield* Effect.promise(() =>
+        importCustomSoulFireServerJar(app, source),
+      );
+
+      assert.equal(jar.id, id);
+      const stored = yield* fs.readFile(jar.path);
+      assert.deepEqual(Buffer.from(stored), contents);
+
+      const invalid = path.join(directory, "invalid.jar");
+      yield* fs.writeFileString(invalid, "not a zip archive");
+      const failure = yield* rejectionOf(() =>
+        importCustomSoulFireServerJar(app, invalid),
+      );
+      assert.match(errorMessage(failure), /not a valid jar/u);
+      const entries = yield* sortedEntries(customJarsDir);
+      assert.deepEqual(entries, [`${id}.jar`, "index.json"]);
+    }),
+  { layer: testLayer },
+);
+
+effectTest(
+  "a damaged index is moved aside and removal cannot delete other files",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { app, directory, customJarsDir } = yield* customJarFixture();
+      yield* fs.makeDirectory(customJarsDir, { recursive: true });
+      const indexPath = path.join(customJarsDir, "index.json");
+      yield* fs.writeFileString(indexPath, "{ broken");
+
+      const afterRepair = yield* Effect.promise(() =>
+        listCustomSoulFireServerJars(app),
+      );
+      assert.deepEqual(afterRepair, []);
+      const movedAside = yield* fs.readFileString(`${indexPath}.invalid`);
+      assert.equal(movedAside, "{ broken");
+
+      const outside = path.join(directory, "outside.txt");
+      yield* fs.writeFileString(outside, "keep");
+      const id = "a".repeat(64);
+      const index = stringifyJson({
+        jars: [
+          {
+            id,
+            importedAt: "2026-01-01T00:00:00.000Z",
+            originalName: "server.jar",
+            path: outside,
+            sha256: id,
+            size: 4,
+          },
+        ],
+      });
+      yield* fs.writeFileString(indexPath, index);
+      yield* fs.writeFileString(path.join(customJarsDir, `${id}.jar`), "jar");
+
+      const [listed] = yield* Effect.promise(() =>
+        listCustomSoulFireServerJars(app),
+      );
+      assert.equal(listed?.path, path.join(customJarsDir, `${id}.jar`));
+      yield* Effect.promise(() => removeCustomSoulFireServerJar(app, id));
+      const outsideText = yield* fs.readFileString(outside);
+      assert.equal(outsideText, "keep");
+      const afterRemoval = yield* Effect.promise(() =>
+        listCustomSoulFireServerJars(app),
+      );
+      assert.deepEqual(afterRemoval, []);
+    }),
+  { layer: testLayer },
+);

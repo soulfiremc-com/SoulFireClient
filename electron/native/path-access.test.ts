@@ -1,19 +1,17 @@
 import assert from "node:assert/strict";
-import path from "node:path";
 import { test } from "node:test";
 import * as NodePath from "@effect/platform-node/NodePath";
 import { Effect, Path } from "effect";
 import { effectTest } from "@/tests/effect-test";
 import { PathAccess, isPathWithin, withFilterExtension } from "./path-access";
 
-const root = path.resolve("/app/config");
-
 effectTest(
   "paths inside the app directory are allowed and traversal is blocked",
   () =>
     Effect.gen(function* () {
-      const nodePath = yield* Path.Path;
-      const access = new PathAccess(nodePath, () => [root]);
+      const path = yield* Path.Path;
+      const root = path.resolve("/app/config");
+      const access = new PathAccess(path, () => [root]);
       assert.equal(
         access.resolve(path.join(root, "profiles", "a.json")),
         path.join(root, "profiles", "a.json"),
@@ -34,8 +32,9 @@ effectTest(
   "dialog picks grant only the chosen file or directory",
   () =>
     Effect.gen(function* () {
-      const nodePath = yield* Path.Path;
-      const access = new PathAccess(nodePath, () => [root]);
+      const path = yield* Path.Path;
+      const root = path.resolve("/app/config");
+      const access = new PathAccess(path, () => [root]);
       const picked = path.resolve("/home/user/Downloads/accounts.txt");
       const sibling = path.resolve("/home/user/Downloads/other.txt");
       assert.throws(() => access.resolve(picked));
@@ -59,12 +58,10 @@ effectTest(
   "a name that starts with two dots stays inside the root",
   () =>
     Effect.gen(function* () {
-      const nodePath = yield* Path.Path;
-      assert.equal(
-        isPathWithin(nodePath, root, path.join(root, "..hidden")),
-        true,
-      );
-      assert.equal(isPathWithin(nodePath, root, path.dirname(root)), false);
+      const path = yield* Path.Path;
+      const root = path.resolve("/app/config");
+      assert.equal(isPathWithin(path, root, path.join(root, "..hidden")), true);
+      assert.equal(isPathWithin(path, root, path.dirname(root)), false);
     }),
   { layer: NodePath.layer },
 );

@@ -1,13 +1,1 @@
-{
-  "electron/cast/session-manager.test.ts#node-builtin-import": 1,
-  "electron/native/integrated-server-pid.test.ts#async-function": 5,
-  "electron/native/integrated-server-pid.test.ts#node-builtin-import": 4,
-  "electron/native/integrated-server-process.test.ts#async-function": 12,
-  "electron/native/integrated-server-process.test.ts#global-json": 1,
-  "electron/native/integrated-server.test.ts#async-function": 15,
-  "electron/native/integrated-server.test.ts#global-json": 1,
-  "electron/native/integrated-server.test.ts#node-builtin-import": 3,
-  "electron/native/path-access.test.ts#node-builtin-import": 1,
-  "electron/native/secret-store.test.ts#async-function": 3,
-  "electron/quit-flow.test.ts#async-function": 4
-}
+{}

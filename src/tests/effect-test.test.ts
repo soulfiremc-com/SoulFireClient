@@ -8,6 +8,7 @@ import {
   Console,
   Context,
   Effect,
+  Exit,
   Fiber,
   Layer,
   Ref,
@@ -17,7 +18,13 @@ import {
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { TestClock, TestConsole } from "effect/testing";
 
-import { effectDescribe, effectTest, runEffectTest } from "@/tests/effect-test";
+import {
+  effectDescribe,
+  effectTest,
+  rejectionOf,
+  runEffectTest,
+  runTestPromise,
+} from "@/tests/effect-test";
 
 class Greeting extends Context.Service<Greeting, string>()(
   "soulfire/tests/effect-test.test/Greeting",
@@ -41,14 +48,6 @@ const fixture = Config.Boolean("EFFECT_TEST_FIXTURE").pipe(
   Config.withDefault(false),
 );
 
-// Runs a test body the way Bun would and gives the error it rejects with.
-const rejection = (run: () => Promise<void>) =>
-  Effect.promise(run).pipe(
-    Effect.sandbox,
-    Effect.flip,
-    Effect.map(Cause.squash),
-  );
-
 effectTest("runs finalizers after the test body", () =>
   Effect.gen(function* () {
     const events: string[] = [];
@@ -66,7 +65,7 @@ effectTest("runs finalizers after the test body", () =>
 
 effectTest("rejects with the original error and its message", () =>
   Effect.gen(function* () {
-    const failure = yield* rejection(() =>
+    const failure = yield* rejectionOf(() =>
       runEffectTest(() =>
         Effect.fail(Boom.make({ message: "the server is offline" })),
       ),
@@ -81,7 +80,7 @@ effectTest("reports every reason when the cause holds several", () =>
     const cause = Cause.fail(Boom.make({ message: "first failure" })).pipe(
       Cause.combine(Cause.die(new Error("second failure"))),
     );
-    const failure = yield* rejection(() =>
+    const failure = yield* rejectionOf(() =>
       runEffectTest(() => Effect.failCause(cause)),
     );
     expect(failure).not.toBeInstanceOf(Boom);
@@ -146,6 +145,15 @@ effectTest(
       expect(lines).toStrictEqual(["server connected"]);
     }),
   { testServices: true },
+);
+
+effectTest("rejectionOf fails the test when the Promise resolves", () =>
+  Effect.gen(function* () {
+    const exit = yield* Effect.exit(
+      rejectionOf(() => runTestPromise(Effect.void)),
+    );
+    expect(Exit.isFailure(exit)).toBe(true);
+  }),
 );
 
 effectTest.skip("skips a test", () =>
