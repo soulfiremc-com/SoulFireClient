@@ -3,7 +3,7 @@ import { mock, test } from "bun:test";
 import { create } from "@bufbuild/protobuf";
 import { createRouterTransport, type Transport } from "@connectrpc/connect";
 import { QueryClient } from "@tanstack/react-query";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Stream } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import {
   BotDesiredState,
@@ -21,7 +21,7 @@ import {
   InstanceInfoSchema,
 } from "@/generated/soulfire/instance_pb";
 import { convertFromInstanceProto } from "./types";
-import { effectTest } from "@/tests/effect-test";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { deferred } from "@/tests/deferred";
 
 // i18n.ts and posthog.ts need Vite build-time globals. This matches the mocks
@@ -189,15 +189,20 @@ function recordingTransport() {
         deactivations.push(request);
         return {};
       },
-      async *activateScript(request) {
-        activations.push(`${request.instanceId}/${request.scriptId}`);
-        yield {
+      activateScript: (request) =>
+        Stream.make({
           event: {
-            case: "scriptStarted",
+            case: "scriptStarted" as const,
             value: { scriptId: request.scriptId },
           },
-        };
-      },
+        }).pipe(
+          Stream.onStart(
+            Effect.sync(() => {
+              activations.push(`${request.instanceId}/${request.scriptId}`);
+            }),
+          ),
+          Stream.toAsyncIterable,
+        ),
     });
   });
   return { transport, desired, restarts, deactivations, activations };
@@ -351,10 +356,14 @@ effectTest(
       const released = deferred();
       const transport = createRouterTransport((router) => {
         router.service(BotService, {
-          setBotsDesiredState: async (request) => {
-            await released.promise;
-            return { bots: request.botIds.map((profileId) => ({ profileId })) };
-          },
+          setBotsDesiredState: (request) =>
+            runTestPromise(
+              released.await.pipe(
+                Effect.as({
+                  bots: request.botIds.map((profileId) => ({ profileId })),
+                }),
+              ),
+            ),
         });
       });
       const registry = AtomRegistry.make({
