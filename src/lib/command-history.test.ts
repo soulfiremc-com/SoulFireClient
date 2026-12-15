@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { stringifyJson } from "./json";
 import {
   COMMAND_HISTORY_KEY,
   appendCommandHistory,
@@ -17,7 +18,7 @@ const read = (value: string | null) =>
   readCommandHistory(COMMAND_HISTORY_KEY, { getItem: () => value });
 
 const token = (payload: object) =>
-  `header.${btoa(JSON.stringify(payload)).replaceAll("=", "").replaceAll("+", "-").replaceAll("/", "_")}.signature`;
+  `header.${btoa(stringifyJson(payload)).replaceAll("=", "").replaceAll("+", "-").replaceAll("/", "_")}.signature`;
 
 function memoryStorage(values: Record<string, string>) {
   const map = new Map(Rec.toEntries(values));
@@ -99,14 +100,14 @@ test("history loading tolerates corruption while retaining valid entries", () =>
   for (const value of [null, "{", "null", "{}"])
     assert.deepEqual(read(value), []);
   assert.deepEqual(
-    read(JSON.stringify([null, 17, "1", {}, "", "  ", "2"])).map(Number),
+    read(stringifyJson([null, 17, "1", {}, "", "  ", "2"])).map(Number),
     [1, 2],
   );
 });
 
 test("loading and appending retain the latest hundred entries without mutation", () => {
   const history = read(
-    JSON.stringify(Array.from({ length: 120 }, (_, i) => String(i))),
+    stringifyJson(Array.from({ length: 120 }, (_, i) => String(i))),
   );
   const next = appendCommandHistory(history, "120");
   assert.deepEqual(

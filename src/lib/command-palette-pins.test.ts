@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { stringifyJson } from "./json";
 import type { PaletteCommand } from "./command-palette";
 import {
   findUnresolvedPalettePins,
@@ -53,7 +54,7 @@ test("pins persist only IDs and project scope, and survive a reload", () => {
   const key = palettePinKey("https://server.test", "user-1");
   let pins = togglePalettePin([], stopBots) ?? [];
   pins = togglePalettePin(pins, darkTheme) ?? [];
-  storage.setItem(key, JSON.stringify(pins));
+  storage.setItem(key, stringifyJson(pins));
   const stored = storage.getItem(key) ?? "";
   assert.doesNotMatch(stored, /botIds|operation|destination/u);
   assert.deepEqual(readPalettePins(storage, key), [
@@ -73,7 +74,7 @@ test("stored pins are validated, deduplicated, and bounded", () => {
   const pins = readPalettePins(
     {
       getItem: () =>
-        JSON.stringify([
+        stringifyJson([
           { id: "a" },
           { id: "a", projectId: "farm" },
           { id: "" },

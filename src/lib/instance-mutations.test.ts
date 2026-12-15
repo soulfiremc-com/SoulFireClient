@@ -24,7 +24,7 @@ import {
   setInstanceFriendlyName,
   updateBotConfigEntry,
 } from "./instance-mutations.ts";
-import { effectTest } from "@/tests/effect-test";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { deferred } from "@/tests/deferred";
 
 const instanceId = "instance";
@@ -100,10 +100,10 @@ effectTest(
       const poll = client
         .fetchQuery({
           queryKey: infoKey,
-          queryFn: async () => {
-            await pollGate.promise;
-            return cachedInfo("Before");
-          },
+          queryFn: () =>
+            runTestPromise(
+              pollGate.await.pipe(Effect.as(cachedInfo("Before"))),
+            ),
         })
         .catch(() => undefined);
 

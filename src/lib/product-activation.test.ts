@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { DateTime } from "effect";
 import { QueryClient } from "@tanstack/react-query";
 import { create } from "@bufbuild/protobuf";
 import {
@@ -24,7 +25,7 @@ test("activation requires a connected, spawned bot and an authenticated user", (
   const events: { event: string; properties: object }[] = [];
   const tracker = createProductActivationTracker({
     surface: "desktop",
-    now: () => new Date("2026-11-01T12:00:00Z"),
+    now: () => DateTime.toDateUtc(DateTime.makeUnsafe("2026-11-01T12:00:00Z")),
     capture: (event, properties) => {
       events.push({ event, properties });
       return true;

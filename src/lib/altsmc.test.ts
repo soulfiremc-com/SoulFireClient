@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect, Layer, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
-import { effectTest } from "@/tests/effect-test";
+import { stringifyJson } from "@/lib/json";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 import {
   ALTSMC_REFERRAL_CODE,
   AltsmcApiError,
@@ -112,7 +113,7 @@ const item = {
 };
 
 function json(data: unknown, status = 200, retryAfter?: string) {
-  const response: ProviderResponse = { status, body: JSON.stringify(data) };
+  const response: ProviderResponse = { status, body: stringifyJson(data) };
   if (retryAfter !== undefined) response.retryAfter = retryAfter;
   return response;
 }
@@ -131,11 +132,14 @@ function mock(
   handler: (request: ProviderRequest, url: URL) => ProviderResponse,
 ) {
   const requests: ProviderRequest[] = [];
-  const fetcher: ProviderFetch = async (request) => {
-    validateProviderRequest(request);
-    requests.push(request);
-    return handler(request, new URL(request.url));
-  };
+  const fetcher: ProviderFetch = (request) =>
+    runTestPromise(
+      Effect.sync(() => {
+        validateProviderRequest(request);
+        requests.push(request);
+        return handler(request, new URL(request.url));
+      }),
+    );
   return { requests, fetcher };
 }
 

@@ -1,14 +1,20 @@
 import { beforeAll, expect, test } from "bun:test";
+import { Effect } from "effect";
 import { init } from "i18next";
 import cast from "../../locales/en-US/cast.json";
 import { castErrorMessage } from "./cast-client";
+import { runTestPromise } from "@/tests/effect-test";
 
-beforeAll(async () => {
-  await init({
-    lng: "en-US",
-    resources: { "en-US": { cast } },
-  });
-});
+beforeAll(() =>
+  runTestPromise(
+    Effect.promise(() =>
+      init({
+        lng: "en-US",
+        resources: { "en-US": { cast } },
+      }),
+    ),
+  ),
+);
 
 test("Cast error codes from the desktop process are translated", () => {
   expect(castErrorMessage("receiverNoResponse")).toBe(

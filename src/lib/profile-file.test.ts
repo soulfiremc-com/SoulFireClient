@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { create, equals } from "@bufbuild/protobuf";
 import { Effect, Schema } from "effect";
 import { effectTest } from "@/tests/effect-test";
@@ -157,24 +156,28 @@ effectTest(
     }),
 );
 
-test("configuration export retains credentials and account metadata, but omits project metadata", () => {
-  const source = convertToInstanceProto(profile(123n));
-  source.persistentMetadata = [
-    create(SettingsNamespaceSchema, { namespace: "project-metadata" }),
-  ];
-  const serialized = serializeProfileFile(convertFromInstanceProto(source));
-  const exported = parseProfileFile(serialized);
+effectTest(
+  "configuration export retains credentials and account metadata, but omits project metadata",
+  () =>
+    Effect.gen(function* () {
+      const source = convertToInstanceProto(profile(123n));
+      source.persistentMetadata = [
+        create(SettingsNamespaceSchema, { namespace: "project-metadata" }),
+      ];
+      const serialized = serializeProfileFile(convertFromInstanceProto(source));
+      const exported = parseProfileFile(serialized);
 
-  assert.deepEqual(
-    exported.accounts[0]?.accountData,
-    source.accounts[0]?.accountData,
-  );
-  assert.deepEqual(
-    exported.accounts[0]?.persistentMetadata,
-    source.accounts[0]?.persistentMetadata,
-  );
-  assert.equal(exported.proxies[0]?.password, "qa-test-password");
-  const parsed: unknown = JSON.parse(serialized);
-  assert.ok(typeof parsed === "object" && parsed !== null);
-  assert.equal("persistentMetadata" in parsed, false);
-});
+      assert.deepEqual(
+        exported.accounts[0]?.accountData,
+        source.accounts[0]?.accountData,
+      );
+      assert.deepEqual(
+        exported.accounts[0]?.persistentMetadata,
+        source.accounts[0]?.persistentMetadata,
+      );
+      assert.equal(exported.proxies[0]?.password, "qa-test-password");
+      const parsed = yield* decodeJson(serialized);
+      assert.ok(isJsonObject(parsed));
+      assert.equal("persistentMetadata" in parsed, false);
+    }),
+);
