@@ -1,3 +1,5 @@
+import { forkApp, runAppPromise } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
 import {
   CastDevice,
   DEFAULT_SETTINGS,
@@ -18,7 +20,7 @@ import {
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import { Schema } from "effect";
+import { Console, Effect, Schema } from "effect";
 import {
   ArrowLeftIcon,
   ArrowUpRightIcon,
@@ -216,7 +218,12 @@ function CastPage() {
   // Discovery stops when the network blocks mDNS. Opening this page starts it
   // again; the desktop app ignores the request while discovery runs.
   useEffect(() => {
-    if (isDesktopApp()) void desktop.cast.discover().catch(console.error);
+    if (isDesktopApp())
+      forkApp(
+        externalCall(() => desktop.cast.discover()).pipe(
+          Effect.catch((error_) => Console.error(error_.cause)),
+        ),
+      );
   }, []);
   const [search, setSearch] = useState("");
   const [filter] = useDebouncedValue(search, { wait: 150 });
@@ -490,16 +497,18 @@ function ManualConnection({ instance }: { instance: string | undefined }) {
         .state?.devices.find(
           (device) => device.address === address && device.port === value.port,
         );
-      return connect
-        .mutateAsync(
-          known ?? {
-            id: `manual:${address}:${value.port}`,
-            name: address,
-            address,
-            port: value.port,
-          },
-        )
-        .catch(() => undefined);
+      return runAppPromise(
+        externalCall(() =>
+          connect.mutateAsync(
+            known ?? {
+              id: `manual:${address}:${value.port}`,
+              name: address,
+              address,
+              port: value.port,
+            },
+          ),
+        ).pipe(Effect.ignore),
+      );
     },
   });
   return (
@@ -589,7 +598,10 @@ function DisplayForm({ settings }: { settings: DisplaySettings }) {
   const form = useForm({
     defaultValues: settings,
     validators: { onSubmit: Schema.toStandardSchemaV1(DisplaySettings) },
-    onSubmit: ({ value }) => save.mutateAsync(value).catch(() => undefined),
+    onSubmit: ({ value }) =>
+      runAppPromise(
+        externalCall(() => save.mutateAsync(value)).pipe(Effect.ignore),
+      ),
   });
   const submit = useDebouncedCallback(
     () => {

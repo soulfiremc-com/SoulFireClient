@@ -63,6 +63,7 @@ effectTest("a window is never inspected to find its atom", () =>
     // a structural hash reads all its keys, which freezes the page.
     const win = new Proxy(fakeWindow(1000 / 60), {
       ownKeys: () => {
+        // oxlint-disable-next-line effect-native/no-throw -- The proxy trap must fail on any attempt to enumerate the window.
         throw new Error("the window was inspected");
       },
     });

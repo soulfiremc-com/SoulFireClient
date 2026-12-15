@@ -103,9 +103,11 @@ test("storage failures preserve activation and in-memory deduplication", () => {
     surface: "web",
     storage: {
       getItem: () => {
+        // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
         throw new Error("Storage blocked");
       },
       setItem: () => {
+        // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
         throw new Error("Storage blocked");
       },
     },

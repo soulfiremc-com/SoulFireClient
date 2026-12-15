@@ -14,6 +14,7 @@ import {
   Effect,
   Layer,
   Option,
+  Result,
   Schema,
   Schedule,
   type Scope,
@@ -141,7 +142,8 @@ export const makeCastTransport = (loadBindings: () => CastBindings) =>
 
         const request = (message: SenderMessage) =>
           Effect.callback<ReceiverMessage, CastError>((resume) => {
-            if (closed || !controller) {
+            const active = controller;
+            if (closed || !active) {
               resume(Effect.fail(castError("connectionClosed")));
               return undefined;
             }
@@ -160,9 +162,11 @@ export const makeCastTransport = (loadBindings: () => CastBindings) =>
                 );
               else resume(Effect.succeed(reply));
             });
-            try {
-              controller.send(message);
-            } catch (error) {
+            const sent = Result.try(() => {
+              active.send(message);
+            });
+            if (Result.isFailure(sent)) {
+              const error = sent.failure;
               fail(
                 castError(
                   error instanceof Error ? error.message : "sendFailed",

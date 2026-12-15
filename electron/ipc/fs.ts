@@ -150,10 +150,7 @@ export function createFsIpc(
 
   // A blocked path fails with the access error before any file call.
   const resolvePath = (targetPath: string) =>
-    Effect.try({
-      try: () => pathAccess.resolve(targetPath),
-      catch: (cause) => MainProcessCallError.make({ cause }),
-    });
+    Effect.fromResult(pathAccess.resolve(targetPath));
 
   const register = (handleIpc: HandleIpc) => {
     handleIpc("fs:mkdir", MkdirArgs, (_window, targetPath, options) =>
@@ -213,15 +210,12 @@ export function createFsIpc(
 
     handleIpc("fs:watch", FsWatchArgs, (senderWindow, targetPath, options) =>
       runMainProcessEffect(
-        Effect.suspend(() =>
-          startWatch(
-            nextWatchId++,
-            senderWindow.webContents.id,
-            pathAccess.resolve(targetPath),
-            {
+        resolvePath(targetPath).pipe(
+          Effect.flatMap((resolved) =>
+            startWatch(nextWatchId++, senderWindow.webContents.id, resolved, {
               delayMs: options?.delayMs ?? 0,
               recursive: options?.recursive !== false,
-            },
+            }),
           ),
         ),
       ),

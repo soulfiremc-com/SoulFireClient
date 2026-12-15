@@ -14,6 +14,9 @@ if (import.meta.hot) import.meta.hot.data.context = ScriptEditorContext;
 
 export function useScriptEditor() {
   const session = use(ScriptEditorContext);
-  if (!session) throw new Error("Script editor session is missing");
+  if (!session) {
+    // oxlint-disable-next-line effect-native/no-throw -- React must surface a missing provider during render to the nearest error boundary.
+    throw new Error("Script editor session is missing");
+  }
   return session;
 }

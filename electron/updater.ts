@@ -3,6 +3,7 @@ import electronLog from "electron-log";
 import electronUpdater from "electron-updater";
 import { Config, ConfigProvider, Effect, Option } from "effect";
 import {
+  attemptMainProcessCall,
   MainProcessCallError,
   runMainProcessEffect,
 } from "./native/integrated-server-process";
@@ -197,5 +198,8 @@ export const startUpdater = Effect.fn("startUpdater")(function* (
   // The "error" handler above logs failed checks, for example when the device
   // is offline. The promise still rejects, so catch it to avoid an unhandled
   // rejection in the main process.
-  autoUpdater.checkForUpdates().catch(() => {});
+  yield* attemptMainProcessCall(() => autoUpdater.checkForUpdates()).pipe(
+    Effect.ignore,
+    Effect.forkDetach,
+  );
 });

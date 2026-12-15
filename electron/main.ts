@@ -25,10 +25,11 @@ import Store from "electron-store";
 import { getAppConfigDir, getAppLocalDataDir } from "./native/app-paths";
 import { CastSessionManager } from "./cast/session-manager";
 import { DEFAULT_SETTINGS, DisplaySettings } from "@soulfiremc/cast-protocol";
-import { Cause, Config, Effect, Option, Path, Schema } from "effect";
+import { Cause, Config, Effect, Option, Path, Result, Schema } from "effect";
 import { DiscordPresenceManager } from "./native/discord";
 import {
   createIntegratedServerState,
+  attemptMainProcessCall,
   killIntegratedServerEffect,
   runMainProcessEffect,
 } from "./native/integrated-server-process";
@@ -47,11 +48,11 @@ import {
 } from "./ipc/args";
 import { registerDialogIpc } from "./ipc/dialog";
 import { createFsIpc } from "./ipc/fs";
-import { createIpcRegistrar } from "./ipc/handle";
+import { createIpcRegistrar, IpcRequestError } from "./ipc/handle";
 import { registerIntegratedServerIpc } from "./ipc/integrated-server";
 import { registerProvidersIpc } from "./ipc/providers";
 import { registerSecretsIpc } from "./ipc/secrets";
-import { classifyDecryptError, SecretStore } from "./native/secret-store";
+import { SecretStore } from "./native/secret-store";
 import type { SavedApiKeyName } from "../src/lib/saved-api-key-names";
 import { createQuitFlow } from "./quit-flow";
 import {
@@ -126,22 +127,12 @@ const secretStore = new SecretStore(
   {
     // Linux falls back to a hardcoded password without a keyring. That is no
     // better than plain text, so the renderer keeps its own storage instead.
-    available: () =>
-      safeStorage
-        .isAsyncEncryptionAvailable()
-        .then(
-          (available) =>
-            available &&
-            !(
-              process.platform === "linux" &&
-              safeStorage.getSelectedStorageBackend() === "basic_text"
-            ),
-        ),
+    available: () => safeStorage.isAsyncEncryptionAvailable(),
+    secureBackend: () =>
+      process.platform !== "linux" ||
+      safeStorage.getSelectedStorageBackend() !== "basic_text",
     encrypt: (plainText) => safeStorage.encryptStringAsync(plainText),
-    decrypt: (encrypted) =>
-      safeStorage.decryptStringAsync(encrypted).catch((error: unknown) => {
-        throw classifyDecryptError(error);
-      }),
+    decrypt: (encrypted) => safeStorage.decryptStringAsync(encrypted),
   },
   {
     get: (name) => providerKeysStore.get("keys")[name],
@@ -244,14 +235,21 @@ function resolveAssetPath(path: Path.Path, relativePath: string): string {
   return path.join(basePath, relativePath);
 }
 
-function loadNativeImage(assetPath: string) {
-  const image = nativeImage.createFromPath(assetPath);
-  if (image.isEmpty()) {
-    throw new Error(`Failed to load icon asset: ${assetPath}`);
-  }
+class IconLoadError extends TaggedFailure<
+  IconLoadError,
+  { readonly brand: unique symbol }
+>()("IconLoadError", { message: Schema.String }) {}
 
-  return image;
-}
+const loadNativeImage = (assetPath: string) =>
+  Effect.sync(() => nativeImage.createFromPath(assetPath)).pipe(
+    Effect.filterOrFail(
+      (image) => !image.isEmpty(),
+      () =>
+        IconLoadError.make({
+          message: `Failed to load icon asset: ${assetPath}`,
+        }),
+    ),
+  );
 
 function appIconPath(path: Path.Path): string {
   return resolveAssetPath(
@@ -268,26 +266,20 @@ function trayIconPath(path: Path.Path): string {
     : appIconPath(path);
 }
 
-function windowIconOptions(path: Path.Path): {
+interface WindowIcon {
   icon?: string | NativeImage;
-} {
-  if (process.platform === "darwin") {
-    return {};
-  }
-
-  return {
-    icon:
-      process.platform === "win32"
-        ? appIconPath(path)
-        : loadNativeImage(appIconPath(path)),
-  };
 }
 
-function applyApplicationIcon(path: Path.Path): void {
-  if (process.platform === "darwin" && app.dock) {
-    app.dock.setIcon(loadNativeImage(appIconPath(path)));
-  }
-}
+const windowIconOptions = (
+  path: Path.Path,
+): Effect.Effect<WindowIcon, IconLoadError> => {
+  if (process.platform === "darwin") return Effect.succeed({});
+  if (process.platform === "win32")
+    return Effect.succeed({ icon: appIconPath(path) });
+  return loadNativeImage(appIconPath(path)).pipe(
+    Effect.map((icon) => ({ icon })),
+  );
+};
 
 function sendToMainWindow(channel: string, payload?: unknown): void {
   if (mainWindow === null || mainWindow.webContents.isDestroyed()) {
@@ -334,7 +326,7 @@ function isAllowedRendererUrl(target: string): boolean {
   return isRendererUrl(target, devServerUrl);
 }
 
-function validateIpcSender(event: IpcMainInvokeEvent): BrowserWindow {
+function validateIpcSender(event: IpcMainInvokeEvent) {
   const senderWindow = BrowserWindow.fromWebContents(event.sender);
   const senderFrame = event.senderFrame;
   const senderUrl = senderFrame?.url || event.sender.getURL();
@@ -348,11 +340,14 @@ function validateIpcSender(event: IpcMainInvokeEvent): BrowserWindow {
     !isMainFrame ||
     !isAllowedRendererUrl(senderUrl)
   ) {
-    throw new Error(`Blocked IPC from untrusted sender: ${senderUrl}`);
+    return Result.fail(
+      IpcRequestError.make({
+        message: `Blocked IPC from untrusted sender: ${senderUrl}`,
+      }),
+    );
   }
 
-  // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- Electron supplies the BrowserWindow and the checks above narrow it to the main window.
-  return senderWindow;
+  return Result.succeed(senderWindow);
 }
 
 const serveAppProtocol = Effect.fn("serveAppProtocol")(function* (
@@ -443,7 +438,7 @@ function registerPermissionHandlers(): void {
 }
 
 function registerSecurityHandlers(
-  path: Path.Path,
+  iconOptions: WindowIcon,
   fsIpc: ReturnType<typeof createFsIpc>,
 ): void {
   registerPermissionHandlers();
@@ -515,7 +510,7 @@ function registerSecurityHandlers(
             autoHideMenuBar: true,
             frame: false,
             backgroundColor: windowBackgroundColor(),
-            ...windowIconOptions(path),
+            ...iconOptions,
             webPreferences: {
               nodeIntegration: false,
               contextIsolation: true,
@@ -626,7 +621,8 @@ function updateWindowBackgrounds(): void {
 /** Opens the main window and loads the renderer into it. */
 const createMainWindow = Effect.fn("createMainWindow")(function* () {
   const path = yield* Path.Path;
-  const window = openMainWindow(path);
+  const iconOptions = yield* windowIconOptions(path);
+  const window = openMainWindow(path, iconOptions);
   yield* loadRenderer(window);
   return window;
 });
@@ -637,7 +633,10 @@ const loadRenderer = (window: BrowserWindow) =>
     catch: (cause) => MainWindowLoadError.make({ cause }),
   });
 
-function openMainWindow(path: Path.Path): BrowserWindow {
+function openMainWindow(
+  path: Path.Path,
+  iconOptions: WindowIcon,
+): BrowserWindow {
   const state = app.isPackaged
     ? loadStoredWindowState()
     : {
@@ -652,7 +651,7 @@ function openMainWindow(path: Path.Path): BrowserWindow {
     center: position === null,
     frame: false,
     height: state.height,
-    ...windowIconOptions(path),
+    ...iconOptions,
     minHeight: 500,
     minWidth: 940,
     show: false,
@@ -791,10 +790,10 @@ function persistWindowState(window: BrowserWindow): void {
   });
 }
 
-function createAppTray(path: Path.Path): void {
+const createAppTray = Effect.fn("createAppTray")(function* (path: Path.Path) {
   const iconPath = trayIconPath(path);
   const image =
-    process.platform === "win32" ? iconPath : loadNativeImage(iconPath);
+    process.platform === "win32" ? iconPath : yield* loadNativeImage(iconPath);
   if (process.platform === "darwin" && typeof image !== "string") {
     image.setTemplateImage(true);
   }
@@ -820,17 +819,20 @@ function createAppTray(path: Path.Path): void {
   tray.on("click", () => {
     focusMainWindow();
   });
-}
+});
 
 // The target comes from the renderer and is decoded before this runs.
 function windowTarget(
   sender: BrowserWindow,
   target: "pov" | undefined,
-): BrowserWindow {
-  if (target === undefined) return sender;
+): Result.Result<BrowserWindow, IpcRequestError> {
+  if (target === undefined) return Result.succeed(sender);
   const popup = povWindows.get(sender.webContents.id);
-  if (!popup || popup.isDestroyed()) throw new Error("POV window is closed");
-  return popup;
+  if (!popup || popup.isDestroyed())
+    return Result.fail(
+      IpcRequestError.make({ message: "POV window is closed" }),
+    );
+  return Result.succeed(popup);
 }
 
 function registerIpcHandlers(
@@ -845,7 +847,8 @@ function registerIpcHandlers(
   handleIpc("pov:set-captured", PovCaptureArgs, (owner, captured, target) => {
     if (captured) {
       const window = windowTarget(owner, target);
-      povInputOwners.set(window.webContents.id, { owner, target });
+      if (Result.isFailure(window)) return Promise.reject(window.failure);
+      povInputOwners.set(window.success.webContents.id, { owner, target });
     } else {
       for (const [id, capture] of povInputOwners) {
         if (capture.owner === owner && capture.target === target)
@@ -855,6 +858,7 @@ function registerIpcHandlers(
     // Native shortcut registration is optional. Some compositors cannot reserve
     // bare Escape; pointer capture must still work with Chromium's fallback.
     updatePovEscapeShortcut();
+    return undefined;
   });
 
   handleIpc("app:quit", NoArgs, () => {
@@ -922,7 +926,9 @@ function registerIpcHandlers(
 
   handleIpc("shell:open-external", StringArg, (_window, target) => {
     if (!isSafeExternalUrl(target)) {
-      throw new Error(`Blocked external URL: ${target}`);
+      return Promise.reject(
+        IpcRequestError.make({ message: `Blocked external URL: ${target}` }),
+      );
     }
     return shell.openExternal(target);
   });
@@ -938,7 +944,9 @@ function registerIpcHandlers(
         (directory) => path.resolve(directory) === resolved,
       )
     ) {
-      throw new Error(`Blocked opening path: ${resolved}`);
+      return Promise.reject(
+        IpcRequestError.make({ message: `Blocked opening path: ${resolved}` }),
+      );
     }
     return shell.openPath(resolved);
   });
@@ -954,20 +962,28 @@ function registerIpcHandlers(
     },
   }));
 
-  handleIpc("window:close", WindowArgs, (sender, target) => {
-    windowTarget(sender, target).close();
+  const handleWindow = (
+    channel: string,
+    action: (window: BrowserWindow) => unknown,
+  ) => {
+    handleIpc(channel, WindowArgs, (sender, target) => {
+      const window = windowTarget(sender, target);
+      if (Result.isFailure(window)) return Promise.reject(window.failure);
+      return action(window.success);
+    });
+  };
+  handleWindow("window:close", (window) => {
+    window.close();
   });
-  handleIpc("window:is-maximized", WindowArgs, (sender, target) =>
-    windowTarget(sender, target).isMaximized(),
-  );
-  handleIpc("window:maximize", WindowArgs, (sender, target) => {
-    windowTarget(sender, target).maximize();
+  handleWindow("window:is-maximized", (window) => window.isMaximized());
+  handleWindow("window:maximize", (window) => {
+    window.maximize();
   });
-  handleIpc("window:minimize", WindowArgs, (sender, target) => {
-    windowTarget(sender, target).minimize();
+  handleWindow("window:minimize", (window) => {
+    window.minimize();
   });
-  handleIpc("window:unmaximize", WindowArgs, (sender, target) => {
-    windowTarget(sender, target).unmaximize();
+  handleWindow("window:unmaximize", (window) => {
+    window.unmaximize();
   });
 }
 
@@ -1005,10 +1021,15 @@ const bootstrap = Effect.fn("bootstrap")(function* () {
   const pathAccess = new PathAccess(path, () => [getAppConfigDir(path, app)]);
   const fsIpc = createFsIpc(pathAccess, sendToMainWindow);
   app.setAppUserModelId(APP_ID);
-  applyApplicationIcon(path);
+  if (process.platform === "darwin" && app.dock) {
+    const dockIcon = yield* loadNativeImage(appIconPath(path));
+    app.dock.setIcon(dockIcon);
+  }
+  // Electron asks for popup options synchronously, so load the image before registering the handler.
+  const iconOptions = yield* windowIconOptions(path);
   restoreThemeSource();
   nativeTheme.on("updated", updateWindowBackgrounds);
-  registerSecurityHandlers(path, fsIpc);
+  registerSecurityHandlers(iconOptions, fsIpc);
   registerIpcHandlers(path, pathAccess, fsIpc);
   castManager.setSettings(
     Schema.decodeOption(DisplaySettings)(castSettingsStore.get("display")).pipe(
@@ -1023,10 +1044,10 @@ const bootstrap = Effect.fn("bootstrap")(function* () {
     if (quitFlow.beforeQuit()) event.preventDefault();
   });
 
-  const firstWindow = openMainWindow(path);
+  const firstWindow = openMainWindow(path, iconOptions);
   appStarted = true;
   yield* loadRenderer(firstWindow);
-  createAppTray(path);
+  yield* createAppTray(path);
   yield* startUpdater(
     () => mainWindow,
     (version) => {
@@ -1047,6 +1068,9 @@ const bootstrap = Effect.fn("bootstrap")(function* () {
 });
 
 if (hasSingleInstanceLock) {
-  // oxlint-disable-next-line unicorn/prefer-top-level-await -- the main process is bundled as CommonJS, which has no top-level await
-  void app.whenReady().then(() => runMainProcessEffect(bootstrap()));
+  void runMainProcessEffect(
+    attemptMainProcessCall(() => app.whenReady()).pipe(
+      Effect.andThen(bootstrap()),
+    ),
+  );
 }

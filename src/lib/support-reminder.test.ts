@@ -215,9 +215,11 @@ test("malformed state and unavailable storage do not interrupt the app or trigge
   }
   const storage = memoryStorage();
   storage.getItem = () => {
+    // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
     throw new Error("Storage blocked");
   };
   storage.setItem = () => {
+    // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
     throw new Error("Storage blocked");
   };
   const reminder = createSupportReminder({ storage });

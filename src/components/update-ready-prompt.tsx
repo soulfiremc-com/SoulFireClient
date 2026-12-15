@@ -1,3 +1,5 @@
+import { forkApp } from "@/lib/runtime";
+import { Effect } from "effect";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -30,13 +32,25 @@ export function UpdateReadyPrompt() {
         cancel: { label: t("updateReady.later"), onClick: () => {} },
       });
     };
-    void desktop.updates.getReady().then((version) => {
-      if (active && version !== null) show(version);
-    });
-    void desktop.updates.onReady(show).then((stop) => {
-      if (active) unlisten = stop;
-      else stop();
-    });
+    forkApp(
+      Effect.promise(() => desktop.updates.getReady()).pipe(
+        Effect.flatMap((version) =>
+          Effect.sync(() => {
+            if (active && version !== null) show(version);
+          }),
+        ),
+      ),
+    );
+    forkApp(
+      Effect.promise(() => desktop.updates.onReady(show)).pipe(
+        Effect.flatMap((stop) =>
+          Effect.sync(() => {
+            if (active) unlisten = stop;
+            else stop();
+          }),
+        ),
+      ),
+    );
     return () => {
       active = false;
       unlisten?.();

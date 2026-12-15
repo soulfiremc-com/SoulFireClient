@@ -82,7 +82,7 @@ export const Route = createFileRoute("/welcome")({
   beforeLoad: () => {
     // The welcome page runs a local server, which needs the desktop app.
     if (!isDesktopApp() || isDemo() || isAuthenticated()) {
-      // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router handles a thrown redirect
+      // oxlint-disable-next-line typescript/only-throw-error, effect-native/no-throw -- TanStack Router handles a thrown redirect
       throw redirect({ to: "/" });
     }
     return staticRouteChrome(

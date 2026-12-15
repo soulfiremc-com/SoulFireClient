@@ -1,4 +1,12 @@
-import { Clock, Deferred, Effect, FileSystem, Option, Schema } from "effect";
+import {
+  Clock,
+  Deferred,
+  Effect,
+  FileSystem,
+  Option,
+  Result,
+  Schema,
+} from "effect";
 import { execFile } from "./exec-file";
 import {
   type IntegratedProcess,
@@ -89,13 +97,11 @@ export const recordIntegratedServerPid = Effect.fn("recordIntegratedServerPid")(
 );
 
 function isAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    // EPERM means the process exists but belongs to another user.
-    return error instanceof Error && "code" in error && error.code === "EPERM";
-  }
+  const probe = Result.try(() => process.kill(pid, 0));
+  if (Result.isSuccess(probe)) return true;
+  // EPERM means the process exists but belongs to another user.
+  const error = probe.failure;
+  return error instanceof Error && "code" in error && error.code === "EPERM";
 }
 
 const commandLine = (pid: number) =>

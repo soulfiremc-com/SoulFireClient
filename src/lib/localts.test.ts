@@ -61,7 +61,7 @@ function mock(
   const fetcher: ProviderFetch = (request) =>
     runTestPromise(
       Effect.sync(() => {
-        validateProviderRequest(request);
+        assert.ok(Result.isSuccess(validateProviderRequest(request)));
         requests.push(request);
         const url = new URL(request.url);
         let data: unknown;
@@ -349,7 +349,7 @@ effectTest(
       const fetcher: ProviderFetch = (request) =>
         runTestPromise(
           Effect.sync(() => {
-            validateProviderRequest(request);
+            assert.ok(Result.isSuccess(validateProviderRequest(request)));
             requests.push(request);
             const base = { priceInCredits: 1, stock: 1, type: "Text" };
             return {

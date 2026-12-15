@@ -64,6 +64,7 @@ test("finishing or skipping the welcome page hides it for good", () => {
 test("unreadable storage never traps people on the welcome page", () => {
   const blocked = {
     getItem: () => {
+      // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
       throw new Error("SecurityError");
     },
   };

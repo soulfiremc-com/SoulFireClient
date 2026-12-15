@@ -63,7 +63,7 @@ function mock(
   const fetcher: ProviderFetch = (request) =>
     runTestPromise(
       Effect.sync(() => {
-        validateProviderRequest(request);
+        assert.ok(Result.isSuccess(validateProviderRequest(request)));
         requests.push(request);
         const path = new URL(request.url).pathname;
         let data: unknown;
@@ -303,10 +303,12 @@ test("the desktop bridge cannot retrieve or regenerate Fernan API keys", () => {
     ["user/key", "GET"],
     ["user/key/regenerate", "POST"],
   ] as const)
-    assert.throws(() => {
-      validateProviderRequest({
-        url: `https://api.fernan.club/api/v1/${path}`,
-        method,
-      });
-    });
+    assert.ok(
+      Result.isFailure(
+        validateProviderRequest({
+          url: `https://api.fernan.club/api/v1/${path}`,
+          method,
+        }),
+      ),
+    );
 });

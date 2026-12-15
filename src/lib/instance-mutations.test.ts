@@ -1,8 +1,9 @@
+import { externalCall } from "@/lib/external-call";
 import assert from "node:assert/strict";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
 import { QueryClient } from "@tanstack/react-query";
-import { Effect, Schema } from "effect";
+import { Fiber, Effect, Schema } from "effect";
 import { BotService } from "@/generated/soulfire/bot_pb";
 import { MinecraftAccountProto_AccountTypeProto } from "@/generated/soulfire/common_pb";
 import {
@@ -97,15 +98,15 @@ effectTest(
       client.setQueryData(infoKey, cachedInfo());
       const pollGate = deferred();
       // The poll read the server before the write, so it returns the old name.
-      const poll = client
-        .fetchQuery({
+      const poll = yield* externalCall(() =>
+        client.fetchQuery({
           queryKey: infoKey,
           queryFn: () =>
             runTestPromise(
               pollGate.await.pipe(Effect.as(cachedInfo("Before"))),
             ),
-        })
-        .catch(() => undefined);
+        }),
+      ).pipe(Effect.ignore, Effect.forkChild({ startImmediately: true }));
 
       yield* setInstanceFriendlyName(
         "After",
@@ -116,7 +117,7 @@ effectTest(
         listKey,
       );
       pollGate.resolve();
-      yield* Effect.promise(() => poll);
+      yield* Fiber.join(poll);
 
       assert.equal(
         client.getQueryData<InstanceInfoQueryData>(infoKey)?.friendlyName,
@@ -168,7 +169,11 @@ effectTest(
       const transport = createRouterTransport((router) => {
         router.service(InstanceService, {
           removeInstanceAccountsBatch() {
-            throw new ConnectError("Not allowed", Code.PermissionDenied);
+            return runTestPromise(
+              Effect.fail(
+                new ConnectError("Not allowed", Code.PermissionDenied),
+              ),
+            );
           },
         });
       });

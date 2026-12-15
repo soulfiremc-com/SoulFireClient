@@ -1,5 +1,5 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
-import { Effect, Record as Rec, Schema } from "effect";
+import { Effect, Record as Rec, Result, Schema } from "effect";
 import { Base64 } from "effect/encoding";
 
 export class ProviderRequestError extends TaggedFailure<
@@ -36,21 +36,11 @@ const connectionFailed = () =>
   ProviderRequestError.make({ message: "Provider connection failed" });
 
 export function executeProviderRequestEffect(
-  request: ProviderRequest,
+  input: unknown,
   fetcher: (input: string, init?: RequestInit) => Promise<Response> = fetch,
 ): Effect.Effect<ProviderResponse, ProviderRequestError> {
   return Effect.gen(function* () {
-    yield* Effect.try({
-      try: () => {
-        validateProviderRequest(request);
-      },
-      catch: (error) =>
-        ProviderRequestError.make({
-          message:
-            error instanceof Error ? error.message : "Invalid provider request",
-          cause: error,
-        }),
-    });
+    const request = yield* Effect.fromResult(validateProviderRequest(input));
     return yield* Effect.scoped(
       Effect.gen(function* () {
         // One signal covers the request and its body, so an interruption
@@ -109,7 +99,7 @@ export function executeProviderRequestEffect(
  * stops the request and fails it like a lost connection.
  */
 export function executeProviderRequestUntil(
-  request: ProviderRequest,
+  request: unknown,
   fetcher: (input: string, init?: RequestInit) => Promise<Response>,
   signal: AbortSignal,
 ): Effect.Effect<ProviderResponse, ProviderRequestError> {
@@ -196,16 +186,20 @@ const isProviderRequestShape = Schema.is(
 );
 
 // Header values are checked one by one below.
-const isHeaderObject = Schema.is(Schema.Record(Schema.String, Schema.Unknown));
+const isHeaderObject = Schema.is(Schema.Record(Schema.String, Schema.String));
+
+const invalid = (message: string) =>
+  Result.fail(ProviderRequestError.make({ message }));
 
 export function validateProviderRequest(
   value: unknown,
-): asserts value is ProviderRequest {
+): Result.Result<ProviderRequest, ProviderRequestError> {
   if (!isProviderRequestShape(value)) {
-    throw new Error("Invalid provider request");
+    return invalid("Invalid provider request");
   }
-  const url = new URL(value.url);
+  const url = URL.parse(value.url);
   if (
+    !url ||
     url.username ||
     url.password ||
     url.hash ||
@@ -216,14 +210,14 @@ export function validateProviderRequest(
         methods.includes(value.method),
     )
   )
-    throw new Error("Unsupported provider endpoint");
+    return invalid("Unsupported provider endpoint");
   if (
     value.body !== undefined &&
     (typeof value.body !== "string" ||
       value.body.length > 16_384 ||
       value.method !== "POST")
   ) {
-    throw new Error("Invalid provider request body");
+    return invalid("Invalid provider request body");
   }
   const allowedHeaders = new Set([
     "authorization",
@@ -236,18 +230,19 @@ export function validateProviderRequest(
     "x-api-key",
     "idempotency-key",
   ]);
-  const headers = value.headers === undefined ? {} : value.headers;
+  const { headers, body } = value;
+  if (headers === undefined) return Result.succeed({ ...value, body, headers });
   if (!isHeaderObject(headers)) {
-    throw new Error("Invalid provider request headers");
+    return invalid("Invalid provider request headers");
   }
   for (const [key, header] of Rec.toEntries(headers)) {
     if (
       !allowedHeaders.has(key.toLowerCase()) ||
-      typeof header !== "string" ||
       header.length > 8192 ||
       /[\r\n]/u.test(header)
     ) {
-      throw new Error("Invalid provider request headers");
+      return invalid("Invalid provider request headers");
     }
   }
+  return Result.succeed({ ...value, body, headers });
 }

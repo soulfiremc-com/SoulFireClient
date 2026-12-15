@@ -1,7 +1,9 @@
+import { useAtomAction } from "@/hooks/use-atom-action";
+import { runAppPromise } from "@/lib/runtime";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { pollingInterval } from "@/lib/polling-interval";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Number as Num } from "effect";
+import { Effect, Number as Num } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import {
   ChevronDownIcon,
@@ -400,7 +402,7 @@ function BotDialogPanel({
     screenId: dialog?.screenId,
   });
   const isPending = AsyncResult.isWaiting(useAtomValue(submitAtom));
-  const submit = useAtomSet(submitAtom, { mode: "promise" });
+  const submit = useAtomAction(submitAtom);
 
   return (
     <BotPanel
@@ -435,12 +437,17 @@ function BotDialogPanel({
             dialog={dialog}
             pending={isPending}
             onSubmit={(buttonIndex, inputValues) =>
-              submit({
-                queryClient,
-                buttonIndex,
-                inputValues,
-                expectedScreenId: dialog.screenId,
-              }).then((state) => state?.dialog)
+              runAppPromise(
+                submit({
+                  queryClient,
+                  buttonIndex,
+                  inputValues,
+                  expectedScreenId: dialog.screenId,
+                }).pipe(
+                  Effect.flatten,
+                  Effect.map((state) => state?.dialog),
+                ),
+              )
             }
           />
         </div>

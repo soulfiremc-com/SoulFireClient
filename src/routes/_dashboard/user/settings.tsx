@@ -1,5 +1,7 @@
+import { runAppPromise } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
 import { toFormSchema } from "@/lib/form-validation";
-import { Cause, Exit, Schema } from "effect";
+import { Effect, Cause, Exit, Schema } from "effect";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useAtomSet } from "@effect/atom-react";
 import { useForm } from "@tanstack/react-form";
@@ -279,7 +281,15 @@ function ProfileField({
         setSaveError({ value: fields.value, message, retry: !conflict });
         toast.error(message);
       };
-      return onSave(fields.value).then(settle);
+      return runAppPromise(
+        externalCall(() => onSave(fields.value)).pipe(
+          Effect.mapBoth({
+            onSuccess: settle,
+            onFailure: (failure) =>
+              failure.cause instanceof Error ? failure.cause : failure,
+          }),
+        ),
+      );
     },
   });
 

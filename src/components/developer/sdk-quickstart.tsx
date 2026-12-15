@@ -1,3 +1,4 @@
+import { forkApp } from "@/lib/runtime";
 import {
   ArrowUpRightIcon,
   CheckIcon,
@@ -13,7 +14,7 @@ import {
   UnplugIcon,
 } from "lucide-react";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { Option } from "effect";
+import { Effect, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { type SyntheticEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -131,9 +132,15 @@ export function SdkQuickstart({
   const copyToClipboard = useCopyToClipboard({ sensitive: true });
   const [copiedKey, markCopied] = useCopyFeedback();
   const copy = (key: string, text: string) => {
-    void copyToClipboard(text).then((copied) => {
-      if (copied) markCopied(key);
-    });
+    forkApp(
+      Effect.promise(() => copyToClipboard(text)).pipe(
+        Effect.flatMap((copied) =>
+          Effect.sync(() => {
+            if (copied) markCopied(key);
+          }),
+        ),
+      ),
+    );
   };
   const copyIcon = (key: string) =>
     copiedKey === key ? <CheckIcon /> : <ClipboardIcon />;

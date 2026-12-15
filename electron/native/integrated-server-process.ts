@@ -118,12 +118,12 @@ export function runMainProcessEffect<A, E>(
   effect: Effect.Effect<A, E, MainProcessServices>,
 ): Promise<A> {
   // oxlint-disable-next-line eslint/no-restricted-properties -- The main process entry point: Electron IPC, protocol and lifecycle callbacks must return Promises, and all of them run their Effects here.
-  return Effect.runPromiseExit(
-    effect.pipe(Effect.provide(mainProcessLayer)),
-  ).then((exit) => {
-    if (Exit.isFailure(exit)) throw startupFailure(exit.cause);
-    return exit.value;
-  });
+  return Effect.runPromise(
+    effect.pipe(
+      Effect.catchCause((cause) => cause.pipe(startupFailure, Effect.die)),
+      Effect.provide(mainProcessLayer),
+    ),
+  );
 }
 
 const MAX_LOG_LINES = 2000;

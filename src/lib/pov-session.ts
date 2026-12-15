@@ -177,8 +177,9 @@ export function startPovSession(
     const batchCaptured = captured;
     const requestKeyFrame = pendingKeyFrame;
     pendingKeyFrame = false;
-    try {
-      current.socket.send(
+    const socket = current.socket;
+    const sent = Result.try(() => {
+      socket.send(
         toBinary(
           PovInputRequestSchema,
           create(PovInputRequestSchema, {
@@ -202,10 +203,13 @@ export function startPovSession(
       lastSent = performance.now();
       lastCaptured = batchCaptured;
       lastAudioEnabled = audioEnabled;
-    } catch (error) {
-      if (attempt === current && !current.abort.signal.aborted)
-        reconnect(error);
-    }
+    });
+    if (
+      Result.isFailure(sent) &&
+      attempt === current &&
+      !current.abort.signal.aborted
+    )
+      reconnect(sent.failure);
   }
 
   const session = Effect.gen(function* () {
@@ -295,16 +299,20 @@ export function startPovSession(
           )
           .pipe(
             Stream.takeWhile(() => !stopped && !current.abort.signal.aborted),
-            Stream.runForEach((frame) =>
-              Effect.try({
+            Stream.runForEach((frame) => {
+              if (!current.socket && !frame.inputToken)
+                return Effect.fail(
+                  sessionFailure(
+                    new ConnectError(
+                      t("instance:bots.pov.inputUpdateServer"),
+                      Code.Unimplemented,
+                    ),
+                  ),
+                );
+              return Effect.try({
                 try: () => {
                   if (!current.socket) {
                     current.token = frame.inputToken;
-                    if (!current.token)
-                      throw new ConnectError(
-                        t("instance:bots.pov.inputUpdateServer"),
-                        Code.Unimplemented,
-                      );
                     const socket = new WebSocket(inputUrl);
                     current.socket = socket;
                     // oxlint-disable-next-line unicorn/prefer-add-event-listener -- the session keeps one handler per socket event and clears them when it releases the socket
@@ -327,16 +335,26 @@ export function startPovSession(
                     // oxlint-disable-next-line unicorn/prefer-add-event-listener -- the session keeps one handler per socket event and clears them when it releases the socket
                     socket.onmessage = (event: MessageEvent<unknown>) => {
                       if (attempt !== current) return;
-                      try {
-                        if (typeof event.data !== "string")
-                          throw new TypeError("Invalid input acknowledgement");
-                        const ack = BigInt(event.data);
-                        if (ack < current.acknowledged || ack > sequence)
-                          throw new Error("Invalid input acknowledgement");
-                        current.acknowledged = ack;
-                      } catch (error) {
-                        reconnect(error);
+                      const data = event.data;
+                      if (typeof data !== "string") {
+                        reconnect(
+                          new TypeError("Invalid input acknowledgement"),
+                        );
+                        return;
                       }
+                      const ack = Result.try(() => BigInt(data));
+                      if (Result.isFailure(ack)) {
+                        reconnect(ack.failure);
+                        return;
+                      }
+                      if (
+                        ack.success < current.acknowledged ||
+                        ack.success > sequence
+                      ) {
+                        reconnect(new Error("Invalid input acknowledgement"));
+                        return;
+                      }
+                      current.acknowledged = ack.success;
                     };
                     const handleSocketEnd = () => {
                       if (attempt !== current || current.abort.signal.aborted)
@@ -367,8 +385,8 @@ export function startPovSession(
                   onFrame(frame);
                 },
                 catch: sessionFailure,
-              }),
-            ),
+              });
+            }),
           );
         const deadline = Deferred.await(current.connected).pipe(
           Effect.timeoutOrElse({

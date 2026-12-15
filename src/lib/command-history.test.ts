@@ -125,6 +125,7 @@ test("storage failures do not prevent keeping history in memory", () => {
   assert.deepEqual(
     readCommandHistory(COMMAND_HISTORY_KEY, {
       getItem: () => {
+        // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
         throw new Error("Test failure");
       },
     }),
@@ -134,6 +135,7 @@ test("storage failures do not prevent keeping history in memory", () => {
   assert.doesNotThrow(() => {
     saveCommandHistory(COMMAND_HISTORY_KEY, history, {
       setItem: () => {
+        // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
         throw new Error("Test failure");
       },
     });

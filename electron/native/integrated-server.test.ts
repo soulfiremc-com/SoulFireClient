@@ -7,15 +7,16 @@ import type { App } from "electron";
 import { stringifyJson } from "@/lib/json.ts";
 import { effectTest, rejectionOf, runTestPromise } from "@/tests/effect-test";
 import {
-  importCustomSoulFireServerJar,
+  importCustomJar,
   integratedServerEnvironment,
   listCustomSoulFireServerJars,
   removeCustomSoulFireServerJar,
-  runIntegratedServer,
+  runIntegratedServerEffect,
 } from "./integrated-server";
 import {
   createIntegratedServerState,
   mainProcessLayer,
+  runMainProcessEffect,
 } from "./integrated-server-process";
 
 const testLayer = Layer.mergeAll(mainProcessLayer, Digest.layerWebCrypto);
@@ -120,7 +121,15 @@ effectTest(
       const state = createIntegratedServerState();
       for (let attempt = 0; attempt < 2; attempt++) {
         yield* rejectionOf(() =>
-          runIntegratedServer(app, state, [], { type: "official" }, "2.11.0"),
+          runMainProcessEffect(
+            runIntegratedServerEffect(
+              app,
+              state,
+              [],
+              { type: "official" },
+              "2.11.0",
+            ),
+          ),
         );
         for (const suffix of [".download", ".extract"]) {
           const leftover = path.join(
@@ -168,7 +177,15 @@ unixTest(
       const state = createIntegratedServerState();
 
       const failure = yield* rejectionOf(() =>
-        runIntegratedServer(app, state, [], { type: "official" }, "2.11.0"),
+        runMainProcessEffect(
+          runIntegratedServerEffect(
+            app,
+            state,
+            [],
+            { type: "official" },
+            "2.11.0",
+          ),
+        ),
       );
 
       assert.equal(
@@ -196,7 +213,15 @@ effectTest(
       const state = createIntegratedServerState();
 
       const failure = yield* rejectionOf(() =>
-        runIntegratedServer(app, state, [], { type: "official" }, "2.11.0"),
+        runMainProcessEffect(
+          runIntegratedServerEffect(
+            app,
+            state,
+            [],
+            { type: "official" },
+            "2.11.0",
+          ),
+        ),
       );
 
       assert.equal(errorMessage(failure), "JVM metadata was incomplete");
@@ -240,7 +265,15 @@ unixTest(
       const state = createIntegratedServerState();
 
       const failure = yield* rejectionOf(() =>
-        runIntegratedServer(app, state, [], { type: "official" }, "2.11.0"),
+        runMainProcessEffect(
+          runIntegratedServerEffect(
+            app,
+            state,
+            [],
+            { type: "official" },
+            "2.11.0",
+          ),
+        ),
       );
 
       assert.equal(
@@ -265,12 +298,14 @@ effectTest(
       const state = createIntegratedServerState();
 
       const failure = yield* rejectionOf(() =>
-        runIntegratedServer(
-          app,
-          state,
-          [],
-          { type: "custom", jarId: "../../../../outside" },
-          "2.11.0",
+        runMainProcessEffect(
+          runIntegratedServerEffect(
+            app,
+            state,
+            [],
+            { type: "custom", jarId: "../../../../outside" },
+            "2.11.0",
+          ),
         ),
       );
 
@@ -353,8 +388,7 @@ effectTest(
 
       const imported = yield* Effect.forEach(
         sources,
-        (source) =>
-          Effect.promise(() => importCustomSoulFireServerJar(app, source)),
+        (source) => importCustomJar(app, source),
         { concurrency: "unbounded" },
       );
 
@@ -392,9 +426,7 @@ effectTest(
         "truncated",
       );
 
-      const jar = yield* Effect.promise(() =>
-        importCustomSoulFireServerJar(app, source),
-      );
+      const jar = yield* importCustomJar(app, source);
 
       assert.equal(jar.id, id);
       const stored = yield* fs.readFile(jar.path);
@@ -402,9 +434,7 @@ effectTest(
 
       const invalid = path.join(directory, "invalid.jar");
       yield* fs.writeFileString(invalid, "not a zip archive");
-      const failure = yield* rejectionOf(() =>
-        importCustomSoulFireServerJar(app, invalid),
-      );
+      const failure = yield* Effect.flip(importCustomJar(app, invalid));
       assert.match(errorMessage(failure), /not a valid jar/u);
       const entries = yield* sortedEntries(customJarsDir);
       assert.deepEqual(entries, [`${id}.jar`, "index.json"]);

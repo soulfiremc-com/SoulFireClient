@@ -1,3 +1,4 @@
+import { runStoryEffect } from "@/stories-support/run-story-effect";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -64,7 +65,11 @@ function ShellPromptExample({ theme = "mocha" }: { theme?: string }) {
         tabCompleteCommand: (request) => {
           completions(request);
           if (request.command.startsWith("offline"))
-            throw new ConnectError("Failed to fetch", Code.Unavailable);
+            return runStoryEffect(
+              Effect.fail(
+                new ConnectError("Failed to fetch", Code.Unavailable),
+              ),
+            );
           const range = getCommandTokenRange(request.command, request.cursor);
           const prefix = request.command.slice(range.start, request.cursor);
           const candidates = request.command.startsWith("say ")
@@ -82,11 +87,17 @@ function ShellPromptExample({ theme = "mocha" }: { theme?: string }) {
         executeCommand: (request) => {
           commands(request);
           if (request.command === "fail")
-            throw new ConnectError("Command rejected");
+            return runStoryEffect(
+              Effect.fail(new ConnectError("Command rejected")),
+            );
           if (request.command === "position")
-            throw new ConnectError(
-              'Cannot invoke "LocalPlayer.position()" because "com.soulfiremc.server.bot.BotConnection.minecraft().player" is null',
-              Code.Internal,
+            return runStoryEffect(
+              Effect.fail(
+                new ConnectError(
+                  'Cannot invoke "LocalPlayer.position()" because "com.soulfiremc.server.bot.BotConnection.minecraft().player" is null',
+                  Code.Internal,
+                ),
+              ),
             );
           append(`> ${request.command}`);
           append(

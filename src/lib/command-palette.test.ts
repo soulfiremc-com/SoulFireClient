@@ -283,6 +283,7 @@ test("recents are deduplicated, bounded, validated, and resolved from the curren
     readPaletteRecents(
       {
         getItem: () => {
+          // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
           throw new Error("Storage denied");
         },
       },

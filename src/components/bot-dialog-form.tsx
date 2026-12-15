@@ -1,3 +1,5 @@
+import { forkApp } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
 import { type KeyboardEvent, type SubmitEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -24,7 +26,7 @@ import {
 } from "@/lib/server-input-draft";
 import { cn } from "@/lib/utils";
 
-import { Record as Rec } from "effect";
+import { Effect, Record as Rec } from "effect";
 
 function inputValue(input: DialogInput["input"]): string {
   switch (input.case) {
@@ -166,11 +168,16 @@ export function BotDialogForm({
       });
     };
     // Like an async caller, treat a thrown error as a failed submit.
-    void Promise.resolve()
-      .then(() => onSubmit(index, Rec.fromEntries(inputValues)))
-      .then(acknowledge, () => {
-        // The mutation reports the error. Keep all local drafts for a retry.
-      });
+    forkApp(
+      externalCall(() => onSubmit(index, Rec.fromEntries(inputValues))).pipe(
+        Effect.match({
+          onFailure: () => {
+            // The mutation reports the error. Keep all local drafts for a retry.
+          },
+          onSuccess: acknowledge,
+        }),
+      ),
+    );
   };
 
   return (

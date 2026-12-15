@@ -53,17 +53,15 @@ export class ProviderHttp extends Context.Service<
 const providerHttp: Context.Service.Shape<typeof ProviderHttp> = {
   request: (request) =>
     Effect.gen(function* () {
-      yield* Effect.try({
-        try: () => {
-          validateProviderRequest(request);
-        },
-        catch: () => ProviderApiError.new("network"),
-      });
-      if (isDesktopApp())
+      if (isDesktopApp()) {
+        yield* Effect.fromResult(validateProviderRequest(request)).pipe(
+          Effect.mapError(() => ProviderApiError.new("network")),
+        );
         return yield* Effect.tryPromise({
           try: (signal) => desktop.providers.request(request, signal),
           catch: () => ProviderApiError.new("network"),
         });
+      }
       return yield* executeProviderRequestEffect(request).pipe(
         Effect.mapError(() => ProviderApiError.new("network")),
       );

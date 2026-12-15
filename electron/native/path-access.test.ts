@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as NodePath from "@effect/platform-node/NodePath";
-import { Effect, Path } from "effect";
+import { Effect, Path, Result } from "effect";
 import { effectTest } from "@/tests/effect-test";
 import { PathAccess, isPathWithin, withFilterExtension } from "./path-access";
 
@@ -13,17 +13,21 @@ effectTest(
       const root = path.resolve("/app/config");
       const access = new PathAccess(path, () => [root]);
       assert.equal(
-        access.resolve(path.join(root, "profiles", "a.json")),
+        Result.getOrNull(access.resolve(path.join(root, "profiles", "a.json"))),
         path.join(root, "profiles", "a.json"),
       );
-      assert.equal(access.resolve(root), root);
-      assert.throws(() =>
-        access.resolve(path.join(root, "profiles", "..", "..", "secret")),
+      assert.equal(Result.getOrNull(access.resolve(root)), root);
+      assert.ok(
+        Result.isFailure(
+          access.resolve(path.join(root, "profiles", "..", "..", "secret")),
+        ),
       );
-      assert.throws(() => access.resolve(`${root}-other/file`));
-      assert.throws(() => access.resolve(path.resolve("/home/user/.bashrc")));
-      assert.throws(() => access.resolve(42));
-      assert.throws(() => access.resolve(""));
+      assert.ok(Result.isFailure(access.resolve(`${root}-other/file`)));
+      assert.ok(
+        Result.isFailure(access.resolve(path.resolve("/home/user/.bashrc"))),
+      );
+      assert.ok(Result.isFailure(access.resolve(42)));
+      assert.ok(Result.isFailure(access.resolve("")));
     }),
   { layer: NodePath.layer },
 );
@@ -37,16 +41,16 @@ effectTest(
       const access = new PathAccess(path, () => [root]);
       const picked = path.resolve("/home/user/Downloads/accounts.txt");
       const sibling = path.resolve("/home/user/Downloads/other.txt");
-      assert.throws(() => access.resolve(picked));
+      assert.ok(Result.isFailure(access.resolve(picked)));
       access.grantFile(picked);
-      assert.equal(access.resolve(picked), picked);
+      assert.equal(Result.getOrNull(access.resolve(picked)), picked);
       assert.equal(access.isGrantedFile(picked), true);
-      assert.throws(() => access.resolve(sibling));
+      assert.ok(Result.isFailure(access.resolve(sibling)));
 
       const directory = path.resolve("/home/user/exports");
       access.grantDirectory(directory);
       assert.equal(
-        access.resolve(path.join(directory, "a.txt")),
+        Result.getOrNull(access.resolve(path.join(directory, "a.txt"))),
         path.join(directory, "a.txt"),
       );
       assert.equal(access.isGrantedFile(path.join(directory, "a.txt")), false);

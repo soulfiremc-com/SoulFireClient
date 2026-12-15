@@ -1,3 +1,4 @@
+import { runTestPromise } from "@/tests/run-test-promise";
 import assert from "node:assert/strict";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
@@ -36,7 +37,8 @@ effectTest(
       const options = {
         queryKey: ["fleet"],
         queryFn: () => {
-          if (failing) throw new Error("Unavailable");
+          if (failing)
+            return runTestPromise(Effect.die(new Error("Unavailable")));
           return 2;
         },
         retry: false as const,
@@ -68,7 +70,8 @@ effectTest(
       const options = {
         queryKey: ["fleet"],
         queryFn: () => {
-          if (++attempts === 1) throw new Error("Unavailable");
+          if (++attempts === 1)
+            return runTestPromise(Effect.die(new Error("Unavailable")));
           retried.resolve();
           return recovery.promise;
         },
@@ -102,9 +105,8 @@ effectTest(
       const client = yield* makeQueryClient;
       const options = {
         queryKey: ["fleet"],
-        queryFn: (): number => {
-          throw new Error("Unavailable");
-        },
+        queryFn: (): Promise<number> =>
+          runTestPromise(Effect.die(new Error("Unavailable"))),
         retry: false as const,
         staleTime: Infinity,
       };
@@ -135,7 +137,7 @@ effectTest(
       const options = {
         queryKey: ["fleet"],
         queryFn: () => {
-          if (failure) throw failure;
+          if (failure) return runTestPromise(Effect.fail(failure));
           return 2;
         },
         retry: false as const,

@@ -23,7 +23,7 @@ const meta = {
     const original = globalThis.fetch;
     globalThis.fetch = (input) =>
       runStoryEffect(
-        Effect.sync(() => {
+        Effect.gen(function* () {
           const url = requestUrl(input);
           if (url === "https://ravealts.com/api/store/products")
             return Response.json({
@@ -47,7 +47,7 @@ const meta = {
                 },
               ],
             });
-          throw new Error(`Unexpected request: ${url}`);
+          return yield* Effect.die(new Error(`Unexpected request: ${url}`));
         }),
       );
     return () => {

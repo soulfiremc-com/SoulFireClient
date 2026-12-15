@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Effect, Layer, Schema } from "effect";
+import { Result, Effect, Layer, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { stringifyJson } from "@/lib/json";
 import { effectTest, runTestPromise } from "@/tests/effect-test";
@@ -135,7 +135,7 @@ function mock(
   const fetcher: ProviderFetch = (request) =>
     runTestPromise(
       Effect.sync(() => {
-        validateProviderRequest(request);
+        assert.ok(Result.isSuccess(validateProviderRequest(request)));
         requests.push(request);
         return handler(request, new URL(request.url));
       }),

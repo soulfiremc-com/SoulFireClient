@@ -158,7 +158,9 @@ effectTest(
         router.service(ScriptService, {
           createScript(request) {
             if (++attempts === 1)
-              throw new ConnectError("Unavailable", Code.Unavailable);
+              return runTestPromise(
+                Effect.fail(new ConnectError("Unavailable", Code.Unavailable)),
+              );
             return { script: { id: "retry-id", name: request.name } };
           },
         });

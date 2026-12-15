@@ -92,7 +92,9 @@ effectTest(
         router.service(BotService, {
           watchBotStatuses() {
             attempts++;
-            throw new ConnectError("", Code.NotFound);
+            return Stream.toAsyncIterable(
+              Stream.fail(new ConnectError("", Code.NotFound)),
+            );
           },
         });
       });
@@ -121,7 +123,10 @@ effectTest(
         router.service(BotService, {
           watchBotStatuses(_request, context) {
             attempts++;
-            if (attempts === 1) throw new ConnectError("", Code.Unavailable);
+            if (attempts === 1)
+              return Stream.toAsyncIterable(
+                Stream.fail(new ConnectError("", Code.Unavailable)),
+              );
             return events({
               event: {
                 case: "snapshot",
@@ -292,7 +297,9 @@ effectTest("permission and unsupported-stream failures never reconnect", () =>
         router.service(BotService, {
           watchBotStatuses() {
             attempts.set(code, (attempts.get(code) ?? 0) + 1);
-            throw new ConnectError("Unavailable", code);
+            return Stream.toAsyncIterable(
+              Stream.fail(new ConnectError("Unavailable", code)),
+            );
           },
         });
       });

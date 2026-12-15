@@ -100,6 +100,7 @@ effectTest(
       registry.set(atom, {
         ...activation(Stream.make("bad"), calls, "throws"),
         onEvent: () => {
+          // oxlint-disable-next-line effect-native/no-throw -- Model a synchronous exception inside the event handler.
           throw new Error("handler failed");
         },
       });

@@ -91,6 +91,7 @@ test("a GUI click stays pressed until the last canvas finger lifts", () => {
 test("pointer capture failures do not break touch input", () => {
   const ended = {
     setPointerCapture: () => {
+      // oxlint-disable-next-line effect-native/no-throw -- Simulate an exception from the synchronous pointer capture API.
       throw new DOMException("pointer ended", "InvalidStateError");
     },
   };
@@ -105,6 +106,7 @@ test("pointer capture failures do not break touch input", () => {
   assert.equal(captured, 7);
   const broken = {
     setPointerCapture: () => {
+      // oxlint-disable-next-line effect-native/no-throw -- Simulate an exception from the synchronous pointer capture API.
       throw new TypeError("unexpected");
     },
   };

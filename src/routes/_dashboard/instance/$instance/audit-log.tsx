@@ -1,3 +1,6 @@
+import { forkApp } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
+import { Effect } from "effect";
 import {
   queryOptions,
   useQuery,
@@ -124,19 +127,23 @@ export const Route = createFileRoute(
       props.context;
     // Reading the audit log needs its own permission. Without it the request
     // always fails.
-    void queryClient
-      .ensureQueryData(instanceInfoQueryOptions)
-      .then((instanceInfo) =>
-        hasInstancePermission(
-          instanceInfo,
-          InstancePermission.READ_INSTANCE_AUDIT_LOGS,
-        )
-          ? queryClient.prefetchQuery(auditLogQueryOptions)
-          : undefined,
-      )
-      .catch(() => {
-        // The page reads the project itself and shows its error state.
-      });
+    forkApp(
+      externalCall(() =>
+        queryClient.ensureQueryData(instanceInfoQueryOptions),
+      ).pipe(
+        Effect.flatMap((instanceInfo) =>
+          hasInstancePermission(
+            instanceInfo,
+            InstancePermission.READ_INSTANCE_AUDIT_LOGS,
+          )
+            ? externalCall(() =>
+                queryClient.prefetchQuery(auditLogQueryOptions),
+              )
+            : Effect.void,
+        ),
+        Effect.ignore,
+      ),
+    );
   },
   component: AuditLog,
 });

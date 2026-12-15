@@ -1,5 +1,8 @@
+import { useAtomAction } from "@/hooks/use-atom-action";
+import { forkApp, runAppPromise } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
 import { useAtomSet } from "@effect/atom-react";
-import { Number as Num, Option, Record as Rec } from "effect";
+import { Effect, Number as Num, Option, Record as Rec } from "effect";
 
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -101,16 +104,18 @@ export const Route = createFileRoute("/_dashboard/user/admin/users")({
     const { queryClient, clientDataQueryOptions, usersQueryOptions } =
       props.context;
     // Listing users needs READ_USER. Without it the request always fails.
-    void queryClient
-      .ensureQueryData(clientDataQueryOptions)
-      .then((clientInfo) =>
-        hasGlobalPermission(clientInfo, GlobalPermission.READ_USER)
-          ? queryClient.prefetchQuery(usersQueryOptions)
-          : undefined,
-      )
-      .catch(() => {
-        // The page reads client data itself and shows its error state.
-      });
+    forkApp(
+      externalCall(() =>
+        queryClient.ensureQueryData(clientDataQueryOptions),
+      ).pipe(
+        Effect.flatMap((clientInfo) =>
+          hasGlobalPermission(clientInfo, GlobalPermission.READ_USER)
+            ? externalCall(() => queryClient.prefetchQuery(usersQueryOptions))
+            : Effect.void,
+        ),
+        Effect.ignore,
+      ),
+    );
   },
   component: Users,
 });
@@ -439,12 +444,8 @@ function ExtraHeader(props: {
   const queryClient = useQueryClient();
   const transport = use(TransportContext);
   const { usersQueryOptions } = Route.useRouteContext();
-  const runRemove = useAtomSet(userBatchAtom("remove"), {
-    mode: "promise",
-  });
-  const runInvalidate = useAtomSet(userBatchAtom("invalidate"), {
-    mode: "promise",
-  });
+  const runRemove = useAtomAction(userBatchAtom("remove"));
+  const runInvalidate = useAtomAction(userBatchAtom("invalidate"));
 
   function confirmBatch(action: UserBatchAction) {
     if (transport === null) {
@@ -464,11 +465,20 @@ function ExtraHeader(props: {
         ),
       );
     };
-    return runBatch({
-      queryClient,
-      usersQueryKey: usersQueryOptions.queryKey,
-      users,
-    }).then(keepFailedSelected);
+    return runAppPromise(
+      runBatch({
+        queryClient,
+        usersQueryKey: usersQueryOptions.queryKey,
+        users,
+      }).pipe(
+        Effect.flatten,
+        Effect.flatMap((succeededIds) =>
+          Effect.sync(() => {
+            keepFailedSelected(succeededIds);
+          }),
+        ),
+      ),
+    );
   }
 
   const [removeOpen, setRemoveOpen] = useState(false);

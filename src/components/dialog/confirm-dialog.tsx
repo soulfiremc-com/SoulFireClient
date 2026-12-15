@@ -1,3 +1,6 @@
+import { forkApp } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
+import { Effect } from "effect";
 import { LoaderCircleIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -59,14 +62,17 @@ export function ConfirmDialog(props: {
               }
 
               setPending(true);
-              void result
-                .catch(() => {
-                  // The caller reports the error.
-                })
-                .finally(() => {
-                  setPending(false);
-                  props.onOpenChange(false);
-                });
+              forkApp(
+                externalCall(() => result).pipe(
+                  Effect.ignore,
+                  Effect.ensuring(
+                    Effect.sync(() => {
+                      setPending(false);
+                      props.onOpenChange(false);
+                    }),
+                  ),
+                ),
+              );
             }}
           >
             {pending && (

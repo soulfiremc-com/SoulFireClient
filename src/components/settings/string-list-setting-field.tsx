@@ -1,3 +1,6 @@
+import { forkApp } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
+import { Effect } from "effect";
 import { PlusIcon, TrashIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -84,32 +87,36 @@ function StringListInput(props: {
       edited: false,
       cleared: kept,
     }));
-    return (
-      Promise.resolve()
-        .then(() =>
-          props.changeCallback(getSavedStringListValues(entries, kept)),
-        )
-        // The setting mutation reports the failure.
-        .then(
-          () => true,
-          () => false,
-        )
-        .finally(() => {
-          setList((current) => ({ ...current, pending: current.pending - 1 }));
-        })
+    return externalCall(() =>
+      Promise.resolve(
+        props.changeCallback(getSavedStringListValues(entries, kept)),
+      ),
+    ).pipe(
+      Effect.isSuccess,
+      Effect.ensuring(
+        Effect.sync(() => {
+          setList((current) => ({
+            ...current,
+            pending: current.pending - 1,
+          }));
+        }),
+      ),
     );
   };
   const insertValue = (value: string) => {
     if (value.trim() === "") return;
     const revision = ++draftRevision.current;
     setNewEntryInput("");
-    void saveEntries([...list.entries, createStringListEntry(value)]).then(
-      (saved) => {
-        if (!saved && draftRevision.current === revision) {
-          setNewEntryInput(value);
-        }
-        return saved;
-      },
+    forkApp(
+      saveEntries([...list.entries, createStringListEntry(value)]).pipe(
+        Effect.flatMap((saved) =>
+          Effect.sync(() => {
+            if (!saved && draftRevision.current === revision) {
+              setNewEntryInput(value);
+            }
+          }),
+        ),
+      ),
     );
   };
   const updateId = (id: string, value: string) => {
@@ -124,22 +131,26 @@ function StringListInput(props: {
       edited: true,
       cleared,
     }));
-    saver.schedule(
-      { entries, cleared },
-      (next) => void saveEntries(next.entries, next.cleared),
-    );
+    saver.schedule({ entries, cleared }, (next) => {
+      forkApp(saveEntries(next.entries, next.cleared));
+    });
   };
   const deleteId = (id: string) => {
-    void saveEntries(list.entries.filter((entry) => entry.id !== id));
+    forkApp(saveEntries(list.entries.filter((entry) => entry.id !== id)));
   };
   const removeAll = () => {
     const previous = list.entries.filter(
       (entry) => !list.cleared.has(entry.id),
     );
-    void saveEntries([]).then((saved) => {
-      if (saved) showRemovedAll(previous);
-      return saved;
-    });
+    forkApp(
+      saveEntries([]).pipe(
+        Effect.flatMap((saved) =>
+          Effect.sync(() => {
+            if (saved) showRemovedAll(previous);
+          }),
+        ),
+      ),
+    );
   };
   const showRemovedAll = (previous: StringListEntry[]) => {
     toast.success(
@@ -151,7 +162,7 @@ function StringListInput(props: {
         action: {
           label: t("settingsPage.stringList.undo"),
           onClick: () => {
-            void saveEntries(previous, new Set());
+            forkApp(saveEntries(previous, new Set()));
           },
         },
       },

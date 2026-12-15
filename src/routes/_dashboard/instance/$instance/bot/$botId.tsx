@@ -1,3 +1,6 @@
+import { runAppPromise } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
+import { Effect } from "effect";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { pollingInterval } from "@/lib/polling-interval";
 import { create } from "@bufbuild/protobuf";
@@ -129,14 +132,22 @@ export const Route = createFileRoute(
       botInfoQueryOptions(props.params.instance, props.params.botId),
     );
 
-    return props.context.queryClient
-      .ensureQueryData(props.context.instanceInfoQueryOptions)
-      .then(
-        (instanceInfo) =>
-          instanceInfo.profile.accounts.find(
-            (account) => account.profileId === props.params.botId,
-          )?.lastKnownName ?? null,
-      );
+    return runAppPromise(
+      externalCall(() =>
+        props.context.queryClient.ensureQueryData(
+          props.context.instanceInfoQueryOptions,
+        ),
+      ).pipe(
+        Effect.mapBoth({
+          onSuccess: (instanceInfo) =>
+            instanceInfo.profile.accounts.find(
+              (account) => account.profileId === props.params.botId,
+            )?.lastKnownName ?? null,
+          onFailure: (failure) =>
+            failure.cause instanceof Error ? failure.cause : failure,
+        }),
+      ),
+    );
   },
   component: BotDetail,
 });

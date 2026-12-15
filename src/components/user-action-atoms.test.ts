@@ -1,3 +1,4 @@
+import { runTestPromise } from "@/tests/run-test-promise";
 import { expect, mock, spyOn } from "bun:test";
 import { create } from "@bufbuild/protobuf";
 import {
@@ -64,7 +65,9 @@ effectTest(
         router.service(UserService, {
           deleteUser: (request) => {
             if (request.id === "rejected")
-              throw new ConnectError("denied", Code.PermissionDenied);
+              return runTestPromise(
+                Effect.fail(new ConnectError("denied", Code.PermissionDenied)),
+              );
             return create(UserDeleteResponseSchema);
           },
         });
@@ -104,9 +107,10 @@ effectTest(
       const logged = spyOn(console, "error").mockReturnValue(undefined);
       const transport = createRouterTransport((router) => {
         router.service(UserService, {
-          createUser: () => {
-            throw new ConnectError("taken", Code.AlreadyExists);
-          },
+          createUser: () =>
+            runTestPromise(
+              Effect.fail(new ConnectError("taken", Code.AlreadyExists)),
+            ),
         });
       });
       const registry = makeRegistry(transport);

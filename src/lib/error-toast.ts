@@ -1,3 +1,6 @@
+import { forkApp } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
+import { Effect } from "effect";
 import { ConnectError } from "@connectrpc/connect";
 import { t } from "i18next";
 import { toast } from "sonner";
@@ -52,17 +55,21 @@ export function toastMutation<T>(
   messages: { loading: string; success: string; error: string },
 ): Promise<T> {
   const id = toast.loading(messages.loading);
-  promise.then(
-    () => {
-      toast.success(messages.success, { id });
-    },
-    (error: unknown) => {
-      if (isDemoReadOnlyError(error)) {
-        toast.dismiss(id);
-        return;
-      }
-      toastError(messages.error, error, { id });
-    },
+  forkApp(
+    externalCall(() => promise).pipe(
+      Effect.match({
+        onSuccess: () => {
+          toast.success(messages.success, { id });
+        },
+        onFailure: ({ cause: error }) => {
+          if (isDemoReadOnlyError(error)) {
+            toast.dismiss(id);
+            return;
+          }
+          toastError(messages.error, error, { id });
+        },
+      }),
+    ),
   );
   return promise;
 }

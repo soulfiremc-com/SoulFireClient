@@ -1,8 +1,5 @@
 import { Effect, Schema } from "effect";
-import {
-  executeProviderRequestUntil,
-  validateProviderRequest,
-} from "../../src/lib/provider-request-policy";
+import { executeProviderRequestUntil } from "../../src/lib/provider-request-policy";
 import { runMainProcessEffect } from "../native/integrated-server-process";
 import type { HandleIpc } from "./handle";
 
@@ -48,18 +45,16 @@ export function registerProvidersIpc(
   handleIpc(
     "providers:request",
     Schema.Tuple([Schema.Unknown, RequestId]),
-    (window, request, id) => {
-      validateProviderRequest(request);
+    (window, request, id) =>
       // The request stays registered until it settles, so the renderer can
       // cancel it until then.
-      return runMainProcessEffect(
+      runMainProcessEffect(
         Effect.acquireUseRelease(
           Effect.sync(() => requests.start(window.webContents.id, id)),
           ({ signal }) => executeProviderRequestUntil(request, fetcher, signal),
           ({ done }) => Effect.sync(done),
         ),
-      );
-    },
+      ),
   );
 
   handleIpc("providers:abort", Schema.Tuple([RequestId]), (window, id) => {

@@ -1,5 +1,14 @@
 import { type BrowserWindow, type IpcMainInvokeEvent, ipcMain } from "electron";
 import { Schema, Result } from "effect";
+import { TaggedError as TaggedFailure } from "effect/Schema";
+
+export class IpcRequestError extends TaggedFailure<
+  IpcRequestError,
+  { readonly brand: unique symbol }
+>()("IpcRequestError", {
+  message: Schema.String,
+  cause: Schema.optionalKey(Schema.Unknown),
+}) {}
 
 /** Registers an invoke handler whose arguments are decoded with `args`. */
 export type HandleIpc = <
@@ -11,19 +20,25 @@ export type HandleIpc = <
 ) => void;
 
 export function createIpcRegistrar(
-  validateSender: (event: IpcMainInvokeEvent) => BrowserWindow,
+  validateSender: (
+    event: IpcMainInvokeEvent,
+  ) => Result.Result<BrowserWindow, IpcRequestError>,
 ): HandleIpc {
   return (channel, args, handler) => {
     const decode = Schema.decodeUnknownResult(args);
     ipcMain.handle(channel, (event, ...rawArgs: unknown[]) => {
       const sender = validateSender(event);
+      if (Result.isFailure(sender)) return Promise.reject(sender.failure);
       const decoded = decode(rawArgs);
       if (Result.isFailure(decoded)) {
-        throw new Error(`Invalid arguments for ${channel}`, {
-          cause: decoded.failure,
-        });
+        return Promise.reject(
+          IpcRequestError.make({
+            message: `Invalid arguments for ${channel}`,
+            cause: decoded.failure,
+          }),
+        );
       }
-      return handler(sender, ...decoded.success);
+      return handler(sender.success, ...decoded.success);
     });
   };
 }

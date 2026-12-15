@@ -44,10 +44,10 @@ const meta = {
     purchases.length = 0;
     globalThis.fetch = (input, options) =>
       runStoryEffect(
-        Effect.sync(() => {
+        Effect.gen(function* () {
           const url = requestUrl(input);
           if (!url.startsWith("https://api.fernan.club/"))
-            throw new Error(`Unexpected request: ${url}`);
+            return yield* Effect.die(new Error(`Unexpected request: ${url}`));
           const path = new URL(url).pathname;
           let data: unknown;
           if (path.endsWith("/me"))

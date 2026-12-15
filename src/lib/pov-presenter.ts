@@ -34,6 +34,7 @@ export class PovPresenter {
       const pending = this.pending;
       this.pending = null;
       if (!pending) return;
+      // oxlint-disable-next-line effect-native/no-try -- Release the video frame synchronously even if the rendering callback throws.
       try {
         this.draw(pending.frame, pending.metadata);
       } finally {

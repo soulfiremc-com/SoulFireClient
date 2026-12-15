@@ -1,3 +1,4 @@
+import { runTestPromise } from "@/tests/run-test-promise";
 import assert from "node:assert/strict";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
 import { Effect, Schema } from "effect";
@@ -28,7 +29,8 @@ effectTest(
           },
           updateInstanceConfigEntry(request) {
             assert.equal(request.id, "project-id");
-            if (++addressWrites === 1) throw failure;
+            if (++addressWrites === 1)
+              return runTestPromise(Effect.fail(failure));
             return {};
           },
         });

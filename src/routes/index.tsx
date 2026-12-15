@@ -52,7 +52,7 @@ export const Route = createFileRoute("/")({
         storage: localStorage,
       })
     ) {
-      // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router handles a thrown redirect
+      // oxlint-disable-next-line typescript/only-throw-error, effect-native/no-throw -- TanStack Router handles a thrown redirect
       throw routeRedirect({ to: "/welcome" });
     }
     return staticRouteChrome(

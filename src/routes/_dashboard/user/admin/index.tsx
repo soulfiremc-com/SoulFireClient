@@ -1,3 +1,6 @@
+import { forkApp } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
+import { Effect } from "effect";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Suspense } from "react";
@@ -40,21 +43,33 @@ export const Route = createFileRoute("/_dashboard/user/admin/")({
     } = props.context;
     // Users need READ_USER and server metrics need READ_SERVER_CONFIG.
     // Without them the requests always fail.
-    void queryClient
-      .ensureQueryData(clientDataQueryOptions)
-      .then((clientInfo) =>
-        Promise.all([
-          hasGlobalPermission(clientInfo, GlobalPermission.READ_USER)
-            ? queryClient.prefetchQuery(usersQueryOptions)
-            : undefined,
-          hasGlobalPermission(clientInfo, GlobalPermission.READ_SERVER_CONFIG)
-            ? queryClient.prefetchQuery(serverMetricsOptions)
-            : undefined,
-        ]),
-      )
-      .catch(() => {
-        // The page reads client data itself and shows its error state.
-      });
+    forkApp(
+      externalCall(() =>
+        queryClient.ensureQueryData(clientDataQueryOptions),
+      ).pipe(
+        Effect.flatMap((clientInfo) =>
+          Effect.all(
+            [
+              hasGlobalPermission(clientInfo, GlobalPermission.READ_USER)
+                ? externalCall(() =>
+                    queryClient.prefetchQuery(usersQueryOptions),
+                  )
+                : Effect.void,
+              hasGlobalPermission(
+                clientInfo,
+                GlobalPermission.READ_SERVER_CONFIG,
+              )
+                ? externalCall(() =>
+                    queryClient.prefetchQuery(serverMetricsOptions),
+                  )
+                : Effect.void,
+            ],
+            { concurrency: 2, discard: true },
+          ),
+        ),
+        Effect.ignore,
+      ),
+    );
   },
   component: OverviewPage,
 });

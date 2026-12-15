@@ -1,3 +1,4 @@
+import { Result } from "effect";
 import { create } from "@bufbuild/protobuf";
 import {
   type PovInputEvent,
@@ -120,11 +121,11 @@ export function tryCapturePointer(
   element: Pick<Element, "setPointerCapture">,
   pointerId: number,
 ): boolean {
-  try {
+  const result = Result.try(() => {
     element.setPointerCapture(pointerId);
-    return true;
-  } catch (error) {
-    if (error instanceof DOMException) return false;
-    throw error;
-  }
+  });
+  if (Result.isSuccess(result)) return true;
+  if (result.failure instanceof DOMException) return false;
+  // oxlint-disable-next-line effect-native/no-throw -- Pointer capture must propagate unexpected synchronous browser errors.
+  throw result.failure;
 }

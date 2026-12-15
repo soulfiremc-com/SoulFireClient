@@ -3,12 +3,13 @@ import { TaggedError as TaggedFailure } from "effect/Schema";
 import type { SavedApiKeyName } from "../../src/lib/saved-api-key-names";
 import {
   attemptMainProcessCall as attempt,
-  type MainProcessCallError,
+  MainProcessCallError,
 } from "./integrated-server-process";
 
 /** Operating system encryption, such as Electron's safeStorage. */
 export interface SecretCipher {
   available: () => Promise<boolean>;
+  secureBackend?: () => boolean;
   encrypt: (plainText: string) => Promise<Buffer>;
   decrypt: (
     encrypted: Buffer,
@@ -31,6 +32,11 @@ export function classifyDecryptError(error: unknown): unknown {
     ? UndecryptableSecretError.make({ message: error.message })
     : error;
 }
+
+const available = (cipher: SecretCipher) =>
+  attempt(() => cipher.available()).pipe(
+    Effect.map((ready) => ready && (cipher.secureBackend?.() ?? true)),
+  );
 
 /** Persistent storage for encrypted values, encoded as base64. */
 export interface SecretBackend {
@@ -64,12 +70,13 @@ export class SecretStore {
     const set = (value: string) => this.set(name, value);
     return Effect.gen(function* () {
       const stored = backend.get(name);
-      if (stored === undefined || !(yield* attempt(() => cipher.available())))
-        return null;
+      if (stored === undefined || !(yield* available(cipher))) return null;
       return yield* Effect.gen(function* () {
-        const { result, shouldReEncrypt } = yield* attempt(() =>
-          cipher.decrypt(Buffer.from(stored, "base64")),
-        );
+        const { result, shouldReEncrypt } = yield* Effect.tryPromise({
+          try: () => cipher.decrypt(Buffer.from(stored, "base64")),
+          catch: (cause) =>
+            MainProcessCallError.make({ cause: classifyDecryptError(cause) }),
+        });
         if (shouldReEncrypt) yield* set(result);
         return result;
       }).pipe(
@@ -93,7 +100,7 @@ export class SecretStore {
   ): Effect.Effect<boolean, MainProcessCallError> {
     const { cipher, backend } = this;
     return Effect.gen(function* () {
-      if (!(yield* attempt(() => cipher.available()))) return false;
+      if (!(yield* available(cipher))) return false;
       const encrypted = yield* attempt(() => cipher.encrypt(value));
       backend.set(name, encrypted.toString("base64"));
       return true;

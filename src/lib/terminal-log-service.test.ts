@@ -1,3 +1,4 @@
+import { runTestPromise } from "@/tests/run-test-promise";
 import assert from "node:assert/strict";
 import { create } from "@bufbuild/protobuf";
 import { createRouterTransport, type Transport } from "@connectrpc/connect";
@@ -64,9 +65,8 @@ effectTest("history failures retain a typed operation at the RPC adapter", () =>
   Effect.gen(function* () {
     const transport = createRouterTransport((router) => {
       router.service(LogsService, {
-        getPrevious: () => {
-          throw new Error("Service unavailable");
-        },
+        getPrevious: () =>
+          runTestPromise(Effect.die(new Error("Service unavailable"))),
       });
     });
     const logs = yield* buildTerminalLogs(transport);

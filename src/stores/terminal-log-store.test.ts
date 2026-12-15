@@ -551,7 +551,9 @@ effectTest("a refused scope stops retrying until a view opens it again", () =>
       router.service(LogsService, {
         getPrevious: () => {
           historyCalls++;
-          throw new ConnectError("denied", Code.PermissionDenied);
+          return runTestPromise(
+            Effect.fail(new ConnectError("denied", Code.PermissionDenied)),
+          );
         },
         // The server refuses before it sends a message.
         subscribe: () =>
@@ -589,7 +591,9 @@ effectTest(
         router.service(LogsService, {
           getPrevious: () => {
             if (!allowed)
-              throw new ConnectError("denied", Code.PermissionDenied);
+              return runTestPromise(
+                Effect.fail(new ConnectError("denied", Code.PermissionDenied)),
+              );
             return { messages: [message(1), message(2)] };
           },
           // The stream only reports refusal.

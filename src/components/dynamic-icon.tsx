@@ -1,3 +1,5 @@
+import { runAppPromise } from "@/lib/runtime";
+import { Effect } from "effect";
 import type { LucideProps } from "lucide-react";
 import type dynamicIconImports from "lucide-react/dynamicIconImports";
 import React, { Suspense } from "react";
@@ -18,9 +20,17 @@ const FALLBACK_ICON: LucideIconName = "settings";
 // The import map lists every Lucide icon, so load it on first use instead of
 // keeping it in the startup bundle.
 function loadIcon(name: string) {
-  return import("lucide-react/dynamicIconImports").then(({ default: icons }) =>
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the `in` check above proves the name is a key of the icon map
-    name in icons ? icons[name as LucideIconName]() : icons[FALLBACK_ICON](),
+  return runAppPromise(
+    Effect.promise(() => import("lucide-react/dynamicIconImports")).pipe(
+      Effect.flatMap(({ default: icons }) =>
+        Effect.promise(() =>
+          name in icons
+            ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The membership test confirms that the icon exists.
+              icons[name as LucideIconName]()
+            : icons[FALLBACK_ICON](),
+        ),
+      ),
+    ),
   );
 }
 

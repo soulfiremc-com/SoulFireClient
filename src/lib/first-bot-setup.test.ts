@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, onTestFinished } from "bun:test";
 import {
   dismissFirstBotSetup,
   getFirstBotSetupState,
@@ -71,6 +71,7 @@ test("existing instances with stopped bots keep the normal overview", () => {
 });
 
 function blockedStorage(): never {
+  // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
   throw new DOMException("Blocked", "SecurityError");
 }
 
@@ -80,18 +81,17 @@ test("blocked storage does not break the guide", () => {
     configurable: true,
     value: { getItem: blockedStorage, setItem: blockedStorage },
   });
-  try {
-    assert.doesNotThrow(() => {
-      dismissFirstBotSetup("instance");
-      markFirstBotSetupStarted("instance");
-    });
-    assert.equal(isFirstBotSetupDismissed("instance"), false);
-    assert.equal(isFirstBotSetupStarted("instance"), false);
-  } finally {
+  onTestFinished(() => {
     if (original) {
       Object.defineProperty(globalThis, "localStorage", original);
     } else {
       Reflect.deleteProperty(globalThis, "localStorage");
     }
-  }
+  });
+  assert.doesNotThrow(() => {
+    dismissFirstBotSetup("instance");
+    markFirstBotSetupStarted("instance");
+  });
+  assert.equal(isFirstBotSetupDismissed("instance"), false);
+  assert.equal(isFirstBotSetupStarted("instance"), false);
 });

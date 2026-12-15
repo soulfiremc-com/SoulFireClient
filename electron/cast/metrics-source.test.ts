@@ -21,7 +21,7 @@ const fixture = Effect.fn(function* (code?: Code) {
       getInstanceMetrics: (request) => {
         requests.push(request);
         if (code !== undefined)
-          throw new ConnectError("test service failure", code);
+          return Promise.reject(new ConnectError("test service failure", code));
         return {
           snapshots: [
             create(MetricsSnapshotSchema, {

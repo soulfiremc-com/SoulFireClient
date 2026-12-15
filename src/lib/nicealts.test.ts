@@ -49,7 +49,7 @@ function mock(
   const fetcher: ProviderFetch = (request) =>
     runTestPromise(
       Effect.sync(() => {
-        validateProviderRequest(request);
+        assert.ok(Result.isSuccess(validateProviderRequest(request)));
         requests.push(request);
         const path = new URL(request.url).pathname;
         if (path === "/public/stock")
@@ -322,21 +322,33 @@ test("JWT deliveries preselect access tokens", () => {
 });
 
 test("Nicealts requests allow only the documented endpoints", () => {
-  validateProviderRequest({
-    url: "https://app.nicealts.com/public/stock",
-    method: "GET",
-  });
+  assert.ok(
+    Result.isSuccess(
+      validateProviderRequest({
+        url: "https://app.nicealts.com/public/stock",
+        method: "GET",
+      }),
+    ),
+  );
   for (const path of ["balance", "history", "purchase"])
-    validateProviderRequest({
-      url: `https://app.nicealts.com/api/${path}`,
-      method: "POST",
-      body: "{}",
-    });
-  validateProviderRequest({
-    url: "https://app.nicealts.com/api/download-file?api_key=k&order_id=%231",
-    method: "GET",
-    responseType: "base64",
-  });
+    assert.ok(
+      Result.isSuccess(
+        validateProviderRequest({
+          url: `https://app.nicealts.com/api/${path}`,
+          method: "POST",
+          body: "{}",
+        }),
+      ),
+    );
+  assert.ok(
+    Result.isSuccess(
+      validateProviderRequest({
+        url: "https://app.nicealts.com/api/download-file?api_key=k&order_id=%231",
+        method: "GET",
+        responseType: "base64",
+      }),
+    ),
+  );
   for (const [path, method] of [
     ["/api/download-file", "POST"],
     ["/api/generate", "POST"],
@@ -344,12 +356,14 @@ test("Nicealts requests allow only the documented endpoints", () => {
     ["/api/balance", "GET"],
     ["/public/stock", "POST"],
   ] as const)
-    assert.throws(() => {
-      validateProviderRequest({
-        url: `https://app.nicealts.com${path}`,
-        method,
-      });
-    });
+    assert.ok(
+      Result.isFailure(
+        validateProviderRequest({
+          url: `https://app.nicealts.com${path}`,
+          method,
+        }),
+      ),
+    );
 });
 
 function cookieJar(user: string) {
@@ -370,7 +384,7 @@ function download(response: ProviderResponse | Uint8Array) {
   const fetcher: ProviderFetch = (request) =>
     runTestPromise(
       Effect.sync(() => {
-        validateProviderRequest(request);
+        assert.ok(Result.isSuccess(validateProviderRequest(request)));
         requests.push(request);
         return response instanceof Uint8Array
           ? { status: 200, body: Base64.encode(response) }

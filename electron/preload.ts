@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
+import * as Effect from "effect/Effect";
 import type { SoulFireDesktopApi } from "../src/lib/desktop-api";
 import type { ProviderResponse } from "../src/lib/provider-request-policy";
 
@@ -7,9 +8,17 @@ function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
   return ipcRenderer.invoke(channel, ...args) as Promise<T>;
 }
 
+/** The isolated preload owns its own IPC lifecycle. The context bridge returns promises to the renderer. */
+function runPreload<A>(operation: Effect.Effect<A>): Promise<A> {
+  // oxlint-disable-next-line eslint/no-restricted-properties -- The sandboxed preload cannot share the main or renderer runtime.
+  return Effect.runPromise(operation);
+}
+
 /** Invokes a channel whose caller expects no result. */
 function invokeVoid(channel: string, ...args: unknown[]): Promise<void> {
-  return ipcRenderer.invoke(channel, ...args).then(() => undefined);
+  return runPreload(
+    Effect.promise(() => invoke<unknown>(channel, ...args)).pipe(Effect.asVoid),
+  );
 }
 
 // oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- callers declare the payload type of the IPC channel they subscribe to
@@ -33,23 +42,26 @@ let nextProviderRequest = 0;
 
 const desktopApi: SoulFireDesktopApi = {
   providers: {
-    // Starts inside a Promise, so an already aborted signal rejects it.
     request: (request, signal) =>
-      Promise.resolve().then(() => {
-        signal?.throwIfAborted();
-        const id = nextProviderRequest++;
-        const abort = () => {
-          void invoke("providers:abort", id);
-        };
-        signal?.addEventListener("abort", abort, { once: true });
-        return invoke<ProviderResponse>(
-          "providers:request",
-          request,
-          id,
-        ).finally(() => {
-          signal?.removeEventListener("abort", abort);
-        });
-      }),
+      runPreload(
+        Effect.gen(function* () {
+          signal?.throwIfAborted();
+          const id = nextProviderRequest++;
+          const abort = () => {
+            void invoke("providers:abort", id);
+          };
+          signal?.addEventListener("abort", abort, { once: true });
+          return yield* Effect.promise(() =>
+            invoke<ProviderResponse>("providers:request", request, id),
+          ).pipe(
+            Effect.ensuring(
+              Effect.sync(() => {
+                signal?.removeEventListener("abort", abort);
+              }),
+            ),
+          );
+        }),
+      ),
   },
   secrets: {
     get: (name) => invoke("secrets:get", name),
@@ -94,10 +106,18 @@ const desktopApi: SoulFireDesktopApi = {
     readDir: (targetPath) => invoke("fs:read-dir", targetPath),
     readTextFile: (targetPath) => invoke("fs:read-text-file", targetPath),
     watch: (watchPath, callback, options) =>
-      invoke<number>("fs:watch", watchPath, options).then((watchId) =>
-        subscribe(`fs:watch:${watchId}`, callback).then((unlisten) => () => {
-          unlisten();
-          void invoke("fs:unwatch", watchId);
+      runPreload(
+        Effect.gen(function* () {
+          const watchId = yield* Effect.promise(() =>
+            invoke<number>("fs:watch", watchPath, options),
+          );
+          const unlisten = yield* Effect.promise(() =>
+            subscribe(`fs:watch:${watchId}`, callback),
+          );
+          return () => {
+            unlisten();
+            void invoke("fs:unwatch", watchId);
+          };
         }),
       ),
     writeTextFile: (targetPath, contents) =>

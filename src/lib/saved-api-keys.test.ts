@@ -20,7 +20,10 @@ function useStorage(storage: Storage | null) {
       Object.defineProperty(globalThis, "localStorage", {
         configurable: true,
         get: () => {
-          if (storage === null) throw new Error("Storage is blocked");
+          if (storage === null) {
+            // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
+            throw new Error("Storage is blocked");
+          }
           return storage;
         },
       });

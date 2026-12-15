@@ -125,9 +125,9 @@ export class CastSessionManager {
     relaunch = false,
   ): Promise<void> {
     const epoch = this.sourceEpoch;
-    return this.runtime
-      .runPromise(
-        this.lock.withPermit(
+    return this.runtime.runPromise(
+      this.lock
+        .withPermit(
           Effect.gen({ self: this }, function* () {
             if (this.disposed || epoch !== this.sourceEpoch)
               return yield* castError("shuttingDown", false);
@@ -144,9 +144,9 @@ export class CastSessionManager {
             this.sessions.set(device.id, { generation, fiber });
             return ready;
           }),
-        ),
-      )
-      .then((ready) => this.runtime.runPromise(Deferred.await(ready)));
+        )
+        .pipe(Effect.flatMap((ready) => Deferred.await(ready))),
+    );
   }
 
   stop(id: string): Promise<void> {

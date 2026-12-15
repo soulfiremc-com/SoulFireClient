@@ -1,4 +1,10 @@
-import type { Path } from "effect";
+import { type Path, Result, Schema } from "effect";
+import { TaggedError as TaggedFailure } from "effect/Schema";
+
+class PathAccessError extends TaggedFailure<
+  PathAccessError,
+  { readonly brand: unique symbol }
+>()("PathAccessError", { message: Schema.String }) {}
 
 export function isPathWithin(
   path: Path.Path,
@@ -44,10 +50,10 @@ export class PathAccess {
     );
   }
 
-  /** Returns the resolved path, or throws when the renderer may not use it. */
-  resolve(target: unknown): string {
+  /** Returns the resolved path, or a typed failure when the renderer may not use it. */
+  resolve(target: unknown): Result.Result<string, PathAccessError> {
     if (typeof target !== "string" || target === "") {
-      throw new Error("Invalid path");
+      return Result.fail(PathAccessError.make({ message: "Invalid path" }));
     }
     const resolved = this.path.resolve(target);
     if (
@@ -56,9 +62,11 @@ export class PathAccess {
         isPathWithin(this.path, root, resolved),
       )
     ) {
-      return resolved;
+      return Result.succeed(resolved);
     }
-    throw new Error(`Blocked access to path: ${resolved}`);
+    return Result.fail(
+      PathAccessError.make({ message: `Blocked access to path: ${resolved}` }),
+    );
   }
 }
 

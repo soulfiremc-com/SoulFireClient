@@ -1,3 +1,4 @@
+import { forkApp } from "@/lib/runtime";
 import { useAtomSet } from "@effect/atom-react";
 import {
   CancelledError,
@@ -259,9 +260,16 @@ export function ErrorComponent({ error, reset }: ErrorComponentProps) {
             aria-busy={signingOut}
             onClick={() => {
               setSigningOut(true);
-              void disconnect().finally(() => {
-                if (mountedRef.current) setSigningOut(false);
-              });
+              forkApp(
+                externalCall(() => disconnect()).pipe(
+                  Effect.ignore,
+                  Effect.ensuring(
+                    Effect.sync(() => {
+                      if (mountedRef.current) setSigningOut(false);
+                    }),
+                  ),
+                ),
+              );
             }}
           >
             {signingOut ? (

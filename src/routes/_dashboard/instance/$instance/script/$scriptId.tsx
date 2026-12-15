@@ -1,4 +1,5 @@
-import { forkApp } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
+import { runAppPromise, forkApp } from "@/lib/runtime";
 import { useAtomAction } from "@/hooks/use-atom-action";
 import { createRpcClient } from "@/lib/rpc";
 import { useAtomMount, useAtomSet, useAtomValue } from "@effect/atom-react";
@@ -162,15 +163,23 @@ export const Route = createFileRoute(
   loader: (props) =>
     props.params.scriptId === "new"
       ? null
-      : props.context.queryClient
-          .ensureQueryData(
-            scriptQueryOptions(
-              createTransport(),
-              props.params.instance,
-              props.params.scriptId,
+      : runAppPromise(
+          externalCall(() =>
+            props.context.queryClient.ensureQueryData(
+              scriptQueryOptions(
+                createTransport(),
+                props.params.instance,
+                props.params.scriptId,
+              ),
             ),
-          )
-          .then((script) => script?.name ?? null),
+          ).pipe(
+            Effect.mapBoth({
+              onSuccess: (script) => script?.name ?? null,
+              onFailure: (failure) =>
+                failure.cause instanceof Error ? failure.cause : failure,
+            }),
+          ),
+        ),
   component: ScriptEditorPage,
 });
 

@@ -10,6 +10,7 @@ export const CreateInstanceContext =
 export function useCreateInstanceContext(): CreateInstanceContextValue {
   const value = use(CreateInstanceContext);
   if (value === null)
+    // oxlint-disable-next-line effect-native/no-throw -- React must surface a missing provider during render to the nearest error boundary.
     throw new Error("CreateInstanceContext is used outside its provider");
   return value;
 }

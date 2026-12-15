@@ -2,7 +2,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { Effect } from "effect";
+import { Result, Effect } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { type RefObject, useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -170,7 +170,7 @@ export function usePovStream({
       localStorage.getItem("soulfire.pov.presentation") === "paced",
     );
     presenterRef.current = presenter;
-    try {
+    const start = Result.try(() => {
       decoder = new PovVideoDecoder(
         (frame, metadata) => {
           presenter.present(frame, metadata);
@@ -183,8 +183,10 @@ export function usePovStream({
         metrics.watchDecoder(() => activeDecoder.stats);
       }
       const transport = createTransport();
-      if (!transport)
-        throw new Error(tRef.current("instance:bots.pov.needsServer"));
+      if (!transport) {
+        actions.setError(tRef.current("instance:bots.pov.needsServer"));
+        return;
+      }
       sessionRef.current = startPovSession(
         transport,
         povInputUrl(),
@@ -214,7 +216,9 @@ export function usePovStream({
           openMinecraftUrl(value, presentationWindow(), release);
         },
       );
-    } catch (error) {
+    });
+    if (Result.isFailure(start)) {
+      const error = start.failure;
       actions.setError(
         error instanceof Error
           ? error.message

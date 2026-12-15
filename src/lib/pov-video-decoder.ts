@@ -1,4 +1,4 @@
-import { Cause, Effect } from "effect";
+import { Result, Cause, Effect } from "effect";
 import { t } from "i18next";
 import type { PovFrame } from "@/generated/soulfire/pov_pb";
 import { forkApp } from "@/lib/runtime.ts";
@@ -35,6 +35,7 @@ export class PovVideoDecoder {
     this.error = error;
 
     if (typeof VideoDecoder === "undefined") {
+      // oxlint-disable-next-line effect-native/no-throw -- Construction must fail immediately when the browser lacks WebCodecs.
       throw new TypeError(t("instance:bots.pov.videoUnsupportedBrowser"));
     }
   }
@@ -83,10 +84,11 @@ export class PovVideoDecoder {
         forkApp(this.configure(chunk, this.generation));
         return;
       }
-      try {
+      const configured = Result.try(() => {
         this.reconfigure(chunk, acceleration);
-      } catch (error) {
-        this.recover(error);
+      });
+      if (Result.isFailure(configured)) {
+        this.recover(configured.failure);
         return;
       }
       this.configuration = configuration;
@@ -110,7 +112,7 @@ export class PovVideoDecoder {
     if (chunk.keyFrame) this.waitingForKey = false;
     const timestamp = Number(chunk.timestampUs);
     this.metadata.set(timestamp, chunk);
-    try {
+    const decoded = Result.try(() => {
       decoder.decode(
         new EncodedVideoChunk({
           type: chunk.keyFrame ? "key" : "delta",
@@ -118,9 +120,8 @@ export class PovVideoDecoder {
           data: chunk.data,
         }),
       );
-    } catch (error) {
-      this.recover(error);
-    }
+    });
+    if (Result.isFailure(decoded)) this.recover(decoded.failure);
   }
 
   // Drop queued work but keep the configured decoder. Rebuilding it would
@@ -204,6 +205,7 @@ export class PovVideoDecoder {
   private createDecoder(config: VideoDecoderConfig, generation: number) {
     this.decoder = new VideoDecoder({
       output: (frame) => {
+        // oxlint-disable-next-line effect-native/no-try -- Release the video frame synchronously even if the rendering callback throws.
         try {
           if (this.closed || generation !== this.generation) return;
           const metadata = this.metadata.get(frame.timestamp);
@@ -226,14 +228,7 @@ export class PovVideoDecoder {
 }
 
 const checkSupport = (config: VideoDecoderConfig) =>
-  Effect.suspend(() => {
-    try {
-      const promise = VideoDecoder.isConfigSupported(config);
-      return Effect.promise(() => promise);
-    } catch (error) {
-      return Effect.die(error);
-    }
-  });
+  Effect.promise(() => VideoDecoder.isConfigSupported(config));
 
 function decoderConfig(
   chunk: PovFrame,

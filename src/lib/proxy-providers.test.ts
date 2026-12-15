@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Effect, Schema } from "effect";
+import { Result, Effect, Schema } from "effect";
 import { stringifyJson } from "@/lib/json";
 import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { ProxyProto_Type } from "@/generated/soulfire/common_pb";
@@ -74,7 +74,7 @@ function mock(responses: unknown[]) {
   const fetcher: ProviderFetch = (request) =>
     runTestPromise(
       Effect.sync(() => {
-        validateProviderRequest(request);
+        assert.ok(Result.isSuccess(validateProviderRequest(request)));
         requests.push(request);
         assert.ok(responses.length, "Unexpected provider request");
         const response = responses.shift();
@@ -167,7 +167,7 @@ effectTest(
 const rejectedList: ProviderFetch = (request) =>
   runTestPromise(
     Effect.sync(() => {
-      validateProviderRequest(request);
+      assert.ok(Result.isSuccess(validateProviderRequest(request)));
       return { status: 400, body: '{"detail":"Invalid mode"}' };
     }),
   );

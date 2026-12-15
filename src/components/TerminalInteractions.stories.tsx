@@ -135,7 +135,9 @@ function Example({
         executeCommand: (request) => {
           commands(request);
           if (request.command === "fail")
-            throw new ConnectError("Command rejected");
+            return runStoryEffect(
+              Effect.fail(new ConnectError("Command rejected")),
+            );
           return { code: 1 };
         },
         tabCompleteCommand: (request) => ({
@@ -375,8 +377,11 @@ export const HistoryWrapAndResize: Story = {
       }),
     );
     yield* perform(() => expect(wrapped.length).toBeGreaterThan(1));
-    const [, secondPart] = wrapped;
-    if (!secondPart) throw new Error("The wrapped command has no second part");
+    const secondPart = yield* Effect.fromNullishOr(wrapped[1]).pipe(
+      Effect.catch(() =>
+        Effect.die(new Error("The wrapped command has no second part")),
+      ),
+    );
     secondPart.focus();
     yield* perform(() => userEvent.keyboard("{Enter}"));
     yield* perform(() =>
@@ -400,10 +405,15 @@ export const HistoryWrapAndResize: Story = {
         ).toBeGreaterThan(wrapped.length),
       ),
     );
-    const [, next] = canvas.getAllByRole("button", {
-      name: /Run command: wrapped/u,
-    });
-    if (!next) throw new Error("The resized command has no second part");
+    const next = yield* Effect.fromNullishOr(
+      canvas.getAllByRole("button", {
+        name: /Run command: wrapped/u,
+      })[1],
+    ).pipe(
+      Effect.catch(() =>
+        Effect.die(new Error("The resized command has no second part")),
+      ),
+    );
     const rect = next.getBoundingClientRect();
     yield* perform(() =>
       userEvent.pointer({

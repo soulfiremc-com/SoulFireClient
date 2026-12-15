@@ -1,3 +1,4 @@
+import { Result } from "effect";
 import { nowMillis } from "@/lib/clock";
 import { getConnectionRetryDelay } from "@/lib/connection-errors";
 import {
@@ -28,14 +29,14 @@ import { routeTree } from "./routeTree.gen";
 // the page forever, so reload at most once every 10 seconds.
 globalThis.addEventListener("vite:preloadError", () => {
   const key = "preload-error-reload";
-  try {
+  const reload = Result.try(() => {
     const last = Number(sessionStorage.getItem(key) ?? 0);
-    if (nowMillis() - last < 10_000) return;
+    if (nowMillis() - last < 10_000) return false;
     sessionStorage.setItem(key, String(nowMillis()));
-  } catch {
-    // Without storage, still recover from the usual stale-chunk case.
-  }
-  globalThis.location.reload();
+    return true;
+  });
+  // Without storage, still recover from the usual stale-chunk case.
+  if (Result.isFailure(reload) || reload.success) globalThis.location.reload();
 });
 
 const queryClient = new QueryClient({

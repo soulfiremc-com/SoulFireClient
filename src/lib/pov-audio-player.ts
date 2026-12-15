@@ -1,6 +1,8 @@
+import { forkApp } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
 import { t } from "i18next";
 
-import { Effect, Exit, Number as Num, Schema } from "effect";
+import { Result, Effect, Exit, Number as Num, Schema } from "effect";
 import { TaggedError as TaggedFailure } from "effect/Schema";
 
 /** Audio could not start. The message explains why to the user. */
@@ -122,7 +124,7 @@ export class PovAudioPlayer {
 
   accept(packets: readonly AudioPacket[]) {
     if (this.closed) return;
-    try {
+    const decoded = Result.try(() => {
       if (this.decoder.decodeQueueSize > 8) this.reset();
       for (const packet of packets.slice(-5)) {
         if (packet.data.length === 0 || packet.data.length > 4096) continue;
@@ -135,7 +137,9 @@ export class PovAudioPlayer {
           }),
         );
       }
-    } catch (error) {
+    });
+    if (Result.isFailure(decoded)) {
+      const error = decoded.failure;
       this.fail(error instanceof Error ? error : new Error(String(error)));
     }
   }
@@ -153,7 +157,7 @@ export class PovAudioPlayer {
     this.clearPlayback();
     if (this.decoder.state !== "closed") this.decoder.close();
     this.gain.disconnect();
-    void this.context.close().catch(() => {});
+    forkApp(externalCall(() => this.context.close()).pipe(Effect.ignore));
   }
 
   private clearPlayback() {
@@ -167,7 +171,7 @@ export class PovAudioPlayer {
   }
 
   private present(data: AudioData) {
-    try {
+    const played = Result.try(() => {
       if (
         this.closed ||
         this.context.state !== "running" ||
@@ -178,8 +182,10 @@ export class PovAudioPlayer {
         data.numberOfChannels !== 2 ||
         data.sampleRate !== 48_000 ||
         data.numberOfFrames > 4800
-      )
-        throw new Error(t("instance:bots.pov.audioInvalidFrame"));
+      ) {
+        this.fail(new Error(t("instance:bots.pov.audioInvalidFrame")));
+        return;
+      }
       const now = this.context.currentTime;
       let when =
         this.originTimestamp === undefined
@@ -217,10 +223,11 @@ export class PovAudioPlayer {
         source.disconnect();
       };
       source.start(Math.max(now, when));
-    } catch (error) {
+    });
+    data.close();
+    if (Result.isFailure(played)) {
+      const error = played.failure;
       this.fail(error instanceof Error ? error : new Error(String(error)));
-    } finally {
-      data.close();
     }
   }
 

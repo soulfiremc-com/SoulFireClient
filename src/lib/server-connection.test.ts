@@ -1,5 +1,6 @@
+import { runTestPromise } from "@/tests/run-test-promise";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
 import { Effect, Exit, Fiber } from "effect";
 import { ClientService } from "@/generated/soulfire/client_pb";
@@ -9,20 +10,25 @@ import {
   verifyServerConnection,
 } from "./server-connection";
 
-test("connection URLs preserve server path prefixes and reject non-HTTP URLs", () => {
-  assert.equal(
-    normalizeServerAddress(" https://example.com/soulfire/?ignored=1#login "),
-    "https://example.com/soulfire",
-  );
-  for (const address of [
-    "ftp://example.com",
-    "ws://example.com",
-    "https://user:secret@example.com",
-    "invalid",
-  ]) {
-    assert.throws(() => normalizeServerAddress(address));
-  }
-});
+effectTest(
+  "connection URLs preserve server path prefixes and reject non-HTTP URLs",
+  () =>
+    Effect.gen(function* () {
+      const normalized = yield* normalizeServerAddress(
+        " https://example.com/soulfire/?ignored=1#login ",
+      );
+      assert.equal(normalized, "https://example.com/soulfire");
+      for (const address of [
+        "ftp://example.com",
+        "ws://example.com",
+        "https://user:secret@example.com",
+        "invalid",
+      ]) {
+        const error = yield* Effect.flip(normalizeServerAddress(address));
+        assert.equal(error._tag, "InvalidServerAddress");
+      }
+    }),
+);
 
 effectTest(
   "preflight returns an address only after the server accepts the request",
@@ -53,9 +59,10 @@ effectTest(
     Effect.gen(function* () {
       const transport = createRouterTransport(({ service }) => {
         service(ClientService, {
-          getClientData: () => {
-            throw new ConnectError("Expired", Code.Unauthenticated);
-          },
+          getClientData: () =>
+            runTestPromise(
+              Effect.fail(new ConnectError("Expired", Code.Unauthenticated)),
+            ),
         });
       });
       const error = yield* Effect.flip(

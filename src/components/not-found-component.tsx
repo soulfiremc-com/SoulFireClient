@@ -1,3 +1,6 @@
+import { forkApp } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
+import { Effect } from "effect";
 import { Link, useRouter } from "@tanstack/react-router";
 import {
   HouseIcon,
@@ -47,14 +50,16 @@ export function NotFoundComponent() {
               variant="outline"
               onClick={() => {
                 setRevalidating(true);
-                router
-                  .invalidate()
-                  .then(() => {
-                    setRevalidating(false);
-                  })
-                  .catch(() => {
-                    setRevalidating(false);
-                  });
+                forkApp(
+                  externalCall(() => router.invalidate()).pipe(
+                    Effect.ignore,
+                    Effect.ensuring(
+                      Effect.sync(() => {
+                        setRevalidating(false);
+                      }),
+                    ),
+                  ),
+                );
               }}
             >
               {revalidating ? (

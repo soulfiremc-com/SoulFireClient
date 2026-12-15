@@ -20,6 +20,7 @@ effectTest(
       const rejected = new Error("element not found");
       const throwing = yield* Effect.exit(
         perform(() => {
+          // oxlint-disable-next-line effect-native/no-throw -- This test checks a synchronous assertion separately from a rejected Promise.
           throw thrown;
         }),
       );
@@ -56,9 +57,7 @@ effectTest("storyPlay rejects with the error of the failing step", () =>
   Effect.gen(function* () {
     const failure = new Error("expected the dialog to be visible");
     const play = storyPlay(function* () {
-      yield* perform(() => {
-        throw failure;
-      });
+      yield* Effect.die(failure);
     });
     const result = yield* Effect.exit(Effect.promise(() => play(undefined)));
     expect(Exit.isFailure(result)).toBe(true);

@@ -49,7 +49,7 @@ const meta = {
       localStorage.setItem("webshare-api-key", parameters["savedWebshareKey"]);
     globalThis.fetch = (input, options) =>
       runStoryEffect(
-        Effect.sync(() => {
+        Effect.gen(function* () {
           const url = requestUrl(input);
           if (url.startsWith("https://proxy.webshare.io/")) {
             requests.push({
@@ -124,7 +124,7 @@ const meta = {
               },
             });
           }
-          throw new Error(`Unexpected request: ${url}`);
+          return yield* Effect.die(new Error(`Unexpected request: ${url}`));
         }),
       );
     return () => {

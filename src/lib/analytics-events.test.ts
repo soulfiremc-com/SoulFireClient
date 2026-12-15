@@ -115,6 +115,7 @@ test("a damaged first start record starts over instead of failing", () => {
   assert.equal(markFirstBotStart(storage, "a"), true);
   const blocked = {
     getItem: () => {
+      // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
       throw new DOMException("blocked", "SecurityError");
     },
     setItem: () => {},

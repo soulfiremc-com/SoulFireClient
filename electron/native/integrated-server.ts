@@ -378,14 +378,14 @@ const prepareIntegratedServer = Effect.fn("prepareIntegratedServer")(function* (
   return `http://127.0.0.1:${availablePort}\n${token}`;
 });
 
-export function runIntegratedServer(
+export function runIntegratedServerEffect(
   app: App,
   state: IntegratedServerState,
   jvmArgs: string[],
   jarSource: IntegratedServerJarSource,
   fallbackVersion: string,
   forceSoftwareRendering = false,
-): Promise<string | null> {
+) {
   const prepare = (signal: AbortSignal) =>
     prepareIntegratedServer(
       app,
@@ -396,7 +396,7 @@ export function runIntegratedServer(
       forceSoftwareRendering,
       signal,
     );
-  return runMainProcessEffect(startIntegratedOperation(state, prepare));
+  return startIntegratedOperation(state, prepare);
 }
 
 export function listCustomSoulFireServerJars(
@@ -424,7 +424,7 @@ export function listCustomSoulFireServerJars(
   );
 }
 
-const importCustomJar = Effect.fn("importCustomJar")(function* (
+export const importCustomJar = Effect.fn("importCustomJar")(function* (
   app: App,
   sourcePath: string,
 ) {
@@ -488,13 +488,6 @@ const importCustomJar = Effect.fn("importCustomJar")(function* (
   );
   return jar;
 }, Effect.scoped);
-
-export function importCustomSoulFireServerJar(
-  app: App,
-  sourcePath: string,
-): Promise<CustomSoulFireServerJar> {
-  return runMainProcessEffect(importCustomJar(app, sourcePath));
-}
 
 export function removeCustomSoulFireServerJar(
   app: App,

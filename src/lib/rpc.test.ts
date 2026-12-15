@@ -85,9 +85,13 @@ effectTest("Promise boundaries retain generated unary RPC errors", () =>
     const transport = createRouterTransport((router) => {
       router.service(LogsService, {
         getPrevious() {
-          throw new ConnectError("Expired token", Code.Unauthenticated, {
-            "x-request-id": "request-1",
-          });
+          return runTestPromise(
+            Effect.fail(
+              new ConnectError("Expired token", Code.Unauthenticated, {
+                "x-request-id": "request-1",
+              }),
+            ),
+          );
         },
       });
     });
@@ -301,6 +305,7 @@ effectTest(
     Effect.gen(function* () {
       const cause = new Error("Subscription failed");
       const result = yield* rpcStream("Test.Watch", () => {
+        // oxlint-disable-next-line effect-native/no-throw -- Verify a synchronous failure before the streaming RPC returns an iterator.
         throw cause;
       }).pipe(Stream.runDrain, Effect.result);
       assert.equal(result._tag, "Failure");

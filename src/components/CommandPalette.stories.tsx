@@ -308,7 +308,9 @@ function createStoryTransport({
           Effect.gen(function* () {
             loadProjectInfo(request.id);
             if (projectFailure && projectAttempts++ === 0)
-              throw new ConnectError("Project unavailable", Code.Unavailable);
+              return yield* Effect.fail(
+                new ConnectError("Project unavailable", Code.Unavailable),
+              );
             if (slowProjects) {
               projectRequests.running++;
               projectRequests.max = Math.max(
@@ -384,7 +386,9 @@ function createStoryTransport({
           desiredState: request.desiredState,
         });
         if (operationFailure)
-          throw new ConnectError("Bot control failed", Code.Internal);
+          return runStoryEffect(
+            Effect.fail(new ConnectError("Bot control failed", Code.Internal)),
+          );
         return {
           bots: request.botIds.map((profileId) => ({ profileId })),
         };
@@ -505,7 +509,7 @@ function Example({
       queryFn: () => {
         loadProjects();
         if (queryFailure && attempts++ === 0)
-          throw new Error("Projects unavailable");
+          return runStoryEffect(Effect.die(new Error("Projects unavailable")));
         return manyProjects
           ? create(InstanceListResponseSchema, {
               instances: [
@@ -1639,9 +1643,12 @@ export const FailedIndexRefreshDropsCachedResults: Story = {
     yield* perform(() =>
       queryClient.fetchQuery({
         queryKey: ["instance-info", "mine"],
-        queryFn: () => {
-          throw new ConnectError("Access revoked", Code.PermissionDenied);
-        },
+        queryFn: () =>
+          runStoryEffect(
+            Effect.fail(
+              new ConnectError("Access revoked", Code.PermissionDenied),
+            ),
+          ),
         staleTime: 0,
         retry: false,
       }),

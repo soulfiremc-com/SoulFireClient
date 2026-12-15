@@ -1,3 +1,6 @@
+import { runAppPromise } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
+import { Effect } from "effect";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Suspense } from "react";
@@ -65,25 +68,35 @@ export const Route = createFileRoute(
       },
     }),
   loader: (props) =>
-    props.context.queryClient
-      .ensureQueryData(props.context.instanceInfoQueryOptions)
-      .then((instanceInfo) => {
-        const settingsEntry = instanceInfo.instanceSettings.find(
-          (setting) => setting.id === props.params.pageId,
-        );
-        return settingsEntry
-          ? {
-              title: settingsEntry.pageName,
-              pluginId: settingsEntry.owningPluginId ?? null,
-              iconName:
-                settingsEntry.iconId ||
-                getSettingsPageFallbackIcon(props.params.pageId),
-            }
-          : {
-              title: null,
-              iconName: getSettingsPageFallbackIcon(props.params.pageId),
-            };
-      }),
+    runAppPromise(
+      externalCall(() =>
+        props.context.queryClient.ensureQueryData(
+          props.context.instanceInfoQueryOptions,
+        ),
+      ).pipe(
+        Effect.mapBoth({
+          onSuccess: (instanceInfo) => {
+            const settingsEntry = instanceInfo.instanceSettings.find(
+              (setting) => setting.id === props.params.pageId,
+            );
+            return settingsEntry
+              ? {
+                  title: settingsEntry.pageName,
+                  pluginId: settingsEntry.owningPluginId ?? null,
+                  iconName:
+                    settingsEntry.iconId ||
+                    getSettingsPageFallbackIcon(props.params.pageId),
+                }
+              : {
+                  title: null,
+                  iconName: getSettingsPageFallbackIcon(props.params.pageId),
+                };
+          },
+          onFailure: (failure) =>
+            failure.cause instanceof Error ? failure.cause : failure,
+        }),
+      ),
+    ),
   component: SettingsPage,
 });
 

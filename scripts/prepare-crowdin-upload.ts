@@ -21,46 +21,57 @@ function isPullRequestFile(value: unknown): value is PullRequestFile {
   );
 }
 
-const [repository, filesPath, destination] = process.argv.slice(2);
-if (
-  repository === undefined ||
-  filesPath === undefined ||
-  destination === undefined
-) {
-  throw new TypeError(
-    "Usage: prepare-crowdin-upload.ts <repository> <files.json> <destination>",
-  );
-}
-const sourceDirectory = join(repository, "locales/en-US");
-const uploadDirectory = resolve(destination);
-// `gh api --paginate --slurp` returns one array per page.
-// oxlint-disable-next-line effecttsgo/global-json -- No dependencies are installed in the Crowdin workflow, so Effect Schema cannot parse this file.
-const pages: unknown = JSON.parse(readFileSync(filesPath, "utf8"));
-const files: unknown[] = Array.isArray(pages) ? pages.flat() : [];
-if (!Array.isArray(pages) || !files.every((file) => isPullRequestFile(file))) {
-  throw new TypeError(`Invalid pull request file list in ${filesPath}`);
-}
-
-mkdirSync(join(uploadDirectory, "locales"), { recursive: true });
-cpSync(sourceDirectory, join(uploadDirectory, "locales/en-US"), {
-  recursive: true,
-});
-
-let translations = 0;
-for (const { filename, status } of files) {
+function main(): void {
+  const [repository, filesPath, destination] = process.argv.slice(2);
   if (
-    status === "removed" ||
-    !/^locales\/(?!en-US\/|\.\.?\/)[^/]+\/[^/]+\.json$/u.test(filename) ||
-    !existsSync(join(sourceDirectory, basename(filename))) ||
-    !existsSync(join(repository, filename))
+    repository === undefined ||
+    filesPath === undefined ||
+    destination === undefined
   ) {
-    continue;
+    process.stderr.write(
+      "Usage: prepare-crowdin-upload.ts <repository> <files.json> <destination>\n",
+    );
+    process.exitCode = 1;
+    return;
+  }
+  const sourceDirectory = join(repository, "locales/en-US");
+  const uploadDirectory = resolve(destination);
+  // `gh api --paginate --slurp` returns one array per page.
+  // oxlint-disable-next-line effecttsgo/global-json -- No dependencies are installed in the Crowdin workflow, so Effect Schema cannot parse this file.
+  const pages: unknown = JSON.parse(readFileSync(filesPath, "utf8"));
+  const files: unknown[] = Array.isArray(pages) ? pages.flat() : [];
+  if (
+    !Array.isArray(pages) ||
+    !files.every((file) => isPullRequestFile(file))
+  ) {
+    process.stderr.write(`Invalid pull request file list in ${filesPath}\n`);
+    process.exitCode = 1;
+    return;
   }
 
-  const target = join(uploadDirectory, filename);
-  mkdirSync(dirname(target), { recursive: true });
-  cpSync(join(repository, filename), target);
-  translations += 1;
+  mkdirSync(join(uploadDirectory, "locales"), { recursive: true });
+  cpSync(sourceDirectory, join(uploadDirectory, "locales/en-US"), {
+    recursive: true,
+  });
+
+  let translations = 0;
+  for (const { filename, status } of files) {
+    if (
+      status === "removed" ||
+      !/^locales\/(?!en-US\/|\.\.?\/)[^/]+\/[^/]+\.json$/u.test(filename) ||
+      !existsSync(join(sourceDirectory, basename(filename))) ||
+      !existsSync(join(repository, filename))
+    ) {
+      continue;
+    }
+
+    const target = join(uploadDirectory, filename);
+    mkdirSync(dirname(target), { recursive: true });
+    cpSync(join(repository, filename), target);
+    translations += 1;
+  }
+
+  process.stdout.write(`has_translations=${translations > 0}\n`);
 }
 
-process.stdout.write(`has_translations=${translations > 0}\n`);
+main();

@@ -1,4 +1,4 @@
-import { afterAll, expect, mock, test } from "bun:test";
+import { onTestFinished, afterAll, expect, mock, test } from "bun:test";
 
 import { Effect, Record as Rec } from "effect";
 import { ExternalCallError } from "@/lib/external-call.ts";
@@ -157,14 +157,13 @@ test("session subscribers see sign-out only after the credentials are gone", () 
   const unsubscribe = subscribeToQuerySession(() => {
     seen.push(isAuthenticated());
   });
-  try {
-    startImpersonation("impersonation-token");
-    logOut();
-    // Signing out twice changes nothing, so it does not notify again.
-    logOut();
-  } finally {
+  onTestFinished(() => {
     unsubscribe();
-  }
+  });
+  startImpersonation("impersonation-token");
+  logOut();
+  // Signing out twice changes nothing, so it does not notify again.
+  logOut();
 
   expect(seen).toEqual([true, false]);
   // The dashboard unmounts on this signal, so nothing can still build a transport.

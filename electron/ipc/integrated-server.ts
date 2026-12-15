@@ -2,11 +2,11 @@ import { type App, dialog, shell } from "electron";
 import { Effect, FileSystem, Path } from "effect";
 import {
   getSoulFireServerVersion,
-  importCustomSoulFireServerJar,
+  importCustomJar,
   listCustomSoulFireServerJars,
   removeCustomSoulFireServerJar,
   resetIntegratedData,
-  runIntegratedServer,
+  runIntegratedServerEffect,
 } from "../native/integrated-server";
 import {
   captureIntegratedThreadDump,
@@ -118,9 +118,9 @@ export function registerIntegratedServerIpc(
               message: "Choose the server jar in the file dialog first",
             });
           }
-          return undefined;
+          return yield* importCustomJar(app, sourcePath);
         }),
-      ).then(() => importCustomSoulFireServerJar(app, sourcePath)),
+      ),
   );
 
   handleIpc(
@@ -141,17 +141,21 @@ export function registerIntegratedServerIpc(
     "integrated-server:run",
     RunIntegratedServerArgs,
     (_window, options) =>
-      runIntegratedServer(
-        app,
-        state,
-        [...options.jvmArgs],
-        options.jarSource ?? { type: "official" },
-        app.getVersion(),
-        options.forceSoftwareRendering === true,
-      ).then((credentials) => {
-        if (credentials === null) return null;
-        const [address, token] = credentials.split("\n");
-        return { address, token };
-      }),
+      runMainProcessEffect(
+        runIntegratedServerEffect(
+          app,
+          state,
+          [...options.jvmArgs],
+          options.jarSource ?? { type: "official" },
+          app.getVersion(),
+          options.forceSoftwareRendering === true,
+        ).pipe(
+          Effect.map((credentials) => {
+            if (credentials === null) return null;
+            const [address, token] = credentials.split("\n");
+            return { address, token };
+          }),
+        ),
+      ),
   );
 }

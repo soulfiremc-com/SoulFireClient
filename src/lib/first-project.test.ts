@@ -62,6 +62,7 @@ test("the flag is kept per server installation and user", () => {
 test("unreadable storage never creates a project", () => {
   const blocked = {
     getItem: () => {
+      // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
       throw new Error("SecurityError");
     },
   };

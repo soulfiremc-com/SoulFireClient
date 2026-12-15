@@ -1,3 +1,5 @@
+import { forkApp } from "@/lib/runtime";
+import { Effect } from "effect";
 import { useSelector } from "@tanstack/react-store";
 import {
   Background,
@@ -195,9 +197,16 @@ export function ScriptEditor() {
               maxZoom: 1,
             })
           : reactFlowInstance.setViewport({ x: 0, y: 0, zoom: 1 });
-      void fitted.then((success) => {
-        if (success) groupViewports.completeFit(currentGroupId, canvasRevision);
-      });
+      forkApp(
+        Effect.promise(() => fitted).pipe(
+          Effect.flatMap((success) =>
+            Effect.sync(() => {
+              if (success)
+                groupViewports.completeFit(currentGroupId, canvasRevision);
+            }),
+          ),
+        ),
+      );
     }
   }, [
     canvasRevision,

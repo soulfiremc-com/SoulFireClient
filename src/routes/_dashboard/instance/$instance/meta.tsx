@@ -1,6 +1,8 @@
+import { runAppPromise } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
 import { toFormSchema } from "@/lib/form-validation";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { Cause, Exit, Schema } from "effect";
+import { Effect, Cause, Exit, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { useForm } from "@tanstack/react-form";
@@ -154,7 +156,15 @@ function InstanceNameField({
         if (isDemoReadOnlyError(error)) formApi.reset({ name: value });
         toastError(t("instanceName.saveError"), error);
       };
-      return onSave(fields.name, value).then(settle);
+      return runAppPromise(
+        externalCall(() => onSave(fields.name, value)).pipe(
+          Effect.mapBoth({
+            onSuccess: settle,
+            onFailure: (failure) =>
+              failure.cause instanceof Error ? failure.cause : failure,
+          }),
+        ),
+      );
     },
   });
   return (

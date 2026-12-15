@@ -1,3 +1,6 @@
+import { runAppPromise } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
+import { Effect } from "effect";
 import {
   type QueryClient,
   queryOptions,
@@ -18,9 +21,17 @@ export const integratedDiagnosticsQueryOptions = queryOptions({
   queryFn: ({ client }) => {
     const previous =
       client.getQueryData<DesktopIntegratedServerDiagnostics>(queryKey);
-    return desktop.integratedServer
-      .getDiagnostics(lastIntegratedLogId(previous))
-      .then((next) => mergeIntegratedDiagnostics(previous, next));
+    return runAppPromise(
+      externalCall(() =>
+        desktop.integratedServer.getDiagnostics(lastIntegratedLogId(previous)),
+      ).pipe(
+        Effect.mapBoth({
+          onSuccess: (next) => mergeIntegratedDiagnostics(previous, next),
+          onFailure: (failure) =>
+            failure.cause instanceof Error ? failure.cause : failure,
+        }),
+      ),
+    );
   },
   staleTime: 0,
   retry: false,
@@ -43,7 +54,13 @@ export function readCachedIntegratedDiagnostics(queryClient: QueryClient) {
 
 /** Reads the newest output, so a failure category sees the final crash. */
 export function fetchIntegratedDiagnostics(queryClient: QueryClient) {
-  return queryClient
-    .fetchQuery(integratedDiagnosticsQueryOptions)
-    .catch(() => readCachedIntegratedDiagnostics(queryClient));
+  return runAppPromise(
+    externalCall(() =>
+      queryClient.fetchQuery(integratedDiagnosticsQueryOptions),
+    ).pipe(
+      Effect.catch(() =>
+        Effect.sync(() => readCachedIntegratedDiagnostics(queryClient)),
+      ),
+    ),
+  );
 }

@@ -1,3 +1,6 @@
+import { forkApp } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
+import { Effect } from "effect";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { LoaderCircleIcon, RotateCwIcon, WifiOffIcon } from "lucide-react";
@@ -39,14 +42,21 @@ export function ConnectionLostAlert() {
             aria-busy={retrying}
             onClick={() => {
               setRetrying(true);
-              void queryClient
-                .refetchQueries(
-                  { type: "active", predicate: hasLostConnection },
-                  { cancelRefetch: true },
-                )
-                .finally(() => {
-                  setRetrying(false);
-                });
+              forkApp(
+                externalCall(() =>
+                  queryClient.refetchQueries(
+                    { type: "active", predicate: hasLostConnection },
+                    { cancelRefetch: true },
+                  ),
+                ).pipe(
+                  Effect.ignore,
+                  Effect.ensuring(
+                    Effect.sync(() => {
+                      setRetrying(false);
+                    }),
+                  ),
+                ),
+              );
             }}
           >
             {retrying ? (

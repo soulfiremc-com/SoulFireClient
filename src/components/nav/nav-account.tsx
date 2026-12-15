@@ -1,3 +1,6 @@
+import { forkApp } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
+import { Effect } from "effect";
 import { useAtomSet } from "@effect/atom-react";
 import { flavorEntries } from "@catppuccin/palette";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -314,14 +317,22 @@ export function NavAccount() {
                     <>
                       <DropdownMenuItem
                         onClick={() => {
-                          void desktop.integratedServer
-                            .openDataDirectory()
-                            .catch((error: unknown) =>
-                              toast.error(
-                                t("integratedDiagnostics.openDirectoryError"),
-                                { description: String(error) },
+                          forkApp(
+                            externalCall(() =>
+                              desktop.integratedServer.openDataDirectory(),
+                            ).pipe(
+                              Effect.catch(({ cause: error }) =>
+                                Effect.sync(() =>
+                                  toast.error(
+                                    t(
+                                      "integratedDiagnostics.openDirectoryError",
+                                    ),
+                                    { description: String(error) },
+                                  ),
+                                ),
                               ),
-                            );
+                            ),
+                          );
                         }}
                       >
                         <FolderIcon />

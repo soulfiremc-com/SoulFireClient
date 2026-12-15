@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Effect } from "effect";
+import { Result, Effect } from "effect";
 import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { stringifyJson } from "./json.ts";
 import { ravealtsStock } from "./ravealts.ts";
@@ -15,7 +15,7 @@ function mock(status: number, body: unknown) {
   const fetcher: ProviderFetch = (request) =>
     runTestPromise(
       Effect.sync(() => {
-        validateProviderRequest(request);
+        assert.ok(Result.isSuccess(validateProviderRequest(request)));
         requests.push(request);
         return { status, body: stringifyJson(body) };
       }),
@@ -89,17 +89,19 @@ effectTest("unexpected Ravealts stock responses are rejected", () =>
 );
 
 test("only the Ravealts store products endpoint is allowed", () => {
-  validateProviderRequest({
-    url: "https://ravealts.com/api/store/products",
-    method: "GET",
-  });
+  assert.ok(
+    Result.isSuccess(
+      validateProviderRequest({
+        url: "https://ravealts.com/api/store/products",
+        method: "GET",
+      }),
+    ),
+  );
   for (const [url, method] of [
     ["https://api.ravealts.com/alts/stock", "GET"],
     ["https://api.ravealts.com/alts/purchase", "POST"],
     ["https://ravealts.com/api/store/me/credits", "GET"],
     ["https://ravealts.com/api/store/products", "POST"],
   ] as const)
-    assert.throws(() => {
-      validateProviderRequest({ url, method });
-    });
+    assert.ok(Result.isFailure(validateProviderRequest({ url, method })));
 });

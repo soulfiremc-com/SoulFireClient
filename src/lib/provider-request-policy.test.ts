@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Effect, Fiber } from "effect";
+import { Result, Effect, Fiber } from "effect";
 import { TestClock } from "effect/testing";
 import { effectTest, runTestPromise } from "@/tests/effect-test";
 import {
@@ -28,49 +28,69 @@ test("provider requests reject arbitrary destinations, redirects and unexpected 
     "https://proxy.webshare.io/api/v2/register/",
     "https://127.0.0.1/admin",
     "file:///etc/passwd",
+    "not a URL",
   ])
-    assert.throws(() => {
-      validateProviderRequest({ ...request, url });
-    });
-  assert.throws(() => {
-    validateProviderRequest({ ...request, method: "POST" });
-  });
-  assert.throws(() => {
-    validateProviderRequest({ ...request, body: "unexpected" });
-  });
-  assert.throws(() => {
-    validateProviderRequest({
-      ...request,
-      headers: { Cookie: "session=secret" },
-    });
-  });
-  assert.throws(() => {
-    validateProviderRequest({
-      ...request,
-      headers: { Authorization: "Token key\r\nHost: evil.test" },
-    });
-  });
-  for (const headers of [null, ["Token private-key"], "Authorization"])
-    assert.throws(() => {
-      validateProviderRequest({ ...request, headers });
-    });
-  validateProviderRequest({ ...request, headers: undefined });
+    assert.ok(Result.isFailure(validateProviderRequest({ ...request, url })));
+  assert.ok(
+    Result.isFailure(validateProviderRequest({ ...request, method: "POST" })),
+  );
+  assert.ok(
+    Result.isFailure(
+      validateProviderRequest({ ...request, body: "unexpected" }),
+    ),
+  );
+  assert.ok(
+    Result.isFailure(
+      validateProviderRequest({
+        ...request,
+        headers: { Cookie: "session=secret" },
+      }),
+    ),
+  );
+  assert.ok(
+    Result.isFailure(
+      validateProviderRequest({
+        ...request,
+        headers: { Authorization: "Token key\r\nHost: evil.test" },
+      }),
+    ),
+  );
+  for (const headers of [
+    null,
+    ["Token private-key"],
+    "Authorization",
+    { Accept: 123 },
+  ])
+    assert.ok(
+      Result.isFailure(validateProviderRequest({ ...request, headers })),
+    );
+  assert.ok(
+    Result.isSuccess(
+      validateProviderRequest({ ...request, headers: undefined }),
+    ),
+  );
 });
 
 test("provider requests allow only documented purchase endpoints", () => {
   for (const path of ["calc", "make"])
-    validateProviderRequest({
-      url: `https://proxy-seller.com/personal/api/v2/key/order/${path}`,
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: '{"paymentId":"balance"}',
-    });
-  assert.throws(() => {
-    validateProviderRequest({
-      url: "https://proxy-seller.com/personal/api/v2/key/proxy/replace",
-      method: "POST",
-    });
-  });
+    assert.ok(
+      Result.isSuccess(
+        validateProviderRequest({
+          url: `https://proxy-seller.com/personal/api/v2/key/order/${path}`,
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: '{"paymentId":"balance"}',
+        }),
+      ),
+    );
+  assert.ok(
+    Result.isFailure(
+      validateProviderRequest({
+        url: "https://proxy-seller.com/personal/api/v2/key/proxy/replace",
+        method: "POST",
+      }),
+    ),
+  );
 });
 
 effectTest(
@@ -212,11 +232,15 @@ test("AltsMC requests allow only its documented customer API", () => {
     ["/v1/quotes", "POST"],
     ["/v1/orders", "POST"],
   ] as const)
-    validateProviderRequest({
-      url: `https://altsmc.com${path}`,
-      method,
-      headers: { "X-API-Key": "key", "Idempotency-Key": "uuid" },
-    });
+    assert.ok(
+      Result.isSuccess(
+        validateProviderRequest({
+          url: `https://altsmc.com${path}`,
+          method,
+          headers: { "X-API-Key": "key", "Idempotency-Key": "uuid" },
+        }),
+      ),
+    );
   for (const [path, method] of [
     ["/v1/quotes", "GET"],
     ["/v1/orders/EVsgxTdmxsVd", "POST"],
@@ -224,9 +248,11 @@ test("AltsMC requests allow only its documented customer API", () => {
     ["/api/v1/me", "GET"],
     ["/v1/admin", "GET"],
   ] as const)
-    assert.throws(() => {
-      validateProviderRequest({ url: `https://altsmc.com${path}`, method });
-    });
+    assert.ok(
+      Result.isFailure(
+        validateProviderRequest({ url: `https://altsmc.com${path}`, method }),
+      ),
+    );
 });
 
 effectTest("provider responses keep the Retry-After header", () =>

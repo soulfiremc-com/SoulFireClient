@@ -1,3 +1,5 @@
+import { forkApp } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
 import { create } from "@bufbuild/protobuf";
 import { type RefObject, useEffect } from "react";
 import {
@@ -21,7 +23,7 @@ import { PovCanvasTouches, tryCapturePointer } from "@/lib/pov-touch-input";
 import { isCaptured, type PovPlayerStore } from "@/stores/pov-player-store";
 import { type KeyboardCapture, POV_LOCKED_KEYS } from "./use-pov-capture";
 
-import { Number as Num } from "effect";
+import { Console, Effect, Number as Num } from "effect";
 // Forwards keyboard, mouse, wheel, touch, and text input to the bot while the
 // user controls it, and releases control when the window loses focus.
 export function usePovInput({
@@ -85,12 +87,17 @@ export function usePovInput({
     let disposed = false;
     const unlisteners: (() => void)[] = [];
     const listen = (subscribe: Promise<() => void>) => {
-      void subscribe
-        .then((unlisten) => {
-          if (disposed) unlisten();
-          else unlisteners.push(unlisten);
-        })
-        .catch(console.error);
+      forkApp(
+        externalCall(() => subscribe).pipe(
+          Effect.flatMap((unlisten) =>
+            Effect.sync(() => {
+              if (disposed) unlisten();
+              else unlisteners.push(unlisten);
+            }),
+          ),
+          Effect.catch((error) => Console.error(error.cause)),
+        ),
+      );
     };
     // The desktop app reports releases and Escape for the window it captured.
     const ownsTarget = (target: string | undefined) =>
@@ -290,9 +297,14 @@ export function usePovInput({
       actions.setFullscreen(active);
       // Keyboard Lock is only available after fullscreen has been entered.
       if (active && captured()) {
-        void (win.navigator as KeyboardCapture).keyboard
-          ?.lock(POV_LOCKED_KEYS)
-          .catch(() => {});
+        forkApp(
+          externalCall(
+            () =>
+              (win.navigator as KeyboardCapture).keyboard?.lock(
+                POV_LOCKED_KEYS,
+              ) ?? Promise.resolve(),
+          ).pipe(Effect.ignore),
+        );
       }
     };
     textInput?.addEventListener("beforeinput", beforeText);

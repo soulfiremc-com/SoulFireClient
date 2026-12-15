@@ -73,9 +73,11 @@ effectTest("retry loads failed sources again and keeps loaded ones", () =>
       ),
       source("flaky", () =>
         runTestPromise(
-          Effect.sync(() => {
+          Effect.suspend(() => {
             calls.push("flaky");
-            if (failing) throw new Error("Test failure");
+            return failing
+              ? Effect.die(new Error("Test failure"))
+              : Effect.void;
           }),
         ),
       ),

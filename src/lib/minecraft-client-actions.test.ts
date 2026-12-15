@@ -42,6 +42,7 @@ effectTest(
     Effect.gen(function* () {
       const win = browser({
         writeText: () => {
+          // oxlint-disable-next-line effect-native/no-throw -- Model a clipboard implementation that throws before returning a Promise.
           throw new Error("Test failure");
         },
       });

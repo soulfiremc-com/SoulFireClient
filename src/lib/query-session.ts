@@ -1,3 +1,6 @@
+import { forkApp } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
+import { Console, Effect } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { desktop, isDesktopApp } from "@/lib/desktop";
 import type { QueryClient } from "@tanstack/react-query";
@@ -42,7 +45,12 @@ export function synchronizeQuerySession(queryClient: QueryClient) {
     if (current === sessionId) return false;
     sessionId = current;
     queryClient.clear();
-    if (isDesktopApp()) void desktop.cast.stopAll().catch(console.error);
+    if (isDesktopApp())
+      forkApp(
+        externalCall(() => desktop.cast.stopAll()).pipe(
+          Effect.catch((error) => Console.error(error.cause)),
+        ),
+      );
     return true;
   };
   const onLocalChange = () => {

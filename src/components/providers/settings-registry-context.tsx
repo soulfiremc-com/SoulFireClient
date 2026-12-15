@@ -22,6 +22,7 @@ export const SettingsRegistryContext = createContext<SettingsRegistry | null>(
 export function useSettingsRegistry(): SettingsRegistry {
   const context = useContext(SettingsRegistryContext);
   if (!context) {
+    // oxlint-disable-next-line effect-native/no-throw -- React must surface a missing provider during render to the nearest error boundary.
     throw new Error(
       "useSettingsRegistry must be used within a SettingsRegistryProvider",
     );

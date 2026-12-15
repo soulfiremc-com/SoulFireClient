@@ -234,7 +234,7 @@ const makeEmailLoginAtom = () =>
         readonly onCodeSent: (data: AuthFlowData) => void;
       }) {
         // Store the same canonical address as a token login does.
-        const normalizedAddress = normalizeServerAddress(address);
+        const normalizedAddress = yield* normalizeServerAddress(address);
         const flowToken = yield* requestEmailCode(normalizedAddress, email);
         const sentAt = yield* Clock.currentTimeMillis;
         yield* Effect.sync(() => {

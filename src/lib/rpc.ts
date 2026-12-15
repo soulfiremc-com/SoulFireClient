@@ -66,6 +66,7 @@ export function createRpcClient<S extends DescService>(
           call(request, withSignal(options, signal)),
         );
     }
+    // oxlint-disable-next-line effect-native/no-throw -- Connect constructs the client synchronously and rejects unsupported method types here.
     throw new ConnectError(
       `Unsupported browser RPC method: ${operation}`,
       Code.Unimplemented,

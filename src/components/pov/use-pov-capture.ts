@@ -1,5 +1,7 @@
+import { forkApp } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
 import { TaggedError as TaggedFailure } from "effect/Schema";
-import { Cause, Effect, Schema } from "effect";
+import { Console, Cause, Effect, Schema } from "effect";
 import { type RefObject, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -77,13 +79,15 @@ export function usePovCapture({
       textInput.blur();
     }
     if (isDesktopApp())
-      void desktop.pov
-        .setCaptured(false, nativeCaptureTarget.current)
-        .catch(console.error);
+      forkApp(
+        externalCall(() =>
+          desktop.pov.setCaptured(false, nativeCaptureTarget.current),
+        ).pipe(Effect.catch((error) => Console.error(error.cause))),
+      );
     const doc = canvasRef.current?.ownerDocument;
     if (doc?.pointerLockElement) doc.exitPointerLock();
     if (doc?.fullscreenElement === rootRef.current && doc.fullscreenElement) {
-      void doc.exitFullscreen().catch(() => {});
+      forkApp(externalCall(() => doc.exitFullscreen()).pipe(Effect.ignore));
     }
     const navigator = doc?.defaultView?.navigator as
       | KeyboardCapture
@@ -143,7 +147,12 @@ export function usePovCapture({
           | KeyboardCapture
           | undefined;
         // Where supported, allow Minecraft to receive Escape in fullscreen.
-        void navigator?.keyboard?.lock(POV_LOCKED_KEYS).catch(() => {});
+        forkApp(
+          externalCall(
+            () =>
+              navigator?.keyboard?.lock(POV_LOCKED_KEYS) ?? Promise.resolve(),
+          ).pipe(Effect.ignore),
+        );
       }).pipe(
         Effect.catchCause((cause) =>
           Effect.sync(() => {

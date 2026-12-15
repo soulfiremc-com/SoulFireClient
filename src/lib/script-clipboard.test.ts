@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, onTestFinished } from "bun:test";
 import { stringifyJson } from "./json";
 import { handleNativePaste } from "./script-clipboard";
 
@@ -36,26 +36,25 @@ test("clipboard reads validate both supplied text and the stored fallback", () =
     configurable: true,
     value: { getItem: () => stored },
   });
-  try {
-    const invalid = {
-      ...graph,
-      nodes: [{ ...graph.nodes[0], data: { hiddenSockets: 42 } }],
-    };
-    assert.deepEqual(paste(encoded(graph)), { data: graph, consumed: true });
-    for (const text of [
-      encoded(invalid),
-      encoded({ nodes: 42, edges: [] }),
-      "ordinary text",
-    ]) {
-      assert.deepEqual(paste(text), { data: null, consumed: false });
-    }
-    assert.deepEqual(paste(""), { data: graph, consumed: true });
-    stored = stringifyJson(invalid);
-    assert.deepEqual(paste(""), { data: null, consumed: false });
-  } finally {
+  onTestFinished(() => {
     if (previous) Object.defineProperty(globalThis, "localStorage", previous);
     else Reflect.deleteProperty(globalThis, "localStorage");
+  });
+  const invalid = {
+    ...graph,
+    nodes: [{ ...graph.nodes[0], data: { hiddenSockets: 42 } }],
+  };
+  assert.deepEqual(paste(encoded(graph)), { data: graph, consumed: true });
+  for (const text of [
+    encoded(invalid),
+    encoded({ nodes: 42, edges: [] }),
+    "ordinary text",
+  ]) {
+    assert.deepEqual(paste(text), { data: null, consumed: false });
   }
+  assert.deepEqual(paste(""), { data: graph, consumed: true });
+  stored = stringifyJson(invalid);
+  assert.deepEqual(paste(""), { data: null, consumed: false });
 });
 
 test("clipboard text from older clients still pastes", () => {

@@ -47,7 +47,12 @@ const fixture = Effect.gen(function* () {
     path.join(project, "lefthook.yml"),
     path.join(cwd, "lefthook.yml"),
   );
-  for (const config of [".oxlintrc.json", ".oxfmtrc.json"]) {
+  yield* fs.makeDirectory(path.join(cwd, "lint"));
+  for (const config of [
+    ".oxlintrc.json",
+    ".oxfmtrc.json",
+    "lint/effect-native.mjs",
+  ]) {
     const source = path.join(project, config);
     if (yield* fs.exists(source))
       yield* fs.copyFile(source, path.join(cwd, config));

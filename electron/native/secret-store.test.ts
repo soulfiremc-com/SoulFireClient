@@ -90,6 +90,22 @@ effectTest("nothing is stored without operating system encryption", () =>
   }),
 );
 
+effectTest("a plaintext backend cannot read or overwrite a stored key", () =>
+  Effect.gen(function* () {
+    const { values, backend } = memoryBackend();
+    const store = new SecretStore(
+      { ...fakeCipher().cipher, secureBackend: () => false },
+      backend,
+    );
+    values.set("webshare-api-key", "stored");
+    const loaded = yield* store.get("webshare-api-key");
+    const saved = yield* store.set("webshare-api-key", "new");
+    assert.equal(loaded, null);
+    assert.equal(saved, false);
+    assert.equal(values.get("webshare-api-key"), "stored");
+  }),
+);
+
 effectTest("unreadable values are dropped and rotated keys re-encrypted", () =>
   Effect.gen(function* () {
     const { values, backend } = memoryBackend();

@@ -1,3 +1,6 @@
+import { runAppPromise } from "@/lib/runtime";
+import { externalCall } from "@/lib/external-call";
+import { Effect } from "effect";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Suspense } from "react";
@@ -40,30 +43,40 @@ export const Route = createFileRoute("/_dashboard/user/admin/settings/$pageId")(
         },
       }),
     loader: (props) =>
-      props.context.queryClient
-        .ensureQueryData(props.context.serverInfoQueryOptions)
-        .then((serverInfo) => {
-          const settingsEntry = serverInfo.serverSettings.find(
-            (setting) => setting.id === props.params.pageId,
-          );
-          const fallbackIconName =
-            props.params.pageId === "server"
-              ? "server"
-              : props.params.pageId === "dev"
-                ? "bug"
-                : "settings-2";
+      runAppPromise(
+        externalCall(() =>
+          props.context.queryClient.ensureQueryData(
+            props.context.serverInfoQueryOptions,
+          ),
+        ).pipe(
+          Effect.mapBoth({
+            onSuccess: (serverInfo) => {
+              const settingsEntry = serverInfo.serverSettings.find(
+                (setting) => setting.id === props.params.pageId,
+              );
+              const fallbackIconName =
+                props.params.pageId === "server"
+                  ? "server"
+                  : props.params.pageId === "dev"
+                    ? "bug"
+                    : "settings-2";
 
-          return settingsEntry
-            ? {
-                title: settingsEntry.pageName,
-                pluginId: settingsEntry.owningPluginId ?? null,
-                iconName: settingsEntry.iconId || fallbackIconName,
-              }
-            : {
-                title: null,
-                iconName: fallbackIconName,
-              };
-        }),
+              return settingsEntry
+                ? {
+                    title: settingsEntry.pageName,
+                    pluginId: settingsEntry.owningPluginId ?? null,
+                    iconName: settingsEntry.iconId || fallbackIconName,
+                  }
+                : {
+                    title: null,
+                    iconName: fallbackIconName,
+                  };
+            },
+            onFailure: (failure) =>
+              failure.cause instanceof Error ? failure.cause : failure,
+          }),
+        ),
+      ),
     component: SettingsPage,
   },
 );

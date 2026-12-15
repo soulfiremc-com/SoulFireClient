@@ -157,6 +157,7 @@ export const createTransport = (): Transport | null => {
   const sessionToken = localStorage.getItem(LOCAL_STORAGE_SERVER_TOKEN_KEY);
 
   if (!address || !sessionToken) {
+    // oxlint-disable-next-line effect-native/no-throw -- The synchronous transport factory cannot return an authenticated connection without credentials.
     throw new Error(i18n.t("common:error.noAddressOrToken"));
   }
 
@@ -204,7 +205,10 @@ export const createAddressOnlyTransport = (address: string): Transport =>
 
 export function povInputUrl(): string {
   const address = localStorage.getItem(LOCAL_STORAGE_SERVER_ADDRESS_KEY);
-  if (!address) throw new Error("POV requires a server address.");
+  if (!address) {
+    // oxlint-disable-next-line effect-native/no-throw -- The synchronous transport factory cannot return an authenticated connection without credentials.
+    throw new Error("POV requires a server address.");
+  }
   const url = new URL(`${address.replace(/\/$/u, "")}/pov/input`);
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
   return url.toString();

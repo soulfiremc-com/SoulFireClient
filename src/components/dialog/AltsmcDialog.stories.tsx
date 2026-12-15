@@ -91,10 +91,12 @@ const meta = {
     const deliveryPreparing = parameters["deliveryPreparing"] === true;
     globalThis.fetch = (input, options) =>
       runStoryEffect(
-        Effect.sync(() => {
+        Effect.gen(function* () {
           const url = new URL(requestUrl(input));
           if (url.origin !== "https://altsmc.com")
-            throw new Error(`Unexpected request: ${url.href}`);
+            return yield* Effect.die(
+              new Error(`Unexpected request: ${url.href}`),
+            );
           const headers = new Headers(options?.headers);
           if (headers.get("X-API-Key") !== "amc_live_test")
             return error("INVALID_API_KEY", 401);

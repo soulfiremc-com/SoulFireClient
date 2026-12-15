@@ -17,6 +17,7 @@
     "effecttsgo"
   ],
   "jsPlugins": [
+    "./lint/effect-native.mjs",
     {
       "name": "tanstack-router",
       "specifier": "@tanstack/eslint-plugin-router"
@@ -974,6 +975,9 @@
     {
       "files": ["**/*.{ts,tsx,mts,cts}"],
       "rules": {
+        "effect-native/no-throw": "error",
+        "effect-native/no-try": "error",
+        "effect-native/no-promise-chain": "error",
         "effecttsgo/async-function": "error",
         "effecttsgo/crypto-random-uuid": "error",
         "effecttsgo/global-console": "error",
@@ -1115,6 +1119,10 @@
       // accessibility and TypeScript patterns. The important modifier and
       // unsafe type assertions are still errors here.
       "rules": {
+        // Match the Effect pass's existing exclusion for vendored registry source.
+        "effect-native/no-throw": "off",
+        "effect-native/no-try": "off",
+        "effect-native/no-promise-chain": "off",
         "unicorn/prefer-global-this": "off",
         "shadcn/no-unknown-classes": "off",
         "shadcn/no-raw-colors": "off",

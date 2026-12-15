@@ -1,3 +1,4 @@
+import { Result } from "effect";
 import type {
   CastDevice,
   CastSource,
@@ -32,6 +33,7 @@ function getDesktopRuntime(): SoulFireDesktopApi | null {
 function requireDesktopRuntime(): SoulFireDesktopApi {
   const runtime = getDesktopRuntime();
   if (runtime === null) {
+    // oxlint-disable-next-line effect-native/no-throw -- Synchronous bridge access must reject calls outside Electron.
     throw new Error("Electron desktop runtime is not available");
   }
 
@@ -45,13 +47,14 @@ function requireDesktopRuntime(): SoulFireDesktopApi {
 function callDesktop<A>(
   call: (runtime: SoulFireDesktopApi) => Promise<A>,
 ): Promise<A> {
-  try {
-    return call(requireDesktopRuntime());
-  } catch (error) {
-    return Promise.reject(
-      error instanceof Error ? error : new Error(String(error)),
-    );
-  }
+  const attempt = Result.try({
+    try: () => call(requireDesktopRuntime()),
+    catch: (cause) =>
+      cause instanceof Error ? cause : new Error(String(cause)),
+  });
+  return Result.isSuccess(attempt)
+    ? attempt.success
+    : Promise.reject(attempt.failure);
 }
 
 /**

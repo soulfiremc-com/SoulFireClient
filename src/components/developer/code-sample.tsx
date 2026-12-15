@@ -1,3 +1,5 @@
+import { forkApp } from "@/lib/runtime";
+import { Effect } from "effect";
 import { CheckIcon, ClipboardIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
@@ -42,9 +44,15 @@ export function CodeSample({
           size="sm"
           disabled={disabled}
           onClick={() => {
-            void copy(code).then((done) => {
-              if (done) markCopied("code");
-            });
+            forkApp(
+              Effect.promise(() => copy(code)).pipe(
+                Effect.flatMap((done) =>
+                  Effect.sync(() => {
+                    if (done) markCopied("code");
+                  }),
+                ),
+              ),
+            );
           }}
         >
           {copied ? (

@@ -257,7 +257,7 @@ function InstanceActionButtons({
   const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
   const profile = instanceInfo.profile;
   const systemInfo = use(SystemInfoContext);
-  const pickProfile = useAtomSet(pickDesktopProfileAtom, { mode: "promise" });
+  const pickProfile = useAtomAction(pickDesktopProfileAtom);
   const saveProfile = useAtomSet(saveDesktopProfileAtom);
   const requestPicked = (selected: string | undefined) => {
     if (selected === undefined) return;
@@ -304,7 +304,16 @@ function InstanceActionButtons({
                 )}
                 <DropdownMenuItem
                   onClick={() => {
-                    void pickProfile(undefined).then(requestPicked);
+                    forkApp(
+                      pickProfile(undefined).pipe(
+                        Effect.flatten,
+                        Effect.flatMap((selected) =>
+                          Effect.sync(() => {
+                            requestPicked(selected);
+                          }),
+                        ),
+                      ),
+                    );
                   }}
                 >
                   <FolderIcon className="size-4" />

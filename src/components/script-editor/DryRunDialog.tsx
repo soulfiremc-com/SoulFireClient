@@ -1,6 +1,8 @@
+import { useAtomAction } from "@/hooks/use-atom-action";
+import { forkApp } from "@/lib/runtime";
 import { createRpcClient } from "@/lib/rpc";
 import type { Transport } from "@connectrpc/connect";
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import {
   Cause,
   DateTime,
@@ -161,7 +163,7 @@ export function DryRunDialog({ instanceId }: { instanceId: string }) {
   // oxlint-disable-next-line react/hook-use-state -- Keep the lazily initialized atom for the lifetime of the component.
   const [dryRunAtom] = useState(makeDryRunAtom);
   const isPending = useAtomValue(dryRunAtom).waiting;
-  const dryRun = useAtomSet(dryRunAtom, { mode: "promiseExit" });
+  const dryRun = useAtomAction(dryRunAtom);
   const cancel = () => {
     void dryRun(Atom.Interrupt);
   };
@@ -282,27 +284,33 @@ export function DryRunDialog({ instanceId }: { instanceId: string }) {
     const inputs = Rec.fromEntries(
       triggerOutputs.map((port) => [port.id, formText(form.get(port.id))]),
     );
-    void dryRun({
-      transport,
-      request: {
-        instanceId,
-        scriptId: saved.scriptId,
-        triggerNodeId: selectedNode.id,
-        mockInputs: parseMockInputs(triggerOutputs, inputs),
-      },
-      onEvent: showEvent,
-    }).then((exit) => {
-      if (Exit.isSuccess(exit)) {
-        setResult({
-          status: exit.value ? "completed" : "failed",
-          error: null,
-        });
-      } else if (Cause.hasInterruptsOnly(exit.cause)) {
-        setResult({ status: "cancelled", error: null });
-      } else {
-        fail(exit.cause.pipe(Cause.squash));
-      }
-    });
+    forkApp(
+      dryRun({
+        transport,
+        request: {
+          instanceId,
+          scriptId: saved.scriptId,
+          triggerNodeId: selectedNode.id,
+          mockInputs: parseMockInputs(triggerOutputs, inputs),
+        },
+        onEvent: showEvent,
+      }).pipe(
+        Effect.flatMap((exit) =>
+          Effect.sync(() => {
+            if (Exit.isSuccess(exit)) {
+              setResult({
+                status: exit.value ? "completed" : "failed",
+                error: null,
+              });
+            } else if (Cause.hasInterruptsOnly(exit.cause)) {
+              setResult({ status: "cancelled", error: null });
+            } else {
+              fail(exit.cause.pipe(Cause.squash));
+            }
+          }),
+        ),
+      ),
+    );
   };
 
   if (triggerNodes.length === 0) return null;

@@ -39,10 +39,10 @@ const meta = {
     catalogRequests.length = 0;
     globalThis.fetch = (input, options) =>
       runStoryEffect(
-        Effect.sync(() => {
+        Effect.gen(function* () {
           const url = requestUrl(input);
           if (!url.startsWith("https://localts.store/v1/"))
-            throw new Error(`Unexpected request: ${url}`);
+            return yield* Effect.die(new Error(`Unexpected request: ${url}`));
           if (url.endsWith("/products")) {
             catalogRequests.push(apiKey(options));
             // Localts puts its catalog behind the API key.

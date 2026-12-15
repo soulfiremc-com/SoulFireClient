@@ -65,10 +65,12 @@ const meta = {
     let downloadFailures = parameters["downloadFailures"] === 1 ? 1 : 0;
     globalThis.fetch = (input, options) =>
       runStoryEffect(
-        Effect.sync(() => {
+        Effect.gen(function* () {
           const url = new URL(requestUrl(input));
           if (url.origin !== "https://app.nicealts.com")
-            throw new Error(`Unexpected request: ${url.href}`);
+            return yield* Effect.die(
+              new Error(`Unexpected request: ${url.href}`),
+            );
           if (url.pathname === "/public/stock")
             return Response.json({
               status: "success",

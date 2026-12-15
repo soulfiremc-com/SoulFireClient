@@ -1,5 +1,6 @@
+import { TaggedError as TaggedFailure } from "effect/Schema";
 import { createRpcClient } from "@/lib/rpc";
-import { Effect } from "effect";
+import { Schema, Effect } from "effect";
 import type { Transport } from "@connectrpc/connect";
 import { createGrpcWebTransport } from "@connectrpc/connect-web";
 import { ClientService } from "@/generated/soulfire/client_pb";
@@ -13,14 +14,22 @@ export function isSupportedServerUrl(address: string) {
   );
 }
 
+class InvalidServerAddress extends TaggedFailure<
+  InvalidServerAddress,
+  { readonly brand: unique symbol }
+>()("InvalidServerAddress", { message: Schema.String }) {}
 export function normalizeServerAddress(address: string) {
   if (!isSupportedServerUrl(address)) {
-    throw new Error(`Unsupported SoulFire server URL: ${address}`);
+    return Effect.fail(
+      InvalidServerAddress.make({
+        message: `Unsupported SoulFire server URL: ${address}`,
+      }),
+    );
   }
   const url = new URL(address.trim());
   url.search = "";
   url.hash = "";
-  return url.toString().replace(/\/$/u, "");
+  return Effect.succeed(url.toString().replace(/\/$/u, ""));
 }
 
 /**
@@ -29,7 +38,7 @@ export function normalizeServerAddress(address: string) {
  */
 export const verifyServerConnection = Effect.fn("verifyServerConnection")(
   function* (address: string, token: string, transport?: Transport) {
-    const normalizedAddress = normalizeServerAddress(address);
+    const normalizedAddress = yield* normalizeServerAddress(address);
     const client = createRpcClient(
       ClientService,
       transport ??

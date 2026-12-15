@@ -40,6 +40,13 @@ export class WelcomeSetupError extends TaggedFailure<
   cause: Schema.Unknown,
 }) {}
 
+class SetupStepError extends TaggedFailure<
+  SetupStepError,
+  { readonly brand: unique symbol }
+>()("SetupStepError", {
+  message: Schema.String,
+  cause: Schema.optionalKey(Schema.Unknown),
+}) {}
 export const WELCOME_BOT_NAME_FORMAT = "Bot_%d";
 
 /** The stages a plan needs, in order. */
@@ -88,7 +95,7 @@ export const applyWelcomePlan = Effect.fn("applyWelcomePlan")(function* ({
         }
         case "server": {
           yield* instances.updateInstanceConfigEntry({
-            id: requireId(result.instanceId),
+            id: yield* requireId(result.instanceId),
             namespace: "bot",
             key: "address",
             value: jsonToValue(plan.address ?? ""),
@@ -96,17 +103,15 @@ export const applyWelcomePlan = Effect.fn("applyWelcomePlan")(function* ({
           break;
         }
         case "accounts": {
-          yield* addOfflineAccounts(
-            transport,
-            requireId(result.instanceId),
-            plan,
-          );
+          const instanceId = yield* requireId(result.instanceId);
+          yield* addOfflineAccounts(transport, instanceId, plan);
           break;
         }
         case "bots": {
+          const instanceId = yield* requireId(result.instanceId);
           result.startedBots = yield* startBots(
             transport,
-            requireId(result.instanceId),
+            instanceId,
             plan.botCount,
           );
           break;
@@ -130,15 +135,24 @@ export const applyWelcomePlan = Effect.fn("applyWelcomePlan")(function* ({
     done.add(stage);
   }
 
+  if (result.instanceId === null)
+    return yield* WelcomeSetupError.make({
+      stage: "project",
+      progress: { instanceId: null, done: [...done] },
+      cause: new Error("The project was not created"),
+    });
   return {
-    instanceId: requireId(result.instanceId),
+    instanceId: result.instanceId,
     startedBots: result.startedBots,
   };
 });
 
-function requireId(instanceId: string | null): string {
-  if (instanceId === null) throw new Error("The project was not created");
-  return instanceId;
+function requireId(instanceId: string | null) {
+  return instanceId === null
+    ? Effect.fail(
+        SetupStepError.make({ message: "The project was not created" }),
+      )
+    : Effect.succeed(instanceId);
 }
 
 const addOfflineAccounts = Effect.fn("addOfflineAccounts")(function* (
@@ -163,11 +177,18 @@ const addOfflineAccounts = Effect.fn("addOfflineAccounts")(function* (
     cancelled,
   );
   if (accounts.length === 0) {
-    throw error instanceof Error
-      ? error
-      : new Error(`Offline account generation ended: ${outcome}`);
+    return yield* SetupStepError.make({
+      message:
+        error instanceof Error
+          ? error.message
+          : `Offline account generation ended: ${outcome}`,
+      cause: error,
+    });
   }
-  yield* createRpcClient(InstanceService, transport).addInstanceAccountsBatch({
+  return yield* createRpcClient(
+    InstanceService,
+    transport,
+  ).addInstanceAccountsBatch({
     id: instanceId,
     accounts: accounts.map((account) => toMinecraftAccountProto(account)),
   });
