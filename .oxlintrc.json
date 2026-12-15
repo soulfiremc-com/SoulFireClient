@@ -1113,13 +1113,6 @@
         "effecttsgo/process-env": "off"
       }
     },
-    {
-      "files": ["check-effect.ts"],
-      // The standalone lint command launches the local Oxlint binary and reads its baseline.
-      "rules": {
-        "effecttsgo/node-builtin-import": "off"
-      }
-    },
     // Vite reads build settings from the environment.
     {
       "files": ["vite.config.ts"],
