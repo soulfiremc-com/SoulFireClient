@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect } from "effect";
-import { effectTest } from "@/tests/effect-test";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
+import { stringifyJson } from "./json.ts";
 import { ravealtsStock } from "./ravealts.ts";
 import { withProviderFetch, type ProviderFetch } from "./provider-request.ts";
 import {
@@ -11,11 +12,14 @@ import {
 
 function mock(status: number, body: unknown) {
   const requests: ProviderRequest[] = [];
-  const fetcher: ProviderFetch = async (request) => {
-    validateProviderRequest(request);
-    requests.push(request);
-    return { status, body: JSON.stringify(body) };
-  };
+  const fetcher: ProviderFetch = (request) =>
+    runTestPromise(
+      Effect.sync(() => {
+        validateProviderRequest(request);
+        requests.push(request);
+        return { status, body: stringifyJson(body) };
+      }),
+    );
   return { requests, fetcher };
 }
 
