@@ -262,6 +262,7 @@ export const JumpToLatest: Story = {
 
 export const SelectAndCopy: Story = {
   play: storyPlay(function* ({ canvasElement, userEvent }) {
+    const page = within(document.body);
     const host = assertDefined(
       canvasElement.querySelector<HTMLElement>("[data-terminal-viewport]"),
       "Expected canvasElement.querySelector<HTMLElement>([data-terminal-v... to exist",
@@ -275,38 +276,28 @@ export const SelectAndCopy: Story = {
     );
     yield* perform(() => expect(input).toHaveAttribute("readonly"));
     yield* perform(() => expect(input).not.toHaveFocus());
-    input.focus();
+    // Focus the terminal by clicking it, as a reader does.
+    yield* perform(() => userEvent.click(host));
+    yield* perform(() => waitFor(() => expect(input).toHaveFocus()));
     yield* perform(() => userEvent.keyboard("ignored input"));
     yield* perform(() => expect(host).not.toHaveTextContent("ignored input"));
-    // The menu closes on any window blur or scroll, which parallel browser
-    // tests can cause at any time. Repeat the gesture until the item runs.
+    // Select all scans the whole buffer after the next painted frame.
+    yield* perform(() => userEvent.keyboard("{Control>}a{/Control}"));
     yield* perform(() =>
-      waitFor(
-        () =>
-          runStoryEffect(
-            Effect.gen(function* () {
-              if (!host.classList.contains("term-select-all")) {
-                input.focus();
-                yield* perform(() =>
-                  userEvent.keyboard("{Control>}a{/Control}"),
-                );
-              }
-              yield* perform(() => expect(host).toHaveClass("term-select-all"));
-              yield* perform(() =>
-                userEvent.pointer({ target: host, keys: "[MouseRight]" }),
-              );
-              yield* perform(() =>
-                userEvent.click(
-                  within(document.body).getByRole("menuitem", {
-                    name: "Copy to clipboard",
-                  }),
-                ),
-              );
-              yield* perform(() => expect(writeClipboard).toHaveBeenCalled());
-            }),
-          ),
-        { interval: 250, timeout: 10_000 },
-      ),
+      waitFor(() => expect(host).toHaveClass("term-select-all")),
+    );
+    yield* perform(() =>
+      userEvent.pointer({ target: host, keys: "[MouseRight]" }),
+    );
+    const copy = yield* perform(() =>
+      page.findByRole("menuitem", { name: "Copy to clipboard" }),
+    );
+    // The terminal scrolls on its own, for example when the select all status
+    // line goes away. That must not close the menu.
+    host.dispatchEvent(new Event("scroll"));
+    yield* perform(() => userEvent.click(copy));
+    yield* perform(() =>
+      waitFor(() => expect(writeClipboard).toHaveBeenCalled()),
     );
     yield* perform(() =>
       expect(writeClipboard.mock.calls[0]?.[0]).toContain("Log 0\nLog 1"),
@@ -323,34 +314,19 @@ export const SelectAndCopy: Story = {
       host.ownerDocument.getSelection(),
       "Expected host.ownerDocument.getSelection() to exist",
     );
+    const range = host.ownerDocument.createRange();
+    range.selectNodeContents(lastLog);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    yield* perform(() => expect(selection.toString()).toBe("Last log"));
     yield* perform(() =>
-      waitFor(
-        () =>
-          runStoryEffect(
-            Effect.gen(function* () {
-              const range = host.ownerDocument.createRange();
-              range.selectNodeContents(lastLog);
-              selection.removeAllRanges();
-              selection.addRange(range);
-              yield* perform(() =>
-                expect(selection.toString()).toBe("Last log"),
-              );
-              yield* perform(() =>
-                userEvent.pointer({ target: lastLog, keys: "[MouseRight]" }),
-              );
-              yield* perform(() =>
-                userEvent.click(
-                  within(document.body).getByRole("menuitem", {
-                    name: "Upload to mclo.gs",
-                  }),
-                ),
-              );
-              yield* perform(() => expect(uploadLog).toHaveBeenCalled());
-            }),
-          ),
-        { interval: 250, timeout: 10_000 },
-      ),
+      userEvent.pointer({ target: lastLog, keys: "[MouseRight]" }),
     );
+    const upload = yield* perform(() =>
+      page.findByRole("menuitem", { name: "Upload to mclo.gs" }),
+    );
+    yield* perform(() => userEvent.click(upload));
+    yield* perform(() => waitFor(() => expect(uploadLog).toHaveBeenCalled()));
     yield* perform(() =>
       expect(
         new URLSearchParams(uploadedBody(uploadLog.mock.calls[0]?.[0])).get(

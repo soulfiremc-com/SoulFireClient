@@ -45,7 +45,11 @@ export function useContextMenu<T>() {
       }
     }
 
-    function onScroll(e: Event) {
+    // Close when the user scrolls outside the menu. Do not listen for scroll
+    // events: a terminal that follows new output or settles its own height
+    // scrolls without user input, and the menu keeps the data it opened with.
+    // Dragging a scrollbar closes the menu through mousedown.
+    function onScrollGesture(e: Event) {
       if (e.target instanceof Node && menuRef.current?.contains(e.target)) {
         return;
       }
@@ -53,13 +57,21 @@ export function useContextMenu<T>() {
     }
 
     globalThis.addEventListener("keydown", onKeyDown);
-    window.addEventListener("scroll", onScroll, true);
+    globalThis.addEventListener("wheel", onScrollGesture, {
+      capture: true,
+      passive: true,
+    });
+    globalThis.addEventListener("touchmove", onScrollGesture, {
+      capture: true,
+      passive: true,
+    });
     window.addEventListener("blur", dismiss);
     document.addEventListener("mousedown", onMouseDown);
 
     return () => {
       globalThis.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("scroll", onScroll, true);
+      globalThis.removeEventListener("wheel", onScrollGesture, true);
+      globalThis.removeEventListener("touchmove", onScrollGesture, true);
       window.removeEventListener("blur", dismiss);
       document.removeEventListener("mousedown", onMouseDown);
     };
