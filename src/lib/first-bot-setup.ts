@@ -1,3 +1,5 @@
+import { Option } from "effect";
+
 export type FirstBotSetupStep = "server" | "accounts" | "proxies" | "start";
 
 const DISMISSED_PREFIX = "first-bot-setup-dismissed:";
@@ -7,19 +9,17 @@ const STARTED_PREFIX = "first-bot-setup-started:";
 // Blocked site data makes storage throw. The guide then forgets its state
 // instead of breaking the project overview.
 function readFlag(key: string): boolean {
-  try {
-    return localStorage.getItem(key) === "true";
-  } catch {
-    return false;
-  }
+  return Option.getOrElse(
+    Option.liftThrowable(() => localStorage.getItem(key) === "true")(),
+    () => false,
+  );
 }
 
 function writeFlag(key: string): void {
-  try {
+  // The guide state lasts for this page view only.
+  Option.liftThrowable(() => {
     localStorage.setItem(key, "true");
-  } catch {
-    // The guide state lasts for this page view only.
-  }
+  })();
 }
 
 export function isFirstBotSetupDismissed(instanceId: string): boolean {

@@ -1,3 +1,5 @@
+import { Option } from "effect";
+
 const CREATED_PREFIX = "first-project-created:";
 
 /**
@@ -36,20 +38,18 @@ export function hasCreatedFirstProject(
   storage: Pick<Storage, "getItem">,
   key: string,
 ): boolean {
-  try {
-    return storage.getItem(key) === "true";
-  } catch {
-    return true;
-  }
+  return Option.getOrElse(
+    Option.liftThrowable(() => storage.getItem(key) === "true")(),
+    () => true,
+  );
 }
 
 export function markFirstProjectCreated(
   storage: Pick<Storage, "setItem">,
   key: string,
 ): void {
-  try {
+  // hasCreatedFirstProject already treats unreadable storage as created.
+  Option.liftThrowable(() => {
     storage.setItem(key, "true");
-  } catch {
-    // hasCreatedFirstProject already treats unreadable storage as created.
-  }
+  })();
 }

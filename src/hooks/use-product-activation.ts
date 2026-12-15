@@ -1,3 +1,4 @@
+import { Option } from "effect";
 import { useQueryClient } from "@tanstack/react-query";
 import { use, useEffect } from "react";
 import { TransportContext } from "@/components/providers/transport-context";
@@ -29,23 +30,19 @@ export function useProductActivation(userId: string, enabled: boolean) {
     )
       return undefined;
 
-    let storage: Storage | undefined;
-    try {
-      storage = globalThis.localStorage;
-    } catch {
-      // Tracking can continue without persistence when storage is unavailable.
-    }
+    const storage = Option.getOrUndefined(
+      Option.liftThrowable(() => globalThis.localStorage)(),
+    );
 
     const tracker = createProductActivationTracker({
       surface: isDesktopApp() ? "desktop" : "web",
       storage,
       capture: (event, properties) => {
         if (analyticsConsent.getStatus() !== "granted") return false;
-        try {
-          return captureEvent(event, properties);
-        } catch {
-          return false;
-        }
+        return Option.getOrElse(
+          Option.liftThrowable(() => captureEvent(event, properties))(),
+          () => false,
+        );
       },
     });
     tracker.start(userId);

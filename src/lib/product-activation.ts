@@ -1,4 +1,4 @@
-import { DateTime } from "effect";
+import { Option, DateTime } from "effect";
 import { matchQuery, type QueryClient } from "@tanstack/react-query";
 import {
   BotConnectionPhase,
@@ -71,20 +71,18 @@ export function createProductActivationTracker({
   }
 
   function readFlag(key: string) {
-    try {
-      return storage?.getItem(key) === "1";
-    } catch {
-      // Storage restrictions must not prevent measuring this client session.
-      return false;
-    }
+    // Storage restrictions must not prevent measuring this client session.
+    return Option.getOrElse(
+      Option.liftThrowable(() => storage?.getItem(key) === "1")(),
+      () => false,
+    );
   }
 
   function writeFlag(key: string) {
-    try {
+    // In-memory deduplication still applies for this session.
+    Option.liftThrowable(() => {
       storage?.setItem(key, "1");
-    } catch {
-      // In-memory deduplication still applies for this session.
-    }
+    })();
   }
 
   /**

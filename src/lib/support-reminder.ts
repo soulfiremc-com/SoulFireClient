@@ -37,41 +37,43 @@ function isTimestamp(value: unknown): value is number | null {
 }
 
 function readState(storage: Storage | undefined): ReminderState {
-  try {
-    const saved = Option.getOrNull(
-      parseJson(storage?.getItem(SUPPORT_REMINDER_KEY) ?? "null"),
-    );
-    if (saved && typeof saved === "object") {
-      const state = saved as Partial<ReminderState>;
-      if (
-        isTimestamp(state.firstUsedAt) &&
-        isTimestamp(state.lastShownAt) &&
-        Array.isArray(state.activeDays) &&
-        state.activeDays.length <= 3 &&
-        state.activeDays.every(
-          (day) => typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/u.test(day),
-        ) &&
-        typeof state.hasSpawnedBot === "boolean" &&
-        (state.disabled === null ||
-          state.disabled === "never" ||
-          state.disabled === "supporter")
-      ) {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the stored reminder state is validated field by field above
-        return {
-          ...state,
-          activeDays: [...new Set(state.activeDays)],
-        } as ReminderState;
+  return Option.getOrElse(
+    Option.liftThrowable(() => {
+      const saved = Option.getOrNull(
+        parseJson(storage?.getItem(SUPPORT_REMINDER_KEY) ?? "null"),
+      );
+      if (saved && typeof saved === "object") {
+        const state = saved as Partial<ReminderState>;
+        if (
+          isTimestamp(state.firstUsedAt) &&
+          isTimestamp(state.lastShownAt) &&
+          Array.isArray(state.activeDays) &&
+          state.activeDays.length <= 3 &&
+          state.activeDays.every(
+            (day) =>
+              typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/u.test(day),
+          ) &&
+          typeof state.hasSpawnedBot === "boolean" &&
+          (state.disabled === null ||
+            state.disabled === "never" ||
+            state.disabled === "supporter")
+        ) {
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the stored reminder state is validated field by field above
+          return {
+            ...state,
+            activeDays: [...new Set(state.activeDays)],
+          } as ReminderState;
+        }
       }
-    }
-    // Keep an old dismissal's cooldown without treating it as proof of use.
-    const dismissedAt = Number(storage?.getItem(LEGACY_DISMISSED_KEY));
-    if (Number.isFinite(dismissedAt) && dismissedAt > 0) {
-      return { ...emptyState(), lastShownAt: dismissedAt };
-    }
-  } catch {
-    // Missing or corrupt preferences must not cause a first-launch request.
-  }
-  return emptyState();
+      // Keep an old dismissal's cooldown without treating it as proof of use.
+      const dismissedAt = Number(storage?.getItem(LEGACY_DISMISSED_KEY));
+      if (Number.isFinite(dismissedAt) && dismissedAt > 0) {
+        return { ...emptyState(), lastShownAt: dismissedAt };
+      }
+      return emptyState();
+    })(),
+    emptyState,
+  );
 }
 
 function sameState(a: ReminderState, b: ReminderState) {
@@ -115,11 +117,9 @@ export function createSupportReminder({
   function update(next: ReminderState) {
     if (sameState(state, next)) return;
     state = next;
-    try {
-      storage?.setItem(SUPPORT_REMINDER_KEY, stringifyJson(state));
-    } catch {
-      // Preferences still apply in this app session when storage is unavailable.
-    }
+    Option.liftThrowable(() =>
+      storage?.setItem(SUPPORT_REMINDER_KEY, stringifyJson(state)),
+    )();
     for (const listener of listeners) {
       listener();
     }

@@ -20,58 +20,58 @@ const controlStrings =
 
 function parseMetadata(encoded: string): TerminalInteraction | null {
   if (!/^[\w-]+$/u.test(encoded) || encoded.length > 16_384) return null;
-  try {
-    const binary = atob(encoded.replaceAll("-", "+").replaceAll("_", "/"));
-    const data = Option.getOrNull(
-      parseJson(
-        decoder.decode(
-          Uint8Array.from(binary, (char) => char.codePointAt(0) ?? 0),
+  return Option.getOrNull(
+    Option.liftThrowable(() => {
+      const binary = atob(encoded.replaceAll("-", "+").replaceAll("_", "/"));
+      const data = Option.getOrNull(
+        parseJson(
+          decoder.decode(
+            Uint8Array.from(binary, (char) => char.codePointAt(0) ?? 0),
+          ),
         ),
-      ),
-    );
-    if (typeof data !== "object" || !data || Array.isArray(data)) return null;
-    const hover: unknown = Reflect.get(data, "hover");
-    const click: unknown = Reflect.get(data, "click");
-    const result: TerminalInteraction = {};
-    if (hover !== undefined) {
-      if (
-        typeof hover !== "string" ||
-        hover.length > 4096 ||
-        /[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/u.test(hover)
-      )
-        return null;
-      if (hover) result.hover = hover;
-    }
-    if (click !== undefined) {
-      if (typeof click !== "object" || !click || Array.isArray(click))
-        return null;
-      const action: unknown = Reflect.get(click, "action");
-      const value: unknown = Reflect.get(click, "value");
-      if (
-        typeof value !== "string" ||
-        !value ||
-        value.length > 4096 ||
-        /[\u0000-\u001F\u007F-\u009F]/u.test(value)
-      )
-        return null;
-      if (
-        action !== "run_command" &&
-        action !== "suggest_command" &&
-        action !== "copy_to_clipboard" &&
-        action !== "open_url"
-      )
-        return null;
-      if (action === "open_url") {
-        const url = new URL(value);
-        if (!/^https?:$/u.test(url.protocol) || url.username || url.password)
+      );
+      if (typeof data !== "object" || !data || Array.isArray(data)) return null;
+      const hover: unknown = Reflect.get(data, "hover");
+      const click: unknown = Reflect.get(data, "click");
+      const result: TerminalInteraction = {};
+      if (hover !== undefined) {
+        if (
+          typeof hover !== "string" ||
+          hover.length > 4096 ||
+          /[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/u.test(hover)
+        )
           return null;
+        if (hover) result.hover = hover;
       }
-      result.click = { action, value };
-    }
-    return result.hover || result.click ? result : null;
-  } catch {
-    return null;
-  }
+      if (click !== undefined) {
+        if (typeof click !== "object" || !click || Array.isArray(click))
+          return null;
+        const action: unknown = Reflect.get(click, "action");
+        const value: unknown = Reflect.get(click, "value");
+        if (
+          typeof value !== "string" ||
+          !value ||
+          value.length > 4096 ||
+          /[\u0000-\u001F\u007F-\u009F]/u.test(value)
+        )
+          return null;
+        if (
+          action !== "run_command" &&
+          action !== "suggest_command" &&
+          action !== "copy_to_clipboard" &&
+          action !== "open_url"
+        )
+          return null;
+        if (action === "open_url") {
+          const url = new URL(value);
+          if (!/^https?:$/u.test(url.protocol) || url.username || url.password)
+            return null;
+        }
+        result.click = { action, value };
+      }
+      return result.hover || result.click ? result : null;
+    })(),
+  );
 }
 
 // This helper also encodes deterministic fixtures for the server/client wire contract.

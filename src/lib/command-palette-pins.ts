@@ -37,18 +37,19 @@ export function readPalettePins(
   storage: Pick<Storage, "getItem">,
   key: string,
 ): PalettePin[] {
-  try {
-    const value = Option.getOrNull(parseJson(storage.getItem(key) ?? "[]"));
-    if (!Array.isArray(value)) return [];
-    const seen = new Set<string>();
-    return value
-      .filter((entry) => isPin(entry))
-      .filter((pin) => !seen.has(pin.id) && Boolean(seen.add(pin.id)))
-      .slice(0, PIN_LIMIT)
-      .map(({ id, projectId }) => (projectId ? { id, projectId } : { id }));
-  } catch {
-    return [];
-  }
+  return Option.getOrElse(
+    Option.liftThrowable(() => {
+      const value = Option.getOrNull(parseJson(storage.getItem(key) ?? "[]"));
+      if (!Array.isArray(value)) return [];
+      const seen = new Set<string>();
+      return value
+        .filter((entry) => isPin(entry))
+        .filter((pin) => !seen.has(pin.id) && Boolean(seen.add(pin.id)))
+        .slice(0, PIN_LIMIT)
+        .map(({ id, projectId }) => (projectId ? { id, projectId } : { id }));
+    })(),
+    () => [],
+  );
 }
 
 export function isPalettePinned(pins: readonly PalettePin[], id: string) {

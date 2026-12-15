@@ -1056,18 +1056,19 @@ export function readPaletteRecents(
   storage: Pick<Storage, "getItem">,
   key: string,
 ): string[] {
-  try {
-    const value = Option.getOrNull(parseJson(storage.getItem(key) ?? "[]"));
-    return Array.isArray(value)
-      ? [
-          ...new Set(
-            value.filter((id): id is string => typeof id === "string"),
-          ),
-        ].slice(0, RECENT_LIMIT)
-      : [];
-  } catch {
-    return [];
-  }
+  return Option.getOrElse(
+    Option.liftThrowable(() => {
+      const value = Option.getOrNull(parseJson(storage.getItem(key) ?? "[]"));
+      return Array.isArray(value)
+        ? [
+            ...new Set(
+              value.filter((id): id is string => typeof id === "string"),
+            ),
+          ].slice(0, RECENT_LIMIT)
+        : [];
+    })(),
+    () => [],
+  );
 }
 
 export function rememberPaletteCommand(

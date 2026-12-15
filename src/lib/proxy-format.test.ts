@@ -1,3 +1,4 @@
+import { Result } from "effect";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ProxyProto_Type } from "@/generated/soulfire/common_pb";
@@ -13,7 +14,7 @@ test("flat and user-info imports preserve complete credentials", () => {
     "127.0.0.1:1080:qa-user:part1:part2@tail",
     "qa-user:part1:part2@tail@127.0.0.1:1080",
   ]) {
-    assert.deepEqual(parseNormalProxy(line, ProxyProto_Type.SOCKS5), {
+    assert.deepEqual(success(parseNormalProxy(line, ProxyProto_Type.SOCKS5)), {
       type: ProxyProto_Type.SOCKS5,
       address: "inet://127.0.0.1:1080",
       username: "qa-user",
@@ -27,7 +28,7 @@ test("bracketed IPv6 imports retain the complete endpoint", () => {
     "[2001:db8::5]:1080:qa-user:part1:part2",
     "qa-user:part1:part2@[2001:db8::5]:1080",
   ]) {
-    assert.deepEqual(parseNormalProxy(line, ProxyProto_Type.HTTP), {
+    assert.deepEqual(success(parseNormalProxy(line, ProxyProto_Type.HTTP)), {
       type: ProxyProto_Type.HTTP,
       address: "inet://[2001:db8::5]:1080",
       username: "qa-user",
@@ -39,7 +40,7 @@ test("bracketed IPv6 imports retain the complete endpoint", () => {
 test("user-info imports support username-only authentication", () => {
   for (const address of ["127.0.0.1:1080", "[::1]:1080"]) {
     assert.deepEqual(
-      parseNormalProxy(`qa-user@${address}`, ProxyProto_Type.SOCKS4),
+      success(parseNormalProxy(`qa-user@${address}`, ProxyProto_Type.SOCKS4)),
       {
         type: ProxyProto_Type.SOCKS4,
         address: `inet://${address}`,
@@ -67,7 +68,7 @@ test("URI exports round-trip reserved characters, Unicode, and IPv6", () => {
         username: "qa:user@/#?%",
         password,
       };
-      assert.deepEqual(parseURIProxy(formatProxyAsURI(proxy)), proxy);
+      assert.deepEqual(success(parseURIProxy(formatProxyAsURI(proxy))), proxy);
     }
   }
 });
@@ -81,7 +82,7 @@ test("flat exports round-trip complete passwords and username-only authenticatio
       password,
     };
     assert.deepEqual(
-      parseNormalProxy(formatProxyAsFlat(proxy), proxy.type),
+      success(parseNormalProxy(formatProxyAsFlat(proxy), proxy.type)),
       proxy,
     );
   }
@@ -99,8 +100,8 @@ test("unauthenticated imports and exports preserve protocol and endpoint", () =>
       username: undefined,
       password: undefined,
     };
-    assert.deepEqual(parseNormalProxy("127.0.0.1:1080", type), proxy);
-    assert.deepEqual(parseURIProxy(formatProxyAsURI(proxy)), proxy);
+    assert.deepEqual(success(parseNormalProxy("127.0.0.1:1080", type)), proxy);
+    assert.deepEqual(success(parseURIProxy(formatProxyAsURI(proxy))), proxy);
   }
 });
 
@@ -113,9 +114,9 @@ test("malformed flat endpoints and invalid ports fail instead of truncating", ()
     "[::1:1080",
     "::1:1080",
   ]) {
-    assert.throws(() => parseNormalProxy(line, ProxyProto_Type.SOCKS5));
+    assert.ok(Result.isFailure(parseNormalProxy(line, ProxyProto_Type.SOCKS5)));
   }
-  assert.equal(parseURIProxy("https://127.0.0.1:1080"), null);
+  assert.ok(Result.isFailure(parseURIProxy("https://127.0.0.1:1080")));
 });
 
 test("URI imports round-trip Unix socket paths and credentials", () => {
@@ -136,7 +137,10 @@ test("URI imports round-trip Unix socket paths and credentials", () => {
               ? "qa:#?%/"
               : undefined,
         };
-        assert.deepEqual(parseURIProxy(formatProxyAsURI(proxy)), proxy);
+        assert.deepEqual(
+          success(parseURIProxy(formatProxyAsURI(proxy))),
+          proxy,
+        );
       }
     }
   }
@@ -148,12 +152,17 @@ test("URI imports need a port, accept any scheme case, and reject paths", () => 
     "socks5://127.0.0.1:0",
     "http://user:pass@127.0.0.1:80/path",
   ]) {
-    assert.throws(() => parseURIProxy(line), line);
+    assert.ok(Result.isFailure(parseURIProxy(line)), line);
   }
-  assert.deepEqual(parseURIProxy("HTTP://127.0.0.1:8080"), {
+  assert.deepEqual(success(parseURIProxy("HTTP://127.0.0.1:8080")), {
     type: ProxyProto_Type.HTTP,
     address: "inet://127.0.0.1:8080",
     username: undefined,
     password: undefined,
   });
 });
+
+function success<T>(result: Result.Result<T, string>): T {
+  assert.ok(Result.isSuccess(result));
+  return result.success;
+}

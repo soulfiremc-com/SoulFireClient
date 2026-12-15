@@ -1,3 +1,5 @@
+import { Effect } from "effect";
+import { forkApp } from "@/lib/runtime";
 import type { Locale } from "date-fns";
 import { useEffect, useReducer } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,17 +17,14 @@ export function useDateFnsLocale(): Locale {
   useEffect(() => {
     if (isDateFnsLocaleLoaded(language)) return undefined;
 
-    let active = true;
-    loadDateFnsLocale(language).then(
-      () => {
-        if (active) rerender();
-      },
-      () => {
-        // Keep the English fallback when the locale chunk fails to load.
-      },
+    const fiber = forkApp(
+      loadDateFnsLocale(language).pipe(
+        Effect.tap(() => Effect.sync(rerender)),
+        Effect.ignore,
+      ),
     );
     return () => {
-      active = false;
+      fiber.interruptUnsafe();
     };
   }, [language]);
 

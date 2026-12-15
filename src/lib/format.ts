@@ -1,4 +1,4 @@
-import { DateTime } from "effect";
+import { Option, DateTime } from "effect";
 import { currentIntlLocale } from "@/lib/intl-locale.ts";
 import { stringifyJson } from "@/lib/json.ts";
 
@@ -40,16 +40,17 @@ export function formatDate(
 ) {
   if (!date) return "";
 
-  try {
-    return dateFormat({
-      month: opts.month ?? "long",
-      day: opts.day ?? "numeric",
-      year: opts.year ?? "numeric",
-      ...opts,
-    }).format(DateTime.toDateUtc(DateTime.makeUnsafe(date)));
-  } catch {
-    return "";
-  }
+  return Option.getOrElse(
+    Option.liftThrowable(() =>
+      dateFormat({
+        month: opts.month ?? "long",
+        day: opts.day ?? "numeric",
+        year: opts.year ?? "numeric",
+        ...opts,
+      }).format(DateTime.toDateUtc(DateTime.makeUnsafe(date))),
+    )(),
+    () => "",
+  );
 }
 
 /// Formats a time of day with seconds, such as the last update of live data.

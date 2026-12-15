@@ -1,4 +1,5 @@
-import { Option, Schema, SchemaIssue } from "effect";
+import { runAppPromise } from "@/lib/runtime";
+import { Effect, Option, Schema, SchemaIssue } from "effect";
 import { t } from "i18next";
 import type { StandardSchemaV1 } from "effect/StandardSchema";
 
@@ -68,7 +69,9 @@ export function toFormSchema<S extends Schema.ConstraintDecoder<unknown>>(
       validate: (value: unknown) => {
         const result = validate(value);
         return result instanceof Promise
-          ? result.then(localize)
+          ? runAppPromise(
+              Effect.promise(() => result).pipe(Effect.map(localize)),
+            )
           : localize(result);
       },
     },
@@ -100,14 +103,15 @@ const decodeJwtHeader = Schema.decodeUnknownOption(
 );
 
 export const jwtSchema = Schema.String.check(
-  Schema.makeFilter((value) => {
-    try {
-      const parts = value.split(".");
-      if (parts.length !== 3 || !parts[0]) return message("jwt");
-      const header = decodeJwtHeader(atob(parts[0]));
-      return (Option.isSome(header) && !!header.value.alg) || message("jwt");
-    } catch {
-      return message("jwt");
-    }
-  }),
+  Schema.makeFilter((value) =>
+    Option.getOrElse(
+      Option.liftThrowable(() => {
+        const parts = value.split(".");
+        if (parts.length !== 3 || !parts[0]) return message("jwt");
+        const header = decodeJwtHeader(atob(parts[0]));
+        return (Option.isSome(header) && !!header.value.alg) || message("jwt");
+      })(),
+      () => message("jwt"),
+    ),
+  ),
 );

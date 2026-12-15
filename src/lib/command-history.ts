@@ -11,22 +11,22 @@ const SERVER_ADDRESS_KEY = "server-address";
 const SESSION_TOKEN_KEYS = ["server-impersonation-token", "server-token"];
 
 function tokenSubject(token: string): string | undefined {
-  try {
-    const payload = token.split(".")[1];
-    if (!payload) return undefined;
-    const value = Option.getOrNull(
-      parseJson(atob(payload.replaceAll("-", "+").replaceAll("_", "/"))),
-    );
-    return typeof value === "object" &&
-      value !== null &&
-      "sub" in value &&
-      typeof value.sub === "string" &&
-      value.sub !== ""
-      ? value.sub
-      : undefined;
-  } catch {
-    return undefined;
-  }
+  return Option.getOrUndefined(
+    Option.liftThrowable(() => {
+      const payload = token.split(".")[1];
+      if (!payload) return undefined;
+      const value = Option.getOrNull(
+        parseJson(atob(payload.replaceAll("-", "+").replaceAll("_", "/"))),
+      );
+      return typeof value === "object" &&
+        value !== null &&
+        "sub" in value &&
+        typeof value.sub === "string" &&
+        value.sub !== ""
+        ? value.sub
+        : undefined;
+    })(),
+  );
 }
 
 /**
@@ -37,25 +37,27 @@ function tokenSubject(token: string): string | undefined {
 export function commandHistoryKey(
   storage: Pick<Storage, "getItem"> = localStorage,
 ): string {
-  try {
-    const address = storage.getItem(SERVER_ADDRESS_KEY);
-    const token = SESSION_TOKEN_KEYS.map((key) => storage.getItem(key)).find(
-      (value) => value !== null,
-    );
-    const user = token ? tokenSubject(token) : undefined;
-    return address && user
-      ? `${COMMAND_HISTORY_KEY}:${user}@${address}`
-      : COMMAND_HISTORY_KEY;
-  } catch {
-    return COMMAND_HISTORY_KEY;
-  }
+  return Option.getOrElse(
+    Option.liftThrowable(() => {
+      const address = storage.getItem(SERVER_ADDRESS_KEY);
+      const token = SESSION_TOKEN_KEYS.map((key) => storage.getItem(key)).find(
+        (value) => value !== null,
+      );
+      const user = token ? tokenSubject(token) : undefined;
+      return address && user
+        ? `${COMMAND_HISTORY_KEY}:${user}@${address}`
+        : COMMAND_HISTORY_KEY;
+    })(),
+    () => COMMAND_HISTORY_KEY,
+  );
 }
 
 /** Removes the command history of every user and server. */
 export function clearCommandHistory(
   storage: Pick<Storage, "length" | "key" | "removeItem"> = localStorage,
 ): void {
-  try {
+  // Nothing is stored when browser storage is unavailable.
+  Option.liftThrowable(() => {
     const keys = Array.from({ length: storage.length }, (_, index) =>
       storage.key(index),
     ).filter(
@@ -64,28 +66,27 @@ export function clearCommandHistory(
         key?.startsWith(`${COMMAND_HISTORY_KEY}:`) === true,
     );
     for (const key of keys) storage.removeItem(key);
-  } catch {
-    // Nothing is stored when browser storage is unavailable.
-  }
+  })();
 }
 
 export function readCommandHistory(
   key: string,
   storage: Pick<Storage, "getItem"> = localStorage,
 ): string[] {
-  try {
-    const value = Option.getOrNull(parseJson(storage.getItem(key) ?? "[]"));
-    return Array.isArray(value)
-      ? value
-          .filter(
-            (entry): entry is string =>
-              typeof entry === "string" && entry.trim().length > 0,
-          )
-          .slice(-HISTORY_LIMIT)
-      : [];
-  } catch {
-    return [];
-  }
+  return Option.getOrElse(
+    Option.liftThrowable(() => {
+      const value = Option.getOrNull(parseJson(storage.getItem(key) ?? "[]"));
+      return Array.isArray(value)
+        ? value
+            .filter(
+              (entry): entry is string =>
+                typeof entry === "string" && entry.trim().length > 0,
+            )
+            .slice(-HISTORY_LIMIT)
+        : [];
+    })(),
+    () => [],
+  );
 }
 
 export function appendCommandHistory(
@@ -102,11 +103,10 @@ export function saveCommandHistory(
   history: string[],
   storage: Pick<Storage, "setItem"> = localStorage,
 ): void {
-  try {
+  // History remains available in memory when browser storage is unavailable.
+  Option.liftThrowable(() => {
     storage.setItem(key, stringifyJson(history));
-  } catch {
-    // History remains available in memory when browser storage is unavailable.
-  }
+  })();
 }
 
 export interface CommandHistoryPosition {

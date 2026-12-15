@@ -1,3 +1,5 @@
+import { externalCall } from "@/lib/external-call";
+import { forkApp } from "@/lib/runtime";
 import { Effect, Schema } from "effect";
 import { Atom } from "effect/reactivity";
 import { TaggedError as TaggedFailure } from "effect/Schema";
@@ -43,18 +45,20 @@ export function openMinecraftUrl(
   win: Window = globalThis.window,
   beforeOpen?: () => void,
 ) {
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    return;
-  }
+  const url = URL.parse(value);
+  if (!url) return;
   if (url.protocol !== "https:" && url.protocol !== "http:") return;
   beforeOpen?.();
   if (isDesktopApp()) {
-    void desktop.shell
-      .openExternal(url.href)
-      .catch(() => toast.error(t("common:minecraftActions.openError")));
+    forkApp(
+      externalCall(() => desktop.shell.openExternal(url.href)).pipe(
+        Effect.catchTag("ExternalCallError", () =>
+          Effect.sync(() => {
+            toast.error(t("common:minecraftActions.openError"));
+          }),
+        ),
+      ),
+    );
     return;
   }
   const opened = win.open("about:blank", "_blank");

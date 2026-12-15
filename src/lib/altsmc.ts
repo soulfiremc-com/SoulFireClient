@@ -296,8 +296,9 @@ function requestWithDate<T>(
 }
 
 function orderPath(orderId: string) {
-  if (!Schema.is(id)(orderId)) throw ProviderApiError.new("rejected");
-  return `/orders/${orderId}`;
+  return Schema.is(id)(orderId)
+    ? Effect.succeed(`/orders/${orderId}`)
+    : Effect.fail(ProviderApiError.new("rejected"));
 }
 
 export function fetchAltsmcAccount(key: string) {
@@ -439,10 +440,7 @@ export function isAltsmcAttemptRetryable(cause: unknown): boolean {
 
 export function fetchAltsmcOrder(key: string, orderId: string) {
   return Effect.gen(function* () {
-    const path = yield* Effect.try({
-      try: () => orderPath(orderId),
-      catch: () => ProviderApiError.new("rejected"),
-    });
+    const path = yield* orderPath(orderId);
     const order = yield* request(orderSchema, path, key);
     if (order.order_id !== orderId)
       return yield* ProviderApiError.new("response");
@@ -467,10 +465,7 @@ const MAX_DELIVERY_PAGES = 20;
 
 export function fetchAltsmcDelivery(key: string, orderId: string) {
   return Effect.gen(function* () {
-    const path = yield* Effect.try({
-      try: () => `${orderPath(orderId)}/delivery`,
-      catch: () => ProviderApiError.new("rejected"),
-    });
+    const path = `${yield* orderPath(orderId)}/delivery`;
     const items: AltsmcDeliveryItem[] = [];
     let cursor: string | null = null;
     for (let page = 0; page < MAX_DELIVERY_PAGES; page++) {
@@ -514,12 +509,12 @@ const LINK_HOSTS = new Set(["altsmc.com", "mctotps.com"]);
 /** Accepts only https links to hosts that AltsMC documents. */
 export function altsmcLink(value: string | null | undefined): string | null {
   if (!value) return null;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && LINK_HOSTS.has(url.hostname)
-      ? url.href
-      : null;
-  } catch {
-    return null;
-  }
+  return Option.getOrNull(
+    Option.liftThrowable(() => {
+      const url = new URL(value);
+      return url.protocol === "https:" && LINK_HOSTS.has(url.hostname)
+        ? url.href
+        : null;
+    })(),
+  );
 }

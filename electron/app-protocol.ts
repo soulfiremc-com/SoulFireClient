@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Path } from "effect";
+import { Option, Effect, FileSystem, Path } from "effect";
 import { APP_PROTOCOL, APP_PROTOCOL_HOST } from "./url-policy";
 
 /**
@@ -25,12 +25,8 @@ function appProtocolFilePath(
   requestUrl: string,
   distRoot: string,
 ): string | null {
-  let parsedUrl: URL;
-  try {
-    parsedUrl = new URL(requestUrl);
-  } catch {
-    return null;
-  }
+  const parsedUrl = URL.parse(requestUrl);
+  if (!parsedUrl) return null;
 
   if (
     parsedUrl.protocol !== `${APP_PROTOCOL}:` ||
@@ -39,12 +35,10 @@ function appProtocolFilePath(
     return null;
   }
 
-  let pathname: string;
-  try {
-    pathname = decodeURIComponent(parsedUrl.pathname);
-  } catch {
-    return null;
-  }
+  const pathname = Option.getOrNull(
+    Option.liftThrowable(decodeURIComponent)(parsedUrl.pathname),
+  );
+  if (pathname === null) return null;
   const relativePath = pathname === "/" ? "index.html" : pathname.slice(1);
   const root = path.resolve(distRoot);
   const filePath = path.resolve(

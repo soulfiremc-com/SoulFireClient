@@ -150,12 +150,8 @@ export function describeOutboundLink(href: string): {
   link_domain: string;
   category: OutboundLinkCategory;
 } | null {
-  let url: URL;
-  try {
-    url = new URL(href);
-  } catch {
-    return null;
-  }
+  const url = URL.parse(href);
+  if (!url) return null;
   if (url.protocol !== "https:" && url.protocol !== "http:") return null;
   const host = url.hostname.replace(/^www\./u, "");
   if (host === "soulfiremc.com" || host.endsWith(".soulfiremc.com")) {
@@ -214,23 +210,24 @@ export function markFirstBotStart(
   instanceId: string,
 ): boolean {
   if (storage === undefined || instanceId === "") return false;
-  try {
-    const raw = storage.getItem(FIRST_BOT_START_KEY);
-    // A damaged value starts over, which can report one start twice.
-    const started =
-      raw === null
-        ? []
-        : Option.getOrElse(decodeStartedInstances(raw), () => []);
-    if (started.includes(instanceId)) return false;
-    storage.setItem(
-      FIRST_BOT_START_KEY,
-      stringifyJson([...started, instanceId]),
-    );
-    return true;
-  } catch {
-    // Without storage, the event cannot tell a first start from a later one.
-    return false;
-  }
+  // Without storage, the event cannot tell a first start from a later one.
+  return Option.getOrElse(
+    Option.liftThrowable(() => {
+      const raw = storage.getItem(FIRST_BOT_START_KEY);
+      // A damaged value starts over, which can report one start twice.
+      const started =
+        raw === null
+          ? []
+          : Option.getOrElse(decodeStartedInstances(raw), () => []);
+      if (started.includes(instanceId)) return false;
+      storage.setItem(
+        FIRST_BOT_START_KEY,
+        stringifyJson([...started, instanceId]),
+      );
+      return true;
+    })(),
+    () => false,
+  );
 }
 
 /** A proxy type label for a batch, or `mixed` when it holds several types. */

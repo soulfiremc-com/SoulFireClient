@@ -1,5 +1,5 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
-import { Effect, Schema } from "effect";
+import { Effect, Result, Schema } from "effect";
 
 /** The browser could not read an import file. */
 export class ImportReadError extends TaggedFailure<
@@ -27,12 +27,14 @@ export const readImportText = (file: File) =>
     reader.addEventListener("error", () => {
       resume(Effect.fail(readFailure(reader.error)));
     });
-    try {
-      // oxlint-disable-next-line unicorn/prefer-blob-reading-methods -- readAsText honors UTF-16 byte order marks and can be aborted, Blob.text() always decodes UTF-8
-      reader.readAsText(file);
-    } catch (error) {
-      resume(Effect.fail(readFailure(error)));
-    }
+    const started = Result.try({
+      try: () => {
+        // oxlint-disable-next-line unicorn/prefer-blob-reading-methods -- readAsText honors UTF-16 byte order marks and can be aborted, Blob.text() always decodes UTF-8
+        reader.readAsText(file);
+      },
+      catch: readFailure,
+    });
+    if (Result.isFailure(started)) resume(Effect.fail(started.failure));
     return Effect.sync(() => {
       reader.abort();
     });

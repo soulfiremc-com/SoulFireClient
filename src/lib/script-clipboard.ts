@@ -36,11 +36,11 @@ function parseClipboardText(text: string): ScriptClipboardData | null {
 }
 
 function readStoredClipboard(): ScriptClipboardData | null {
-  try {
-    return parseClipboardJson(localStorage.getItem(LOCAL_STORAGE_KEY) ?? "");
-  } catch {
-    return null;
-  }
+  return Option.getOrNull(
+    Option.liftThrowable(() =>
+      parseClipboardJson(localStorage.getItem(LOCAL_STORAGE_KEY) ?? ""),
+    )(),
+  );
 }
 
 /**

@@ -1,3 +1,4 @@
+import { Option, Effect, Number as Num } from "effect";
 import { RegistryContext, useAtomSet } from "@effect/atom-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { pollingInterval } from "@/lib/polling-interval";
@@ -115,7 +116,6 @@ import { createSettingFocusState } from "@/lib/settings-focus";
 import { cn, hasGlobalPermission, hasInstancePermission } from "@/lib/utils";
 import { getServerAddress } from "@/lib/web-rpc";
 
-import { Effect, Number as Num } from "effect";
 import { externalCall } from "@/lib/external-call";
 import { stringifyJson } from "@/lib/json";
 
@@ -334,19 +334,17 @@ export function CommandPaletteTrigger() {
 }
 
 function readRecents(key: string) {
-  try {
-    return readPaletteRecents(localStorage, key);
-  } catch {
-    return [];
-  }
+  return Option.getOrElse(
+    Option.liftThrowable(() => readPaletteRecents(localStorage, key))(),
+    () => [],
+  );
 }
 
 function readPins(key: string) {
-  try {
-    return readPalettePins(localStorage, key);
-  } catch {
-    return [];
-  }
+  return Option.getOrElse(
+    Option.liftThrowable(() => readPalettePins(localStorage, key))(),
+    () => [],
+  );
 }
 
 function CommandPaletteContent({
@@ -684,21 +682,19 @@ function CommandPaletteContent({
   const saveRecents = (ids: string[]) => {
     recentCache.set(recentKey, ids);
     if (!client.data) return;
-    try {
+    // Keep this session's history when browser storage is unavailable.
+    Option.liftThrowable(() => {
       localStorage.setItem(recentKey, stringifyJson(ids));
-    } catch {
-      // Keep this session's history when browser storage is unavailable.
-    }
+    })();
   };
   const savePins = (next: PalettePin[]) => {
     pinCache.set(pinKey, next);
     setPinRevision(Num.increment);
     if (!client.data) return;
-    try {
+    // Keep this session's pins when browser storage is unavailable.
+    Option.liftThrowable(() => {
       localStorage.setItem(pinKey, stringifyJson(next));
-    } catch {
-      // Keep this session's pins when browser storage is unavailable.
-    }
+    })();
   };
   const togglePin = (command: PaletteCommand) => {
     // Pins for deleted or revoked projects free their slots here.

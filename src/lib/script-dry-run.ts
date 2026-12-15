@@ -18,25 +18,24 @@ export class InvalidMockInput extends TaggedFailure<
   }
 }
 
-/** Checks a decoded mock value against its port type. Throws when it does not fit. */
-function mockValue(port: Pick<PortDefinition, "type">, value: JsonValue) {
+/** Checks a decoded mock value against its port type. */
+function validMockValue(port: Pick<PortDefinition, "type">, value: JsonValue) {
   if (
     port.type === "number" &&
     (typeof value !== "number" || !Number.isFinite(value))
   )
-    throw new Error("Expected a finite number");
-  if (port.type === "boolean" && typeof value !== "boolean")
-    throw new Error("Expected a boolean");
+    return false;
+  if (port.type === "boolean" && typeof value !== "boolean") return false;
   if (
     ["list", "set", "collection"].includes(port.type) &&
     !Array.isArray(value)
   )
-    throw new Error("Expected an array");
+    return false;
   if (
     port.type === "map" &&
     (value === null || typeof value !== "object" || Array.isArray(value))
   )
-    throw new Error("Expected an object");
+    return false;
   if (
     port.type === "vector3" &&
     (value === null ||
@@ -47,8 +46,8 @@ function mockValue(port: Pick<PortDefinition, "type">, value: JsonValue) {
           typeof coordinate === "number" && Number.isFinite(coordinate),
       ))
   )
-    throw new Error("Expected a vector with finite x, y, and z coordinates");
-  return jsonToValue(value);
+    return false;
+  return true;
 }
 
 /**
@@ -72,10 +71,12 @@ export const parseMockInputs = Effect.fn("parseMockInputs")(function* (
           : decodeJson(text).pipe(Effect.mapError(invalid));
       return decoded.pipe(
         Effect.flatMap((value) =>
-          Effect.try({
-            try: (): [string, Value][] => [[port.id, mockValue(port, value)]],
-            catch: invalid,
-          }),
+          validMockValue(port, value)
+            ? Effect.try({
+                try: (): [string, Value][] => [[port.id, jsonToValue(value)]],
+                catch: invalid,
+              })
+            : Effect.fail(invalid()),
         ),
       );
     },

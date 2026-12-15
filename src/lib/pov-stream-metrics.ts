@@ -1,13 +1,15 @@
+import { Option } from "effect";
 import type { PovFrame } from "@/generated/soulfire/pov_pb";
 
 export const POV_DEBUG_STORAGE_KEY = "soulfire.pov.debug";
 
 export function povDebugEnabled() {
-  try {
-    return localStorage.getItem(POV_DEBUG_STORAGE_KEY) === "true";
-  } catch {
-    return false;
-  }
+  return Option.getOrElse(
+    Option.liftThrowable(
+      () => localStorage.getItem(POV_DEBUG_STORAGE_KEY) === "true",
+    )(),
+    () => false,
+  );
 }
 
 // All timing uses the client's clock. Receive-to-draw excludes server/network

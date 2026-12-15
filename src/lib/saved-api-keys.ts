@@ -1,4 +1,4 @@
-import { Effect, Record as Rec } from "effect";
+import { Option, Effect, Record as Rec } from "effect";
 import { desktop } from "@/lib/desktop.ts";
 import { externalCall } from "@/lib/external-call.ts";
 import type { SavedApiKeyName } from "@/lib/saved-api-key-names.ts";
@@ -22,28 +22,27 @@ export function hasSavedApiKey(provider: string): provider is SavedKeyProvider {
 }
 
 function readLocal(name: SavedApiKeyName): string {
-  try {
-    return localStorage.getItem(name) ?? "";
-  } catch {
-    return "";
-  }
+  return Option.getOrElse(
+    Option.liftThrowable(() => localStorage.getItem(name) ?? "")(),
+    () => "",
+  );
 }
 
 function writeLocal(name: SavedApiKeyName, key: string): boolean {
-  try {
-    localStorage.setItem(name, key);
-    return true;
-  } catch {
-    return false;
-  }
+  return Option.getOrElse(
+    Option.liftThrowable(() => {
+      localStorage.setItem(name, key);
+      return true;
+    })(),
+    () => false,
+  );
 }
 
 function removeLocal(name: SavedApiKeyName): void {
-  try {
+  // Without storage there is nothing to remove.
+  Option.liftThrowable(() => {
     localStorage.removeItem(name);
-  } catch {
-    // Without storage there is nothing to remove.
-  }
+  })();
 }
 
 /**

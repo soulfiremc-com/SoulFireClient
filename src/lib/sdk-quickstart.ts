@@ -1,3 +1,4 @@
+import { Option } from "effect";
 import { stringifyJson } from "@/lib/json.ts";
 
 // Examples verified against the published TypeScript and Python SDKs.
@@ -12,20 +13,20 @@ export function sdkServerUrl(
   address: string | null | undefined,
 ): string | null {
   if (!address) return null;
-  try {
-    const url = new URL(address);
-    if (
-      !["http:", "https:"].includes(url.protocol) ||
-      url.username ||
-      url.password
-    )
-      return null;
-    url.search = "";
-    url.hash = "";
-    return url.toString().replace(/\/$/u, "");
-  } catch {
-    return null;
-  }
+  return Option.getOrNull(
+    Option.liftThrowable(() => {
+      const url = new URL(address);
+      if (
+        !["http:", "https:"].includes(url.protocol) ||
+        url.username ||
+        url.password
+      )
+        return null;
+      url.search = "";
+      url.hash = "";
+      return url.toString().replace(/\/$/u, "");
+    })(),
+  );
 }
 
 export function isLocalSdkServer(address: string): boolean {

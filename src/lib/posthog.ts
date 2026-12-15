@@ -1,3 +1,4 @@
+import { Option } from "effect";
 import { type CaptureOptions, posthog } from "posthog-js";
 import {
   analyticsConsentConfig,
@@ -67,12 +68,10 @@ export function captureEvent<Event extends AnalyticsEventName>(
 }
 
 function localStorageOrUndefined() {
-  try {
-    return globalThis.localStorage;
-  } catch {
-    // Some privacy settings block storage access.
-    return undefined;
-  }
+  // Some privacy settings block storage access.
+  return Option.getOrUndefined(
+    Option.liftThrowable(() => globalThis.localStorage)(),
+  );
 }
 
 /**

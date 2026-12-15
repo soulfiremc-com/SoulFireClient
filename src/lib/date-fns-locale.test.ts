@@ -25,13 +25,25 @@ const appLocales = Effect.gen(function* () {
 const englishLocales = new Set(["en-US", "en-PT", "en-UD", "lol-US"]);
 
 effectTest(
+  "concurrent consumers share the locale and inherited names fall back to English",
+  () =>
+    Effect.gen(function* () {
+      const [left, right] = yield* Effect.all(
+        [loadDateFnsLocale("de-DE"), loadDateFnsLocale("de-DE")],
+        { concurrency: 2 },
+      );
+      assert.equal(left, right);
+      const fallback = yield* loadDateFnsLocale("constructor");
+      assert.equal(fallback.code, "en-US");
+    }),
+);
+
+effectTest(
   "every translated app locale loads a matching date-fns locale",
   () =>
     Effect.gen(function* () {
       for (const appLocale of yield* appLocales) {
-        const locale = yield* Effect.promise(() =>
-          loadDateFnsLocale(appLocale),
-        );
+        const locale = yield* loadDateFnsLocale(appLocale);
         if (englishLocales.has(appLocale)) {
           assert.equal(locale.code, "en-US", appLocale);
           continue;
@@ -49,16 +61,16 @@ effectTest(
 
 effectTest("regional Chinese and Portuguese locales keep their region", () =>
   Effect.gen(function* () {
-    const taiwan = yield* Effect.promise(() => loadDateFnsLocale("zh-TW"));
+    const taiwan = yield* loadDateFnsLocale("zh-TW");
     assert.equal(taiwan.code, "zh-TW");
-    const brazil = yield* Effect.promise(() => loadDateFnsLocale("pt-BR"));
+    const brazil = yield* loadDateFnsLocale("pt-BR");
     assert.equal(brazil.code, "pt-BR");
   }),
 );
 
 effectTest("a loaded locale is available synchronously", () =>
   Effect.gen(function* () {
-    yield* Effect.promise(() => loadDateFnsLocale("de-DE"));
+    yield* loadDateFnsLocale("de-DE");
     assert.ok(isDateFnsLocaleLoaded("de-DE"));
     assert.equal(getLoadedDateFnsLocale("de-DE").code, "de");
   }),

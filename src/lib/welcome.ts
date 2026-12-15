@@ -1,11 +1,10 @@
+import { Option, Number as Num } from "effect";
 import {
   AUTO_START_KEY,
   CUSTOM_JAR_ID_KEY,
   JAR_SOURCE_KEY,
   JVM_ARGS_KEY,
 } from "@/components/launcher/integrated-settings.ts";
-
-import { Number as Num } from "effect";
 
 export const WELCOME_COMPLETED_KEY = "welcome-completed";
 
@@ -80,26 +79,26 @@ export function shouldShowWelcome(input: {
   if (!input.desktop || input.demo || input.authenticated || input.configure) {
     return false;
   }
-  try {
-    if (input.storage.getItem(WELCOME_COMPLETED_KEY) !== null) return false;
-    return LAUNCHER_HISTORY_KEYS.every(
-      (key) => input.storage.getItem(key) === null,
-    );
-  } catch {
-    // Without readable storage the page would return on every start.
-    return false;
-  }
+  // Without readable storage the page would return on every start.
+  return Option.getOrElse(
+    Option.liftThrowable(() => {
+      if (input.storage.getItem(WELCOME_COMPLETED_KEY) !== null) return false;
+      return LAUNCHER_HISTORY_KEYS.every(
+        (key) => input.storage.getItem(key) === null,
+      );
+    })(),
+    () => false,
+  );
 }
 
 export function markWelcomeCompleted(
   storage: Pick<Storage, "setItem">,
   outcome: "finished" | "skipped",
 ): void {
-  try {
+  // shouldShowWelcome treats unreadable storage as completed.
+  Option.liftThrowable(() => {
     storage.setItem(WELCOME_COMPLETED_KEY, outcome);
-  } catch {
-    // shouldShowWelcome treats unreadable storage as completed.
-  }
+  })();
 }
 
 export interface WelcomePlan {

@@ -12,16 +12,6 @@ interface Attempt extends IntegratedStartupCallbacks {
   fiber?: Fiber.Fiber<void>;
 }
 
-const call = <A>(operation: () => Promise<A>) =>
-  Effect.suspend(() => {
-    try {
-      const promise = operation();
-      return Effect.promise(() => promise);
-    } catch (error) {
-      return Effect.die(error);
-    }
-  });
-
 /**
  * Runs one local server startup at a time. Cancelling stops the process and
  * drops the result, so a server that finishes starting after the user
@@ -39,16 +29,16 @@ export function createIntegratedStartup(api: {
       const outcome = yield* Effect.exit(
         Effect.gen(function* () {
           // Stop a server left over from an earlier session first.
-          yield* call(() => api.kill());
+          yield* externalCall(() => api.kill());
           if (attempt.cancelled) return undefined;
-          const credentials = yield* call(() => api.run());
+          const credentials = yield* externalCall(() => api.run());
           // oxlint-disable-next-line typescript/no-unnecessary-condition -- cancel() sets this while run() waits
           if (attempt.cancelled) return undefined;
           if (credentials === null) {
             attempt.onError();
             return undefined;
           }
-          yield* call(() => attempt.onReady(credentials));
+          yield* externalCall(() => attempt.onReady(credentials));
           return undefined;
         }),
       );

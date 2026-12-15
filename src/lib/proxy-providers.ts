@@ -1,12 +1,5 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
-import {
-  Effect,
-  Option,
-  Result,
-  Schema,
-  SchemaGetter,
-  SchemaIssue,
-} from "effect";
+import { Effect, Result, Schema, SchemaGetter, SchemaIssue } from "effect";
 import { ProxyProto_Type } from "@/generated/soulfire/common_pb";
 import { parseNormalProxy, parseURIProxy } from "@/lib/proxy-format.ts";
 import { getProxyKey } from "@/lib/proxy-selection.ts";
@@ -19,7 +12,7 @@ import {
   sentRequest,
 } from "@/lib/provider-request.ts";
 import type { ProxyProviderId } from "@/lib/resource-providers.ts";
-import { parseJson } from "@/lib/json.ts";
+
 import type { ProfileProxy } from "@/lib/types.ts";
 
 export interface ProviderConnection {
@@ -88,10 +81,10 @@ const host = Schema.String.check(Schema.isMinLength(1)).check(
 );
 const optionalCredential = Schema.String.pipe(Schema.NullOr, Schema.optional);
 
-function parse<T>(schema: Schema.ConstraintDecoder<T>, value: unknown): T {
-  const result = Schema.decodeUnknownResult(schema, { errors: "all" })(value);
-  if (!Result.isSuccess(result)) throw ProviderApiError.new("response");
-  return result.success;
+function parse<T>(schema: Schema.ConstraintDecoder<T>, value: unknown) {
+  return Schema.decodeUnknownEffect(schema)(value).pipe(
+    Effect.mapError(() => ProviderApiError.new("response")),
+  );
 }
 
 function proxy(
@@ -100,58 +93,67 @@ function proxy(
   protocol: ProviderConnection["protocol"],
   username?: string | null,
   password?: string | null,
-): ProfileProxy {
-  const address = parse(host, ip);
-  const formatted =
-    address.includes(":") && !address.startsWith("[")
-      ? `[${address}]`
-      : address;
-  return {
-    type: protocol,
-    address: `inet://${formatted}:${parse(port, proxyPort)}`,
-    username: username || undefined,
-    password: password ?? undefined,
-  };
+) {
+  return Effect.gen(function* () {
+    const address = yield* parse(host, ip);
+    const formatted =
+      address.includes(":") && !address.startsWith("[")
+        ? `[${address}]`
+        : address;
+    return {
+      type: protocol,
+      address: `inet://${formatted}:${yield* parse(port, proxyPort)}`,
+      username: username || undefined,
+      password: password ?? undefined,
+    };
+  });
 }
 
-function required(value: string): string {
-  if (!value.trim()) throw ProviderApiError.new("authentication");
-  return value.trim();
+function required(value: string) {
+  return value.trim()
+    ? Effect.succeed(value.trim())
+    : Effect.fail(ProviderApiError.new("authentication"));
 }
-
-function resource(value: string): string {
-  if (!/^[\w-]+$/u.test(value)) throw ProviderApiError.new("response");
-  return value;
+function resource(value: string) {
+  return /^[\w-]+$/u.test(value)
+    ? Effect.succeed(value)
+    : Effect.fail(ProviderApiError.new("response"));
 }
-
-function sellerBase(key: string): string {
-  return `https://proxy-seller.com/personal/api/v2/${resource(required(key))}`;
+function sellerBase(key: string) {
+  return required(key).pipe(
+    Effect.flatMap(resource),
+    Effect.map((id) => `https://proxy-seller.com/personal/api/v2/${id}`),
+  );
 }
 
 const sellerResponse = Schema.Struct({
   status: Schema.String,
   data: Schema.Unknown,
 });
-function sellerData(value: unknown): unknown {
-  const result = parse(sellerResponse, value);
-  if (result.status !== "success") throw ProviderApiError.new("rejected");
-  return result.data;
+function sellerData(value: unknown) {
+  return Effect.gen(function* () {
+    const result = yield* parse(sellerResponse, value);
+    if (result.status !== "success")
+      return yield* ProviderApiError.new("rejected");
+    return result.data;
+  });
 }
 
-function textProxies(text: string): ProfileProxy[] {
-  return text
+function textProxies(text: string) {
+  const lines = text
     .split(/\r?\n/u)
     .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      try {
-        const result = parseURIProxy(line);
-        if (!result) throw new Error("Unsupported protocol");
-        return result;
-      } catch {
-        throw ProviderApiError.new("response");
-      }
-    });
+    .filter(Boolean);
+  return Effect.forEach(
+    lines,
+    (line) => {
+      const parsed = parseURIProxy(line);
+      return Result.isSuccess(parsed)
+        ? Effect.succeed(parsed.success)
+        : Effect.fail(ProviderApiError.new("response"));
+    },
+    { concurrency: 1 },
+  );
 }
 
 export function newProviderProxies(
@@ -185,18 +187,22 @@ export function loadProviderProxies(
       values.limit < 1 ||
       values.limit > MAX_PROVIDER_PROXIES
     )
-      throw ProviderApiError.new("limit");
+      return yield* ProviderApiError.new("limit");
     let proxies: ProfileProxy[];
     switch (id) {
       case "webshare": {
         if (values.mode !== "direct" && values.mode !== "backbone")
-          throw ProviderApiError.new("response");
+          return yield* ProviderApiError.new("response");
         const results: ProfileProxy[] = [];
         const visited = new Set<string>();
         let next: string | null =
           `https://proxy.webshare.io/api/v2/proxy/list/?mode=${values.mode}&page=1&page_size=${Math.min(100, values.limit)}`;
         while (next && results.length < values.limit) {
-          const target = new URL(next);
+          const pageUrl: string = next;
+          const target: URL = yield* Effect.try({
+            try: () => new URL(pageUrl),
+            catch: () => ProviderApiError.new("response"),
+          });
           if (
             target.origin !== "https://proxy.webshare.io" ||
             target.pathname !== "/api/v2/proxy/list/" ||
@@ -204,12 +210,14 @@ export function loadProviderProxies(
             target.password ||
             visited.has(target.href)
           )
-            throw ProviderApiError.new("response");
+            return yield* ProviderApiError.new("response");
           visited.add(target.href);
           const response = yield* providerResponseEffect({
             url: target.href,
             method: "GET",
-            headers: { Authorization: `Token ${required(values.apiKey)}` },
+            headers: {
+              Authorization: `Token ${yield* required(values.apiKey)}`,
+            },
           });
           if (response.status === 400 && values.mode === "direct")
             return yield* WebshareDirectModeError.make({
@@ -222,7 +230,7 @@ export function loadProviderProxies(
               response.status >= 500 ? "response" : "rejected",
             );
           const pageResponse = yield* decodeProviderJson(response.body);
-          const page = parse(
+          const page = yield* parse(
             Schema.Struct({
               next: Schema.NullOr(Schema.String),
               results: Schema.Struct({
@@ -236,35 +244,29 @@ export function loadProviderProxies(
             pageResponse,
           );
           // A capped page count also bounds empty or invalid-result pagination.
-          if (visited.size > 100) throw ProviderApiError.new("limit");
-          results.push(
-            ...page.results.flatMap((entry) => {
-              // In backbone mode, proxy_address is null on residential plans
-              // and the port is for IP authorization. The API's valid
-              // filter does not apply to backbone mode either.
-              if (values.mode === "backbone")
-                return [
-                  proxy(
-                    WEBSHARE_BACKBONE_HOST,
-                    WEBSHARE_BACKBONE_PORTS[values.protocol],
-                    values.protocol,
-                    entry.username,
-                    entry.password,
-                  ),
-                ];
-              return entry.valid && entry.proxy_address !== null
-                ? [
-                    proxy(
-                      entry.proxy_address,
-                      entry.port,
-                      values.protocol,
-                      entry.username,
-                      entry.password,
-                    ),
-                  ]
-                : [];
-            }),
-          );
+          if (visited.size > 100) return yield* ProviderApiError.new("limit");
+          for (const entry of page.results) {
+            // Backbone plans may return a null address and an IP authorization port.
+            if (values.mode === "backbone") {
+              const endpoint = yield* proxy(
+                WEBSHARE_BACKBONE_HOST,
+                WEBSHARE_BACKBONE_PORTS[values.protocol],
+                values.protocol,
+                entry.username,
+                entry.password,
+              );
+              results.push(endpoint);
+            } else if (entry.valid && entry.proxy_address !== null) {
+              const endpoint = yield* proxy(
+                entry.proxy_address,
+                entry.port,
+                values.protocol,
+                entry.username,
+                entry.password,
+              );
+              results.push(endpoint);
+            }
+          }
           next = page.next;
         }
         proxies = results.slice(0, values.limit);
@@ -272,15 +274,16 @@ export function loadProviderProxies(
       }
       case "proxy-seller": {
         if (!["ipv4", "ipv6", "isp"].includes(values.product))
-          throw ProviderApiError.new("response");
+          return yield* ProviderApiError.new("response");
         const filter = values.resourceId
           ? `?orderId=${encodeURIComponent(values.resourceId)}`
           : "";
         const listResponse = yield* json(
-          `${sellerBase(values.apiKey)}/proxy/list/${values.product}${filter}`,
+          `${yield* sellerBase(values.apiKey)}/proxy/list/${values.product}${filter}`,
           {},
         );
-        const data = parse(
+        const items = yield* sellerData(listResponse);
+        const data = yield* parse(
           Schema.Struct({
             items: Schema.Struct({
               ip: host,
@@ -290,18 +293,21 @@ export function loadProviderProxies(
               password: optionalCredential,
             }).pipe(Schema.Array, Schema.mutable),
           }),
-          sellerData(listResponse),
+          items,
         );
-        proxies = data.items.map((entry) =>
-          proxy(
-            entry.ip,
-            values.protocol === ProxyProto_Type.SOCKS5
-              ? entry.port_socks
-              : entry.port_http,
-            values.protocol,
-            entry.login,
-            entry.password,
-          ),
+        proxies = yield* Effect.forEach(
+          data.items,
+          (entry) =>
+            proxy(
+              entry.ip,
+              values.protocol === ProxyProto_Type.SOCKS5
+                ? entry.port_socks
+                : entry.port_http,
+              values.protocol,
+              entry.login,
+              entry.password,
+            ),
+          { concurrency: 1 },
         );
         break;
       }
@@ -311,7 +317,7 @@ export function loadProviderProxies(
             values.product,
           )
         )
-          throw ProviderApiError.new("response");
+          return yield* ProviderApiError.new("response");
         const query = new URLSearchParams({
           protocol:
             values.protocol === ProxyProto_Type.SOCKS5 ? "socks" : "http",
@@ -321,21 +327,21 @@ export function loadProviderProxies(
           limit: String(values.limit),
         });
         const proxyText = yield* providerTextEffect({
-          url: `https://api.proxyscrape.com/v4/account/${resource(values.resourceId)}/${values.product}/proxy-list?${query}`,
+          url: `https://api.proxyscrape.com/v4/account/${yield* resource(values.resourceId)}/${values.product}/proxy-list?${query}`,
           method: "GET",
-          headers: { "api-token": required(values.apiKey) },
+          headers: { "api-token": yield* required(values.apiKey) },
         });
-        proxies = textProxies(proxyText);
+        proxies = yield* textProxies(proxyText);
         break;
       }
       case "iproyal": {
         if (!/^\d+$/u.test(values.resourceId))
-          throw ProviderApiError.new("response");
+          return yield* ProviderApiError.new("response");
         const orderResponse = yield* json(
           `https://apid.iproyal.com/v1/reseller/orders/${values.resourceId}`,
-          { "X-Access-Token": required(values.apiKey) },
+          { "X-Access-Token": yield* required(values.apiKey) },
         );
-        const data = parse(
+        const data = yield* parse(
           Schema.Struct({
             proxy_data: Schema.Struct({
               ports: Schema.Struct({ socks5: port, "http|https": port }),
@@ -355,39 +361,41 @@ export function loadProviderProxies(
           values.protocol === ProxyProto_Type.SOCKS5
             ? data.proxy_data.ports.socks5
             : data.proxy_data.ports["http|https"];
-        proxies = data.proxy_data.proxies.map((entry) => {
-          if (typeof entry !== "string")
-            return proxy(
-              entry.ip,
-              proxyPort,
-              values.protocol,
-              entry.username,
-              entry.password,
-            );
-          try {
+        proxies = yield* Effect.forEach(
+          data.proxy_data.proxies,
+          (entry) => {
+            if (typeof entry !== "string")
+              return proxy(
+                entry.ip,
+                proxyPort,
+                values.protocol,
+                entry.username,
+                entry.password,
+              );
             const parsed = parseNormalProxy(entry, values.protocol);
-            const ip = parsed.address.slice(7).replace(/:\d+$/u, "");
+            if (Result.isFailure(parsed))
+              return Effect.fail(ProviderApiError.new("response"));
+            const ip = parsed.success.address.slice(7).replace(/:\d+$/u, "");
             return proxy(
               ip,
               proxyPort,
               values.protocol,
-              parsed.username,
-              parsed.password,
+              parsed.success.username,
+              parsed.success.password,
             );
-          } catch {
-            throw ProviderApiError.new("response");
-          }
-        });
+          },
+          { concurrency: 1 },
+        );
         break;
       }
       case "decodo": {
         // This documented generator returns HTTP endpoints only.
         if (values.protocol !== ProxyProto_Type.HTTP)
-          throw ProviderApiError.new("response");
+          return yield* ProviderApiError.new("response");
         if (values.country && !/^[a-zA-Z]{2}$/u.test(values.country))
-          throw ProviderApiError.new("response");
+          return yield* ProviderApiError.new("response");
         const query = new URLSearchParams({
-          username: required(values.username),
+          username: yield* required(values.username),
           password: values.password,
           count: String(values.limit),
           session_type: "sticky",
@@ -401,53 +409,60 @@ export function loadProviderProxies(
           `https://api.decodo.com/v2/endpoints-custom/back-connect?${query}`,
           {},
         );
-        const lines = parse(
+        const lines = yield* parse(
           Schema.String.pipe(Schema.Array, Schema.mutable),
-          typeof result === "string" ? parseJsonString(result) : result,
+          typeof result === "string" ? yield* parseJsonString(result) : result,
         );
-        proxies = textProxies(lines.join("\n"));
+        proxies = yield* textProxies(lines.join("\n"));
         break;
       }
       case "oxylabs": {
         if (values.protocol !== ProxyProto_Type.HTTP)
-          throw ProviderApiError.new("response");
+          return yield* ProviderApiError.new("response");
         const bytes = new TextEncoder().encode(
-          `${required(values.username)}:${values.password}`,
+          `${yield* required(values.username)}:${values.password}`,
         );
         const auth = btoa(
           Array.from(bytes, (byte) => String.fromCodePoint(byte)).join(""),
         );
         const listResponse = yield* json(
-          `https://api.oxylabs.io/v1/proxies/lists/${resource(values.resourceId)}`,
+          `https://api.oxylabs.io/v1/proxies/lists/${yield* resource(values.resourceId)}`,
           { Authorization: `Basic ${auth}` },
         );
-        const data = parse(
+        const data = yield* parse(
           Schema.Struct({ ip: host, port }).pipe(Schema.Array, Schema.mutable),
           listResponse,
         );
-        proxies = data.map((entry) =>
-          proxy(
-            entry.ip,
-            entry.port,
-            values.protocol,
-            values.username,
-            values.password,
-          ),
+        proxies = yield* Effect.forEach(
+          data,
+          (entry) =>
+            proxy(
+              entry.ip,
+              entry.port,
+              values.protocol,
+              values.username,
+              values.password,
+            ),
+          { concurrency: 1 },
         );
         break;
       }
       case "thordata": {
         const result = yield* json(
           "https://api.thordata.com/api/gateway/queryListIsp",
-          { sign: required(values.sign), apiKey: required(values.apiKey) },
+          {
+            sign: yield* required(values.sign),
+            apiKey: yield* required(values.apiKey),
+          },
           "POST",
         );
-        const envelope = parse(
+        const envelope = yield* parse(
           Schema.Struct({ code: Schema.Finite, data: Schema.Unknown }),
           result,
         );
-        if (envelope.code !== 200) throw ProviderApiError.new("rejected");
-        const data = parse(
+        if (envelope.code !== 200)
+          return yield* ProviderApiError.new("rejected");
+        const data = yield* parse(
           Schema.Struct({
             ip: host,
             port,
@@ -456,23 +471,24 @@ export function loadProviderProxies(
           }).pipe(Schema.Array, Schema.mutable),
           envelope.data,
         );
-        proxies = data.map((entry) =>
-          proxy(entry.ip, entry.port, values.protocol, entry.user, entry.pwd),
+        proxies = yield* Effect.forEach(
+          data,
+          (entry) =>
+            proxy(entry.ip, entry.port, values.protocol, entry.user, entry.pwd),
+          { concurrency: 1 },
         );
         break;
       }
     }
     if (proxies.length > MAX_PROVIDER_PROXIES)
-      throw ProviderApiError.new("limit");
-    if (proxies.length === 0) throw ProviderApiError.new("empty");
+      return yield* ProviderApiError.new("limit");
+    if (proxies.length === 0) return yield* ProviderApiError.new("empty");
     return newProviderProxies(proxies);
-  }).pipe(providerParsing);
+  });
 }
 
-function parseJsonString(value: string): unknown {
-  return Option.getOrThrowWith(parseJson(value), () =>
-    ProviderApiError.new("response"),
-  );
+function parseJsonString(value: string) {
+  return parse(Schema.fromJsonString(Schema.Unknown), value);
 }
 
 export interface SellerOrder {
@@ -497,8 +513,8 @@ function sellerOrderBody(order: SellerOrder) {
     order.quantity < 1 ||
     order.quantity > MAX_PROVIDER_PROXIES
   )
-    throw ProviderApiError.new("response");
-  return {
+    return Effect.fail(ProviderApiError.new("response"));
+  return Effect.succeed({
     sectionCode: order.product,
     countryId: order.country,
     periodId: order.period,
@@ -507,14 +523,8 @@ function sellerOrderBody(order: SellerOrder) {
     paymentId: "balance",
     generateAuth: "N",
     customTargetName: "Minecraft",
-  };
+  });
 }
-
-// The pure proxy decoders also serve synchronous consumers. Their domain
-// errors become typed failures when they are used inside an Effect workflow.
-const providerParsing = Effect.catchDefect((error) =>
-  Schema.is(ProviderApiError)(error) ? Effect.fail(error) : Effect.die(error),
-);
 
 const encodeSellerOrder = Schema.encodeEffect(
   Schema.fromJsonString(Schema.Unknown),
@@ -522,14 +532,16 @@ const encodeSellerOrder = Schema.encodeEffect(
 
 function sellerQuoteEffect(key: string, order: SellerOrder) {
   return Effect.gen(function* () {
-    const body = yield* Effect.orDie(encodeSellerOrder(sellerOrderBody(order)));
+    const payload = yield* sellerOrderBody(order);
+    const body = yield* Effect.orDie(encodeSellerOrder(payload));
     const result = yield* providerJsonEffect({
-      url: `${sellerBase(key)}/order/calc`,
+      url: `${yield* sellerBase(key)}/order/calc`,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body,
     });
-    return parse(
+    const data = yield* sellerData(result);
+    return yield* parse(
       Schema.Struct({
         total: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)).check(
           Schema.isFinite(),
@@ -539,9 +551,9 @@ function sellerQuoteEffect(key: string, order: SellerOrder) {
         ),
         currency: Schema.String.check(Schema.isMinLength(1)),
       }),
-      sellerData(result),
+      data,
     );
-  }).pipe(providerParsing);
+  });
 }
 
 export function quoteSellerOrder(key: string, order: SellerOrder) {
@@ -561,16 +573,18 @@ export function purchaseSellerOrder(
       current.balance < current.total
     )
       return yield* ProviderApiError.new("priceChanged");
-    const body = yield* Effect.orDie(encodeSellerOrder(sellerOrderBody(order)));
+    const payload = yield* sellerOrderBody(order);
+    const body = yield* Effect.orDie(encodeSellerOrder(payload));
     return yield* sentRequest(
       Effect.gen(function* () {
         const result = yield* providerJsonEffect({
-          url: `${sellerBase(key)}/order/make`,
+          url: `${yield* sellerBase(key)}/order/make`,
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body,
         });
-        return parse(
+        const data = yield* sellerData(result);
+        const response = yield* parse(
           Schema.Struct({
             orderId: Schema.Union([Schema.String, Schema.Finite]).pipe(
               Schema.decodeTo(Schema.String, {
@@ -579,9 +593,10 @@ export function purchaseSellerOrder(
               }),
             ),
           }),
-          sellerData(result),
-        ).orderId;
-      }).pipe(providerParsing),
+          data,
+        );
+        return response.orderId;
+      }),
     );
-  }).pipe(providerParsing);
+  });
 }

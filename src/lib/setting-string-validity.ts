@@ -1,3 +1,4 @@
+import { Option } from "effect";
 /** Why a text setting value breaks its server constraints. */
 export type StringSettingError = "email" | "url" | "minLength" | "pattern";
 
@@ -13,12 +14,10 @@ function compilePattern(pattern: string): RegExp | null {
   if (cached !== undefined) return cached;
   let compiled: RegExp | null = null;
   for (const flags of ["v", "u"]) {
-    try {
-      compiled = new RegExp(`^(?:${pattern})$`, flags);
-      break;
-    } catch {
-      // Try the next flag set. Browsers skip a pattern that does not compile.
-    }
+    compiled = Option.getOrNull(
+      Option.liftThrowable(() => new RegExp(`^(?:${pattern})$`, flags))(),
+    );
+    if (compiled) break;
   }
   patternCache.set(pattern, compiled);
   return compiled;

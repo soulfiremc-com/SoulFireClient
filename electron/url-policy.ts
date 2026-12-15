@@ -9,12 +9,8 @@ export function isAllowedRendererUrl(
   target: string,
   devServerUrl: URL | null,
 ): boolean {
-  let parsedUrl: URL;
-  try {
-    parsedUrl = new URL(target);
-  } catch {
-    return false;
-  }
+  const parsedUrl = URL.parse(target);
+  if (!parsedUrl) return false;
   if (
     parsedUrl.protocol === `${APP_PROTOCOL}:` &&
     parsedUrl.host === APP_PROTOCOL_HOST
@@ -26,11 +22,8 @@ export function isAllowedRendererUrl(
 
 /** True for links the app may open in the system browser or mail client. */
 export function isSafeExternalUrl(target: string): boolean {
-  try {
-    const parsedUrl = new URL(target);
-    // Minecraft servers often send plain http links in chat.
-    return ["http:", "https:", "mailto:"].includes(parsedUrl.protocol);
-  } catch {
-    return false;
-  }
+  const parsedUrl = URL.parse(target);
+  if (!parsedUrl) return false;
+  // Minecraft servers often send plain http links in chat.
+  return ["http:", "https:", "mailto:"].includes(parsedUrl.protocol);
 }

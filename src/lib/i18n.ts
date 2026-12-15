@@ -1,3 +1,5 @@
+import { Effect } from "effect";
+import { forkApp } from "@/lib/runtime";
 import i18n, { use as addI18nextModule } from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import resourcesToBackend from "i18next-resources-to-backend";
@@ -13,9 +15,9 @@ i18n.on("languageChanged", (language) => {
   document.documentElement.lang = toIntlLocale(
     i18n.resolvedLanguage ?? language,
   );
-  loadDateFnsLocale(i18n.resolvedLanguage ?? language).catch(() => {
-    // Components fall back to English dates when the chunk fails to load.
-  });
+  forkApp(
+    loadDateFnsLocale(i18n.resolvedLanguage ?? language).pipe(Effect.ignore),
+  );
 });
 
 void addI18nextModule(
