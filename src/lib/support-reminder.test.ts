@@ -8,6 +8,8 @@ import {
   watchSupportReminderBots,
 } from "./support-reminder";
 import { assertDefined } from "@/lib/assert-defined";
+import { parseJson } from "@/lib/json";
+import { Option } from "effect";
 
 const DAY = 24 * 60 * 60 * 1000;
 const FIRST_USE = Date.UTC(2026, 0, 1, 12);
@@ -102,10 +104,12 @@ test("eligibility survives reloads and does not store user or bot identifiers", 
     day: "2-digit",
   });
   assert.deepEqual(
-    JSON.parse(
-      assertDefined(
-        f.storage.getItem(SUPPORT_REMINDER_KEY),
-        "Expected f.storage.getItem(SUPPORT_REMINDER_KEY) to exist",
+    Option.getOrThrow(
+      parseJson(
+        assertDefined(
+          f.storage.getItem(SUPPORT_REMINDER_KEY),
+          "Expected f.storage.getItem(SUPPORT_REMINDER_KEY) to exist",
+        ),
       ),
     ),
     {

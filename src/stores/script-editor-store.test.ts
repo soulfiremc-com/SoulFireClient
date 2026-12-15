@@ -600,9 +600,9 @@ test("canvas selection and measurement do not make an acknowledged save dirty", 
 
 test("explicit frame resizes change the saved document while measurements stay clean", () => {
   const session = createScriptEditorSession();
-  const id = crypto.randomUUID();
+  const id = "frame";
   session.actions.loadScript({
-    id: crypto.randomUUID(),
+    id: "script",
     name: "Frame",
     description: "",
     paused: true,

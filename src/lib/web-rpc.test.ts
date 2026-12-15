@@ -2,6 +2,7 @@ import { afterAll, expect, mock, test } from "bun:test";
 
 import { Effect, Record as Rec } from "effect";
 import { ExternalCallError } from "@/lib/external-call.ts";
+import { stringifyJson } from "@/lib/json.ts";
 import { effectTest } from "@/tests/effect-test";
 
 const values = new Map<string, string>();
@@ -70,10 +71,10 @@ test("log out removes every stored token, including an old login form draft", ()
   storage.setItem("server-webdav-token", "legacy-token");
   storage.setItem("form-mobile-integrated-server-token", "legacy-token");
   storage.setItem("form-server-address", "https://example.com");
-  storage.setItem("sf-command-history", JSON.stringify(["op secret"]));
+  storage.setItem("sf-command-history", stringifyJson(["op secret"]));
   storage.setItem(
     "sf-command-history:user-id@https://example.com",
-    JSON.stringify(["op secret"]),
+    stringifyJson(["op secret"]),
   );
 
   logOut();

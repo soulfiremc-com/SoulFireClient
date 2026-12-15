@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { stringifyJson } from "./json.ts";
 import {
   buildSdkQuickstart,
   buildSdkAgentPrompt,
@@ -234,8 +235,8 @@ describe("SDK starter projects", () => {
         recipe: "read-state",
         shell: "posix",
       });
-      assert.ok(result.script.includes(`instance(${JSON.stringify(id)})`));
-      assert.ok(result.script.includes(`bot(${JSON.stringify(id)})`));
+      assert.ok(result.script.includes(`instance(${stringifyJson(id)})`));
+      assert.ok(result.script.includes(`bot(${stringifyJson(id)})`));
     }
   });
 });

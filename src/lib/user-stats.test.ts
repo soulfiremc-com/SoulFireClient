@@ -1,18 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { DateTime } from "effect";
 import { summarizeUsers } from "./user-stats.ts";
 
-const now = Date.parse("2026-11-29T12:00:00Z");
+const date = (iso: string) => DateTime.toDateUtc(DateTime.makeUnsafe(iso));
+const now = DateTime.toEpochMillis(DateTime.makeUnsafe("2026-11-29T12:00:00Z"));
 
 test("user stats count roles and users created in the last 30 days", () => {
   assert.deepEqual(
     summarizeUsers(
       [
-        { admin: true, createdAt: new Date("2025-01-01T00:00:00Z") },
-        { admin: false, createdAt: new Date("2026-11-20T00:00:00Z") },
+        { admin: true, createdAt: date("2025-01-01T00:00:00Z") },
+        { admin: false, createdAt: date("2026-11-20T00:00:00Z") },
         // Exactly 30 days old still counts as recent.
-        { admin: false, createdAt: new Date("2026-10-30T12:00:00Z") },
-        { admin: false, createdAt: new Date("2026-10-30T11:59:59Z") },
+        { admin: false, createdAt: date("2026-10-30T12:00:00Z") },
+        { admin: false, createdAt: date("2026-10-30T11:59:59Z") },
         { admin: true, createdAt: undefined },
       ],
       now,

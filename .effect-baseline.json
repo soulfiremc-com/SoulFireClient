@@ -10,17 +10,11 @@
   "electron/native/path-access.test.ts#node-builtin-import": 1,
   "electron/native/secret-store.test.ts#async-function": 3,
   "electron/quit-flow.test.ts#async-function": 4,
-  "src/lib/sdk-quickstart.test.ts#global-json": 2,
   "src/lib/server-dialog-query.test.ts#async-function": 6,
   "src/lib/server-dialog-query.test.ts#crypto-random-uuid": 3,
-  "src/lib/support-reminder.test.ts#global-json": 1,
   "src/lib/terminal-interactions.test.ts#async-function": 3,
   "src/lib/terminal-interactions.test.ts#global-json": 1,
-  "src/lib/terminal-log-filter.test.ts#global-date": 1,
   "src/lib/terminal-log-service.test.ts#async-function": 1,
   "src/lib/terminal-output.test.ts#async-function": 8,
-  "src/lib/terminal-output.test.ts#global-date": 1,
-  "src/lib/user-stats.test.ts#global-date": 4,
-  "src/lib/web-rpc.test.ts#global-json": 2,
-  "src/stores/script-editor-store.test.ts#crypto-random-uuid": 2
+  "src/lib/terminal-output.test.ts#global-date": 1
 }

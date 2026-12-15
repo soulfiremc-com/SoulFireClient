@@ -1438,16 +1438,10 @@
         "electron/native/path-access.test.ts",
         "electron/native/secret-store.test.ts",
         "electron/quit-flow.test.ts",
-        "src/lib/sdk-quickstart.test.ts",
         "src/lib/server-dialog-query.test.ts",
-        "src/lib/support-reminder.test.ts",
         "src/lib/terminal-interactions.test.ts",
-        "src/lib/terminal-log-filter.test.ts",
         "src/lib/terminal-log-service.test.ts",
-        "src/lib/terminal-output.test.ts",
-        "src/lib/user-stats.test.ts",
-        "src/lib/web-rpc.test.ts",
-        "src/stores/script-editor-store.test.ts"
+        "src/lib/terminal-output.test.ts"
       ],
       "rules": {
         "effecttsgo/async-function": "off",
