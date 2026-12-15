@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { init } from "i18next";
+import { Effect } from "effect";
 import { toast } from "sonner";
 import { DemoReadOnlyError } from "@/lib/instance-mutations.ts";
 import { describeError, toastMutation } from "./error-toast.ts";
@@ -9,10 +10,18 @@ import { describeError, toastMutation } from "./error-toast.ts";
 // Sonner announces dismissals on the next frame.
 if (!("requestAnimationFrame" in globalThis)) {
   Object.assign(globalThis, {
-    requestAnimationFrame: (callback: FrameRequestCallback) =>
-      setTimeout(() => {
-        callback(performance.now());
-      }, 0),
+    requestAnimationFrame: (callback: FrameRequestCallback) => {
+      Effect.runFork(
+        Effect.yieldNow.pipe(
+          Effect.andThen(
+            Effect.sync(() => {
+              callback(performance.now());
+            }),
+          ),
+        ),
+      );
+      return 0;
+    },
   });
 }
 
@@ -66,9 +75,7 @@ const messages = {
 
 async function settle(promise: Promise<unknown>) {
   await promise.catch(() => undefined);
-  await new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
+  await Effect.runPromise(Effect.yieldNow);
 }
 
 test("a rejected demo write closes the loading toast without an error", async () => {

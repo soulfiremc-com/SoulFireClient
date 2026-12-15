@@ -3,6 +3,7 @@ import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { AtomRegistry } from "effect/reactivity";
 import { effectTest } from "@/tests/effect-test";
+import { deferred } from "@/tests/deferred";
 
 // i18n.ts and posthog.ts need Vite build-time globals. This matches the mocks
 // in web-rpc.test.ts, because bun keeps module mocks for the whole process.
@@ -28,11 +29,11 @@ const messages = {
 effectTest("a second upload does not cancel the first", () =>
   Effect.gen(function* () {
     let uploads = 0;
+    // Both uploads wait here, so the second starts while the first runs.
+    const release = deferred();
     const fetch: typeof globalThis.fetch = async () => {
       const id = ++uploads;
-      await new Promise((resolve) => {
-        setTimeout(resolve, 20);
-      });
+      await release.promise;
       return Response.json({
         success: true,
         id: `log${id}`,
@@ -64,6 +65,11 @@ effectTest("a second upload does not cancel the first", () =>
 
     upload("first selection");
     upload("second selection");
+    yield* Effect.sleep("10 millis").pipe(
+      Effect.repeat({ while: () => uploads < 2 }),
+      Effect.timeoutOption("2 seconds"),
+    );
+    release.resolve();
     // Wait for both uploads, but not forever if the second cancels the first.
     yield* Effect.sleep("10 millis").pipe(
       Effect.repeat({ while: () => copied.length < 2 }),

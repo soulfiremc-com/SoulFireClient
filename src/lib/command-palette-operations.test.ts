@@ -22,6 +22,7 @@ import {
 } from "@/generated/soulfire/instance_pb";
 import { convertFromInstanceProto } from "./types";
 import { effectTest } from "@/tests/effect-test";
+import { deferred } from "@/tests/deferred";
 
 // i18n.ts and posthog.ts need Vite build-time globals. This matches the mocks
 // in web-rpc.test.ts, because bun keeps module mocks for the whole process.
@@ -343,19 +344,15 @@ test("only bulk bot commands need confirmation", () => {
   );
 });
 
-let release = () => {};
-
 effectTest(
   "palette operations report pending work and refresh affected queries when done",
   () =>
     Effect.gen(function* () {
-      const released = new Promise<void>((resolve) => {
-        release = resolve;
-      });
+      const released = deferred();
       const transport = createRouterTransport((router) => {
         router.service(BotService, {
           setBotsDesiredState: async (request) => {
-            await released;
+            await released.promise;
             return { bots: request.botIds.map((profileId) => ({ profileId })) };
           },
         });
@@ -386,7 +383,7 @@ effectTest(
         ),
         false,
       );
-      release();
+      released.resolve();
       const exit = yield* Effect.exit(
         AtomRegistry.getResult(registry, paletteOperationAtom, {
           suspendOnWaiting: true,

@@ -5,6 +5,7 @@ import {
   type LocalServerStartEvent,
   type LocalServerStartProperties,
 } from "./local-server-analytics";
+import { deferred } from "@/tests/deferred";
 
 const context = { jar_source: "official", custom_jvm_args: false } as const;
 
@@ -161,14 +162,10 @@ test("closing the window during startup reports an abandoned start", () => {
 test("a retry during a slow failure report starts a new attempt", async () => {
   const { tracker, events } = setup();
   tracker.begin("manual", context);
-  let finishDiagnostics!: (value: ReturnType<typeof diagnostics>) => void;
-  const failure = tracker.fail(
-    new Promise((resolve) => {
-      finishDiagnostics = resolve;
-    }),
-  );
+  const report = deferred<ReturnType<typeof diagnostics>>();
+  const failure = tracker.fail(report.promise);
   tracker.begin("retry", context);
-  finishDiagnostics(diagnostics());
+  report.resolve(diagnostics());
   await failure;
 
   expect(tracker.running).toBe(true);

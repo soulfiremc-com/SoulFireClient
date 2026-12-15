@@ -15,10 +15,20 @@ function chat(botName: string, text: string) {
   };
 }
 
-/** Runs fake timers and lets the stream react between steps. */
+/** Animation frames that the next `advance` step runs. */
+const frames = new Map<number, FrameRequestCallback>();
+let nextFrame = 0;
+
+/**
+ * Runs fake timers and lets the stream react between steps. Each 50 ms step
+ * is longer than a 16 ms frame, so every frame requested before it runs.
+ */
 async function advance(ms: number) {
   for (let elapsed = 0; elapsed < ms; elapsed += 50) {
     jest.advanceTimersByTime(50);
+    const due = [...frames.values()];
+    frames.clear();
+    for (const callback of due) callback(Date.now());
     await nextTurn();
   }
 }
@@ -27,21 +37,13 @@ const { requestAnimationFrame, cancelAnimationFrame } = globalThis;
 
 beforeEach(() => {
   jest.useFakeTimers();
-  const frames = new Map<number, ReturnType<typeof setTimeout>>();
-  let nextFrame = 0;
+  frames.clear();
   globalThis.requestAnimationFrame = (callback) => {
     const frame = ++nextFrame;
-    frames.set(
-      frame,
-      setTimeout(() => {
-        frames.delete(frame);
-        callback(Date.now());
-      }, 16),
-    );
+    frames.set(frame, callback);
     return frame;
   };
   globalThis.cancelAnimationFrame = (frame) => {
-    clearTimeout(frames.get(frame));
     frames.delete(frame);
   };
 });
