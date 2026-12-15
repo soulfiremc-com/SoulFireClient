@@ -1,6 +1,7 @@
-import { beforeAll, expect, test } from "bun:test";
+import { beforeAll, expect } from "bun:test";
 import { FieldApi, FormApi } from "@tanstack/react-form";
-import { Result, Schema } from "effect";
+import type { StandardSchemaV1 } from "effect/StandardSchema";
+import { Effect, Result, Schema } from "effect";
 import { changeLanguage, init } from "i18next";
 import en from "../../locales/en-US/validation.json";
 import de from "../../locales/de-DE/validation.json";
@@ -15,163 +16,213 @@ import {
 import { emailFormSchema, tokenFormSchema } from "./login-validation";
 import { createInstanceNameSchema } from "./instance-name";
 import { createUsernameSchema, userEmailSchema } from "./user-profile";
+import { stringifyJson } from "./json";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 
-beforeAll(async () => {
-  await init({
-    lng: "en-US",
-    fallbackLng: "en-US",
-    load: "currentOnly",
-    resources: {
-      "en-US": { validation: en },
-      "de-DE": { validation: de },
-      "fr-FR": { validation: fr },
-      "en-PT": { validation: pirate },
-    },
-  });
-});
-
-test("existing validators follow language changes and retain paths for every invalid field", async () => {
-  const validator = toFormSchema(emailFormSchema);
-  for (const [locale, messages] of [
-    ["de-DE", de],
-    ["fr-FR", fr],
-    ["en-US", en],
-  ] as const) {
-    await changeLanguage(locale);
-    expect(
-      await validator["~standard"].validate({
-        address: "invalid",
-        email: "invalid",
+beforeAll(() =>
+  runTestPromise(
+    Effect.promise(() =>
+      init({
+        lng: "en-US",
+        fallbackLng: "en-US",
+        load: "currentOnly",
+        resources: {
+          "en-US": { validation: en },
+          "de-DE": { validation: de },
+          "fr-FR": { validation: fr },
+          "en-PT": { validation: pirate },
+        },
       }),
-    ).toEqual({
-      issues: [
-        { path: ["address"], message: messages.url },
-        { path: ["email"], message: messages.email },
-      ],
-    });
-  }
-});
-
-test("generic type errors, missing fields, bounds, and locale fallbacks preserve their wording", async () => {
-  await changeLanguage("de-DE");
-  expect(
-    await toFormSchema(
-      Schema.Struct({ name: Schema.String, amount: formNumber }),
-    )["~standard"].validate({ name: null, amount: Infinity }),
-  ).toEqual({
-    issues: [
-      { path: ["name"], message: de.string.null },
-      { path: ["amount"], message: de.number.infinity },
-    ],
-  });
-  expect(
-    await toFormSchema(Schema.Struct({ name: Schema.String }))[
-      "~standard"
-    ].validate({}),
-  ).toEqual({ issues: [{ path: ["name"], message: de.string.undefined }] });
-  expect(
-    await toFormSchema(userEmailSchema)["~standard"].validate(
-      `${"a".repeat(250)}@example.com`,
     ),
-  ).toEqual({ issues: [{ path: [], message: de.emailTooLong }] });
-  await changeLanguage("en-PT");
-  expect(
-    await toFormSchema(emailSchema)["~standard"].validate("invalid"),
-  ).toEqual({ issues: [{ path: [], message: en.email }] });
-  await changeLanguage("missing-locale");
-  expect(
-    await toFormSchema(emailSchema)["~standard"].validate("invalid"),
-  ).toEqual({ issues: [{ path: [], message: en.email }] });
-});
+  ),
+);
 
-test("decoded submissions retain trimming and existing JWT header acceptance", async () => {
-  const token = `${btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }))}.payload.signature`;
-  const input = { address: " https://server.example/ ", token: ` ${token} ` };
-  expect(
-    await toFormSchema(tokenFormSchema)["~standard"].validate(input),
-  ).toEqual({ value: { address: "https://server.example/", token } });
-  for (const header of [{}, { alg: "HS256", typ: "other" }, null]) {
-    expect(
-      (
-        await toFormSchema(jwtSchema)["~standard"].validate(
-          `${btoa(JSON.stringify(header))}.payload.signature`,
-        )
-      ).issues,
-    ).toBeDefined();
-  }
-  const instance = createInstanceNameSchema({
-    required: "required",
-    max: "max",
-    singleLine: "single line",
-  });
-  expect(Schema.decodeResult(instance)("  Farm  ")).toEqual(
-    Result.succeed("Farm"),
-  );
-  const username = createUsernameSchema({
-    min: "minimum",
-    max: "maximum",
-    pattern: "pattern",
-  });
-  expect(
-    (await toFormSchema(username)["~standard"].validate("ab")).issues?.[0]
-      ?.message,
-  ).toBe("minimum");
-  expect(
-    (await toFormSchema(instance)["~standard"].validate(" \n ")).issues?.[0]
-      ?.message,
-  ).toBe("required");
-});
+const useLanguage = (language: string) =>
+  Effect.promise(() => changeLanguage(language));
 
-test("TanStack Form blocks invalid submissions and retains translated field errors", async () => {
-  await changeLanguage("de-DE");
-  const submitted: string[] = [];
-  const form = new FormApi({
-    defaultValues: { email: "invalid" },
-    validators: {
-      onSubmit: toFormSchema(Schema.Struct({ email: emailSchema })),
-    },
-    onSubmit: ({ value }) => {
-      submitted.push(value.email);
-    },
+/** Validates a value. The result may come synchronously or as a Promise. */
+const validate = <O>(schema: StandardSchemaV1<unknown, O>, value: unknown) =>
+  Effect.suspend(() => {
+    const result = schema["~standard"].validate(value);
+    return result instanceof Promise
+      ? Effect.promise(() => result)
+      : Effect.succeed(result);
   });
-  const unmount = form.mount();
-  const field = new FieldApi({ form, name: "email" });
-  const unmountField = field.mount();
-  try {
-    await form.handleSubmit();
-    expect(submitted).toEqual([]);
-    expect(form.state.errorMap.onSubmit).toMatchObject({
-      email: [{ message: de.email }],
-    });
-    field.handleChange("user@example.com");
-    await form.handleSubmit();
-    expect(submitted).toEqual(["user@example.com"]);
-  } finally {
-    unmountField();
-    unmount();
-  }
-});
 
-test("server addresses must use HTTP or HTTPS without embedded credentials", async () => {
-  await changeLanguage("en-US");
-  const validator = toFormSchema(emailFormSchema);
-  for (const address of ["ftp://example.com", "https://user:pw@example.com"]) {
-    expect(
-      await validator["~standard"].validate({
-        address,
-        email: "user@example.com",
-      }),
-    ).toEqual({ issues: [{ path: ["address"], message: en.serverUrl }] });
-  }
-  expect(
-    await validator["~standard"].validate({
-      address: " https://example.com/soulfire ",
-      email: "user@example.com",
+effectTest(
+  "existing validators follow language changes and retain paths for every invalid field",
+  () =>
+    Effect.gen(function* () {
+      const validator = toFormSchema(emailFormSchema);
+      for (const [locale, messages] of [
+        ["de-DE", de],
+        ["fr-FR", fr],
+        ["en-US", en],
+      ] as const) {
+        yield* useLanguage(locale);
+        const result = yield* validate(validator, {
+          address: "invalid",
+          email: "invalid",
+        });
+        expect(result).toEqual({
+          issues: [
+            { path: ["address"], message: messages.url },
+            { path: ["email"], message: messages.email },
+          ],
+        });
+      }
     }),
-  ).toEqual({
-    value: {
-      address: "https://example.com/soulfire",
-      email: "user@example.com",
-    },
-  });
-});
+);
+
+effectTest(
+  "generic type errors, missing fields, bounds, and locale fallbacks preserve their wording",
+  () =>
+    Effect.gen(function* () {
+      yield* useLanguage("de-DE");
+      const invalidFields = yield* validate(
+        toFormSchema(
+          Schema.Struct({ name: Schema.String, amount: formNumber }),
+        ),
+        { name: null, amount: Infinity },
+      );
+      expect(invalidFields).toEqual({
+        issues: [
+          { path: ["name"], message: de.string.null },
+          { path: ["amount"], message: de.number.infinity },
+        ],
+      });
+      const missing = yield* validate(
+        toFormSchema(Schema.Struct({ name: Schema.String })),
+        {},
+      );
+      expect(missing).toEqual({
+        issues: [{ path: ["name"], message: de.string.undefined }],
+      });
+      const tooLong = yield* validate(
+        toFormSchema(userEmailSchema),
+        `${"a".repeat(250)}@example.com`,
+      );
+      expect(tooLong).toEqual({
+        issues: [{ path: [], message: de.emailTooLong }],
+      });
+      yield* useLanguage("en-PT");
+      const pirateEmail = yield* validate(toFormSchema(emailSchema), "invalid");
+      expect(pirateEmail).toEqual({
+        issues: [{ path: [], message: en.email }],
+      });
+      yield* useLanguage("missing-locale");
+      const fallbackEmail = yield* validate(
+        toFormSchema(emailSchema),
+        "invalid",
+      );
+      expect(fallbackEmail).toEqual({
+        issues: [{ path: [], message: en.email }],
+      });
+    }),
+);
+
+effectTest(
+  "decoded submissions retain trimming and existing JWT header acceptance",
+  () =>
+    Effect.gen(function* () {
+      const token = `${btoa(stringifyJson({ alg: "HS256", typ: "JWT" }))}.payload.signature`;
+      const input = {
+        address: " https://server.example/ ",
+        token: ` ${token} `,
+      };
+      const decoded = yield* validate(toFormSchema(tokenFormSchema), input);
+      expect(decoded).toEqual({
+        value: { address: "https://server.example/", token },
+      });
+      for (const header of [{}, { alg: "HS256", typ: "other" }, null]) {
+        const rejected = yield* validate(
+          toFormSchema(jwtSchema),
+          `${btoa(stringifyJson(header))}.payload.signature`,
+        );
+        expect(rejected.issues).toBeDefined();
+      }
+      const instance = createInstanceNameSchema({
+        required: "required",
+        max: "max",
+        singleLine: "single line",
+      });
+      expect(Schema.decodeResult(instance)("  Farm  ")).toEqual(
+        Result.succeed("Farm"),
+      );
+      const username = createUsernameSchema({
+        min: "minimum",
+        max: "maximum",
+        pattern: "pattern",
+      });
+      const shortName = yield* validate(toFormSchema(username), "ab");
+      expect(shortName.issues?.[0]?.message).toBe("minimum");
+      const blankName = yield* validate(toFormSchema(instance), " \n ");
+      expect(blankName.issues?.[0]?.message).toBe("required");
+    }),
+);
+
+effectTest(
+  "TanStack Form blocks invalid submissions and retains translated field errors",
+  () =>
+    Effect.gen(function* () {
+      yield* useLanguage("de-DE");
+      const submitted: string[] = [];
+      const form = new FormApi({
+        defaultValues: { email: "invalid" },
+        validators: {
+          onSubmit: toFormSchema(Schema.Struct({ email: emailSchema })),
+        },
+        onSubmit: ({ value }) => {
+          submitted.push(value.email);
+        },
+      });
+      yield* Effect.acquireRelease(
+        Effect.sync(() => form.mount()),
+        (unmount) => Effect.sync(unmount),
+      );
+      const field = new FieldApi({ form, name: "email" });
+      yield* Effect.acquireRelease(
+        Effect.sync(() => field.mount()),
+        (unmountField) => Effect.sync(unmountField),
+      );
+      yield* Effect.promise(() => form.handleSubmit());
+      expect(submitted).toEqual([]);
+      expect(form.state.errorMap.onSubmit).toMatchObject({
+        email: [{ message: de.email }],
+      });
+      field.handleChange("user@example.com");
+      yield* Effect.promise(() => form.handleSubmit());
+      expect(submitted).toEqual(["user@example.com"]);
+    }),
+);
+
+effectTest(
+  "server addresses must use HTTP or HTTPS without embedded credentials",
+  () =>
+    Effect.gen(function* () {
+      yield* useLanguage("en-US");
+      const validator = toFormSchema(emailFormSchema);
+      for (const address of [
+        "ftp://example.com",
+        "https://user:pw@example.com",
+      ]) {
+        const rejected = yield* validate(validator, {
+          address,
+          email: "user@example.com",
+        });
+        expect(rejected).toEqual({
+          issues: [{ path: ["address"], message: en.serverUrl }],
+        });
+      }
+      const accepted = yield* validate(validator, {
+        address: " https://example.com/soulfire ",
+        email: "user@example.com",
+      });
+      expect(accepted).toEqual({
+        value: {
+          address: "https://example.com/soulfire",
+          email: "user@example.com",
+        },
+      });
+    }),
+);

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { create } from "@bufbuild/protobuf";
 import { TimestampSchema } from "@bufbuild/protobuf/wkt";
 import { createRouterTransport } from "@connectrpc/connect";
@@ -35,8 +34,17 @@ const info = create(InstanceInfoSchema, {
 });
 const cached = { ...info, id, profile: convertFromInstanceProto(info.config) };
 
-function fixture() {
-  const client = new QueryClient();
+// Clears the cache when the test ends.
+const queryClient = Effect.acquireRelease(
+  Effect.sync(() => new QueryClient()),
+  (client) =>
+    Effect.sync(() => {
+      client.clear();
+    }),
+);
+
+const fixture = Effect.gen(function* () {
+  const client = yield* queryClient;
   const conditionalRequests: boolean[] = [];
   const transport = createRouterTransport((router) => {
     router.service(InstanceService, {
@@ -51,58 +59,56 @@ function fixture() {
   // oxlint-disable-next-line tanstack-query/exhaustive-deps -- Each fixture owns a separate cache and keeps its mock transport for that cache's lifetime.
   const options = queryOptions({
     queryKey,
-    queryFn: ({ client: queryClient, signal }) =>
-      runQueryEffect(
-        fetchInstanceInfo(transport, id, queryClient, signal),
-        signal,
-      ),
+    queryFn: ({ client: cache, signal }) =>
+      runQueryEffect(fetchInstanceInfo(transport, id, cache, signal), signal),
   });
   return { client, options, conditionalRequests };
-}
-
-test("an invalidated optimistic profile is replaced by server state", async () => {
-  const { client, options, conditionalRequests } = fixture();
-  try {
-    client.setQueryData<InstanceInfoQueryData>(queryKey, {
-      ...cached,
-      profile: {
-        ...cached.profile,
-        settings: { plugin: { messages: ["rejected"] } },
-      },
-    });
-    await client.invalidateQueries({ queryKey, refetchType: "none" });
-    const result = await client.fetchQuery(options);
-    assert.deepEqual(result.profile.settings["plugin"]?.["messages"], [
-      "stored",
-    ]);
-    assert.deepEqual(conditionalRequests, [false]);
-  } finally {
-    client.clear();
-  }
 });
 
-test("unchanged polling preserves cached data with a conditional request", async () => {
-  const { client, options, conditionalRequests } = fixture();
-  try {
-    client.setQueryData(queryKey, cached);
-    assert.equal(await client.fetchQuery(options), cached);
-    assert.deepEqual(conditionalRequests, [true]);
-  } finally {
-    client.clear();
-  }
-});
+effectTest(
+  "an invalidated optimistic profile is replaced by server state",
+  () =>
+    Effect.gen(function* () {
+      const { client, options, conditionalRequests } = yield* fixture;
+      client.setQueryData<InstanceInfoQueryData>(queryKey, {
+        ...cached,
+        profile: {
+          ...cached.profile,
+          settings: { plugin: { messages: ["rejected"] } },
+        },
+      });
+      yield* Effect.promise(() =>
+        client.invalidateQueries({ queryKey, refetchType: "none" }),
+      );
+      const result = yield* Effect.promise(() => client.fetchQuery(options));
+      assert.deepEqual(result.profile.settings["plugin"]?.["messages"], [
+        "stored",
+      ]);
+      assert.deepEqual(conditionalRequests, [false]);
+    }),
+);
 
-test("an uncached instance fetch loads its profile", async () => {
-  const { client, options, conditionalRequests } = fixture();
-  try {
-    const result = await client.fetchQuery(options);
+effectTest(
+  "unchanged polling preserves cached data with a conditional request",
+  () =>
+    Effect.gen(function* () {
+      const { client, options, conditionalRequests } = yield* fixture;
+      client.setQueryData(queryKey, cached);
+      const result = yield* Effect.promise(() => client.fetchQuery(options));
+      assert.equal(result, cached);
+      assert.deepEqual(conditionalRequests, [true]);
+    }),
+);
+
+effectTest("an uncached instance fetch loads its profile", () =>
+  Effect.gen(function* () {
+    const { client, options, conditionalRequests } = yield* fixture;
+    const result = yield* Effect.promise(() => client.fetchQuery(options));
     assert.equal(result.id, id);
     assert.deepEqual(result.profile.settings, cached.profile.settings);
     assert.deepEqual(conditionalRequests, [false]);
-  } finally {
-    client.clear();
-  }
-});
+  }),
+);
 
 effectTest(
   "conditional polling refreshes permissions and bot counts while preserving the profile",
@@ -156,34 +162,34 @@ effectTest(
   },
 );
 
-test("without a transport the query loads the demo project for the route id", async () => {
-  const client = new QueryClient();
-  try {
-    const result = await client.fetchQuery(
-      instanceInfoQueryOptions(null, "demo-id"),
-    );
-    assert.equal(result.id, "demo-id");
-    assert.ok(result.profile.accounts.length > 0);
-    assert.ok(result.profile.proxies.length > 0);
-  } finally {
-    client.clear();
-  }
-});
+effectTest(
+  "without a transport the query loads the demo project for the route id",
+  () =>
+    Effect.gen(function* () {
+      const client = yield* queryClient;
+      const result = yield* Effect.promise(() =>
+        client.fetchQuery(instanceInfoQueryOptions(null, "demo-id")),
+      );
+      assert.equal(result.id, "demo-id");
+      assert.ok(result.profile.accounts.length > 0);
+      assert.ok(result.profile.proxies.length > 0);
+    }),
+);
 
-test("with a transport the query loads server state under the shared key", async () => {
-  const { client, conditionalRequests } = fixture();
-  const transport = createRouterTransport((router) => {
-    router.service(InstanceService, {
-      getInstanceInfo: () => ({ result: { case: "info", value: info } }),
-    });
-  });
-  try {
-    const options = instanceInfoQueryOptions(transport, id);
-    assert.deepEqual(options.queryKey, queryKey);
-    const result = await client.fetchQuery(options);
-    assert.equal(result.friendlyName, "Settings QA");
-    assert.deepEqual(conditionalRequests, []);
-  } finally {
-    client.clear();
-  }
-});
+effectTest(
+  "with a transport the query loads server state under the shared key",
+  () =>
+    Effect.gen(function* () {
+      const { client, conditionalRequests } = yield* fixture;
+      const transport = createRouterTransport((router) => {
+        router.service(InstanceService, {
+          getInstanceInfo: () => ({ result: { case: "info", value: info } }),
+        });
+      });
+      const options = instanceInfoQueryOptions(transport, id);
+      assert.deepEqual(options.queryKey, queryKey);
+      const result = yield* Effect.promise(() => client.fetchQuery(options));
+      assert.equal(result.friendlyName, "Settings QA");
+      assert.deepEqual(conditionalRequests, []);
+    }),
+);

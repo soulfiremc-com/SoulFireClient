@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect, Schema } from "effect";
-import { effectTest } from "@/tests/effect-test";
+import { stringifyJson } from "@/lib/json";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import {
   fetchFernanPurchase,
@@ -58,41 +59,45 @@ function mock(
   } = {},
 ) {
   const requests: ProviderRequest[] = [];
-  const fetcher: ProviderFetch = async (request) => {
-    validateProviderRequest(request);
-    requests.push(request);
-    const path = new URL(request.url).pathname;
-    let data: unknown;
-    if (path.endsWith("/user/me")) data = { balance: change.balance ?? 1000 };
-    else if (path.endsWith("/store/stock"))
-      data = { stock: [{ ...product, price: change.price ?? 100 }] };
-    else if (path.endsWith("/store/cooldown"))
-      data = {
-        cooldowns: [
-          {
-            product_id: 1,
-            remaining_allowed: change.remaining ?? 5,
-            on_cooldown: change.cooling ?? false,
-          },
-        ],
-      };
-    else if (path.endsWith("/store/purchases"))
-      data = {
-        purchases: [{ purchase_id: id, product_name: "Cookie accounts" }],
-      };
-    else if (path.endsWith("/store/purchase")) {
-      if (change.error)
-        return {
-          status: 409,
-          body: JSON.stringify({
-            success: false,
-            data: { error: "Purchase conflict" },
-          }),
-        };
-      data = delivered;
-    } else data = { purchase: delivered };
-    return { status: 200, body: JSON.stringify({ success: true, data }) };
-  };
+  const fetcher: ProviderFetch = (request) =>
+    runTestPromise(
+      Effect.sync(() => {
+        validateProviderRequest(request);
+        requests.push(request);
+        const path = new URL(request.url).pathname;
+        let data: unknown;
+        if (path.endsWith("/user/me"))
+          data = { balance: change.balance ?? 1000 };
+        else if (path.endsWith("/store/stock"))
+          data = { stock: [{ ...product, price: change.price ?? 100 }] };
+        else if (path.endsWith("/store/cooldown"))
+          data = {
+            cooldowns: [
+              {
+                product_id: 1,
+                remaining_allowed: change.remaining ?? 5,
+                on_cooldown: change.cooling ?? false,
+              },
+            ],
+          };
+        else if (path.endsWith("/store/purchases"))
+          data = {
+            purchases: [{ purchase_id: id, product_name: "Cookie accounts" }],
+          };
+        else if (path.endsWith("/store/purchase")) {
+          if (change.error)
+            return {
+              status: 409,
+              body: stringifyJson({
+                success: false,
+                data: { error: "Purchase conflict" },
+              }),
+            };
+          data = delivered;
+        } else data = { purchase: delivered };
+        return { status: 200, body: stringifyJson({ success: true, data }) };
+      }),
+    );
   return { requests, fetcher };
 }
 
@@ -226,11 +231,10 @@ effectTest(
         ["/store/purchase", true],
       ] as const) {
         const { fetcher: base } = mock();
-        const fetcher: ProviderFetch = async (request, signal) => {
-          if (new URL(request.url).pathname.endsWith(failing))
-            throw new Error("connection lost");
-          return base(request, signal);
-        };
+        const fetcher: ProviderFetch = (request, signal) =>
+          new URL(request.url).pathname.endsWith(failing)
+            ? runTestPromise(Effect.die(new Error("connection lost")))
+            : base(request, signal);
         const error = yield* Effect.flip(
           withProviderFetch(
             purchaseFernanAccounts("key", product, 1, 100, ""),
