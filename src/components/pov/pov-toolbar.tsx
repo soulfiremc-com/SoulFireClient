@@ -46,7 +46,7 @@ export function PovAudioControls({
           enabled ? t("bots.pov.muteAudio") : t("bots.pov.unmuteAudio")
         }
         aria-pressed={enabled}
-        onClick={() => void audio.toggle()}
+        onClick={audio.toggle}
       >
         {enabled ? <Volume2Icon /> : <VolumeXIcon />}
         {starting

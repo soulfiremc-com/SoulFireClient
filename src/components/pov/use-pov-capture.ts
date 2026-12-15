@@ -1,3 +1,5 @@
+import { TaggedError as TaggedFailure } from "effect/Schema";
+import { Cause, Effect, Schema } from "effect";
 import { type RefObject, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -5,8 +7,20 @@ import { desktop, isDesktopApp, isMac } from "@/lib/desktop";
 import { lockPovPointer, PovPointerLockError } from "@/lib/pov-pointer-lock";
 import type { PovSession } from "@/lib/pov-session";
 import type { PovPlayerStore } from "@/stores/pov-player-store";
+import { useLatestEffect } from "@/hooks/use-latest-effect.ts";
 
-import { Schema } from "effect";
+/** The desktop app could not capture the keyboard and mouse for the POV. */
+class PovNativeCaptureError extends TaggedFailure<
+  PovNativeCaptureError,
+  { readonly brand: unique symbol }
+>()("PovNativeCaptureError", {
+  message: Schema.String,
+}) {}
+
+class PovFullscreenError extends TaggedFailure<
+  PovFullscreenError,
+  { readonly brand: unique symbol }
+>()("PovFullscreenError", {}) {}
 
 export type KeyboardCapture = Navigator & {
   keyboard?: { lock: (keys?: string[]) => Promise<void>; unlock: () => void };
@@ -77,88 +91,119 @@ export function usePovCapture({
     navigator?.keyboard?.unlock();
   }, [toasterId, actions, sessionRef, textInputRef, canvasRef, rootRef]);
 
-  // oxlint-disable-next-line effecttsgo/async-function -- Click and key handlers call this, and toggleFullscreen awaits it. It awaits the Promise APIs lockPovPointer and the desktop bridge, which must request the locks during that event.
-  const capture = useCallback(async () => {
-    if (!canvas || !connected || !canvas.ownerDocument.hasFocus()) return;
-    const attempt = actions.beginCapture();
-    if (attempt === null) return;
-    try {
-      nativeCaptureTarget.current =
-        canvas.ownerDocument === document ? undefined : "pov";
-      if (isDesktopApp())
-        await desktop.pov.setCaptured(true, nativeCaptureTarget.current);
-      if (!actions.isCurrentCapture(attempt)) return;
-      if (!touch) {
-        if (playerStore.get().screenOpen)
-          textInputRef.current?.focus({ preventScroll: true });
-        else await lockPovPointer(canvas);
-      }
-      if (!actions.isCurrentCapture(attempt)) return;
-      if (canvasRef.current !== canvas || !actions.completeCapture(attempt)) {
-        release();
-        return;
-      }
-      sessionRef.current?.capture(true);
-      if (!touch)
-        toast.info(
-          t("instance:bots.pov.releaseHint", {
-            shortcut: POV_RELEASE_SHORTCUT,
-          }),
-          {
-            id: toasterId,
-            toasterId,
-            duration: 4000,
-            style: { pointerEvents: "none" },
-          },
-        );
-      const navigator = canvas.ownerDocument.defaultView?.navigator as
-        | KeyboardCapture
-        | undefined;
-      // Where supported, allow Minecraft to receive Escape in fullscreen.
-      void navigator?.keyboard?.lock(POV_LOCKED_KEYS).catch(() => {});
-    } catch (error) {
-      if (!actions.isCurrentCapture(attempt)) return;
-      release();
-      actions.setCaptureError(
-        Schema.is(PovPointerLockError)(error) && error.reason === "cooldown"
-          ? t("instance:bots.pov.captureCooldown")
-          : Schema.is(PovPointerLockError)(error) && error.reason === "timeout"
-            ? t("instance:bots.pov.captureTimeout")
-            : error instanceof Error && !Schema.is(PovPointerLockError)(error)
-              ? `${error.message} ${t("instance:bots.pov.captureHint")}`
-              : t("instance:bots.pov.captureHint"),
-      );
-    }
-  }, [
-    canvas,
-    connected,
-    toasterId,
-    release,
-    touch,
-    actions,
-    playerStore,
-    sessionRef,
-    textInputRef,
-    canvasRef,
-    t,
-  ]);
+  const captureRunner = useLatestEffect();
+  const fullscreenRunner = useLatestEffect();
 
-  // oxlint-disable-next-line effecttsgo/async-function -- The fullscreen button's click handler calls this. It awaits capture and then calls requestFullscreen, which the browser accepts only during that click.
-  async function toggleFullscreen() {
-    const root = rootRef.current;
-    if (!root) return;
-    try {
-      if (root.ownerDocument.fullscreenElement)
-        await root.ownerDocument.exitFullscreen();
-      else {
-        // Raw pointer input may need an asynchronous fallback. Finish capture
-        // before fullscreen consumes the gesture needed by that retry.
-        if (connected) await capture();
-        await root.requestFullscreen();
-      }
-    } catch {
-      toast.error(t("instance:bots.pov.fullscreenUnavailable"), { toasterId });
+  // Starts during the click or key press, because the pointer lock and the
+  // desktop bridge must request the locks during that event.
+  const captureEffect = () =>
+    Effect.suspend(() => {
+      if (!canvas || !connected || !canvas.ownerDocument.hasFocus())
+        return Effect.void;
+      const attempt = actions.beginCapture();
+      if (attempt === null) return Effect.void;
+      const isCurrent = () => actions.isCurrentCapture(attempt);
+      return Effect.gen(function* () {
+        nativeCaptureTarget.current =
+          canvas.ownerDocument === document ? undefined : "pov";
+        if (isDesktopApp())
+          yield* Effect.tryPromise({
+            try: () =>
+              desktop.pov.setCaptured(true, nativeCaptureTarget.current),
+            catch: (cause) =>
+              PovNativeCaptureError.make({
+                message: cause instanceof Error ? cause.message : "",
+              }),
+          });
+        if (!isCurrent()) return;
+        if (!touch) {
+          if (playerStore.get().screenOpen)
+            textInputRef.current?.focus({ preventScroll: true });
+          else yield* lockPovPointer(canvas);
+        }
+        if (!isCurrent()) return;
+        if (canvasRef.current !== canvas || !actions.completeCapture(attempt)) {
+          release();
+          return;
+        }
+        sessionRef.current?.capture(true);
+        if (!touch)
+          toast.info(
+            t("instance:bots.pov.releaseHint", {
+              shortcut: POV_RELEASE_SHORTCUT,
+            }),
+            {
+              id: toasterId,
+              toasterId,
+              duration: 4000,
+              style: { pointerEvents: "none" },
+            },
+          );
+        const navigator = canvas.ownerDocument.defaultView?.navigator as
+          | KeyboardCapture
+          | undefined;
+        // Where supported, allow Minecraft to receive Escape in fullscreen.
+        void navigator?.keyboard?.lock(POV_LOCKED_KEYS).catch(() => {});
+      }).pipe(
+        Effect.catchCause((cause) =>
+          Effect.sync(() => {
+            if (Cause.hasInterruptsOnly(cause) || !isCurrent()) return;
+            release();
+            actions.setCaptureError(
+              cause.pipe(Cause.squash, captureErrorMessage),
+            );
+          }),
+        ),
+      );
+    });
+
+  function captureErrorMessage(error: unknown) {
+    if (Schema.is(PovPointerLockError)(error)) {
+      if (error.reason === "cooldown")
+        return t("instance:bots.pov.captureCooldown");
+      if (error.reason === "timeout")
+        return t("instance:bots.pov.captureTimeout");
+      return t("instance:bots.pov.captureHint");
     }
+    return error instanceof Error
+      ? `${error.message} ${t("instance:bots.pov.captureHint")}`
+      : t("instance:bots.pov.captureHint");
+  }
+
+  function capture() {
+    captureRunner.run(captureEffect());
+  }
+
+  // The fullscreen button's click handler calls this. Raw pointer input may
+  // need an asynchronous fallback, so capture finishes before fullscreen
+  // consumes the gesture needed by that retry.
+  function toggleFullscreen() {
+    fullscreenRunner.run(
+      Effect.gen(function* () {
+        const root = rootRef.current;
+        if (!root) return;
+        if (root.ownerDocument.fullscreenElement)
+          yield* Effect.tryPromise({
+            try: () => root.ownerDocument.exitFullscreen(),
+            catch: () => PovFullscreenError.make({}),
+          });
+        else {
+          if (connected) yield* captureEffect();
+          yield* Effect.tryPromise({
+            try: () => root.requestFullscreen(),
+            catch: () => PovFullscreenError.make({}),
+          });
+        }
+      }).pipe(
+        Effect.catch(() =>
+          Effect.sync(() => {
+            toast.error(t("instance:bots.pov.fullscreenUnavailable"), {
+              toasterId,
+            });
+          }),
+        ),
+      ),
+    );
   }
 
   return { release, capture, toggleFullscreen, heldMouseButtonsRef };

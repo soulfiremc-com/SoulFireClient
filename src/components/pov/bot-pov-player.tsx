@@ -181,8 +181,8 @@ function BotPovSession({
             release();
             actions.setPlaying(!playing);
           }}
-          onToggleCapture={captured ? release : () => void capture()}
-          onFullscreen={() => void toggleFullscreen()}
+          onToggleCapture={captured ? release : capture}
+          onFullscreen={toggleFullscreen}
           onDetach={detach}
         />
       )}
@@ -239,7 +239,7 @@ function BotPovSession({
             onWatch={() => {
               actions.setPlaying(true);
             }}
-            onCapture={() => void capture()}
+            onCapture={capture}
           />
         )}
       </div>

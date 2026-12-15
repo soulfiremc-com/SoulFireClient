@@ -1,5 +1,5 @@
 import { useAtomSet } from "@effect/atom-react";
-import { Cause, Exit } from "effect";
+import { Cause, Effect, Exit } from "effect";
 import { Atom } from "effect/reactivity";
 import { type RefObject, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,12 +21,19 @@ export function usePovAudio(sessionRef: RefObject<PovSession | null>) {
         (options: {
           readonly volume: number;
           readonly onError: (error: Error) => void;
-        }) => PovAudioPlayer.start(options.volume, options.onError),
+          readonly onExit: (exit: Exit.Exit<PovAudioPlayer, Error>) => void;
+        }) =>
+          PovAudioPlayer.start(options.volume, options.onError).pipe(
+            Effect.onExit((exit) =>
+              Effect.sync(() => {
+                options.onExit(exit);
+              }),
+            ),
+          ),
       ),
     [],
   );
-  const startAudio = useAtomSet(startAtom, { mode: "promiseExit" });
-  const cancelStart = useAtomSet(startAtom);
+  const setStartAudio = useAtomSet(startAtom);
   const supportedRef = useRef<boolean | null>(null);
   const [supported, setSupported] = useState<boolean | null>(null);
   const [enabled, setEnabled] = useState(false);
@@ -35,13 +42,13 @@ export function usePovAudio(sessionRef: RefObject<PovSession | null>) {
 
   const mute = useCallback(() => {
     generation.current++;
-    cancelStart(Atom.Interrupt);
+    setStartAudio(Atom.Interrupt);
     playerRef.current?.close();
     playerRef.current = null;
     setEnabled(false);
     setStarting(false);
     sessionRef.current?.audio(false);
-  }, [cancelStart, sessionRef]);
+  }, [setStartAudio, sessionRef]);
 
   // A new stream may come from a server without audio support.
   const reset = useCallback(() => {
@@ -66,22 +73,29 @@ export function usePovAudio(sessionRef: RefObject<PovSession | null>) {
     [mute],
   );
 
-  // oxlint-disable-next-line effecttsgo/async-function -- The audio button's click handler calls this. The startAudio atom must start during that click to resume the AudioContext, and this awaits the Exit that its promiseExit setter returns.
-  async function toggle() {
+  // The audio button's click handler calls this. The start atom runs during
+  // that click, so the AudioContext may resume.
+  function toggle() {
     if (playerRef.current || starting) {
       mute();
       return;
     }
     const current = ++generation.current;
     setStarting(true);
-    const exit = await startAudio({
+    setStartAudio({
       volume: volume / 100,
       onError: (reason) => {
         if (current !== generation.current) return;
         mute();
         toast.error(reason.message);
       },
+      onExit: (exit) => {
+        started(current, exit);
+      },
     });
+  }
+
+  function started(current: number, exit: Exit.Exit<PovAudioPlayer, Error>) {
     if (current !== generation.current) {
       if (Exit.isSuccess(exit)) exit.value.close();
       return;

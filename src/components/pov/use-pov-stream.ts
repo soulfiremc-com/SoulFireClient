@@ -2,10 +2,12 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { Effect } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { type RefObject, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useAsRef } from "@/hooks/use-as-ref";
+import { useLatestEffect } from "@/hooks/use-latest-effect.ts";
 import {
   copyMinecraftTextAtom,
   openMinecraftUrl,
@@ -59,6 +61,7 @@ export function usePovStream({
   const queryClient = useQueryClient();
   const { t } = useTranslation("instance");
   const copyText = useAtomSet(copyMinecraftTextAtom);
+  const { run: relockPointer } = useLatestEffect();
   // The stream effect reads the translator through a ref so that switching
   // the language does not restart the session.
   const tRef = useAsRef(t);
@@ -145,7 +148,11 @@ export function usePovStream({
             doc.exitPointerLock();
           } else if (!metadata.screenOpen && !touch) {
             // Browsers may require another click to regain pointer lock.
-            void lockPovPointer(target).catch(release);
+            relockPointer(
+              lockPovPointer(target).pipe(
+                Effect.catch(() => Effect.sync(release)),
+              ),
+            );
           }
         }
         if (metadata.screenOpen && !touch)
@@ -239,6 +246,7 @@ export function usePovStream({
     retry,
     release,
     copyText,
+    relockPointer,
     metrics,
     touch,
     actions,

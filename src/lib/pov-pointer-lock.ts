@@ -1,6 +1,5 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import { Schema, Effect } from "effect";
-import { appManagedRuntime } from "@/lib/runtime.ts";
 /** Why the browser did not capture the mouse for the POV view. */
 export type PovPointerLockFailure = "cooldown" | "timeout" | "denied";
 
@@ -90,17 +89,14 @@ const attempt = (canvas: PointerLockTarget) =>
 export function lockPovPointer(
   canvas: PointerLockTarget,
   options: { cooldownMs?: number } = {},
-): Promise<void> {
-  // oxlint-disable-next-line eslint/no-restricted-properties -- The click handler that captures the POV awaits this, and pointer lock must be requested in that click.
-  return appManagedRuntime.runPromise(
-    attempt(canvas).pipe(
-      Effect.catchIf(
-        (error) => error.reason === "cooldown",
-        () =>
-          Effect.sleep(options.cooldownMs ?? POINTER_LOCK_COOLDOWN_MS).pipe(
-            Effect.andThen(attempt(canvas)),
-          ),
-      ),
+): Effect.Effect<void, PovPointerLockError> {
+  return attempt(canvas).pipe(
+    Effect.catchIf(
+      (error) => error.reason === "cooldown",
+      () =>
+        Effect.sleep(options.cooldownMs ?? POINTER_LOCK_COOLDOWN_MS).pipe(
+          Effect.andThen(attempt(canvas)),
+        ),
     ),
   );
 }
