@@ -25,7 +25,7 @@ import { nowMillis } from "@/lib/clock";
 import { povCodecs } from "@/lib/pov-display";
 import { PovInputQueue } from "@/lib/pov-input-queue";
 import { createRpcClient } from "@/lib/rpc";
-import { appManagedRuntime } from "@/lib/runtime.ts";
+import { forkApp } from "@/lib/runtime.ts";
 
 // The server gives native rendering 30 s to produce the first frame. Leave
 // room for the input WebSocket handshake that follows it.
@@ -423,8 +423,9 @@ export function startPovSession(
     ),
     Effect.raceFirst(Deferred.await(stopSignal)),
   );
-  // oxlint-disable-next-line eslint/no-restricted-properties -- usePovStream starts the session in a React effect and drives it through the returned handle, so the session fiber starts here.
-  appManagedRuntime.runFork(session);
+  // usePovStream starts the session in a React effect and drives it through
+  // the returned handle.
+  forkApp(session);
 
   // A function call, because flush() can change these flags.
   const acceptsInput = () => captured && !stopped && ready;

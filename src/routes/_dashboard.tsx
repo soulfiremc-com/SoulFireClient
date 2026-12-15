@@ -1,5 +1,5 @@
 import { createRpcClient } from "@/lib/rpc";
-import { appManagedRuntime } from "@/lib/runtime.ts";
+import { runAppPromise } from "@/lib/runtime.ts";
 import { runQueryEffect } from "@/lib/effect-query.ts";
 import { pollingInterval } from "@/lib/polling-interval";
 import { create } from "@bufbuild/protobuf";
@@ -90,8 +90,8 @@ export const Route = createFileRoute("/_dashboard")({
       };
     }
     // A failed server stop is logged; the start page still opens.
-    // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Router's beforeLoad awaits this Promise before it follows the redirect.
-    return appManagedRuntime.runPromise(disconnectSession()).then(() => {
+    // TanStack Router's beforeLoad awaits this Promise before it follows the redirect.
+    return runAppPromise(disconnectSession()).then(() => {
       // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router handles a thrown redirect
       throw redirect({
         to: "/",

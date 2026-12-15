@@ -1,7 +1,7 @@
 import { Cause, Effect } from "effect";
 import { t } from "i18next";
 import type { PovFrame } from "@/generated/soulfire/pov_pb";
-import { appManagedRuntime } from "@/lib/runtime.ts";
+import { forkApp } from "@/lib/runtime.ts";
 
 // Inter-frame video chunks cannot be discarded independently. Reset to a new keyframe
 // whenever decoding falls behind, rather than displaying an ever-older queue.
@@ -79,8 +79,8 @@ export class PovVideoDecoder {
       if (acceleration === undefined) {
         this.reset();
         this.configuration = configuration;
-        // oxlint-disable-next-line eslint/no-restricted-properties -- accept() runs synchronously for each frame, and the async codec support check must not hold up later frames, so it runs on its own fiber.
-        void appManagedRuntime.runFork(this.configure(chunk, this.generation));
+        // The async codec support check must not hold up later frames.
+        forkApp(this.configure(chunk, this.generation));
         return;
       }
       try {
