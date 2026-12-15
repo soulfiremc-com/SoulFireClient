@@ -123,13 +123,7 @@
   "src/lib/terminal-output.test.ts#async-function": 8,
   "src/lib/terminal-output.test.ts#global-date": 1,
   "src/lib/user-stats.test.ts#global-date": 4,
-  "src/lib/watch-bot-statuses.test.ts#async-function": 12,
-  "src/lib/watch-bot-statuses.test.ts#global-date": 1,
   "src/lib/web-rpc.test.ts#global-json": 2,
   "src/routes/_dashboard/user/-admin.test.ts#async-function": 2,
-  "src/stores/script-editor-store.test.ts#crypto-random-uuid": 2,
-  "src/stores/terminal-log-store.test.ts#async-function": 25,
-  "src/stores/terminal-log-store.test.ts#node-builtin-import": 1,
-  "src/tests/fake-time.ts#async-function": 1,
-  "src/tests/fake-time.ts#node-builtin-import": 1
+  "src/stores/script-editor-store.test.ts#crypto-random-uuid": 2
 }

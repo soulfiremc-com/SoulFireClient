@@ -1512,12 +1512,9 @@
         "src/lib/terminal-log-service.test.ts",
         "src/lib/terminal-output.test.ts",
         "src/lib/user-stats.test.ts",
-        "src/lib/watch-bot-statuses.test.ts",
         "src/lib/web-rpc.test.ts",
         "src/routes/_dashboard/user/-admin.test.ts",
-        "src/stores/script-editor-store.test.ts",
-        "src/stores/terminal-log-store.test.ts",
-        "src/tests/fake-time.ts"
+        "src/stores/script-editor-store.test.ts"
       ],
       "rules": {
         "effecttsgo/async-function": "off",
