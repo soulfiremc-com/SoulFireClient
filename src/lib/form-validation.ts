@@ -33,12 +33,19 @@ const leafHook: SchemaIssue.LeafHook = (issue) => {
   return SchemaIssue.defaultLeafHook(issue);
 };
 
+// Schema.Finite rejects NaN and infinite numbers with an English message.
+const checkHook: SchemaIssue.CheckHook = (issue) =>
+  issue.filter.annotations?.representation?.id === "effect/schema/isFinite"
+    ? message(`number.${inputKind(issue.input)}`)
+    : SchemaIssue.defaultCheckHook(issue);
+
 /** Format native Schema issues for forms using the current application language. */
 export function toFormSchema<S extends Schema.ConstraintDecoder<unknown>>(
   schema: S,
 ) {
   const standard = Schema.toStandardSchemaV1(schema, {
     leafHook,
+    checkHook,
     parseOptions: { reportInput: true },
   });
   const validate = standard["~standard"].validate;
@@ -68,12 +75,9 @@ export function toFormSchema<S extends Schema.ConstraintDecoder<unknown>>(
   });
 }
 
-// oxlint-disable-next-line effecttsgo/schema-number -- the filter below rejects non-finite values with a localized message
-export const formNumber = Schema.Number.check(
-  Schema.makeFilter(
-    (value) => Number.isFinite(value) || message(`number.${inputKind(value)}`),
-  ),
-).annotateKey({ messageMissingKey: "validation:number.undefined" });
+export const formNumber = Schema.Finite.annotateKey({
+  messageMissingKey: "validation:number.undefined",
+});
 
 export const emailSchema = Schema.String.check(
   Schema.isPattern(
