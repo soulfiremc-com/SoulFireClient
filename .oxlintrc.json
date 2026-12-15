@@ -1437,11 +1437,7 @@
         "electron/native/integrated-server.test.ts",
         "electron/native/path-access.test.ts",
         "electron/native/secret-store.test.ts",
-        "electron/quit-flow.test.ts",
-        "src/lib/server-dialog-query.test.ts",
-        "src/lib/terminal-interactions.test.ts",
-        "src/lib/terminal-log-service.test.ts",
-        "src/lib/terminal-output.test.ts"
+        "electron/quit-flow.test.ts"
       ],
       "rules": {
         "effecttsgo/async-function": "off",

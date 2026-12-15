@@ -28,19 +28,30 @@ effectTest(
       const transport = createRouterTransport((router) => {
         router.service(LogsService, {
           getPrevious: () => ({ messages: [] }),
-          async *subscribe(_, context) {
-            context.signal.addEventListener(
-              "abort",
-              () => {
-                aborted = true;
-              },
-              { once: true },
-            );
-            yield {
-              message: create(LogStringSchema, { id: "1", message: "Started" }),
-            };
-            await untilAborted(context.signal);
-          },
+          subscribe: (_, context) =>
+            Stream.suspend(() => {
+              context.signal.addEventListener(
+                "abort",
+                () => {
+                  aborted = true;
+                },
+                { once: true },
+              );
+              return Stream.make({
+                message: create(LogStringSchema, {
+                  id: "1",
+                  message: "Started",
+                }),
+              });
+            }).pipe(
+              Stream.concat(
+                Effect.promise(() => untilAborted(context.signal)).pipe(
+                  Stream.fromEffect,
+                  Stream.drain,
+                ),
+              ),
+              Stream.toAsyncIterable,
+            ),
         });
       });
       const logs = yield* buildTerminalLogs(transport);

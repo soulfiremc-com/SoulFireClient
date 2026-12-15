@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "bun:test";
+import { Effect } from "effect";
 import { WasmBridge } from "@wterm/dom";
 import { toTerminalLine } from "@/stores/terminal-log-store";
 import { createTerminalOutput, formatTerminalLine } from "./terminal-output";
@@ -14,6 +15,8 @@ import {
   type TerminalInteraction,
 } from "./terminal-interactions";
 import { assertDefined } from "@/lib/assert-defined";
+import { stringifyJson } from "@/lib/json";
+import { effectTest } from "@/tests/effect-test";
 
 const metadata: TerminalInteraction = {
   hover: "Héllo 🌍",
@@ -28,45 +31,54 @@ const line = (id: string, text = message, personal = true, trusted = true) =>
     terminalInteractions: trusted,
   });
 
-async function setup(cols = 20, rows = 3) {
-  const bridge = await WasmBridge.load();
-  bridge.init(cols, rows);
-  const output = createTerminalOutput({
-    bridge,
-    write: (data) => {
-      if (typeof data === "string") bridge.writeString(data);
-      else bridge.writeRaw(data);
-    },
-  });
-  return { bridge, output };
-}
-
-test("both protobuf trust flags are required, including for personal raw strings", async () => {
-  const { bridge, output } = await setup();
-  for (const [personal, trusted] of [
-    [false, false],
-    [false, true],
-    [true, false],
-  ]) {
-    output.sync([line("1", message, personal, trusted)]);
-    assert.equal(output.interactions.size, 0);
-    assert.equal(bridge.getCell(0, 0).linkUri, undefined);
-    assert.equal(bridge.getCell(0, 0).char, 67);
-  }
-  output.sync([line("2")]);
-  assert.equal(output.interactions.size, 1);
-  assert.deepEqual(
-    output.interactions.get(
-      assertDefined(
-        bridge.getCell(0, 0).linkUri,
-        "Expected bridge.getCell(0, 0).linkUri to exist",
-      ),
-    ),
-    metadata,
+const setup = (cols = 20, rows = 3) =>
+  Effect.promise(() => WasmBridge.load()).pipe(
+    Effect.map((bridge) => {
+      bridge.init(cols, rows);
+      const output = createTerminalOutput({
+        bridge,
+        write: (data) => {
+          if (typeof data === "string") bridge.writeString(data);
+          else bridge.writeRaw(data);
+        },
+      });
+      return { bridge, output };
+    }),
   );
-  // Plain fallback rendering must not expose control strings or actions.
-  assert.equal(formatTerminalLine(line("2")), "\u001B[0mClick\u001B[0m\r\n");
-});
+
+effectTest(
+  "both protobuf trust flags are required, including for personal raw strings",
+  () =>
+    Effect.gen(function* () {
+      const { bridge, output } = yield* setup();
+      for (const [personal, trusted] of [
+        [false, false],
+        [false, true],
+        [true, false],
+      ]) {
+        output.sync([line("1", message, personal, trusted)]);
+        assert.equal(output.interactions.size, 0);
+        assert.equal(bridge.getCell(0, 0).linkUri, undefined);
+        assert.equal(bridge.getCell(0, 0).char, 67);
+      }
+      output.sync([line("2")]);
+      assert.equal(output.interactions.size, 1);
+      assert.deepEqual(
+        output.interactions.get(
+          assertDefined(
+            bridge.getCell(0, 0).linkUri,
+            "Expected bridge.getCell(0, 0).linkUri to exist",
+          ),
+        ),
+        metadata,
+      );
+      // Plain fallback rendering must not expose control strings or actions.
+      assert.equal(
+        formatTerminalLine(line("2")),
+        "\u001B[0mClick\u001B[0m\r\n",
+      );
+    }),
+);
 
 test("wire fixture preserves UTF-8 and matches the Java encoder contract", () => {
   const fixture =
@@ -81,7 +93,7 @@ test("wire fixture preserves UTF-8 and matches the Java encoder contract", () =>
 });
 
 const raw = (payload: unknown, version = "1") =>
-  `\u001B]777;soulfire;${version};${Buffer.from(JSON.stringify(payload)).toString("base64url").replaceAll("=", "")}\u001B\\`;
+  `\u001B]777;soulfire;${version};${Buffer.from(stringifyJson(payload)).toString("base64url").replaceAll("=", "")}\u001B\\`;
 
 test("unknown, malformed, oversized and unsafe markers end active metadata", () => {
   const invalid = [
@@ -124,48 +136,60 @@ test("unknown, malformed, oversized and unsafe markers end active metadata", () 
   );
 });
 
-test("cell identities survive wide glyphs, wrapping, history, replay, and append", async () => {
-  const { bridge, output } = await setup(5, 2);
-  const first = line(
-    "1",
-    `${marker(metadata)}A界e\u0301XYZ${marker(null)} plain`,
-  );
-  const second = line("2", "next");
-  output.sync([first]);
-  const uri = [...output.interactions.keys()][0];
-  const runs = visibleTerminalInteractions(bridge, output.interactions, 0, 20);
-  assert.equal(runs.map((run) => run.text).join(""), "A界e\u0301XYZ");
-  assert.equal(
-    runs.reduce((sum, run) => sum + run.width, 0),
-    7,
-  );
-  assert.ok(runs.length >= 2);
-  const [firstRun] = runs;
-  assert.ok(firstRun);
-  assert.equal(terminalInteractionAt(bridge, firstRun.row, firstRun.col), uri);
-  assert.equal(terminalInteractionAt(bridge, -1, 0), undefined);
-  assert.equal(terminalInteractionAt(bridge, 0, -1), undefined);
-  output.sync([first, second]);
-  assert.equal(output.interactions.size, 1);
-  assert.equal(
-    bridge.getCell(bridge.getCursor().row - 1, 0).linkUri,
-    undefined,
-  );
-  bridge.resize(12, 3);
-  output.sync([first, second], undefined, true);
-  assert.equal(
-    visibleTerminalInteractions(bridge, output.interactions, 0, 20)
-      .map((run) => run.text)
-      .join(""),
-    "A界e\u0301XYZ",
-  );
-  output.sync([second]);
-  assert.equal(output.interactions.size, 0);
-  assert.equal(
-    visibleTerminalInteractions(bridge, output.interactions, 0, 20).length,
-    0,
-  );
-});
+effectTest(
+  "cell identities survive wide glyphs, wrapping, history, replay, and append",
+  () =>
+    Effect.gen(function* () {
+      const { bridge, output } = yield* setup(5, 2);
+      const first = line(
+        "1",
+        `${marker(metadata)}A界e\u0301XYZ${marker(null)} plain`,
+      );
+      const second = line("2", "next");
+      output.sync([first]);
+      const uri = [...output.interactions.keys()][0];
+      const runs = visibleTerminalInteractions(
+        bridge,
+        output.interactions,
+        0,
+        20,
+      );
+      assert.equal(runs.map((run) => run.text).join(""), "A界e\u0301XYZ");
+      assert.equal(
+        runs.reduce((sum, run) => sum + run.width, 0),
+        7,
+      );
+      assert.ok(runs.length >= 2);
+      const [firstRun] = runs;
+      assert.ok(firstRun);
+      assert.equal(
+        terminalInteractionAt(bridge, firstRun.row, firstRun.col),
+        uri,
+      );
+      assert.equal(terminalInteractionAt(bridge, -1, 0), undefined);
+      assert.equal(terminalInteractionAt(bridge, 0, -1), undefined);
+      output.sync([first, second]);
+      assert.equal(output.interactions.size, 1);
+      assert.equal(
+        bridge.getCell(bridge.getCursor().row - 1, 0).linkUri,
+        undefined,
+      );
+      bridge.resize(12, 3);
+      output.sync([first, second], undefined, true);
+      assert.equal(
+        visibleTerminalInteractions(bridge, output.interactions, 0, 20)
+          .map((run) => run.text)
+          .join(""),
+        "A界e\u0301XYZ",
+      );
+      output.sync([second]);
+      assert.equal(output.interactions.size, 0);
+      assert.equal(
+        visibleTerminalInteractions(bridge, output.interactions, 0, 20).length,
+        0,
+      );
+    }),
+);
 
 test("span count is bounded without dropping visible text", () => {
   let registrations = 0;
