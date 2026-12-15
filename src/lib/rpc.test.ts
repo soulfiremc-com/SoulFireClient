@@ -12,6 +12,7 @@ import { Deferred, Effect, Fiber, Stream } from "effect";
 import { LogsService } from "@/generated/soulfire/logs_pb";
 import { effectTest } from "@/tests/effect-test";
 import { createRpcClient, rpc, rpcStream, withSignal } from "./rpc";
+import { untilAborted } from "@/tests/deferred";
 
 effectTest(
   "generated unary clients preserve payloads, metadata, deadlines, and context",
@@ -108,19 +109,7 @@ effectTest(
             yield {
               message: { id: String(signals.length), message: "Started" },
             };
-            await new Promise<void>((resolve) => {
-              if (context.signal.aborted) resolve();
-              else
-                context.signal.addEventListener(
-                  "abort",
-                  () => {
-                    resolve();
-                  },
-                  {
-                    once: true,
-                  },
-                );
-            });
+            await untilAborted(context.signal);
           },
         });
       });
@@ -147,19 +136,7 @@ effectTest("caller cancellation stops a pending generated stream read", () =>
             [Symbol.asyncIterator]: () => ({
               next: async () => {
                 Deferred.doneUnsafe(started, Effect.undefined);
-                await new Promise<void>((resolve) => {
-                  if (context.signal.aborted) resolve();
-                  else
-                    context.signal.addEventListener(
-                      "abort",
-                      () => {
-                        resolve();
-                      },
-                      {
-                        once: true,
-                      },
-                    );
-                });
+                await untilAborted(context.signal);
                 return { done: true, value: undefined };
               },
             }),
@@ -213,21 +190,17 @@ effectTest("interrupting a unary call aborts the transport signal", () =>
     const started = Deferred.makeUnsafe<undefined>();
     let aborted = false;
     const fiber = yield* Effect.forkChild(
-      rpc(
-        "Test.Get",
-        (signal) =>
-          new Promise<void>((resolve) => {
-            signal.addEventListener(
-              "abort",
-              () => {
-                aborted = true;
-                resolve();
-              },
-              { once: true },
-            );
-            Deferred.doneUnsafe(started, Effect.undefined);
-          }),
-      ),
+      rpc("Test.Get", (signal) => {
+        signal.addEventListener(
+          "abort",
+          () => {
+            aborted = true;
+          },
+          { once: true },
+        );
+        Deferred.doneUnsafe(started, Effect.undefined);
+        return untilAborted(signal);
+      }),
     );
     yield* Deferred.await(started);
     yield* Fiber.interrupt(fiber);
@@ -272,18 +245,18 @@ effectTest(
       const events: string[] = [];
       const stream = rpcStream<number>("Test.Watch", (signal) => ({
         [Symbol.asyncIterator]: () => ({
-          next: () =>
-            new Promise<IteratorResult<number>>((resolve) => {
-              signal.addEventListener(
-                "abort",
-                () => {
-                  events.push("abort");
-                  resolve({ done: true, value: undefined });
-                },
-                { once: true },
-              );
-              Deferred.doneUnsafe(started, Effect.undefined);
-            }),
+          next: async (): Promise<IteratorResult<number>> => {
+            signal.addEventListener(
+              "abort",
+              () => {
+                events.push("abort");
+              },
+              { once: true },
+            );
+            Deferred.doneUnsafe(started, Effect.undefined);
+            await untilAborted(signal);
+            return { done: true, value: undefined };
+          },
           return: async () => {
             events.push("return");
             return { done: true, value: undefined };

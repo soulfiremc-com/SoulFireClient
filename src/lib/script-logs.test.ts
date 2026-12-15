@@ -7,6 +7,7 @@ import type { LogEntry } from "@/components/script-editor/types";
 import { LogsService } from "@/generated/soulfire/logs_pb";
 import { mergeExecutionLogs, scriptLogsAtom } from "./script-logs";
 import { assertDefined } from "@/lib/assert-defined";
+import { deferred } from "@/tests/deferred";
 
 /** Mounts the log watch like a component would and returns its unmount. */
 function watchScriptLogs(
@@ -44,10 +45,6 @@ test("late history merges in order without duplicating live entries or displacin
   );
 });
 
-let sendNext = () => {};
-let release = () => {};
-let ready = () => {};
-
 test("script log feed reconciles history and live messages and retains repeated messages", async () => {
   const warning = {
     id: "warning",
@@ -61,9 +58,7 @@ test("script log feed reconciles history and live messages and retains repeated 
     level: "FATAL",
     timestamp: { seconds: 2n },
   };
-  const nextMessage = new Promise<void>((resolve) => {
-    sendNext = resolve;
-  });
+  const nextMessage = deferred();
   let signal: AbortSignal | undefined;
   const transport = createRouterTransport(
     (router) => {
@@ -75,7 +70,7 @@ test("script log feed reconciles history and live messages and retains repeated 
         async *subscribe() {
           yield { message: warning };
           yield { message: error };
-          await nextMessage;
+          await nextMessage.promise;
           yield {
             message: { ...warning, id: "next", timestamp: { seconds: 3n } },
           };
@@ -113,7 +108,7 @@ test("script log feed reconciles history and live messages and retains repeated 
     );
     assert.ok(logs.every((log) => log.message === "Repeated message"));
     logs = [];
-    sendNext();
+    nextMessage.resolve();
     await delay(100);
     assert.deepEqual(
       logs.map((log) => log.id),
@@ -157,29 +152,25 @@ test("script feed retains independent provenance and strips untrusted interactio
       message: "\u001B[31mLegacy\u001B[0m\u001B]777;soulfire;1;unfinished",
     },
   ];
-  const pending = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  const held = deferred();
   const transport = createRouterTransport((router) => {
     router.service(LogsService, {
       getPrevious: () => ({ messages }),
       async *subscribe() {
         yield { message: messages[0] };
-        await pending;
+        await held.promise;
       },
     });
   });
   let logs: LogEntry[] = [];
-  const received = new Promise<void>((resolve) => {
-    ready = resolve;
-  });
+  const received = deferred();
   const stop = watchScriptLogs(transport, (incoming) => {
     logs = mergeExecutionLogs(logs, incoming);
-    if (logs.length === 4) ready();
+    if (logs.length === 4) received.resolve();
   });
   try {
     await Promise.race([
-      received,
+      received.promise,
       delay(2000).then(() => {
         throw new Error("Log snapshot did not arrive");
       }),
@@ -226,6 +217,6 @@ test("script feed retains independent provenance and strips untrusted interactio
     );
   } finally {
     stop();
-    release();
+    held.resolve();
   }
 });

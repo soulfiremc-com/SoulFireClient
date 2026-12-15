@@ -4,20 +4,14 @@ import { Effect, Fiber } from "effect";
 import { ScriptService } from "@/generated/soulfire/script_pb";
 import { effectTest } from "@/tests/effect-test";
 import { activateScript } from "./resume-script";
-
-let acknowledge = () => {};
-let received = () => {};
+import { deferred } from "@/tests/deferred";
 
 effectTest(
   "resume waits for acknowledgement and releases the monitoring stream",
   () =>
     Effect.gen(function* () {
-      const acknowledgement = new Promise<void>((resolve) => {
-        acknowledge = resolve;
-      });
-      const requestReceived = new Promise<void>((resolve) => {
-        received = resolve;
-      });
+      const acknowledgement = deferred();
+      const requestReceived = deferred();
       let completed = false;
       let signal: AbortSignal | undefined;
       const transport = createRouterTransport(
@@ -29,8 +23,8 @@ effectTest(
               yield {
                 event: { case: "nodeStarted", value: { nodeId: "trigger" } },
               };
-              received();
-              await acknowledgement;
+              requestReceived.resolve();
+              await acknowledgement.promise;
               yield {
                 event: {
                   case: "scriptStarted",
@@ -63,9 +57,9 @@ effectTest(
         ),
         Effect.forkChild,
       );
-      yield* Effect.promise(() => requestReceived);
+      yield* requestReceived.await;
       assert.equal(completed, false);
-      acknowledge();
+      acknowledgement.resolve();
       yield* Fiber.join(resumed);
       assert.equal(signal?.aborted, true);
     }),

@@ -5,6 +5,7 @@ import { ScriptService } from "@/generated/soulfire/script_pb";
 import { getScriptEditorRouteSession } from "@/stores/script-editor-route-session";
 import { effectTest } from "@/tests/effect-test";
 import { saveScript } from "./save-script";
+import { deferred } from "@/tests/deferred";
 
 effectTest(
   "saving graph edits preserves an unseen server pause and accepts its canonical value",
@@ -61,9 +62,6 @@ effectTest(
     }),
 );
 
-let acknowledge = () => {};
-let received = () => {};
-
 effectTest(
   "a second save updates the assigned ID before canonical navigation finishes",
   () =>
@@ -76,20 +74,16 @@ effectTest(
         { x: 10, y: 20 },
         { value: 1 },
       );
-      const acknowledgement = new Promise<void>((resolve) => {
-        acknowledge = resolve;
-      });
-      const requestReceived = new Promise<void>((resolve) => {
-        received = resolve;
-      });
+      const acknowledgement = deferred();
+      const requestReceived = deferred();
       let creates = 0;
       let updates = 0;
       const transport = createRouterTransport((router) => {
         router.service(ScriptService, {
           async createScript(request) {
             creates++;
-            received();
-            await acknowledgement;
+            requestReceived.resolve();
+            await acknowledgement.promise;
             return {
               script: {
                 id: "created-id",
@@ -117,10 +111,10 @@ effectTest(
       const firstSave = yield* Effect.forkChild(
         saveScript(transport, "instance", editor, "Untitled"),
       );
-      yield* Effect.promise(() => requestReceived);
+      yield* requestReceived.await;
       editor.actions.setScriptName("Newer edit");
       editor.actions.updateNodeData(nodeId, { value: 2 });
-      acknowledge();
+      acknowledgement.resolve();
       yield* Fiber.join(firstSave);
       assert.equal(session.scriptId, "new");
       assert.equal(editor.document.get().scriptId, "created-id");

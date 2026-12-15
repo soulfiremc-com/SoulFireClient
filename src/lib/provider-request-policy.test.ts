@@ -10,6 +10,7 @@ import {
   validateProviderRequest,
 } from "./provider-request-policy.ts";
 import { assertDefined } from "@/lib/assert-defined";
+import { deferred, untilAborted } from "@/tests/deferred";
 
 const request: ProviderRequest = {
   url: "https://proxy.webshare.io/api/v2/proxy/list/?mode=direct",
@@ -134,29 +135,21 @@ effectTest(
   () =>
     Effect.gen(function* () {
       let requestSignal: AbortSignal | undefined;
-      let started!: () => void;
-      const ready = new Promise<void>((resolve) => {
-        started = resolve;
-      });
-      const fetcher: typeof fetch = (_url, options) =>
-        new Promise((_resolve, reject) => {
-          requestSignal = assertDefined(
-            options?.signal,
-            "Expected the request to have a signal",
-          );
-          requestSignal.addEventListener(
-            "abort",
-            () => {
-              reject(new Error("secret URL and token"));
-            },
-            { once: true },
-          );
-          started();
-        });
+      const ready = deferred();
+      const fetcher: typeof fetch = async (_url, options) => {
+        const signal = assertDefined(
+          options?.signal,
+          "Expected the request to have a signal",
+        );
+        requestSignal = signal;
+        ready.resolve();
+        await untilAborted(signal);
+        throw new Error("secret URL and token");
+      };
       const fiber = yield* Effect.forkChild(
         executeProviderRequestEffect(request, fetcher),
       );
-      yield* Effect.promise(() => ready);
+      yield* ready.await;
       yield* TestClock.adjust("30 seconds");
       const error = yield* fiber.pipe(Fiber.join, Effect.flip);
       assert.equal(error.message, "Provider connection failed");
@@ -170,29 +163,21 @@ effectTest("caller cancellation aborts a provider HTTP request", () => {
   const controller = new AbortController();
   return Effect.gen(function* () {
     let requestSignal: AbortSignal | undefined;
-    let started!: () => void;
-    const ready = new Promise<void>((resolve) => {
-      started = resolve;
-    });
-    const fetcher: typeof fetch = (_url, options) =>
-      new Promise((_resolve, reject) => {
-        requestSignal = assertDefined(
-          options?.signal,
-          "Expected the request to have a signal",
-        );
-        requestSignal.addEventListener(
-          "abort",
-          () => {
-            reject(new Error("private credentials"));
-          },
-          { once: true },
-        );
-        started();
-      });
+    const ready = deferred();
+    const fetcher: typeof fetch = async (_url, options) => {
+      const signal = assertDefined(
+        options?.signal,
+        "Expected the request to have a signal",
+      );
+      requestSignal = signal;
+      ready.resolve();
+      await untilAborted(signal);
+      throw new Error("private credentials");
+    };
     const pending = yield* Effect.forkChild(
       executeProviderRequestUntil(request, fetcher, controller.signal),
     );
-    yield* Effect.promise(() => ready);
+    yield* ready.await;
     controller.abort();
     const error = yield* pending.pipe(Fiber.join, Effect.flip);
     assert.equal(error.message, "Provider connection failed");
@@ -243,20 +228,17 @@ effectTest("an abort while the body downloads stops the transfer", () => {
   const controller = new AbortController();
   return Effect.gen(function* () {
     let requestSignal: AbortSignal | undefined;
-    let started!: () => void;
-    const ready = new Promise<void>((resolve) => {
-      started = resolve;
-    });
+    const ready = deferred();
     const fetcher: typeof fetch = async (_url, options) => {
       requestSignal = options?.signal ?? undefined;
-      started();
+      ready.resolve();
       // The body never ends, so only the abort settles the request.
       return new Response(new ReadableStream());
     };
     const pending = yield* Effect.forkChild(
       executeProviderRequestUntil(request, fetcher, controller.signal),
     );
-    yield* Effect.promise(() => ready);
+    yield* ready.await;
     controller.abort();
     const error = yield* pending.pipe(Fiber.join, Effect.flip);
     assert.equal(error.message, "Provider connection failed");
