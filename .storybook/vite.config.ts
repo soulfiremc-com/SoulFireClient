@@ -33,7 +33,20 @@ export default defineConfig({
   },
   plugins: [svgr()],
   resolve: {
-    alias: { "@": fileURLToPath(new URL("../src", import.meta.url)) },
+    alias: [
+      // The committed `.env` points PostHog at production. Stories get a
+      // client that never starts, so they send no events and fetch no flags.
+      {
+        find: /^@\/lib\/posthog(?:\.ts)?$/u,
+        replacement: fileURLToPath(
+          new URL("../src/stories-support/posthog.ts", import.meta.url),
+        ),
+      },
+      {
+        find: "@",
+        replacement: fileURLToPath(new URL("../src", import.meta.url)),
+      },
+    ],
   },
   define: {
     APP_VERSION: JSON.stringify(version),

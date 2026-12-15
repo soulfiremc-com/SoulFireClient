@@ -64,10 +64,7 @@ jobs:
       - name: Install Chromium for component tests
         run: bunx playwright install --only-shell chromium
 
+      # The test:storybook script sets VITEST_CHROMIUM_GC_DISK_THRESHOLD_GB.
       - name: Run Storybook component tests
-        env:
-          # Reclaim removed iframe heaps between files on the CI browser worker.
-          # https://github.com/vitest-dev/vitest/pull/10912
-          VITEST_CHROMIUM_GC_DISK_THRESHOLD_GB: 1024
         # Two workers overlap one file's page load with another file's tests.
         run: bun run test:storybook --maxWorkers=2

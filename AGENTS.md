@@ -29,6 +29,8 @@ bun run build:electron     # Build packaged Electron artifacts
 bun run build:electron:dir # Build unpacked Electron app
 bun run typecheck          # TypeScript type checking
 bun run check              # Run Oxlint and check Oxfmt formatting
+bun run test               # Run unit tests
+bun run test:storybook     # Run Storybook component tests in headless Chromium
 bun run fix                # Fix lint findings and format files
 bun run generate-routes    # Regenerate TanStack Router route tree
 ```
@@ -54,6 +56,11 @@ bun run generate-routes    # Regenerate TanStack Router route tree
 - `src/lib/script-service.ts` - Query options and proto↔JS conversion utilities
 - `src/stores/` - TanStack Store sessions for the script editor and POV controls, and the terminal log atoms
 - `scripts/generate-legacy-updater-assets.ts` - Legacy updater bridge for already-installed Tauri clients
+
+### Storybook tests
+
+- `bun run test:storybook` sets `VITEST_CHROMIUM_GC_DISK_THRESHOLD_GB=1024`. It makes Vitest reclaim the heaps of removed story iframes between files, as CI does (https://github.com/vitest-dev/vitest/pull/10912). Set it yourself if you call `vitest` directly.
+- Storybook replaces `@/lib/posthog` with `src/stories-support/posthog.ts`. Its client never starts, so stories send no analytics and fetch no feature flags, even with the PostHog values from `.env`. Stories that test the PostHog SDK create their own client with an `.invalid` host, as `CookieConsentBanner.stories.tsx` does.
 
 ### Import Alias
 
