@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { create, equals } from "@bufbuild/protobuf";
 import { ScriptQuotasSchema } from "@/generated/soulfire/script_pb";
 import { createScriptEditorSession } from "@/stores/script-editor-store";
+import { stringifyJson } from "./json";
 import { parseScriptFile, serializeScriptFile } from "./script-file";
 
 test("script files retain exact quotas and graph data through import and save", () => {
@@ -63,7 +64,7 @@ test("files without quota overrides restore defaults instead of inheriting the o
         disableTimeouts: true,
       }),
     );
-    target.actions.loadScriptData(parseScriptFile(JSON.stringify(content)));
+    target.actions.loadScriptData(parseScriptFile(stringifyJson(content)));
     assert.equal(target.actions.getScriptData().quotas, undefined);
     assert.equal(target.document.get().isDirty, true);
     assert.equal(
@@ -76,7 +77,7 @@ test("files without quota overrides restore defaults instead of inheriting the o
 
 test("earlier version 1 quota exports remain importable", () => {
   const imported = parseScriptFile(
-    JSON.stringify({
+    stringifyJson({
       version: 1,
       nodes: [],
       edges: [],
@@ -104,7 +105,7 @@ test("invalid quota files fail before they can replace an editor document", () =
   ]) {
     assert.throws(() => {
       target.actions.loadScriptData(
-        parseScriptFile(JSON.stringify({ nodes: [], edges: [], quotas })),
+        parseScriptFile(stringifyJson({ nodes: [], edges: [], quotas })),
       );
     });
     assert.deepEqual(target.actions.getScriptData(), before);
@@ -149,7 +150,7 @@ test("malformed graph elements cannot replace an existing draft", () => {
     { nodes: [node], edges: [edge, edge] },
   ]) {
     assert.throws(() => {
-      target.actions.loadScriptData(parseScriptFile(JSON.stringify(graph)));
+      target.actions.loadScriptData(parseScriptFile(stringifyJson(graph)));
     });
     assert.deepEqual(target.actions.getScriptData(), before);
   }
@@ -184,7 +185,7 @@ test("graph imports preserve unknown node types and extension data", () => {
       },
     ],
   };
-  const imported = parseScriptFile(JSON.stringify(graph));
+  const imported = parseScriptFile(stringifyJson(graph));
   assert.deepEqual(imported.nodes, graph.nodes);
   assert.deepEqual(imported.edges, graph.edges);
 });
@@ -192,7 +193,7 @@ test("graph imports preserve unknown node types and extension data", () => {
 test("older exported node sizes are normalized without losing frame sizes or other styles", () => {
   const session = createScriptEditorSession();
   const ordinary = {
-    id: crypto.randomUUID(),
+    id: "ordinary",
     type: "action.print",
     position: { x: 10, y: 20 },
     data: {},
@@ -201,7 +202,7 @@ test("older exported node sizes are normalized without losing frame sizes or oth
     style: { width: 180, height: 126, opacity: 0.5 },
   };
   const frame = {
-    id: crypto.randomUUID(),
+    id: "frame",
     type: "layout.frame",
     position: { x: 0, y: 0 },
     data: {},
@@ -248,7 +249,7 @@ test("invalid editor metadata cannot replace an existing script draft", () => {
     assert.throws(() => {
       session.actions.loadScriptData(
         parseScriptFile(
-          JSON.stringify({
+          stringifyJson({
             nodes: [{ id: "imported", type, position: { x: 0, y: 0 }, data }],
             edges: [],
           }),
@@ -299,5 +300,5 @@ test("editor metadata validation preserves layout ports and unrelated node param
     ],
     edges: [],
   };
-  assert.deepEqual(parseScriptFile(JSON.stringify(graph)).nodes, graph.nodes);
+  assert.deepEqual(parseScriptFile(stringifyJson(graph)).nodes, graph.nodes);
 });

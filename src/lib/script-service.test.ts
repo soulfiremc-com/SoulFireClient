@@ -30,7 +30,7 @@ test("typed reroutes retain their editor type through protobuf binary round trip
   ];
   for (const [local, wire] of types) {
     const node: Node = {
-      id: crypto.randomUUID(),
+      id: `reroute-${local}`,
       type: "layout.reroute",
       position: { x: 12, y: 34 },
       data: { resolvedType: local },
@@ -67,7 +67,7 @@ test("hidden sockets survive a save and reload", () => {
 
 test("unresolved reroutes stay unset rather than acquiring an explicit any type", () => {
   const node: Node = {
-    id: crypto.randomUUID(),
+    id: "reroute",
     type: "layout.reroute",
     position: { x: 0, y: 0 },
     data: {},
@@ -92,7 +92,7 @@ test("ordinary nodes stay sized by content despite measurements or older saved s
     "layout.group",
   ]) {
     const node: Node = {
-      id: crypto.randomUUID(),
+      id: `${type}-node`,
       type,
       position: { x: 12, y: 34 },
       data: {},
@@ -120,7 +120,7 @@ test("ordinary nodes stay sized by content despite measurements or older saved s
 test("frames and notes retain explicit dimensions without persisting measurements", () => {
   for (const type of ["layout.frame", "layout.note"]) {
     const base: Node = {
-      id: crypto.randomUUID(),
+      id: `${type}-node`,
       type,
       position: { x: 0, y: 0 },
       data: {},
