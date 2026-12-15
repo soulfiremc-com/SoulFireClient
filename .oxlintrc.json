@@ -64,6 +64,8 @@
     "src/routeTree.gen.ts"
   ],
   "rules": {
+    "effect-native/require-disable-reason": "error",
+    "effect-native/no-fallible-promise": "error",
     // Disabled or configured rules.
     "eslint/no-duplicate-imports": [
       "error",

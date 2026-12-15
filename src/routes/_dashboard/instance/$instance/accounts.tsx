@@ -1,3 +1,4 @@
+import { assertDefined } from "@/lib/assert-defined";
 import { useAtomSet } from "@effect/atom-react";
 import {
   useQuery,
@@ -107,11 +108,10 @@ const AccountDialogsContext = createContext<{
 
 function ActionsCell({ account }: { account: ProfileAccount }) {
   const { t } = useTranslation("instance");
-  const dialogs = use(AccountDialogsContext);
-  if (dialogs === null) {
-    // oxlint-disable-next-line effect-native/no-throw -- React must surface a missing provider during render to the nearest error boundary.
-    throw new Error("ActionsCell must render inside AccountDialogsContext");
-  }
+  const dialogs = assertDefined(
+    use(AccountDialogsContext),
+    "ActionsCell must render inside AccountDialogsContext",
+  );
 
   return (
     <div className="flex items-center">

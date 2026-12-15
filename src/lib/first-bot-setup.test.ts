@@ -1,3 +1,4 @@
+import { blockedStorage } from "@/tests/blocked-storage";
 import assert from "node:assert/strict";
 import { test, onTestFinished } from "bun:test";
 import {
@@ -70,16 +71,11 @@ test("existing instances with stopped bots keep the normal overview", () => {
   assert.equal(shouldShowFirstBotSetup({ ...input, started: true }), true);
 });
 
-function blockedStorage(): never {
-  // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
-  throw new DOMException("Blocked", "SecurityError");
-}
-
 test("blocked storage does not break the guide", () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   Object.defineProperty(globalThis, "localStorage", {
     configurable: true,
-    value: { getItem: blockedStorage, setItem: blockedStorage },
+    value: blockedStorage,
   });
   onTestFinished(() => {
     if (original) {

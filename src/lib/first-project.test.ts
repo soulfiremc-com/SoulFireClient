@@ -1,3 +1,4 @@
+import { blockedStorage } from "@/tests/blocked-storage";
 import { expect, test } from "bun:test";
 import {
   firstProjectStorageKey,
@@ -60,11 +61,5 @@ test("the flag is kept per server installation and user", () => {
 });
 
 test("unreadable storage never creates a project", () => {
-  const blocked = {
-    getItem: () => {
-      // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
-      throw new Error("SecurityError");
-    },
-  };
-  expect(hasCreatedFirstProject(blocked, "key")).toBe(true);
+  expect(hasCreatedFirstProject(blockedStorage, "key")).toBe(true);
 });

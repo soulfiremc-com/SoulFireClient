@@ -1,3 +1,4 @@
+import type { AnyRedirect } from "@tanstack/react-router";
 import { forkApp } from "@/lib/runtime";
 import { useAtomAction } from "@/hooks/use-atom-action";
 import { useAtomSet } from "@effect/atom-react";
@@ -79,11 +80,10 @@ function summarizeFirstBot(bots: readonly BotListEntry[]) {
 }
 
 export const Route = createFileRoute("/welcome")({
-  beforeLoad: () => {
+  beforeLoad: (): ReturnType<typeof staticRouteChrome> | AnyRedirect => {
     // The welcome page runs a local server, which needs the desktop app.
     if (!isDesktopApp() || isDemo() || isAuthenticated()) {
-      // oxlint-disable-next-line typescript/only-throw-error, effect-native/no-throw -- TanStack Router handles a thrown redirect
-      throw redirect({ to: "/" });
+      return redirect({ to: "/" });
     }
     return staticRouteChrome(
       () => i18n.t("login:welcome.documentTitle"),

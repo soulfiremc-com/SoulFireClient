@@ -171,6 +171,12 @@ export function usePovStream({
     );
     presenterRef.current = presenter;
     const start = Result.try(() => {
+      if (typeof VideoDecoder === "undefined") {
+        actions.setError(
+          tRef.current("instance:bots.pov.videoUnsupportedBrowser"),
+        );
+        return;
+      }
       decoder = new PovVideoDecoder(
         (frame, metadata) => {
           presenter.present(frame, metadata);
@@ -187,9 +193,14 @@ export function usePovStream({
         actions.setError(tRef.current("instance:bots.pov.needsServer"));
         return;
       }
+      const inputUrl = povInputUrl();
+      if (Result.isFailure(inputUrl)) {
+        actions.setError(inputUrl.failure.message);
+        return;
+      }
       sessionRef.current = startPovSession(
         transport,
-        povInputUrl(),
+        inputUrl.success,
         instanceId,
         botId,
         dimensions,

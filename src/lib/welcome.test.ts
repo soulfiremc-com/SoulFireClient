@@ -1,3 +1,4 @@
+import { blockedStorage } from "@/tests/blocked-storage";
 import { expect, test } from "bun:test";
 import {
   buildWelcomePlan,
@@ -62,13 +63,9 @@ test("finishing or skipping the welcome page hides it for good", () => {
 });
 
 test("unreadable storage never traps people on the welcome page", () => {
-  const blocked = {
-    getItem: () => {
-      // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
-      throw new Error("SecurityError");
-    },
-  };
-  expect(shouldShowWelcome({ ...firstLaunch, storage: blocked })).toBe(false);
+  expect(shouldShowWelcome({ ...firstLaunch, storage: blockedStorage })).toBe(
+    false,
+  );
 });
 
 test("server addresses accept hosts and ports", () => {

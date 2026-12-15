@@ -1,6 +1,6 @@
 import { onTestFinished, afterAll, expect, mock, test } from "bun:test";
 
-import { Effect, Record as Rec } from "effect";
+import { Effect, Record as Rec, Result } from "effect";
 import { ExternalCallError } from "@/lib/external-call.ts";
 import { stringifyJson } from "@/lib/json.ts";
 import { effectTest } from "@/tests/effect-test";
@@ -59,6 +59,7 @@ const {
   createTransport,
   disconnectSession,
   isAuthenticated,
+  povInputUrl,
   logOut,
   setAuthentication,
   startImpersonation,
@@ -168,4 +169,20 @@ test("session subscribers see sign-out only after the credentials are gone", () 
   expect(seen).toEqual([true, false]);
   // The dashboard unmounts on this signal, so nothing can still build a transport.
   expect(() => createTransport()).toThrow();
+});
+
+test("POV input requires a valid server address and preserves the server path", () => {
+  const prior = storage.getItem("server-address");
+  onTestFinished(() => {
+    if (prior === null) storage.removeItem("server-address");
+    else storage.setItem("server-address", prior);
+  });
+  storage.removeItem("server-address");
+  expect(Result.isFailure(povInputUrl())).toBe(true);
+  storage.setItem("server-address", "bad address");
+  expect(Result.isFailure(povInputUrl())).toBe(true);
+  storage.setItem("server-address", "https://example.test/base/");
+  expect(povInputUrl()).toEqual(
+    Result.succeed("wss://example.test/base/pov/input"),
+  );
 });

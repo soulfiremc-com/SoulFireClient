@@ -1,3 +1,4 @@
+import { blockedStorage } from "@/tests/blocked-storage";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readSidebarOpen, writeSidebarOpen } from "./sidebar-state";
@@ -25,18 +26,8 @@ test("reads back the saved sidebar state", () => {
 });
 
 test("ignores storage that throws", () => {
-  const blocked = {
-    getItem: (): string | null => {
-      // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
-      throw new Error("blocked");
-    },
-    setItem: () => {
-      // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
-      throw new Error("blocked");
-    },
-  };
-  assert.equal(readSidebarOpen(blocked), null);
+  assert.equal(readSidebarOpen(blockedStorage), null);
   assert.doesNotThrow(() => {
-    writeSidebarOpen(blocked, true);
+    writeSidebarOpen(blockedStorage, true);
   });
 });

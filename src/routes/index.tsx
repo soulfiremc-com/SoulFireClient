@@ -1,3 +1,4 @@
+import type { AnyRedirect } from "@tanstack/react-router";
 import {
   createFileRoute,
   redirect as routeRedirect,
@@ -42,7 +43,9 @@ import {
 
 export const Route = createFileRoute("/")({
   validateSearch: parseLauncherSearch,
-  beforeLoad: ({ search }) => {
+  beforeLoad: ({
+    search,
+  }): ReturnType<typeof staticRouteChrome> | AnyRedirect => {
     if (
       shouldShowWelcome({
         desktop: isDesktopApp(),
@@ -52,8 +55,7 @@ export const Route = createFileRoute("/")({
         storage: localStorage,
       })
     ) {
-      // oxlint-disable-next-line typescript/only-throw-error, effect-native/no-throw -- TanStack Router handles a thrown redirect
-      throw routeRedirect({ to: "/welcome" });
+      return routeRedirect({ to: "/welcome" });
     }
     return staticRouteChrome(
       () => i18n.t("login:connect.title"),

@@ -1,3 +1,4 @@
+import { blockedStorage } from "@/tests/blocked-storage";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { create } from "@bufbuild/protobuf";
@@ -279,18 +280,7 @@ test("recents are deduplicated, bounded, validated, and resolved from the curren
   );
   for (const value of ["not json", "null", "{}", "123"])
     assert.deepEqual(readPaletteRecents({ getItem: () => value }, "key"), []);
-  assert.deepEqual(
-    readPaletteRecents(
-      {
-        getItem: () => {
-          // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
-          throw new Error("Storage denied");
-        },
-      },
-      "key",
-    ),
-    [],
-  );
+  assert.deepEqual(readPaletteRecents(blockedStorage, "key"), []);
   const commands = createPaletteCommands({ t, instances: [] });
   assert.deepEqual(
     resolvePaletteRecents(commands, ["about", "missing", "projects"]).map(

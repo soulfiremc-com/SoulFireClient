@@ -61,10 +61,11 @@ effectTest("a window is never inspected to find its atom", () =>
   Effect.gen(function* () {
     // Like a real browser window, this one must not be walked by structure:
     // a structural hash reads all its keys, which freezes the page.
+    let inspections = 0;
     const win = new Proxy(fakeWindow(1000 / 60), {
-      ownKeys: () => {
-        // oxlint-disable-next-line effect-native/no-throw -- The proxy trap must fail on any attempt to enumerate the window.
-        throw new Error("the window was inspected");
+      ownKeys: (target) => {
+        inspections++;
+        return Reflect.ownKeys(target);
       },
     });
     const atom = povDisplayFpsAtom(win);
@@ -73,5 +74,6 @@ effectTest("a window is never inspected to find its atom", () =>
     registry.mount(atom);
     yield* Effect.sleep("10 millis");
     expect(AsyncResult.getOrElse(registry.get(atom), () => 0)).toBe(60);
+    expect(inspections).toBe(0);
   }),
 );

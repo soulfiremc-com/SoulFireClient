@@ -1,3 +1,4 @@
+import { blockedStorage } from "@/tests/blocked-storage";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { QueryClient } from "@tanstack/react-query";
@@ -214,14 +215,7 @@ test("malformed state and unavailable storage do not interrupt the app or trigge
     assert.equal(reminder.isEligible(), false);
   }
   const storage = memoryStorage();
-  storage.getItem = () => {
-    // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
-    throw new Error("Storage blocked");
-  };
-  storage.setItem = () => {
-    // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
-    throw new Error("Storage blocked");
-  };
+  Object.assign(storage, blockedStorage);
   const reminder = createSupportReminder({ storage });
   assert.doesNotThrow(() => {
     reminder.recordUse();

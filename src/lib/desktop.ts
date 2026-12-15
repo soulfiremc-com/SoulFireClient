@@ -1,3 +1,4 @@
+import { assertDefined } from "@/lib/assert-defined";
 import { Result } from "effect";
 import type {
   CastDevice,
@@ -31,13 +32,10 @@ function getDesktopRuntime(): SoulFireDesktopApi | null {
 }
 
 function requireDesktopRuntime(): SoulFireDesktopApi {
-  const runtime = getDesktopRuntime();
-  if (runtime === null) {
-    // oxlint-disable-next-line effect-native/no-throw -- Synchronous bridge access must reject calls outside Electron.
-    throw new Error("Electron desktop runtime is not available");
-  }
-
-  return runtime;
+  return assertDefined(
+    getDesktopRuntime(),
+    "Electron desktop runtime is not available",
+  );
 }
 
 /**

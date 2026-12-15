@@ -1,3 +1,4 @@
+import { blockedStorage } from "@/tests/blocked-storage";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { stringifyJson } from "./json";
@@ -122,23 +123,10 @@ test("loading and appending retain the latest hundred entries without mutation",
 });
 
 test("storage failures do not prevent keeping history in memory", () => {
-  assert.deepEqual(
-    readCommandHistory(COMMAND_HISTORY_KEY, {
-      getItem: () => {
-        // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
-        throw new Error("Test failure");
-      },
-    }),
-    [],
-  );
+  assert.deepEqual(readCommandHistory(COMMAND_HISTORY_KEY, blockedStorage), []);
   const history = appendCommandHistory([], "1");
   assert.doesNotThrow(() => {
-    saveCommandHistory(COMMAND_HISTORY_KEY, history, {
-      setItem: () => {
-        // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
-        throw new Error("Test failure");
-      },
-    });
+    saveCommandHistory(COMMAND_HISTORY_KEY, history, blockedStorage);
   });
   assert.deepEqual(history.map(Number), [1]);
 });

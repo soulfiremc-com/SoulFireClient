@@ -1,6 +1,6 @@
 import type { Interceptor, Transport } from "@connectrpc/connect";
 import { createGrpcWebTransport } from "@connectrpc/connect-web";
-import { Console, Effect } from "effect";
+import { Console, Effect, Result } from "effect";
 import { desktop, isDesktopApp } from "@/lib/desktop.ts";
 import { type ExternalCallError, externalCall } from "@/lib/external-call.ts";
 import i18n from "@/lib/i18n.ts";
@@ -203,15 +203,20 @@ export const createAddressOnlyTransport = (address: string): Transport =>
     baseUrl: address,
   });
 
-export function povInputUrl(): string {
+export function povInputUrl() {
   const address = localStorage.getItem(LOCAL_STORAGE_SERVER_ADDRESS_KEY);
   if (!address) {
-    // oxlint-disable-next-line effect-native/no-throw -- The synchronous transport factory cannot return an authenticated connection without credentials.
-    throw new Error("POV requires a server address.");
+    return Result.fail(new Error("POV requires a server address."));
   }
-  const url = new URL(`${address.replace(/\/$/u, "")}/pov/input`);
-  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-  return url.toString();
+  return Result.try({
+    try: () => {
+      const url = new URL(`${address.replace(/\/$/u, "")}/pov/input`);
+      url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+      return url.toString();
+    },
+    catch: (cause) =>
+      cause instanceof Error ? cause : new Error(String(cause)),
+  });
 }
 
 export function getCastSource(instanceId: string) {

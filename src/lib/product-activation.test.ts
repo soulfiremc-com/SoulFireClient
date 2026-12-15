@@ -1,3 +1,4 @@
+import { blockedStorage } from "@/tests/blocked-storage";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DateTime } from "effect";
@@ -101,16 +102,7 @@ test("storage failures preserve activation and in-memory deduplication", () => {
   let captures = 0;
   const tracker = createProductActivationTracker({
     surface: "web",
-    storage: {
-      getItem: () => {
-        // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
-        throw new Error("Storage blocked");
-      },
-      setItem: () => {
-        // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
-        throw new Error("Storage blocked");
-      },
-    },
+    storage: blockedStorage,
     capture: () => {
       captures++;
       return true;

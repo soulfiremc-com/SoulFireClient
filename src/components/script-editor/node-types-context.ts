@@ -1,3 +1,4 @@
+import { assertDefined } from "@/lib/assert-defined";
 import type { NodeTypes } from "@xyflow/react";
 import { createContext, useContext } from "react";
 import type { CategoryInfo, NodeDefinition } from "./nodes/types";
@@ -35,10 +36,8 @@ export const NodeTypesContext = createContext<NodeTypesContextValue | null>(
  * Must be used within a NodeTypesProvider.
  */
 export function useNodeTypes(): NodeTypesContextValue {
-  const context = useContext(NodeTypesContext);
-  if (!context) {
-    // oxlint-disable-next-line effect-native/no-throw -- React must surface a missing provider during render to the nearest error boundary.
-    throw new Error("useNodeTypes must be used within a NodeTypesProvider");
-  }
-  return context;
+  return assertDefined(
+    useContext(NodeTypesContext),
+    "useNodeTypes must be used within a NodeTypesProvider",
+  );
 }

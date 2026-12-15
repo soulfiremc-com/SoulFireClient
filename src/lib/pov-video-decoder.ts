@@ -33,11 +33,6 @@ export class PovVideoDecoder {
     this.output = output;
     this.requestKeyFrame = requestKeyFrame;
     this.error = error;
-
-    if (typeof VideoDecoder === "undefined") {
-      // oxlint-disable-next-line effect-native/no-throw -- Construction must fail immediately when the browser lacks WebCodecs.
-      throw new TypeError(t("instance:bots.pov.videoUnsupportedBrowser"));
-    }
   }
 
   get stats() {

@@ -1,3 +1,4 @@
+import { blockedStorage } from "@/tests/blocked-storage";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -114,10 +115,7 @@ test("a damaged first start record starts over instead of failing", () => {
   };
   assert.equal(markFirstBotStart(storage, "a"), true);
   const blocked = {
-    getItem: () => {
-      // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
-      throw new DOMException("blocked", "SecurityError");
-    },
+    getItem: blockedStorage.getItem,
     setItem: () => {},
   };
   assert.equal(markFirstBotStart(blocked, "a"), false);

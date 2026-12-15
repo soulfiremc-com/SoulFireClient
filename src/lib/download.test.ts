@@ -6,7 +6,7 @@ import {
   DownloadHttpError,
 } from "./download.ts";
 
-import { Effect, Schema } from "effect";
+import { Cause, Effect, Schema } from "effect";
 import { stringifyJson } from "./json.ts";
 import { effectTest } from "@/tests/effect-test";
 
@@ -18,7 +18,11 @@ effectTest("text exports encode non-ASCII credentials as UTF-8", () =>
   Effect.gen(function* () {
     const text = "127.0.0.1:1080:用户:pässβ🔑\n[::1]:1080:qa:東京";
     const blob = createTextBlob(text);
-    const buffer = yield* Effect.promise(() => blob.arrayBuffer());
+    const buffer = yield* Effect.tryPromise({
+      try: () => blob.arrayBuffer(),
+      catch: (cause) =>
+        new Cause.UnknownError(cause, "Failed to read arrayBuffer in test"),
+    });
     const bytes = new Uint8Array(buffer);
 
     assert.deepEqual(bytes, new TextEncoder().encode(text));
@@ -35,7 +39,11 @@ effectTest("JSON profile exports preserve Unicode when read back", () =>
     const blob = createTextBlob(stringifyJson(profile), "application/json");
 
     assert.equal(blob.type.split(";")[0], "application/json");
-    const text = yield* Effect.promise(() => blob.text());
+    const text = yield* Effect.tryPromise({
+      try: () => blob.text(),
+      catch: (cause) =>
+        new Cause.UnknownError(cause, "Failed to read text in test"),
+    });
     const decoded = yield* decodeJson(text);
     assert.deepEqual(decoded, profile);
   }),
