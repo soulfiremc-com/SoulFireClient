@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { denyBrowserAccess } from "@/tests/blocked-storage";
 import { test } from "node:test";
 import { Effect } from "effect";
 import { effectTest, runTestPromise } from "@/tests/effect-test";
@@ -19,13 +20,7 @@ function useStorage(storage: Storage | null) {
       );
       Object.defineProperty(globalThis, "localStorage", {
         configurable: true,
-        get: () => {
-          if (storage === null) {
-            // oxlint-disable-next-line effect-native/no-throw -- Simulate a synchronous browser storage exception in the fallback test.
-            throw new Error("Storage is blocked");
-          }
-          return storage;
-        },
+        get: storage === null ? denyBrowserAccess : () => storage,
       });
       return original;
     }),

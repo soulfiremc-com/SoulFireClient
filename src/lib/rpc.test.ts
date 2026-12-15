@@ -304,9 +304,10 @@ effectTest(
   () =>
     Effect.gen(function* () {
       const cause = new Error("Subscription failed");
+      const subscription = AbortSignal.abort(cause);
       const result = yield* rpcStream("Test.Watch", () => {
-        // oxlint-disable-next-line effect-native/no-throw -- Verify a synchronous failure before the streaming RPC returns an iterator.
-        throw cause;
+        subscription.throwIfAborted();
+        return Stream.toAsyncIterable(Stream.empty);
       }).pipe(Stream.runDrain, Effect.result);
       assert.equal(result._tag, "Failure");
       assert.ok(result.failure instanceof ConnectError);

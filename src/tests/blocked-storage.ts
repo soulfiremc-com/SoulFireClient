@@ -1,6 +1,9 @@
-function denyAccess(): never {
-  // oxlint-disable-next-line effect-native/no-throw -- Storage can reject synchronous reads and writes before a Promise exists.
-  throw new DOMException("Storage access blocked", "SecurityError");
+export function denyBrowserAccess(): never {
+  // oxlint-disable-next-line effect-native/no-throw -- A browser can deny storage or clipboard access synchronously.
+  throw new DOMException("Access blocked", "SecurityError");
 }
 
-export const blockedStorage = { getItem: denyAccess, setItem: denyAccess };
+export const blockedStorage = {
+  getItem: denyBrowserAccess,
+  setItem: denyBrowserAccess,
+};

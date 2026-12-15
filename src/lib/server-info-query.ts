@@ -20,7 +20,16 @@ import {
   type ServerInfoQueryData,
 } from "@/lib/types.ts";
 import { queryKeys } from "@/lib/query-keys.ts";
-import { requireField } from "@/lib/require-field";
+import { TaggedError as TaggedFailure } from "effect/Schema";
+
+class MissingServerConfig extends TaggedFailure<
+  MissingServerConfig,
+  { readonly brand: unique symbol }
+>()("MissingServerConfig", {}) {
+  override get message() {
+    return "The server response is missing the server config";
+  }
+}
 
 /**
  * Server settings, definitions, and plugins. The server requires the
@@ -59,10 +68,9 @@ const serverInfo = Effect.fn("serverInfo")(function* (
     {},
     { signal },
   );
+  if (!result.config) return yield* MissingServerConfig.make({});
   return {
     ...result,
-    profile: convertFromServerProto(
-      requireField(result.config, "the server config"),
-    ),
+    profile: convertFromServerProto(result.config),
   } satisfies ServerInfoQueryData;
 });

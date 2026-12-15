@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { denyBrowserAccess } from "@/tests/blocked-storage";
 import { Effect, Exit } from "effect";
 import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { copyMinecraftText } from "./minecraft-client-actions";
@@ -40,12 +41,7 @@ effectTest(
   "a clipboard method that throws synchronously cannot fail a completed action",
   () =>
     Effect.gen(function* () {
-      const win = browser({
-        writeText: () => {
-          // oxlint-disable-next-line effect-native/no-throw -- Model a clipboard implementation that throws before returning a Promise.
-          throw new Error("Test failure");
-        },
-      });
+      const win = browser({ writeText: denyBrowserAccess });
       const exit = yield* Effect.exit(copyMinecraftText("Minecraft text", win));
       assert.ok(Exit.isSuccess(exit));
     }),
