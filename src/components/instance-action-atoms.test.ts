@@ -10,7 +10,7 @@ import {
   InstanceService,
   InstanceUpdateMetaResponseSchema,
 } from "@/generated/soulfire/instance_pb";
-import { effectTest } from "@/tests/effect-test";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { deferred } from "@/tests/deferred";
 import { clearToasts } from "@/tests/toasts";
 
@@ -65,10 +65,13 @@ effectTest(
       const deleted = deferred();
       const transport = createRouterTransport((router) => {
         router.service(InstanceService, {
-          deleteInstance: async () => {
-            await deleted.promise;
-            return create(InstanceDeleteResponseSchema);
-          },
+          deleteInstance: () =>
+            runTestPromise(
+              Effect.gen(function* () {
+                yield* deleted.await;
+                return create(InstanceDeleteResponseSchema);
+              }),
+            ),
         });
       });
       const registry = makeRegistry(transport);
@@ -122,14 +125,19 @@ effectTest(
       const firstHeld = deferred();
       const transport = createRouterTransport((router) => {
         router.service(InstanceService, {
-          updateInstanceMeta: async (request) => {
-            const name =
-              request.meta.case === "friendlyName" ? request.meta.value : "";
-            order.push(`start ${name}`);
-            if (name === "First") await firstHeld.promise;
-            order.push(`end ${name}`);
-            return create(InstanceUpdateMetaResponseSchema);
-          },
+          updateInstanceMeta: (request) =>
+            runTestPromise(
+              Effect.gen(function* () {
+                const name =
+                  request.meta.case === "friendlyName"
+                    ? request.meta.value
+                    : "";
+                order.push(`start ${name}`);
+                if (name === "First") yield* firstHeld.await;
+                order.push(`end ${name}`);
+                return create(InstanceUpdateMetaResponseSchema);
+              }),
+            ),
         });
       });
       const registry = makeRegistry(transport);

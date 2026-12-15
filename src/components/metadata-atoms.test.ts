@@ -17,7 +17,7 @@ import {
 } from "@/generated/soulfire/instance_pb";
 import { isDemoReadOnlyError } from "@/lib/instance-mutations.ts";
 import { jsonToValue } from "@/lib/protobuf.ts";
-import { effectTest } from "@/tests/effect-test";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { deferred, type TestDeferred } from "@/tests/deferred";
 
 // i18n.ts needs Vite build-time globals. This matches the mocks in the other
@@ -109,18 +109,21 @@ effectTest("changes to one store run in order and report their result", () =>
     const gates: TestDeferred[] = [];
     const transport = createRouterTransport((router) => {
       router.service(InstanceService, {
-        setInstanceMetadataEntry: async (
-          request: SetInstanceMetadataEntryRequest,
-        ) => {
-          order.push(`start ${request.key}`);
-          const held = deferred();
-          gates.push(held);
-          await held.promise;
-          order.push(`end ${request.key}`);
-          if (request.key === "bad")
-            throw new ConnectError("Rejected", Code.InvalidArgument);
-          return {};
-        },
+        setInstanceMetadataEntry: (request: SetInstanceMetadataEntryRequest) =>
+          runTestPromise(
+            Effect.gen(function* () {
+              order.push(`start ${request.key}`);
+              const held = deferred();
+              gates.push(held);
+              yield* held.await;
+              order.push(`end ${request.key}`);
+              if (request.key === "bad")
+                return yield* Effect.die(
+                  new ConnectError("Rejected", Code.InvalidArgument),
+                );
+              return {};
+            }),
+          ),
       });
     });
     const registry = makeRegistry(transport);

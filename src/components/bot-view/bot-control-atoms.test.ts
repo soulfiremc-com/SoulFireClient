@@ -11,7 +11,7 @@ import {
   BotSubmitDialogResponseSchema,
   ServerDialogSchema,
 } from "@/generated/soulfire/bot_pb";
-import { effectTest } from "@/tests/effect-test";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { deferred } from "@/tests/deferred";
 
 // i18n.ts needs Vite build-time globals. This matches the mock in
@@ -31,12 +31,18 @@ const { botDialogSubmitAtom } = await import("./bot-control-atoms.ts");
 
 const settle = Effect.sleep("10 millis");
 
-function setup(submit: () => Promise<{ success: boolean; error?: string }>) {
+function setup(submit: Effect.Effect<{ success: boolean; error?: string }>) {
   const calls = { getDialog: 0 };
   const transport = createRouterTransport((router) => {
     router.service(BotService, {
-      submitDialog: async () =>
-        create(BotSubmitDialogResponseSchema, await submit()),
+      submitDialog: () =>
+        runTestPromise(
+          submit.pipe(
+            Effect.map((answer) =>
+              create(BotSubmitDialogResponseSchema, answer),
+            ),
+          ),
+        ),
       getDialog: () => {
         calls.getDialog += 1;
         return create(BotGetDialogResponseSchema, {
@@ -80,8 +86,8 @@ effectTest(
   "a rejected dialog action fails with the server's reason and a toast",
   () =>
     Effect.gen(function* () {
-      const { registry, submission } = setup(() =>
-        Promise.resolve({ success: false, error: "No dialog is displayed" }),
+      const { registry, submission } = setup(
+        Effect.succeed({ success: false, error: "No dialog is displayed" }),
       );
       const atom = dialogAtom("rejected");
       registry.mount(atom);
@@ -105,8 +111,8 @@ effectTest(
 effectTest("a dialog action finishes after its panel unmounts", () =>
   Effect.gen(function* () {
     const gate = deferred();
-    const { registry, submission, calls } = setup(() =>
-      gate.promise.then(() => ({ success: true })),
+    const { registry, submission, calls } = setup(
+      gate.await.pipe(Effect.as({ success: true })),
     );
     const atom = dialogAtom("unmounted");
     const unmount = registry.mount(atom);
@@ -124,8 +130,8 @@ effectTest("a dialog action finishes after its panel unmounts", () =>
 
 test("a replacement dialog screen does not adopt the old screen's pending action", () => {
   const gate = deferred();
-  const { registry, submission } = setup(() =>
-    gate.promise.then(() => ({ success: true })),
+  const { registry, submission } = setup(
+    gate.await.pipe(Effect.as({ success: true })),
   );
   const original = dialogAtom("original");
   const replacement = dialogAtom("replacement");

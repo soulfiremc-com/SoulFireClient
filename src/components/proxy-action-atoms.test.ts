@@ -13,8 +13,8 @@ import {
 import { isDemoReadOnlyError } from "@/lib/instance-mutations.ts";
 import { queryKeys } from "@/lib/query-keys.ts";
 import type { ProfileProxy } from "@/lib/types.ts";
-import { effectTest } from "@/tests/effect-test";
-import { deferred, type TestDeferred } from "@/tests/deferred";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
+import { gatedCalls } from "@/tests/gated-calls";
 
 // i18n.ts and posthog.ts need Vite build-time globals. This matches the mocks
 // in web-rpc.test.ts, because bun keeps module mocks for the whole process.
@@ -32,8 +32,6 @@ const { appRuntime, ServerTransport } = await import("@/lib/atom-runtime.ts");
 const { instanceProxiesScope } = await import("@/lib/operation-scope.ts");
 const { importProxiesAtom, removeFailedProxiesAtom, removeProxyAtom } =
   await import("./proxy-action-atoms.ts");
-
-const settle = Effect.sleep("10 millis");
 
 function makeRegistry(transport: Transport | null) {
   return AtomRegistry.make({
@@ -63,37 +61,28 @@ const addresses = (proxies: { address: string }[]) =>
 
 /** A proxy service whose writes wait until the test releases them. */
 function gatedProxyService() {
-  const order: string[] = [];
-  const gates: TestDeferred[] = [];
-  const gate = async (name: string) => {
-    order.push(`start ${name}`);
-    const held = deferred();
-    gates.push(held);
-    await held.promise;
-    order.push(`end ${name}`);
-  };
+  const calls = gatedCalls();
   const transport = createRouterTransport((router) => {
     router.service(InstanceService, {
-      addInstanceProxiesBatch: async (
-        request: InstanceAddProxiesBatchRequest,
-      ) => {
-        await gate(`add ${addresses(request.proxies)}`);
-        return {};
-      },
-      removeInstanceProxyEntries: async (
+      addInstanceProxiesBatch: (request: InstanceAddProxiesBatchRequest) =>
+        runTestPromise(
+          Effect.gen(function* () {
+            yield* calls.hold(`add ${addresses(request.proxies)}`);
+            return {};
+          }),
+        ),
+      removeInstanceProxyEntries: (
         request: InstanceRemoveProxyEntriesRequest,
-      ) => {
-        await gate(`remove ${addresses(request.proxies)}`);
-        return {};
-      },
+      ) =>
+        runTestPromise(
+          Effect.gen(function* () {
+            yield* calls.hold(`remove ${addresses(request.proxies)}`);
+            return {};
+          }),
+        ),
     });
   });
-  const releaseNext = Effect.gen(function* () {
-    yield* settle;
-    yield* Effect.sync(() => gates.shift()?.resolve());
-    yield* settle;
-  });
-  return { transport, order, releaseNext };
+  return { transport, order: calls.order, releaseNext: calls.releaseNext };
 }
 
 effectTest(

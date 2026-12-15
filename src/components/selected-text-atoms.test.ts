@@ -2,7 +2,7 @@ import { expect, mock } from "bun:test";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { AtomRegistry } from "effect/reactivity";
-import { effectTest } from "@/tests/effect-test";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { deferred } from "@/tests/deferred";
 
 // i18n.ts and posthog.ts need Vite build-time globals. This matches the mocks
@@ -31,16 +31,19 @@ effectTest("a second upload does not cancel the first", () =>
     let uploads = 0;
     // Both uploads wait here, so the second starts while the first runs.
     const release = deferred();
-    const fetch: typeof globalThis.fetch = async () => {
-      const id = ++uploads;
-      await release.promise;
-      return Response.json({
-        success: true,
-        id: `log${id}`,
-        url: `https://mclo.gs/log${id}`,
-        raw: `https://api.mclo.gs/1/raw/log${id}`,
-      });
-    };
+    const fetch: typeof globalThis.fetch = () =>
+      runTestPromise(
+        Effect.gen(function* () {
+          const id = ++uploads;
+          yield* release.await;
+          return Response.json({
+            success: true,
+            id: `log${id}`,
+            url: `https://mclo.gs/log${id}`,
+            raw: `https://api.mclo.gs/1/raw/log${id}`,
+          });
+        }),
+      );
     const registry = AtomRegistry.make({
       initialValues: [
         [
