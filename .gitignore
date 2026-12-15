@@ -31,3 +31,30 @@ dist-electron/
 release-artifacts/
 storybook-static/
 test-results/
+
+# Keep local tool state, caches and secrets out of Git.
+# Cloudflare, Wrangler and Miniflare local state
+.wrangler/
+.mf/
+# Local secrets and environment overrides
+.dev.vars*
+*.pem
+*.p12
+*.pfx
+!.dev.vars.example
+# Local databases
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+# Tool caches
+.turbo/
+*.tsbuildinfo
+# Test output
+coverage/
+playwright-report/
+blob-report/
+playwright/.cache/
+.playwright-mcp/
+# Logs and OS files
+Thumbs.db
