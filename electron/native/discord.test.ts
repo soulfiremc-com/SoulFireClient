@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { Effect } from "effect";
-import { effectTest } from "@/tests/effect-test";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { DiscordPresenceManager, type DiscordRpcClient } from "./discord";
 
 function createClient() {
@@ -9,17 +9,25 @@ function createClient() {
   let failLogin = false;
   let logins = 0;
   const client: DiscordRpcClient = {
-    login: async () => {
-      logins++;
-      if (failLogin) throw new Error("Discord is not running");
-    },
+    login: () =>
+      runTestPromise(
+        Effect.suspend(() => {
+          logins++;
+          return failLogin
+            ? Effect.die(new Error("Discord is not running"))
+            : Effect.void;
+        }),
+      ),
     on: (_event, handler) => {
       disconnect = handler;
     },
     user: {
-      setActivity: async (activity) => {
-        activities.push(activity);
-      },
+      setActivity: (activity) =>
+        runTestPromise(
+          Effect.sync(() => {
+            activities.push(activity);
+          }),
+        ),
     },
   };
   return {

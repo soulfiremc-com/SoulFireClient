@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { watch, type FSWatcher } from "chokidar";
 
-import { Deferred, Effect, Exit, Record as Rec } from "effect";
+import {
+  Deferred,
+  Effect,
+  Exit,
+  FileSystem,
+  Path,
+  Record as Rec,
+} from "effect";
 import { effectTest } from "@/tests/effect-test";
 
 /**
@@ -42,11 +47,10 @@ const ready = (watcher: FSWatcher) =>
   });
 
 /** Makes a temporary directory that is removed when the test ends. */
-const tempDirectory = Effect.acquireRelease(
-  Effect.promise(() => mkdtemp(path.join(tmpdir(), "sf-watch-"))),
-  (directory) =>
-    Effect.promise(() => rm(directory, { recursive: true, force: true })),
-);
+const tempDirectory = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  return yield* fs.makeTempDirectoryScoped({ prefix: "sf-watch-" });
+});
 
 /** Starts a watcher that is closed when the test ends. */
 const watcherOf = (...args: Parameters<typeof watch>) =>
@@ -62,9 +66,11 @@ effectTest(
   "desktop file watching reports create, edit, rename and deletion and releases handles",
   () =>
     Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
       const directory = yield* tempDirectory;
       const original = path.join(directory, "original.txt");
-      yield* Effect.promise(() => writeFile(original, "initial"));
+      yield* fs.writeFileString(original, "initial");
       const watcher = yield* watcherOf(directory, {
         depth: 0,
         ignoreInitial: true,
@@ -72,21 +78,21 @@ effectTest(
       });
       yield* ready(watcher);
       let observed = event(watcher, "change", original);
-      yield* Effect.promise(() => writeFile(original, "updated content"));
+      yield* fs.writeFileString(original, "updated content");
       yield* observed;
       const created = path.join(directory, "created.txt");
       observed = event(watcher, "add", created);
-      yield* Effect.promise(() => writeFile(created, "new file"));
+      yield* fs.writeFileString(created, "new file");
       yield* observed;
       const renamed = path.join(directory, "renamed.txt");
       const renamedEvents = Effect.all(
         [event(watcher, "unlink", original), event(watcher, "add", renamed)],
         { concurrency: "unbounded" },
       );
-      yield* Effect.promise(() => rename(original, renamed));
+      yield* fs.rename(original, renamed);
       yield* renamedEvents;
       observed = event(watcher, "unlink", renamed);
-      yield* Effect.promise(() => rm(renamed));
+      yield* fs.remove(renamed);
       yield* observed;
       yield* Effect.promise(() => watcher.close());
       assert.deepEqual(Rec.keys(watcher.getWatched()), []);
@@ -94,19 +100,22 @@ effectTest(
       watcher.on("all", () => {
         lateEvents++;
       });
-      yield* Effect.promise(() => writeFile(original, "after closing"));
+      yield* fs.writeFileString(original, "after closing");
       yield* quietPeriod;
       assert.equal(lateEvents, 0);
     }),
+  { layer: NodeServices.layer },
 );
 
 effectTest(
   "recursive desktop watching includes nested files while depth zero excludes them",
   () =>
     Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
       const directory = yield* tempDirectory;
       const nested = path.join(directory, "nested");
-      yield* Effect.promise(() => mkdir(nested));
+      yield* fs.makeDirectory(nested);
       const recursive = yield* watcherOf(directory, {
         ignoreInitial: true,
         persistent: true,
@@ -125,9 +134,10 @@ effectTest(
         shallowPaths.push(changed);
       });
       const observed = event(recursive, "add", target);
-      yield* Effect.promise(() => writeFile(target, "nested content"));
+      yield* fs.writeFileString(target, "nested content");
       yield* observed;
       yield* quietPeriod;
       assert.equal(shallowPaths.includes(target), false);
     }),
+  { layer: NodeServices.layer },
 );

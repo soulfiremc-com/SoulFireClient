@@ -1431,21 +1431,13 @@
     // .effect-baseline.json differ.
     {
       "files": [
-        "electron/app-protocol.test.ts",
         "electron/cast/session-manager.test.ts",
-        "electron/native/discord.test.ts",
-        "electron/native/fs-watch.test.ts",
-        "electron/native/integrated-server-download.test.ts",
         "electron/native/integrated-server-pid.test.ts",
         "electron/native/integrated-server-process.test.ts",
         "electron/native/integrated-server.test.ts",
-        "electron/native/jar-manifest.test.ts",
         "electron/native/path-access.test.ts",
         "electron/native/secret-store.test.ts",
-        "electron/native/settings-store.test.ts",
-        "electron/preload-injection.test.ts",
         "electron/quit-flow.test.ts",
-        "scripts/translation-keys.test.ts",
         "src/lib/sdk-quickstart.test.ts",
         "src/lib/server-dialog-query.test.ts",
         "src/lib/support-reminder.test.ts",

@@ -1,41 +1,44 @@
 import assert from "node:assert/strict";
-import { EventEmitter, once } from "node:events";
+import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import {
-  createServer,
-  type IncomingMessage,
-  type ServerResponse,
-} from "node:http";
-import path from "node:path";
-import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
-import { Effect, Exit, Fiber, FileSystem } from "effect";
+  Deferred,
+  Effect,
+  Exit,
+  Fiber,
+  FileSystem,
+  Path,
+  Stream,
+} from "effect";
+import { HttpServer, HttpServerResponse } from "effect/http";
 import { effectTest } from "@/tests/effect-test";
 import { downloadToFileEffect } from "./integrated-server-download";
 
 // The caller's signal for downloads that the test never cancels this way.
 const neverAborted = new AbortController().signal;
 
-/** A local HTTP server that closes with the test scope. */
-const serve = (
-  handler: (request: IncomingMessage, response: ServerResponse) => void,
-) =>
+/** Serves every request of the test's HTTP server with the response and gives its URL. */
+const serve = (response: HttpServerResponse.HttpServerResponse) =>
   Effect.gen(function* () {
-    const server = yield* Effect.acquireRelease(
-      Effect.sync(() => createServer(handler)),
-      (listening) =>
-        Effect.sync(() => {
-          listening.closeAllConnections();
-          listening.close();
-        }),
-    );
-    server.listen(0, "127.0.0.1");
-    yield* Effect.promise(() => once(server, "listening"));
-    const address = server.address();
-    assert.ok(address && typeof address !== "string");
-    return `http://127.0.0.1:${address.port}`;
+    yield* response.pipe(Effect.succeed, HttpServer.serveEffect());
+    return yield* HttpServer.addressFormattedWith(Effect.succeed);
   });
+
+/**
+ * A response that promises 10,000 bytes, sends 100 and then hangs. The
+ * Deferred completes when the server closes it.
+ */
+const hangingResponse = (closed: Deferred.Deferred<undefined>) =>
+  HttpServerResponse.stream(
+    Stream.make(new Uint8Array(100)).pipe(
+      Stream.concat(Stream.never),
+      Stream.ensuring(Deferred.succeed(closed, undefined)),
+    ),
+    { contentLength: 10_000 },
+  );
 
 const tempDestination = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   const directory = yield* fs.makeTempDirectoryScoped({
     prefix: "soulfire-download-test-",
   });
@@ -50,27 +53,20 @@ effectTest(
     return Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const destination = yield* tempDestination;
-      const events = new EventEmitter();
-      const responseClosed = once(events, "closed");
-      const url = yield* serve((_request, response) => {
-        response.writeHead(200, { "Content-Length": 10_000 });
-        response.write(Buffer.alloc(100));
-        response.on("close", () => {
-          events.emit("closed");
-        });
-      });
+      const responseClosed = yield* Deferred.make<undefined>();
+      const url = yield* responseClosed.pipe(hangingResponse, serve);
       const exit = yield* Effect.exit(
         downloadToFileEffect(url, destination, controller.signal, () => {
           controller.abort();
         }),
       );
       assert.ok(Exit.isFailure(exit));
-      yield* Effect.promise(() => responseClosed);
+      yield* Deferred.await(responseClosed);
       const partialFileExists = yield* fs.exists(destination);
       assert.equal(partialFileExists, false);
     });
   },
-  { layer: NodeFileSystem.layer, timeout: 10_000 },
+  { layer: NodeHttpServer.layerTest, timeout: 10_000 },
 );
 
 effectTest(
@@ -79,14 +75,12 @@ effectTest(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const destination = yield* tempDestination;
-      const url = yield* serve((_request, response) => {
-        response.end("server archive");
-      });
+      const url = yield* serve(HttpServerResponse.text("server archive"));
       yield* downloadToFileEffect(url, destination, neverAborted, () => {});
       const contents = yield* fs.readFileString(destination);
       assert.equal(contents, "server archive");
     }),
-  { layer: NodeFileSystem.layer },
+  { layer: NodeHttpServer.layerTest },
 );
 
 effectTest(
@@ -95,26 +89,19 @@ effectTest(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const destination = yield* tempDestination;
-      const events = new EventEmitter();
-      const responseClosed = once(events, "closed");
-      const progress = once(events, "progress");
-      const url = yield* serve((_request, response) => {
-        response.writeHead(200, { "Content-Length": 10_000 });
-        response.write(Buffer.alloc(100));
-        response.on("close", () => {
-          events.emit("closed");
-        });
-      });
+      const responseClosed = yield* Deferred.make<undefined>();
+      const progress = yield* Deferred.make<undefined>();
+      const url = yield* responseClosed.pipe(hangingResponse, serve);
       const fiber = yield* Effect.forkChild(
         downloadToFileEffect(url, destination, neverAborted, () => {
-          events.emit("progress");
+          Deferred.doneUnsafe(progress, Exit.succeed(undefined));
         }),
       );
-      yield* Effect.promise(() => progress);
+      yield* Deferred.await(progress);
       yield* Fiber.interrupt(fiber);
-      yield* Effect.promise(() => responseClosed);
+      yield* Deferred.await(responseClosed);
       const partialFileExists = yield* fs.exists(destination);
       assert.equal(partialFileExists, false);
     }),
-  { layer: NodeFileSystem.layer },
+  { layer: NodeHttpServer.layerTest },
 );
