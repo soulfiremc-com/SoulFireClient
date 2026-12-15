@@ -2,12 +2,14 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import type { PovInputEvent } from "@/generated/soulfire/pov_pb";
-import { PovTouchInput, tryCapturePointer } from "@/lib/pov-touch-input";
+import { PovTouchInput, beginPovTouch } from "@/lib/pov-touch-input";
 
 export function PovTouchControls({
+  captureFailed,
   send,
   screenOpen,
 }: {
+  captureFailed: (error: unknown) => void;
   send: (events: PovInputEvent[]) => void;
   screenOpen: boolean;
 }) {
@@ -50,7 +52,11 @@ export function PovTouchControls({
   ) => {
     event.preventDefault();
     event.stopPropagation();
-    if (pressed) tryCapturePointer(event.currentTarget, event.pointerId);
+    if (
+      pressed &&
+      !beginPovTouch(event.currentTarget, event.pointerId, captureFailed)
+    )
+      return;
     send(input.update(event.pointerId, pressed ? [{ code, mouse }] : []));
   };
   if (screenOpen) return null;
@@ -68,7 +74,10 @@ export function PovTouchControls({
         className="pointer-events-auto absolute bottom-4 left-4 flex size-20 touch-none items-center justify-center rounded-full border border-white/40 bg-black/30 text-white select-none"
         onPointerDown={(event) => {
           event.preventDefault();
-          tryCapturePointer(event.currentTarget, event.pointerId);
+          if (
+            !beginPovTouch(event.currentTarget, event.pointerId, captureFailed)
+          )
+            return;
           move(event);
         }}
         onPointerMove={(event) => {

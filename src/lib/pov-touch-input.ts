@@ -113,19 +113,19 @@ export class PovCanvasTouches {
 }
 
 /**
- * Captures a pointer and returns whether it worked. Browsers throw when the
- * pointer already ended, for example after a quick tap, or when the element
- * left the page. The input still works without capture.
+ * A browser may refuse capture after a quick tap. Keep processing that touch.
+ * Other failures must release control before we enqueue a press.
  */
-export function tryCapturePointer(
+export function beginPovTouch(
   element: Pick<Element, "setPointerCapture">,
   pointerId: number,
+  onFailure: (cause: unknown) => void,
 ): boolean {
   const result = Result.try(() => {
     element.setPointerCapture(pointerId);
   });
-  if (Result.isSuccess(result)) return true;
-  if (result.failure instanceof DOMException) return false;
-  // oxlint-disable-next-line effect-native/no-throw -- Pointer capture must propagate unexpected synchronous browser errors.
-  throw result.failure;
+  if (Result.isSuccess(result) || result.failure instanceof DOMException)
+    return true;
+  onFailure(result.failure);
+  return false;
 }

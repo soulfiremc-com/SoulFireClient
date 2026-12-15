@@ -96,18 +96,23 @@ function BotPovSession({
   const unlockingForScreenRef = useRef(false);
 
   const audio = usePovAudio(sessionRef);
-  const { release, capture, toggleFullscreen, heldMouseButtonsRef } =
-    usePovCapture({
-      playerStore,
-      sessionRef,
-      canvas,
-      canvasRef,
-      rootRef,
-      textInputRef,
-      touch,
-      connected,
-      toasterId,
-    });
+  const {
+    release,
+    capture,
+    captureFailed,
+    toggleFullscreen,
+    heldMouseButtonsRef,
+  } = usePovCapture({
+    playerStore,
+    sessionRef,
+    canvas,
+    canvasRef,
+    rootRef,
+    textInputRef,
+    touch,
+    connected,
+    toasterId,
+  });
   usePovStream({
     instanceId,
     botId,
@@ -125,6 +130,7 @@ function BotPovSession({
     touch,
   });
   usePovInput({
+    captureFailed,
     canvas,
     playerStore,
     sessionRef,
@@ -214,6 +220,7 @@ function BotPovSession({
         {metrics && <PovStreamOverlay metrics={metrics} />}
         {touch && captured && (
           <PovTouchControls
+            captureFailed={captureFailed}
             send={(events) => {
               for (const event of events)
                 sessionRef.current?.enqueue(event, POV_TOUCH_CONTROLS_SOURCE);

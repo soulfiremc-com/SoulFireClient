@@ -1,3 +1,4 @@
+import { denyBrowserAccess } from "@/tests/blocked-storage";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -9,7 +10,7 @@ import {
   POV_TOUCH_CONTROLS_SOURCE,
   PovCanvasTouches,
   PovTouchInput,
-  tryCapturePointer,
+  beginPovTouch,
 } from "./pov-touch-input";
 
 const actions = (events: PovInputEvent[]) =>
@@ -88,30 +89,38 @@ test("a GUI click stays pressed until the last canvas finger lifts", () => {
   assert.equal(canvas.move(2, 1, 1), null);
 });
 
-const failingCapture = (cause: Error) => ({
-  setPointerCapture() {
-    // oxlint-disable-next-line effect-native/no-throw -- Simulate an exception from the synchronous pointer capture API.
-    throw cause;
-  },
-});
-
-test("pointer capture failures do not break touch input", () => {
-  const ended = failingCapture(
-    new DOMException("pointer ended", "InvalidStateError"),
+test("touch input continues when the browser denies capture", () => {
+  const errors: unknown[] = [];
+  const fail = (error: unknown) => {
+    errors.push(error);
+  };
+  assert.equal(
+    beginPovTouch({ setPointerCapture: denyBrowserAccess }, 1, fail),
+    true,
   );
-  assert.equal(tryCapturePointer(ended, 1), false);
   let captured: number | null = null;
   const active = {
     setPointerCapture: (id: number) => {
       captured = id;
     },
   };
-  assert.equal(tryCapturePointer(active, 7), true);
+  assert.equal(beginPovTouch(active, 7, fail), true);
   assert.equal(captured, 7);
-  const unexpected = new TypeError("unexpected");
-  const broken = failingCapture(unexpected);
-  assert.throws(
-    () => tryCapturePointer(broken, 1),
-    (error: unknown) => error === unexpected,
-  );
+  assert.deepEqual(errors, []);
+});
+
+test("a broken capture target reports the original error and prevents the press", () => {
+  const errors: unknown[] = [];
+  const unexpected = new TypeError("unexpected pointer");
+  const target = {
+    setPointerCapture(id: number) {
+      assert.equal(id, 7, unexpected);
+    },
+  };
+  const accepted = beginPovTouch(target, 8, (error) => {
+    errors.push(error);
+  });
+  assert.equal(accepted, false);
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0], unexpected);
 });

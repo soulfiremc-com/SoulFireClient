@@ -1,7 +1,7 @@
 import { forkApp } from "@/lib/runtime";
 import { externalCall } from "@/lib/external-call";
 import { create } from "@bufbuild/protobuf";
-import { type RefObject, useEffect } from "react";
+import { type RefObject, useEffect, useEffectEvent } from "react";
 import {
   PovInputEvent_Kind,
   PovInputEventSchema,
@@ -19,7 +19,7 @@ import {
 } from "@/lib/pov-input";
 import type { PovSession } from "@/lib/pov-session";
 import { textEditEvents, textInputEvents } from "@/lib/pov-text-input";
-import { PovCanvasTouches, tryCapturePointer } from "@/lib/pov-touch-input";
+import { PovCanvasTouches, beginPovTouch } from "@/lib/pov-touch-input";
 import { isCaptured, type PovPlayerStore } from "@/stores/pov-player-store";
 import { type KeyboardCapture, POV_LOCKED_KEYS } from "./use-pov-capture";
 
@@ -27,6 +27,7 @@ import { Console, Effect, Number as Num } from "effect";
 // Forwards keyboard, mouse, wheel, touch, and text input to the bot while the
 // user controls it, and releases control when the window loses focus.
 export function usePovInput({
+  captureFailed,
   canvas,
   playerStore,
   sessionRef,
@@ -43,9 +44,11 @@ export function usePovInput({
   textInputRef: RefObject<HTMLTextAreaElement | null>;
   heldMouseButtonsRef: RefObject<Set<number>>;
   unlockingForScreenRef: RefObject<boolean>;
+  captureFailed: (error: unknown) => void;
   release: () => void;
 }) {
   const actions = playerStore.actions;
+  const failTouch = useEffectEvent(captureFailed);
   useEffect(() => {
     if (!canvas) return undefined;
     const doc = canvas.ownerDocument;
@@ -221,7 +224,7 @@ export function usePovInput({
     const touchStart = (event: PointerEvent) => {
       if (event.pointerType !== "touch" || !captured()) return;
       event.preventDefault();
-      tryCapturePointer(canvas, event.pointerId);
+      if (!beginPovTouch(canvas, event.pointerId, failTouch)) return;
       const screenOpen = playerStore.get().screenOpen;
       if (screenOpen) moveInScreen(event);
       const press = touches.start(

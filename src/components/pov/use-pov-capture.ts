@@ -157,14 +157,16 @@ export function usePovCapture({
         Effect.catchCause((cause) =>
           Effect.sync(() => {
             if (Cause.hasInterruptsOnly(cause) || !isCurrent()) return;
-            release();
-            actions.setCaptureError(
-              cause.pipe(Cause.squash, captureErrorMessage),
-            );
+            cause.pipe(Cause.squash, captureFailed);
           }),
         ),
       );
     });
+
+  function captureFailed(error: unknown) {
+    release();
+    actions.setCaptureError(captureErrorMessage(error));
+  }
 
   function captureErrorMessage(error: unknown) {
     if (Schema.is(PovPointerLockError)(error)) {
@@ -215,5 +217,11 @@ export function usePovCapture({
     );
   }
 
-  return { release, capture, toggleFullscreen, heldMouseButtonsRef };
+  return {
+    release,
+    capture,
+    captureFailed,
+    toggleFullscreen,
+    heldMouseButtonsRef,
+  };
 }
