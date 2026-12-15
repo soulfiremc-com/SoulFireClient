@@ -23,6 +23,7 @@ import {
   type ProviderRequest,
 } from "./provider-request-policy.ts";
 import { assertDefined } from "@/lib/assert-defined";
+import { untilAborted } from "@/tests/deferred";
 
 const product: LocaltsProduct = {
   id: "cookie-alts",
@@ -251,16 +252,15 @@ effectTest(
       const fetcher: ProviderFetch = async (request, signal) => {
         requests.push(request);
         if (request.url.endsWith("/products")) {
-          await new Promise<void>((resolve) => {
-            assertDefined(signal, "Expected signal to exist").addEventListener(
-              "abort",
-              () => {
-                productsAborted = true;
-                resolve();
-              },
-              { once: true },
-            );
-          });
+          const aborted = assertDefined(signal, "Expected signal to exist");
+          aborted.addEventListener(
+            "abort",
+            () => {
+              productsAborted = true;
+            },
+            { once: true },
+          );
+          await untilAborted(aborted);
           return {
             status: 200,
             body: JSON.stringify({ success: true, products: [product] }),

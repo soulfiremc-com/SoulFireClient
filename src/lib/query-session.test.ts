@@ -9,6 +9,7 @@ import {
 import { assertDefined } from "@/lib/assert-defined";
 
 import { Record as Rec } from "effect";
+import { pending } from "@/tests/deferred";
 
 async function withBrowser(
   run: (browser: {
@@ -82,12 +83,12 @@ test("credential changes cancel old queries and distinguish local and remote ses
     const fetch = client
       .fetchQuery({
         queryKey: ["pending"],
-        queryFn: ({ signal }) =>
-          new Promise<number>(() => {
-            signal.addEventListener("abort", () => {
-              aborted = true;
-            });
-          }),
+        queryFn: ({ signal }) => {
+          signal.addEventListener("abort", () => {
+            aborted = true;
+          });
+          return pending<number>();
+        },
       })
       .catch((error: unknown) => error);
     try {

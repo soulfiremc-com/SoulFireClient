@@ -2,16 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { NumericRangeEditor } from "./numeric-range-editor";
 import type { NumericRange } from "./numeric-setting-value";
-
-function deferred() {
-  let resolvePromise!: () => void;
-  let rejectPromise!: (error: Error) => void;
-  const promise = new Promise<void>((resolve, reject) => {
-    resolvePromise = resolve;
-    rejectPromise = reject;
-  });
-  return { promise, resolve: resolvePromise, reject: rejectPromise };
-}
+import { deferred } from "@/tests/deferred";
 
 test("switching bounds includes the latest local edit while saves are pending", async () => {
   const editor = new NumericRangeEditor({ min: 2, max: 5 });

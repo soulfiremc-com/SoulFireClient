@@ -12,6 +12,7 @@ import {
   ServerDialogSchema,
 } from "@/generated/soulfire/bot_pb";
 import { effectTest } from "@/tests/effect-test";
+import { deferred } from "@/tests/deferred";
 
 // i18n.ts needs Vite build-time globals. This matches the mock in
 // web-rpc.test.ts, because bun keeps module mocks for the whole process.
@@ -29,14 +30,6 @@ const { appRuntime, ServerTransport } = await import("@/lib/atom-runtime.ts");
 const { botDialogSubmitAtom } = await import("./bot-control-atoms.ts");
 
 const settle = Effect.sleep("10 millis");
-
-function deferred() {
-  let resolvePromise!: () => void;
-  const promise = new Promise<void>((resolve) => {
-    resolvePromise = resolve;
-  });
-  return { promise, resolve: resolvePromise };
-}
 
 function setup(submit: () => Promise<{ success: boolean; error?: string }>) {
   const calls = { getDialog: 0 };

@@ -1,7 +1,7 @@
 import { expect, mock } from "bun:test";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { QueryClient } from "@tanstack/react-query";
-import { Effect, Exit } from "effect";
+import { Deferred, Effect, Exit } from "effect";
 import { type Atom, type AsyncResult, AtomRegistry } from "effect/reactivity";
 import { toast } from "sonner";
 import { DemoReadOnlyError } from "@/lib/instance-mutations.ts";
@@ -39,15 +39,14 @@ const settled = <A, E>(
 /** Writes that record their order and wait until the test releases them. */
 function gatedWrites() {
   const order: string[] = [];
-  const gates: (() => void)[] = [];
+  const gates: Deferred.Deferred<undefined>[] = [];
   const write = (name: string, fail = false) =>
-    Effect.promise(
-      () =>
-        new Promise<void>((resolve) => {
-          order.push(`start ${name}`);
-          gates.push(resolve);
-        }),
-    ).pipe(
+    Effect.suspend(() => {
+      order.push(`start ${name}`);
+      const held = Deferred.makeUnsafe<undefined>();
+      gates.push(held);
+      return Deferred.await(held);
+    }).pipe(
       Effect.andThen(() => {
         order.push(`end ${name}`);
         return fail
@@ -57,7 +56,8 @@ function gatedWrites() {
     );
   const releaseNext = Effect.gen(function* () {
     yield* settle;
-    yield* Effect.sync(() => gates.shift()?.());
+    const next = gates.shift();
+    if (next) yield* Deferred.succeed(next, undefined);
     yield* settle;
   });
   return { order, write, releaseNext };

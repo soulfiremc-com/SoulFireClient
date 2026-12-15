@@ -3,18 +3,9 @@ import { Effect, Exit, Fiber } from "effect";
 import type { DesktopIntegratedServerCredentials } from "@/lib/desktop-api";
 import { effectTest } from "@/tests/effect-test.ts";
 import { createIntegratedStartup } from "./integrated-startup";
+import { deferred } from "@/tests/deferred";
 
 const credentials = { address: "http://127.0.0.1:38765", token: "jwt" };
-
-function deferred<T>() {
-  let resolvePromise!: (value: T) => void;
-  let rejectPromise!: (error: unknown) => void;
-  const promise = new Promise<T>((resolve, reject) => {
-    resolvePromise = resolve;
-    rejectPromise = reject;
-  });
-  return { promise, resolve: resolvePromise, reject: rejectPromise };
-}
 
 function setup() {
   const run = deferred<DesktopIntegratedServerCredentials | null>();

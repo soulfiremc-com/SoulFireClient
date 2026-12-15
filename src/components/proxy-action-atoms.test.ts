@@ -14,6 +14,7 @@ import { isDemoReadOnlyError } from "@/lib/instance-mutations.ts";
 import { queryKeys } from "@/lib/query-keys.ts";
 import type { ProfileProxy } from "@/lib/types.ts";
 import { effectTest } from "@/tests/effect-test";
+import { deferred, type TestDeferred } from "@/tests/deferred";
 
 // i18n.ts and posthog.ts need Vite build-time globals. This matches the mocks
 // in web-rpc.test.ts, because bun keeps module mocks for the whole process.
@@ -63,12 +64,12 @@ const addresses = (proxies: { address: string }[]) =>
 /** A proxy service whose writes wait until the test releases them. */
 function gatedProxyService() {
   const order: string[] = [];
-  const gates: (() => void)[] = [];
+  const gates: TestDeferred[] = [];
   const gate = async (name: string) => {
     order.push(`start ${name}`);
-    await new Promise<void>((resolve) => {
-      gates.push(resolve);
-    });
+    const held = deferred();
+    gates.push(held);
+    await held.promise;
     order.push(`end ${name}`);
   };
   const transport = createRouterTransport((router) => {
@@ -89,7 +90,7 @@ function gatedProxyService() {
   });
   const releaseNext = Effect.gen(function* () {
     yield* settle;
-    yield* Effect.sync(() => gates.shift()?.());
+    yield* Effect.sync(() => gates.shift()?.resolve());
     yield* settle;
   });
   return { transport, order, releaseNext };

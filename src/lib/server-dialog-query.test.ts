@@ -9,14 +9,7 @@ import {
 import { applyServerDialogRefresh } from "./server-dialog-query";
 import { assertDefined } from "@/lib/assert-defined";
 import { runEffectTest } from "@/tests/effect-test";
-
-function deferred<T>() {
-  let resolvePromise!: (value: T) => void;
-  const promise = new Promise<T>((resolve) => {
-    resolvePromise = resolve;
-  });
-  return { promise, resolve: resolvePromise };
-}
+import { deferred } from "@/tests/deferred";
 
 // Some tests change the cache while a refresh runs, so they need it as a promise.
 const refreshDialog = (

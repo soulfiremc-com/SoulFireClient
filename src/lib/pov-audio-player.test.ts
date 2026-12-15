@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { Effect, Exit, Fiber } from "effect";
 import { effectTest } from "@/tests/effect-test.ts";
 import { PovAudioPlayer } from "./pov-audio-player";
+import { pending as hang } from "@/tests/deferred";
 
 const packet = (timestampUs: bigint) => ({
   timestampUs,
@@ -162,7 +163,7 @@ effectTest(
     class PendingContext {
       state = "suspended";
       resume() {
-        return new Promise<void>(() => {});
+        return hang<undefined>();
       }
       close() {
         closes++;
@@ -207,7 +208,7 @@ effectTest(
         contexts.push(this);
       }
       resume() {
-        return new Promise<void>(() => {});
+        return hang<undefined>();
       }
       close() {
         this.state = "closed";

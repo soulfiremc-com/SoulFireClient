@@ -18,6 +18,7 @@ import {
 import { isDemoReadOnlyError } from "@/lib/instance-mutations.ts";
 import { jsonToValue } from "@/lib/protobuf.ts";
 import { effectTest } from "@/tests/effect-test";
+import { deferred, type TestDeferred } from "@/tests/deferred";
 
 // i18n.ts needs Vite build-time globals. This matches the mocks in the other
 // atom tests, because bun keeps module mocks for the whole process.
@@ -105,16 +106,16 @@ effectTest("a load keeps the row ids of entries that stay", () =>
 effectTest("changes to one store run in order and report their result", () =>
   Effect.gen(function* () {
     const order: string[] = [];
-    const gates: (() => void)[] = [];
+    const gates: TestDeferred[] = [];
     const transport = createRouterTransport((router) => {
       router.service(InstanceService, {
         setInstanceMetadataEntry: async (
           request: SetInstanceMetadataEntryRequest,
         ) => {
           order.push(`start ${request.key}`);
-          await new Promise<void>((resolve) => {
-            gates.push(resolve);
-          });
+          const held = deferred();
+          gates.push(held);
+          await held.promise;
           order.push(`end ${request.key}`);
           if (request.key === "bad")
             throw new ConnectError("Rejected", Code.InvalidArgument);
@@ -143,10 +144,10 @@ effectTest("changes to one store run in order and report their result", () =>
     });
     expect(registry.get(metadataScope.pending(adapter.storeKey))).toBe(true);
     yield* settle;
-    gates.shift()?.();
+    gates.shift()?.resolve();
     yield* settle;
     expect(lastToast()).toBe("instance:metadataEditor.addError");
-    gates.shift()?.();
+    gates.shift()?.resolve();
     yield* settle;
 
     expect(order).toEqual(["start bad", "end bad", "start good", "end good"]);

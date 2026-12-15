@@ -10,6 +10,7 @@ import {
 } from "@/generated/soulfire/pov_pb";
 import { assertDefined } from "@/lib/assert-defined";
 import { startPovSession } from "./pov-session";
+import { untilAborted } from "@/tests/deferred";
 
 class Socket {
   static OPEN = 1;
@@ -73,19 +74,7 @@ function fixture(mode: "no-frame" | "frame" | "offline" | "transient") {
         if (mode === "transient" && calls === 1)
           throw new ConnectError("Disconnected", Code.Unavailable);
         if (mode !== "no-frame") yield { inputToken: "test-input-token" };
-        await new Promise<void>((resolve) => {
-          if (context.signal.aborted) resolve();
-          else
-            context.signal.addEventListener(
-              "abort",
-              () => {
-                resolve();
-              },
-              {
-                once: true,
-              },
-            );
-        });
+        await untilAborted(context.signal);
       },
     });
   });

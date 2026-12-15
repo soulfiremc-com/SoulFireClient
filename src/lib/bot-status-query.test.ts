@@ -9,6 +9,7 @@ import {
   BotStatusSchema,
 } from "@/generated/soulfire/bot_pb";
 import { reconcileBotStatuses, shareBotListData } from "./bot-status-cache.ts";
+import { deferred } from "@/tests/deferred";
 
 test("an in-flight list cannot roll back a streamed lifecycle change", async () => {
   const client = new QueryClient();
@@ -37,20 +38,17 @@ test("an in-flight list cannot roll back a streamed lifecycle change", async () 
     runtimeState: BotRuntimeState.STOPPED,
     updatedAt: { seconds: 5n, nanos: 1 },
   });
-  let complete!: (value: typeof before) => void;
-  const response = new Promise<typeof before>((resolve) => {
-    complete = resolve;
-  });
+  const response = deferred<typeof before>();
   client.setQueryData(options.queryKey, before);
   try {
     const pending = client.fetchQuery({
       ...options,
-      queryFn: () => response,
+      queryFn: () => response.promise,
     });
     client.setQueryData<typeof before>(options.queryKey, (current) =>
       reconcileBotStatuses(current, [stopped], false),
     );
-    complete(before);
+    response.resolve(before);
     await pending;
     const result = client.getQueryData<typeof before>(options.queryKey);
     assert.deepEqual(result?.bots[0]?.status, stopped);

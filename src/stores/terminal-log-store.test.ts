@@ -139,8 +139,14 @@ test("views of one connection and scope share a stream that stops with the last 
       async *subscribe(_, context) {
         subscriptions++;
         yield { message: message(2) };
+        context.signal.addEventListener(
+          "abort",
+          () => {
+            cancellations++;
+          },
+          { once: true },
+        );
         await untilAborted(context.signal);
-        cancellations++;
       },
     });
   });
