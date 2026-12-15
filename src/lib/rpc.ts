@@ -103,10 +103,10 @@ export function rpcStream<A>(
         Effect.gen(function* () {
           // Abort pending next() before awaiting an async generator's return().
           controller.abort();
-          if (iterator.return !== undefined) {
+          const close = iterator.return?.bind(iterator);
+          if (close) {
             yield* Effect.tryPromise({
-              try: () =>
-                iterator.return?.().then(() => undefined) ?? Promise.resolve(),
+              try: () => close(),
               catch: (error) => ConnectError.from(error),
             }).pipe(Effect.ignore);
           }

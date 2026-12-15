@@ -335,11 +335,11 @@ export function guessNicealtsFormat(
 export function nicealtsAccounts(
   items: readonly string[],
   format: NicealtsImportFormat,
-): { payload: string[]; credentialType: AccountTypeCredentials } {
+) {
   const payload = items.map((item) => item.trim());
   if (payload.length === 0 || payload.some((item) => !item))
-    throw ProviderApiError.new("empty");
-  return {
+    return Result.fail(ProviderApiError.new("empty"));
+  return Result.succeed({
     payload,
     credentialType: {
       "access-token": AccountTypeCredentials.MICROSOFT_JAVA_ACCESS_TOKEN,
@@ -347,5 +347,5 @@ export function nicealtsAccounts(
       credentials: AccountTypeCredentials.MICROSOFT_JAVA_CREDENTIALS,
       cookies: AccountTypeCredentials.MICROSOFT_JAVA_COOKIES,
     }[format],
-  };
+  });
 }

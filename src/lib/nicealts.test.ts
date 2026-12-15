@@ -1,6 +1,7 @@
+import { expectSuccess } from "@/tests/expect-success";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Effect, Record as Rec, Schema } from "effect";
+import { Effect, Result, Record as Rec, Schema } from "effect";
 import { stringifyJson } from "@/lib/json";
 import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { Base64 } from "effect/encoding";
@@ -306,15 +307,18 @@ test("JWT deliveries preselect access tokens", () => {
   assert.equal(guessNicealtsFormat([token, ` ${token} `]), "access-token");
   assert.equal(guessNicealtsFormat(["user@mail.com:password"]), null);
   assert.equal(guessNicealtsFormat([]), null);
-  assert.deepEqual(nicealtsAccounts([` ${token}\n`], "access-token"), {
-    payload: [token],
-    credentialType: AccountTypeCredentials.MICROSOFT_JAVA_ACCESS_TOKEN,
-  });
+  assert.deepEqual(
+    expectSuccess(nicealtsAccounts([` ${token}\n`], "access-token")),
+    {
+      payload: [token],
+      credentialType: AccountTypeCredentials.MICROSOFT_JAVA_ACCESS_TOKEN,
+    },
+  );
   assert.equal(
-    nicealtsAccounts(["a:b"], "credentials").credentialType,
+    expectSuccess(nicealtsAccounts(["a:b"], "credentials")).credentialType,
     AccountTypeCredentials.MICROSOFT_JAVA_CREDENTIALS,
   );
-  assert.throws(() => nicealtsAccounts(["  "], "access-token"));
+  assert.ok(Result.isFailure(nicealtsAccounts(["  "], "access-token")));
 });
 
 test("Nicealts requests allow only the documented endpoints", () => {
@@ -455,7 +459,7 @@ effectTest("cookie download errors keep their meaning", () =>
 
 test("cookie deliveries import as cookies", () => {
   assert.equal(
-    nicealtsAccounts([cookieJar("a")], "cookies").credentialType,
+    expectSuccess(nicealtsAccounts([cookieJar("a")], "cookies")).credentialType,
     AccountTypeCredentials.MICROSOFT_JAVA_COOKIES,
   );
 });

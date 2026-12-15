@@ -1,5 +1,5 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
-import { Schema } from "effect";
+import { Schema, Effect } from "effect";
 import type { DownloadResponse } from "@/generated/soulfire/download_pb";
 
 export function createTextBlob(
@@ -26,9 +26,9 @@ export class DownloadHttpError extends TaggedFailure<
 
 export function decodeTextDownload(
   response: Pick<DownloadResponse, "statusCode" | "data">,
-): string {
+) {
   if (response.statusCode < 200 || response.statusCode >= 300) {
-    throw DownloadHttpError.new(response.statusCode);
+    return Effect.fail(DownloadHttpError.new(response.statusCode));
   }
-  return new TextDecoder().decode(response.data);
+  return Effect.succeed(new TextDecoder().decode(response.data));
 }

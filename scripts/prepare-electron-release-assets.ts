@@ -17,16 +17,6 @@ class ReleaseError extends TaggedFailure<
   { readonly brand: unique symbol }
 >()("ReleaseError", { message: Schema.String }) {}
 
-/** Runs a synchronous check that throws, and keeps its message. */
-const check = <A>(evaluate: () => A) =>
-  Effect.try({
-    try: evaluate,
-    catch: (cause) =>
-      ReleaseError.make({
-        message: cause instanceof Error ? cause.message : String(cause),
-      }),
-  });
-
 const githubReleaseDownloadBaseUrl =
   "https://github.com/soulfiremc-com/SoulFireClient/releases/download";
 
@@ -80,7 +70,7 @@ function findMetadataFiles(
   artifacts: readonly string[],
   metadataName: string,
   platformDirectoryPrefix: string,
-): string[] {
+) {
   const files = artifacts
     .filter((filePath) => path.basename(filePath) === metadataName)
     .filter((filePath) =>
@@ -89,18 +79,17 @@ function findMetadataFiles(
     .toSorted();
 
   if (files.length === 0) {
-    throw new Error(
-      `No ${metadataName} files found for ${platformDirectoryPrefix}`,
+    return Effect.fail(
+      ReleaseError.make({
+        message: `No ${metadataName} files found for ${platformDirectoryPrefix}`,
+      }),
     );
   }
 
-  return files;
+  return Effect.succeed(files);
 }
 
-function findLinuxMetadataFiles(
-  path: Path.Path,
-  artifacts: readonly string[],
-): string[] {
+function findLinuxMetadataFiles(path: Path.Path, artifacts: readonly string[]) {
   const files = artifacts
     .filter((filePath) =>
       /^latest-linux(?:-.+)?\.yml$/u.test(path.basename(filePath)),
@@ -111,10 +100,14 @@ function findLinuxMetadataFiles(
     .toSorted();
 
   if (files.length === 0) {
-    throw new Error("No Linux electron-updater metadata files found");
+    return Effect.fail(
+      ReleaseError.make({
+        message: "No Linux electron-updater metadata files found",
+      }),
+    );
   }
 
-  return files;
+  return Effect.succeed(files);
 }
 
 const copyAsset = Effect.fn("copyAsset")(function* (
@@ -167,27 +160,33 @@ const readUpdateInfo = Effect.fn("readUpdateInfo")(function* (
   return updateInfo;
 });
 
-function normalizeUpdateInfoUrls(
-  updateInfo: UpdateInfo,
-  sourceFile: string,
-): UpdateInfo {
+function normalizeUpdateInfoUrls(updateInfo: UpdateInfo, sourceFile: string) {
   const { version } = updateInfo;
   if (typeof version !== "string" || version.length === 0) {
-    throw new Error(`Invalid release version in ${sourceFile}`);
+    return Effect.fail(
+      ReleaseError.make({
+        message: `Invalid release version in ${sourceFile}`,
+      }),
+    );
   }
 
-  const files = updateInfo.files.map((fileInfo) => {
+  const files = [];
+  for (const fileInfo of updateInfo.files) {
     if (!isUpdateFileInfo(fileInfo)) {
-      throw new Error(`Invalid updater file entry in ${sourceFile}`);
+      return Effect.fail(
+        ReleaseError.make({
+          message: `Invalid updater file entry in ${sourceFile}`,
+        }),
+      );
     }
 
-    return {
+    files.push({
       ...fileInfo,
       url: toGitHubReleaseAssetUrl(version, fileInfo.url),
-    };
-  });
+    });
+  }
 
-  return {
+  return Effect.succeed({
     ...updateInfo,
     files,
     ...(typeof updateInfo["path"] === "string"
@@ -195,7 +194,7 @@ function normalizeUpdateInfoUrls(
           path: toGitHubReleaseAssetUrl(version, updateInfo["path"]),
         }
       : {}),
-  };
+  });
 }
 
 const writeUpdateInfoAsset = Effect.fn("writeUpdateInfoAsset")(function* (
@@ -212,9 +211,7 @@ const writeUpdateInfoAsset = Effect.fn("writeUpdateInfoAsset")(function* (
     });
   }
 
-  const normalized = yield* check(() =>
-    normalizeUpdateInfoUrls(updateInfo, sourceFile),
-  );
+  const normalized = yield* normalizeUpdateInfoUrls(updateInfo, sourceFile);
   yield* fs.writeFileString(
     path.join(releaseUploadDir, outputName),
     stringify(normalized, { lineWidth: 0 }),
@@ -295,17 +292,21 @@ const prepare = Effect.gen(function* () {
     yield* copyAsset(releaseUploadDir, filePath);
   }
 
-  const windowsMetadata = yield* check(() =>
-    findMetadataFiles(path, artifacts, "latest.yml", "windows-"),
+  const windowsMetadata = yield* findMetadataFiles(
+    path,
+    artifacts,
+    "latest.yml",
+    "windows-",
   );
   yield* mergeUpdateInfo(releaseUploadDir, "latest.yml", windowsMetadata);
-  const macMetadata = yield* check(() =>
-    findMetadataFiles(path, artifacts, "latest-mac.yml", "macos-"),
+  const macMetadata = yield* findMetadataFiles(
+    path,
+    artifacts,
+    "latest-mac.yml",
+    "macos-",
   );
   yield* mergeUpdateInfo(releaseUploadDir, "latest-mac.yml", macMetadata);
-  const linuxMetadata = yield* check(() =>
-    findLinuxMetadataFiles(path, artifacts),
-  );
+  const linuxMetadata = yield* findLinuxMetadataFiles(path, artifacts);
   for (const linuxMetadataFile of linuxMetadata) {
     yield* copyUpdateInfoAsset(releaseUploadDir, linuxMetadataFile);
   }

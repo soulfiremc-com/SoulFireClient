@@ -1,4 +1,6 @@
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { runAppPromise } from "@/lib/runtime";
+import { useAtomAction } from "@/hooks/use-atom-action";
+import { useAtomValue } from "@effect/atom-react";
 import { Cause, Effect } from "effect";
 import { Atom, AsyncResult } from "effect/reactivity";
 import { useState } from "react";
@@ -41,7 +43,7 @@ export function useServerConnection(
   // oxlint-disable-next-line react/hook-use-state -- Keep the lazily initialized atom for the lifetime of the component.
   const [atom] = useState(makeServerConnectionAtom);
   const result = useAtomValue(atom);
-  const connectNow = useAtomSet(atom, { mode: "promiseExit" });
+  const connectNow = useAtomAction(atom);
   const connecting = result.waiting;
 
   return {
@@ -49,7 +51,9 @@ export function useServerConnection(
     connect: (address: string, token: string) =>
       connecting
         ? Promise.resolve()
-        : connectNow({ address, token, onConnected }).then(() => undefined),
+        : runAppPromise(
+            connectNow({ address, token, onConnected }).pipe(Effect.asVoid),
+          ),
     connecting,
     error: connectionError(result),
   };

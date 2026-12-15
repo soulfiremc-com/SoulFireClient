@@ -1,3 +1,5 @@
+import { forkApp } from "@/lib/runtime";
+import { useAtomAction } from "@/hooks/use-atom-action";
 import {
   ActivityIcon,
   ClipboardIcon,
@@ -242,27 +244,33 @@ function DiagnosticsDetails() {
 
   const dumpPath = dump?.startedAt === data?.startedAt ? dump?.path : null;
 
-  const run = useAtomSet(diagnosticsActionAtom, { mode: "promiseExit" });
+  const run = useAtomAction(diagnosticsActionAtom);
   const runAction = (
     name: string,
     operation: Effect.Effect<void, ExternalCallError>,
   ) => {
     setAction(name);
     setActionError(null);
-    void run({ action: operation, refetch: query.refetch }).then((exit) => {
-      if (Exit.isFailure(exit)) {
-        setActionError(
-          exit.cause.pipe(
-            Cause.findErrorOption,
-            Option.match({
-              onNone: () => Cause.pretty(exit.cause),
-              onSome: (error) => error.message,
-            }),
-          ),
-        );
-      }
-      setAction(null);
-    });
+    forkApp(
+      run({ action: operation, refetch: query.refetch }).pipe(
+        Effect.flatMap((exit) =>
+          Effect.sync(() => {
+            if (Exit.isFailure(exit)) {
+              setActionError(
+                exit.cause.pipe(
+                  Cause.findErrorOption,
+                  Option.match({
+                    onNone: () => Cause.pretty(exit.cause),
+                    onSome: (error) => error.message,
+                  }),
+                ),
+              );
+            }
+            setAction(null);
+          }),
+        ),
+      ),
+    );
   };
 
   const processRunning = !!data?.pid && data.exitedAt === null;

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+
 import {
   createTextBlob,
   decodeTextDownload,
@@ -41,29 +41,36 @@ effectTest("JSON profile exports preserve Unicode when read back", () =>
   }),
 );
 
-test("HTTP error responses cannot import their bodies as proxy lists", () => {
-  const data = new TextEncoder().encode("127.0.0.1:1080");
-  for (const statusCode of [301, 302, 403, 404, 500]) {
-    assert.throws(
-      () => decodeTextDownload({ statusCode, data }),
-      (error) =>
-        Schema.is(DownloadHttpError)(error) && error.statusCode === statusCode,
-    );
-  }
-  assert.equal(decodeTextDownload({ statusCode: 200, data }), "127.0.0.1:1080");
-});
-
-test("successful text downloads preserve Unicode and permit empty content", () => {
-  const text = "München\n東京\n";
-  assert.equal(
-    decodeTextDownload({
-      statusCode: 200,
-      data: new TextEncoder().encode(text),
+effectTest(
+  "HTTP error responses cannot import their bodies as proxy lists",
+  () =>
+    Effect.gen(function* () {
+      const data = new TextEncoder().encode("127.0.0.1:1080");
+      for (const statusCode of [301, 302, 403, 404, 500]) {
+        const error = yield* Effect.flip(
+          decodeTextDownload({ statusCode, data }),
+        );
+        assert.ok(Schema.is(DownloadHttpError)(error));
+        assert.equal(error.statusCode, statusCode);
+      }
+      const value = yield* decodeTextDownload({ statusCode: 200, data });
+      assert.equal(value, "127.0.0.1:1080");
     }),
-    text,
-  );
-  assert.equal(
-    decodeTextDownload({ statusCode: 204, data: new Uint8Array() }),
-    "",
-  );
-});
+);
+
+effectTest(
+  "successful text downloads preserve Unicode and permit empty content",
+  () =>
+    Effect.gen(function* () {
+      for (const [statusCode, text] of [
+        [200, "München\n東京\n"],
+        [204, ""],
+      ] as const) {
+        const decoded = yield* decodeTextDownload({
+          statusCode,
+          data: new TextEncoder().encode(text),
+        });
+        assert.equal(decoded, text);
+      }
+    }),
+);

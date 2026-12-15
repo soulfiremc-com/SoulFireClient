@@ -1,6 +1,8 @@
+import { runAppPromise } from "@/lib/runtime";
+import { useAtomAction } from "@/hooks/use-atom-action";
 import { toFormSchema } from "@/lib/form-validation";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { Exit, Schema, Number as Num, Option } from "effect";
+import { Effect, Exit, Schema, Number as Num, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { useForm } from "@tanstack/react-form";
@@ -430,9 +432,7 @@ function Content() {
   const { openCreateInstance } = useCreateInstanceContext();
 
   const setBotState = useAtomSet(instanceListBotStateAtom);
-  const duplicateInstance = useAtomSet(duplicateInstanceAtom, {
-    mode: "promiseExit",
-  });
+  const duplicateInstance = useAtomAction(duplicateInstanceAtom);
   const duplicatePending = AsyncResult.isWaiting(
     useAtomValue(duplicateInstanceAtom),
   );
@@ -713,11 +713,19 @@ function Content() {
             return Promise.resolve();
           }
 
-          return duplicateInstance({
-            ...instanceListUpdate,
-            sourceId: duplicateSource.id,
-            friendlyName: value.friendlyName,
-          }).then(openDuplicate);
+          return runAppPromise(
+            duplicateInstance({
+              ...instanceListUpdate,
+              sourceId: duplicateSource.id,
+              friendlyName: value.friendlyName,
+            }).pipe(
+              Effect.flatMap((exit) =>
+                Effect.sync(() => {
+                  openDuplicate(exit);
+                }),
+              ),
+            ),
+          );
         }}
       />
       <AlertDialog

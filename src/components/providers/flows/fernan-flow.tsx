@@ -60,7 +60,7 @@ import { ProviderApiError } from "@/lib/provider-request.ts";
 import { isOneOf } from "@/lib/is-one-of";
 import { FERNAN_IMPORT_FORMATS } from "@/lib/fernan";
 
-import { Effect, Schema } from "effect";
+import { Effect, Result, Schema } from "effect";
 
 type Stage = "connect" | "choose" | "review" | "import";
 export type AccountImport = (
@@ -328,13 +328,14 @@ export function FernanFlow({
               disabled={busy || !canWrite || !purchase?.products.length}
               onClick={() => {
                 if (!purchase) return;
-                try {
-                  const result = fernanPurchaseAccounts(purchase, importFormat);
-                  onImport(result.payload, result.credentialType);
-                  onClose();
-                } catch {
+                const parsed = fernanPurchaseAccounts(purchase, importFormat);
+                if (Result.isFailure(parsed)) {
                   setError(t("providers.errors.response"));
+                  return;
                 }
+                const { payload, credentialType } = parsed.success;
+                onImport(payload, credentialType);
+                onClose();
               }}
             >
               <DownloadIcon data-icon="inline-start" />

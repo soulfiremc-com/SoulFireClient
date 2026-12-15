@@ -1,6 +1,7 @@
+import { runAppPromise } from "@/lib/runtime";
+import { useAtomAction } from "@/hooks/use-atom-action";
 import { toFormSchema } from "@/lib/form-validation";
-import { useAtomSet } from "@effect/atom-react";
-import { Exit, Schema } from "effect";
+import { Effect, Exit, Schema } from "effect";
 
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
@@ -73,9 +74,7 @@ function CreateInstanceDialog({
       singleLine: t("instanceName.singleLine"),
     }),
   });
-  const createInstance = useAtomSet(createInstanceAtom, {
-    mode: "promiseExit",
-  });
+  const createInstance = useAtomAction(createInstanceAtom);
   const form = useForm({
     defaultValues: {
       friendlyName: "",
@@ -97,11 +96,19 @@ function CreateInstanceDialog({
           });
         formApi.reset();
       };
-      return createInstance({
-        queryClient,
-        instanceListQueryKey: instanceListQueryOptions.queryKey,
-        friendlyName: value.friendlyName,
-      }).then(openCreated);
+      return runAppPromise(
+        createInstance({
+          queryClient,
+          instanceListQueryKey: instanceListQueryOptions.queryKey,
+          friendlyName: value.friendlyName,
+        }).pipe(
+          Effect.flatMap((exit) =>
+            Effect.sync(() => {
+              openCreated(exit);
+            }),
+          ),
+        ),
+      );
     },
   });
 

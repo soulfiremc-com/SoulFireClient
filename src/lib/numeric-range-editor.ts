@@ -1,3 +1,6 @@
+import { externalCall } from "@/lib/external-call";
+import { Effect } from "effect";
+import { runAppPromise } from "@/lib/runtime";
 import { updateNumericRange, type NumericRange } from "./numeric-setting-value";
 
 /**
@@ -21,26 +24,24 @@ export class NumericRangeEditor {
     this.#baseline = this.#pending.at(-1) ?? value;
   }
 
-  // oxlint-disable-next-line effecttsgo/async-function -- The range field awaits save in its change callback, and commit returns the field's Promise.
-  async save(
+  save(
     bound: "min" | "max",
     value: number,
     commit: (value: NumericRange) => void | Promise<void>,
   ) {
     const next = updateNumericRange(this.#baseline, bound, value);
     this.#pending.push(next);
-    let failed = false;
-    try {
-      await commit(next);
-      this.#confirmed = next;
-    } catch (error) {
-      failed = true;
-      throw error;
-    } finally {
-      this.#pending.splice(this.#pending.indexOf(next), 1);
-      if (failed && this.#baseline === next) {
-        this.#baseline = this.#pending.at(-1) ?? this.#confirmed;
-      }
-    }
+    return runAppPromise(
+      externalCall(() => Promise.resolve(commit(next))).pipe(
+        Effect.onExit((exit) =>
+          Effect.sync(() => {
+            this.#pending.splice(this.#pending.indexOf(next), 1);
+            if (exit._tag === "Success") this.#confirmed = next;
+            else if (this.#baseline === next)
+              this.#baseline = this.#pending.at(-1) ?? this.#confirmed;
+          }),
+        ),
+      ),
+    );
   }
 }

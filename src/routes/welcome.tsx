@@ -1,6 +1,8 @@
+import { forkApp } from "@/lib/runtime";
+import { useAtomAction } from "@/hooks/use-atom-action";
 import { useAtomSet } from "@effect/atom-react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { Cause, Exit, Option, Schema } from "effect";
+import { Effect, Cause, Exit, Option, Schema } from "effect";
 import { Atom } from "effect/reactivity";
 import { pollingInterval } from "@/lib/polling-interval";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -204,60 +206,69 @@ function WelcomePage() {
     [navigate],
   );
 
-  const applyPlan = useAtomSet(welcomeSetupAtom, { mode: "promiseExit" });
+  const applyPlan = useAtomAction(welcomeSetupAtom);
   const runSetup = useCallback(
     (plan: WelcomePlan) => {
-      void applyPlan({
-        plan,
-        projectName: t("common:firstProject.name"),
-        progress: progress.current,
-        onStage: (stage) => {
-          setFinish({ status: "running", stage });
-        },
-      }).then((exit) => {
-        if (Exit.isFailure(exit)) {
-          const error = Cause.findErrorOption(exit.cause);
-          if (Option.isSome(error) && isWelcomeSetupError(error.value)) {
-            const { stage } = error.value;
-            progress.current = error.value.progress;
-            setFinish({
-              status: "failed",
-              stage,
-              canOpenProject: error.value.progress.instanceId !== null,
-            });
-            captureEvent("welcome_setup_failed", { goal: plan.goal, stage });
-          } else {
-            setFinish({
-              status: "failed",
-              stage: "project",
-              canOpenProject: false,
-            });
-          }
-          return;
-        }
-        const result = exit.value;
-        if (result === undefined) return;
-        markWelcomeCompleted(localStorage, "finished");
-        // The next launch starts the same local server without asking.
-        localStorage.setItem(AUTO_START_KEY, "true");
-        captureEvent("instance_created", { source: "welcome" });
-        reportBotStart(result.instanceId, result.startedBots, "welcome");
-        const finishedAt = nowMillis();
-        captureEvent("welcome_completed", {
-          goal: plan.goal,
-          accounts: plan.accounts,
-          bot_count: plan.botCount,
-          duration_ms: finishedAt - (startedAt.current ?? finishedAt),
-        });
-        if (result.startedBots > 0) {
-          // Stay here until the first bot joins or fails, then show it.
-          connectingSince.current = finishedAt;
-          setConnectingInstance(result.instanceId);
-          setFinish({ status: "connecting" });
-          return;
-        }
-        openProject(plan, result.instanceId);
-      });
+      forkApp(
+        applyPlan({
+          plan,
+          projectName: t("common:firstProject.name"),
+          progress: progress.current,
+          onStage: (stage) => {
+            setFinish({ status: "running", stage });
+          },
+        }).pipe(
+          Effect.flatMap((exit) =>
+            Effect.sync(() => {
+              if (Exit.isFailure(exit)) {
+                const error = Cause.findErrorOption(exit.cause);
+                if (Option.isSome(error) && isWelcomeSetupError(error.value)) {
+                  const { stage } = error.value;
+                  progress.current = error.value.progress;
+                  setFinish({
+                    status: "failed",
+                    stage,
+                    canOpenProject: error.value.progress.instanceId !== null,
+                  });
+                  captureEvent("welcome_setup_failed", {
+                    goal: plan.goal,
+                    stage,
+                  });
+                } else {
+                  setFinish({
+                    status: "failed",
+                    stage: "project",
+                    canOpenProject: false,
+                  });
+                }
+                return;
+              }
+              const result = exit.value;
+              if (result === undefined) return;
+              markWelcomeCompleted(localStorage, "finished");
+              // The next launch starts the same local server without asking.
+              localStorage.setItem(AUTO_START_KEY, "true");
+              captureEvent("instance_created", { source: "welcome" });
+              reportBotStart(result.instanceId, result.startedBots, "welcome");
+              const finishedAt = nowMillis();
+              captureEvent("welcome_completed", {
+                goal: plan.goal,
+                accounts: plan.accounts,
+                bot_count: plan.botCount,
+                duration_ms: finishedAt - (startedAt.current ?? finishedAt),
+              });
+              if (result.startedBots > 0) {
+                // Stay here until the first bot joins or fails, then show it.
+                connectingSince.current = finishedAt;
+                setConnectingInstance(result.instanceId);
+                setFinish({ status: "connecting" });
+                return;
+              }
+              openProject(plan, result.instanceId);
+            }),
+          ),
+        ),
+      );
     },
     [applyPlan, openProject, t],
   );

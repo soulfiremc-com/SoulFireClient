@@ -1,5 +1,7 @@
+import { forkApp } from "@/lib/runtime";
+import { useAtomAction } from "@/hooks/use-atom-action";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { type Effect, Exit } from "effect";
+import { Effect, Exit } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -370,7 +372,7 @@ export function InstanceSwitcher() {
   const [importOpen, setImportOpen] = useState(false);
   const [pendingImport, setPendingImport] =
     useState<PendingProfileImport | null>(null);
-  const readProfile = useAtomSet(readProfileAtom, { mode: "promiseExit" });
+  const readProfile = useAtomAction(readProfileAtom);
   const requestImport: RequestProfileImport = (fileName, readFile) => {
     // The atom reports a file that cannot be read or parsed.
     const askToImport = (exit: Exit.Exit<ProfileRoot, ProfileFileError>) => {
@@ -378,7 +380,16 @@ export function InstanceSwitcher() {
       setPendingImport({ fileName, profile: exit.value });
       setImportOpen(true);
     };
-    void readProfile(readFile).then(askToImport);
+    const read = readProfile(readFile);
+    forkApp(
+      read.pipe(
+        Effect.flatMap((exit) =>
+          Effect.sync(() => {
+            askToImport(exit);
+          }),
+        ),
+      ),
+    );
   };
 
   return (
@@ -567,7 +578,7 @@ function DeleteInstanceDialog({
   const queryClient = useQueryClient();
   const deleteAtom = deleteInstanceAtom(instanceInfo.id);
   const deletePending = AsyncResult.isWaiting(useAtomValue(deleteAtom));
-  const deleteInstance = useAtomSet(deleteAtom, { mode: "promiseExit" });
+  const deleteInstance = useAtomAction(deleteAtom);
   // Leave the project only after the server deleted it. The promise settles
   // even when the project layout unmounted this dialog, which happens once
   // its next poll finds the project gone.
@@ -613,10 +624,18 @@ function DeleteInstanceDialog({
                 toastDemoReadOnly();
                 return;
               }
-              void deleteInstance({
-                queryClient,
-                instanceListQueryKey: instanceListQueryOptions.queryKey,
-              }).then(leaveDeleted);
+              forkApp(
+                deleteInstance({
+                  queryClient,
+                  instanceListQueryKey: instanceListQueryOptions.queryKey,
+                }).pipe(
+                  Effect.flatMap((exit) =>
+                    Effect.sync(() => {
+                      leaveDeleted(exit);
+                    }),
+                  ),
+                ),
+              );
             }}
           >
             {t("instanceSidebar.deleteInstance")}

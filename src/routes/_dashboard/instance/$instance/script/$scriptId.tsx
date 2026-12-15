@@ -1,3 +1,5 @@
+import { forkApp } from "@/lib/runtime";
+import { useAtomAction } from "@/hooks/use-atom-action";
 import { createRpcClient } from "@/lib/rpc";
 import { useAtomMount, useAtomSet, useAtomValue } from "@effect/atom-react";
 import { DateTime, Effect, Exit, Number as Num, Record as Rec } from "effect";
@@ -461,53 +463,61 @@ function ScriptEditorContent() {
   ]);
 
   const saveAtom = saveEditorScriptAtom(instanceId);
-  const save = useAtomSet(saveAtom, { mode: "promiseExit" });
+  const save = useAtomAction(saveAtom);
   const isSavePending = useAtomValue(saveAtom).waiting;
   const mutateSave = useCallback(() => {
     const sessionId = getQuerySessionId();
-    void save({
-      queryClient,
-      editor,
-      defaultName: tInstance("scripts.untitledScript"),
-    }).then((exit) => {
-      if (Exit.isFailure(exit) || sessionId !== getQuerySessionId()) return;
-      const script = exit.value;
-      queryClient.setQueryData(
-        scriptQueryOptions(transport, instanceId, script.id).queryKey,
-        script,
-      );
-      queryClient.setQueryData(
-        scriptStatusQueryOptions(transport, instanceId, script.id).queryKey,
-        (current) =>
-          current
-            ? {
-                ...current,
-                paused: script.paused,
-                isActive: script.paused ? false : current.isActive,
-              }
-            : current,
-      );
-      void queryClient.invalidateQueries({
-        queryKey: ["script-status", instanceId, script.id],
-      });
-      toast.success(tInstance("scripts.saveSuccess"));
-      if (scriptId === "new" && mounted.current) {
-        // The create response already contains the canonical document. Avoid
-        // waiting for another read before switching the editor to its saved URL.
-        void navigate({
-          to: "/instance/$instance/script/$scriptId",
-          params: { instance: instanceId, scriptId: script.id },
-          replace: true,
-        });
-      } else {
-        void router.invalidate({
-          filter: (match) =>
-            match.routeId === Route.id &&
-            match.params.instance === instanceId &&
-            match.params.scriptId === script.id,
-        });
-      }
-    });
+    forkApp(
+      save({
+        queryClient,
+        editor,
+        defaultName: tInstance("scripts.untitledScript"),
+      }).pipe(
+        Effect.flatMap((exit) =>
+          Effect.sync(() => {
+            if (Exit.isFailure(exit) || sessionId !== getQuerySessionId())
+              return;
+            const script = exit.value;
+            queryClient.setQueryData(
+              scriptQueryOptions(transport, instanceId, script.id).queryKey,
+              script,
+            );
+            queryClient.setQueryData(
+              scriptStatusQueryOptions(transport, instanceId, script.id)
+                .queryKey,
+              (current) =>
+                current
+                  ? {
+                      ...current,
+                      paused: script.paused,
+                      isActive: script.paused ? false : current.isActive,
+                    }
+                  : current,
+            );
+            void queryClient.invalidateQueries({
+              queryKey: ["script-status", instanceId, script.id],
+            });
+            toast.success(tInstance("scripts.saveSuccess"));
+            if (scriptId === "new" && mounted.current) {
+              // The create response already contains the canonical document. Avoid
+              // waiting for another read before switching the editor to its saved URL.
+              void navigate({
+                to: "/instance/$instance/script/$scriptId",
+                params: { instance: instanceId, scriptId: script.id },
+                replace: true,
+              });
+            } else {
+              void router.invalidate({
+                filter: (match) =>
+                  match.routeId === Route.id &&
+                  match.params.instance === instanceId &&
+                  match.params.scriptId === script.id,
+              });
+            }
+          }),
+        ),
+      ),
+    );
   }, [
     editor,
     instanceId,
@@ -691,9 +701,7 @@ function ScriptEditorContent() {
   ]);
 
   // Handle script deactivation
-  const stopScript = useAtomSet(stopEditorScriptAtom(instanceId), {
-    mode: "promiseExit",
-  });
+  const stopScript = useAtomAction(stopEditorScriptAtom(instanceId));
   const handleStop = useCallback(() => {
     setHasExecutionStream(false);
     // Stop following the activation stream.
@@ -712,22 +720,28 @@ function ScriptEditorContent() {
     void queryClient.cancelQueries({
       queryKey: ["script-status", instanceId, scriptId],
     });
-    void stopScript(documentScriptId ?? scriptId).then((exit) => {
-      setIsControlling(false);
-      if (Exit.isFailure(exit)) {
-        void queryClient.invalidateQueries({
-          queryKey: ["script-status", instanceId, scriptId],
-        });
-        return;
-      }
-      setActive(false);
-      setActiveNode(null);
-      acknowledgePause(true);
-      addExecutionLog(
-        clientLogEntry("info", tInstance("scripts.deactivatedByUser")),
-      );
-      toast.success(tInstance("scripts.deactivateSuccess"));
-    });
+    forkApp(
+      stopScript(documentScriptId ?? scriptId).pipe(
+        Effect.flatMap((exit) =>
+          Effect.sync(() => {
+            setIsControlling(false);
+            if (Exit.isFailure(exit)) {
+              void queryClient.invalidateQueries({
+                queryKey: ["script-status", instanceId, scriptId],
+              });
+              return;
+            }
+            setActive(false);
+            setActiveNode(null);
+            acknowledgePause(true);
+            addExecutionLog(
+              clientLogEntry("info", tInstance("scripts.deactivatedByUser")),
+            );
+            toast.success(tInstance("scripts.deactivateSuccess"));
+          }),
+        ),
+      ),
+    );
   }, [
     transport,
     instanceId,

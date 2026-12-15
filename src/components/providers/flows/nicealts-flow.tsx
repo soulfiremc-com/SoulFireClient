@@ -11,7 +11,7 @@ import {
   WalletIcon,
 } from "lucide-react";
 import { useAtom } from "@effect/atom-react";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Result, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -359,16 +359,14 @@ export function NicealtsFlow({
               disabled={busy || !canWrite || !importFormat}
               onClick={() => {
                 if (!isOneOf(importFormat, NICEALTS_IMPORT_FORMATS)) return;
-                try {
-                  const accounts = nicealtsAccounts(
-                    delivery.items,
-                    importFormat,
-                  );
-                  onImport(accounts.payload, accounts.credentialType);
-                  onClose();
-                } catch {
+                const parsed = nicealtsAccounts(delivery.items, importFormat);
+                if (Result.isFailure(parsed)) {
                   setError(t("providers.errors.response"));
+                  return;
                 }
+                const { payload, credentialType } = parsed.success;
+                onImport(payload, credentialType);
+                onClose();
               }}
             >
               <DownloadIcon data-icon="inline-start" />

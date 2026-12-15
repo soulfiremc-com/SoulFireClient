@@ -1,3 +1,5 @@
+import { runAppPromise } from "@/lib/runtime";
+import { useAtomAction } from "@/hooks/use-atom-action";
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -11,7 +13,7 @@ import {
   UploadIcon,
 } from "lucide-react";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { Exit } from "effect";
+import { Effect, Exit } from "effect";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { TextInfoButton } from "@/components/info-buttons.tsx";
@@ -141,27 +143,39 @@ export function IntegratedConfigureMenu({
     loadCustomJars();
   }, [loadCustomJars]);
 
-  const importJar = useAtomSet(importCustomJarAtom, { mode: "promiseExit" });
+  const importJar = useAtomAction(importCustomJarAtom);
   const importingCustomJar = useAtomValue(importCustomJarAtom).waiting;
   const importCustomJar = () =>
-    importJar().then((exit) => {
-      if (Exit.isFailure(exit) || exit.value === undefined) return false;
-      setCustomJars(exit.value.jars);
-      setCustomJarsStatus("ready");
-      selectCustomJar(exit.value.jar.id);
-      return true;
-    });
+    runAppPromise(
+      importJar().pipe(
+        Effect.flatMap((exit) =>
+          Effect.sync(() => {
+            if (Exit.isFailure(exit) || exit.value === undefined) return false;
+            setCustomJars(exit.value.jars);
+            setCustomJarsStatus("ready");
+            selectCustomJar(exit.value.jar.id);
+            return true;
+          }),
+        ),
+      ),
+    );
 
-  const removeJar = useAtomSet(removeCustomJarAtom, { mode: "promiseExit" });
+  const removeJar = useAtomAction(removeCustomJarAtom);
   const removeCustomJar = (jarId: string) =>
-    removeJar(jarId).then((exit) => {
-      if (Exit.isFailure(exit)) return false;
-      setCustomJars((jars) => jars.filter((jar) => jar.id !== jarId));
-      // Keep the custom choice, so the launcher asks for another jar instead
-      // of quietly starting the official server.
-      if (customJarId === jarId) selectCustomJar("");
-      return true;
-    });
+    runAppPromise(
+      removeJar(jarId).pipe(
+        Effect.flatMap((exit) =>
+          Effect.sync(() => {
+            if (Exit.isFailure(exit)) return false;
+            setCustomJars((jars) => jars.filter((jar) => jar.id !== jarId));
+            // Keep the custom choice, so the launcher asks for another jar instead
+            // of quietly starting the official server.
+            if (customJarId === jarId) selectCustomJar("");
+            return true;
+          }),
+        ),
+      ),
+    );
 
   // Matches getIntegratedJarSource: a custom choice needs a jar, and the
   // official jar is never used in its place.

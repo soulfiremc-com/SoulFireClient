@@ -1,4 +1,4 @@
-import { Effect, Schema, Record as Rec } from "effect";
+import { Effect, Result, Schema, Record as Rec } from "effect";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import {
   ProviderApiError,
@@ -117,14 +117,18 @@ export function fetchLocaltsBalance(key: string) {
   return balanceEffect(key);
 }
 
-export function localtsPrice(product: LocaltsProduct, amount: number): number {
+export function localtsPrice(product: LocaltsProduct, amount: number) {
   if (!Number.isInteger(amount) || amount < 1 || amount > 1000)
-    throw ProviderApiError.new("limit");
+    return Result.fail(ProviderApiError.new("limit"));
   const tier = Rec.toEntries(product.quantityDiscounts ?? {})
     .filter(([quantity]) => Number(quantity) <= amount)
     .toSorted(([a], [b]) => Number(b) - Number(a))[0];
-  return Number(
-    (product.priceInCredits * amount * (1 - (tier?.[1] ?? 0) / 100)).toFixed(8),
+  return Result.succeed(
+    Number(
+      (product.priceInCredits * amount * (1 - (tier?.[1] ?? 0) / 100)).toFixed(
+        8,
+      ),
+    ),
   );
 }
 
@@ -135,10 +139,7 @@ export function purchaseLocaltsAccounts(
   expectedTotal: number,
 ) {
   return Effect.gen(function* () {
-    yield* Effect.try({
-      try: () => localtsPrice(product, amount),
-      catch: () => ProviderApiError.new("limit"),
-    });
+    yield* Effect.fromResult(localtsPrice(product, amount));
     const [products, balance] = yield* Effect.all(
       [productsEffect(key), balanceEffect(key)],
       { concurrency: "unbounded" },
@@ -146,10 +147,8 @@ export function purchaseLocaltsAccounts(
     const current = products.find((entry) => entry.id === product.id);
     if (!current || current.stock < amount)
       return yield* ProviderApiError.new("empty");
-    if (
-      localtsPrice(current, amount) !== expectedTotal ||
-      balance < expectedTotal
-    )
+    const total = yield* Effect.fromResult(localtsPrice(current, amount));
+    if (total !== expectedTotal || balance < expectedTotal)
       return yield* ProviderApiError.new("priceChanged");
     return yield* sentRequest(
       Effect.gen(function* () {
@@ -209,34 +208,40 @@ export type LocaltsImportFormat = (typeof LOCALTS_IMPORT_FORMATS)[number];
 export function localtsOrderAccounts(
   order: LocaltsOrder,
   format: LocaltsImportFormat,
-): { payload: string[]; credentialType: AccountTypeCredentials } {
+) {
   if (
     order.status !== "PACKAGED" ||
     !["COMPLETE", "PARTIALLY_REFUNDED"].includes(order["order-status"]) ||
     !order.items?.length
   )
-    throw ProviderApiError.new("empty");
+    return Result.fail(ProviderApiError.new("empty"));
   const credentialType = {
     cookies: AccountTypeCredentials.MICROSOFT_JAVA_COOKIES,
     credentials: AccountTypeCredentials.MICROSOFT_JAVA_CREDENTIALS,
     "refresh-token": AccountTypeCredentials.MICROSOFT_JAVA_REFRESH_TOKEN,
     "access-token": AccountTypeCredentials.MICROSOFT_JAVA_ACCESS_TOKEN,
   }[format];
-  const payload = order.items.map((item) => {
+  const payload: string[] = [];
+  for (const item of order.items) {
     const content = item.content.trim();
-    if (!content) throw ProviderApiError.new("response");
-    if (format !== "cookies") return content;
+    if (!content) return Result.fail(ProviderApiError.new("response"));
     if (
+      format !== "cookies" ||
       content.startsWith("[") ||
       content.includes("\t") ||
       content.includes("__Host-MSAAUTHP=")
-    )
-      return content;
+    ) {
+      payload.push(content);
+      continue;
+    }
     // Localts delivers the Microsoft cookie value rather than a cookie file.
-    if (/[\s;]/u.test(content)) throw ProviderApiError.new("response");
-    return stringifyJson([
-      { domain: "login.live.com", name: "__Host-MSAAUTHP", value: content },
-    ]);
-  });
-  return { payload, credentialType };
+    if (/[\s;]/u.test(content))
+      return Result.fail(ProviderApiError.new("response"));
+    payload.push(
+      stringifyJson([
+        { domain: "login.live.com", name: "__Host-MSAAUTHP", value: content },
+      ]),
+    );
+  }
+  return Result.succeed({ payload, credentialType });
 }

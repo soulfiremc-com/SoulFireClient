@@ -9,7 +9,7 @@ import {
   ShoppingCartIcon,
   WalletIcon,
 } from "lucide-react";
-import { Effect, Schema, Record as Rec } from "effect";
+import { Effect, Result, Schema, Record as Rec } from "effect";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AccountImport } from "@/components/providers/flows/fernan-flow.tsx";
@@ -118,7 +118,10 @@ export function LocaltsFlow({
   const maxAmount = Math.min(1000, product?.stock ?? 1000);
   const validAmount =
     Number.isInteger(amount) && amount >= 1 && amount <= maxAmount;
-  const total = product && validAmount ? localtsPrice(product, amount) : null;
+  const total =
+    product && validAmount
+      ? Result.getOrNull(localtsPrice(product, amount))
+      : null;
   const insufficient = total !== null && balance !== null && balance < total;
 
   const go = (next: Stage) => {
@@ -309,13 +312,14 @@ export function LocaltsFlow({
                 onClick={() => {
                   if (!order || !isOneOf(importFormat, LOCALTS_IMPORT_FORMATS))
                     return;
-                  try {
-                    const accounts = localtsOrderAccounts(order, importFormat);
-                    onImport(accounts.payload, accounts.credentialType);
-                    onClose();
-                  } catch {
+                  const parsed = localtsOrderAccounts(order, importFormat);
+                  if (Result.isFailure(parsed)) {
                     setError(t("providers.errors.response"));
+                    return;
                   }
+                  const { payload, credentialType } = parsed.success;
+                  onImport(payload, credentialType);
+                  onClose();
                 }}
               >
                 <DownloadIcon data-icon="inline-start" />

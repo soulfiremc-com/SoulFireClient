@@ -1,6 +1,8 @@
+import { runAppPromise } from "@/lib/runtime";
+import { useAtomAction } from "@/hooks/use-atom-action";
 import { toFormSchema } from "@/lib/form-validation";
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { Exit, Schema } from "effect";
+import { useAtomValue } from "@effect/atom-react";
+import { Effect, Exit, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
@@ -71,7 +73,7 @@ export function ManageUserDialog({
       : { mode: "edit", id: props.user.id },
   );
   const pending = AsyncResult.isWaiting(useAtomValue(submitAtom));
-  const submit = useAtomSet(submitAtom, { mode: "promiseExit" });
+  const submit = useAtomAction(submitAtom);
   const form = useForm({
     defaultValues: {
       username: props.mode === "edit" ? props.user.username : "",
@@ -86,14 +88,22 @@ export function ManageUserDialog({
       const resetAdded = (exit: Exit.Exit<void, unknown>) => {
         if (Exit.isSuccess(exit) && props.mode === "add") formApi.reset();
       };
-      return submit({
-        queryClient,
-        usersQueryKey: usersQueryOptions.queryKey,
-        values: value,
-        onSaved: () => {
-          setOpen(false);
-        },
-      }).then(resetAdded);
+      return runAppPromise(
+        submit({
+          queryClient,
+          usersQueryKey: usersQueryOptions.queryKey,
+          values: value,
+          onSaved: () => {
+            setOpen(false);
+          },
+        }).pipe(
+          Effect.flatMap((exit) =>
+            Effect.sync(() => {
+              resetAdded(exit);
+            }),
+          ),
+        ),
+      );
     },
   });
 

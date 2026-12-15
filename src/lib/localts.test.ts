@@ -1,6 +1,7 @@
+import { expectSuccess } from "@/tests/expect-success";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Effect, Schema } from "effect";
+import { Effect, Result, Schema } from "effect";
 import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import {
@@ -92,12 +93,12 @@ function mock(
 }
 
 test("Localts pricing applies the highest eligible quantity tier", () => {
-  assert.equal(localtsPrice(product, 1), 10);
-  assert.equal(localtsPrice(product, 4), 40);
-  assert.equal(localtsPrice(product, 5), 45);
-  assert.equal(localtsPrice(product, 10), 80);
+  assert.equal(expectSuccess(localtsPrice(product, 1)), 10);
+  assert.equal(expectSuccess(localtsPrice(product, 4)), 40);
+  assert.equal(expectSuccess(localtsPrice(product, 5)), 45);
+  assert.equal(expectSuccess(localtsPrice(product, 10)), 80);
   for (const invalid of [0, -1, 1.5, 1001, Number.NaN])
-    assert.throws(() => localtsPrice(product, invalid));
+    assert.ok(Result.isFailure(localtsPrice(product, invalid)));
 });
 
 effectTest(
@@ -190,7 +191,7 @@ effectTest(
   "Localts cookie tokens become cookie JSON accepted by the account importer",
   () =>
     Effect.gen(function* () {
-      const result = localtsOrderAccounts(packaged, "cookies");
+      const result = expectSuccess(localtsOrderAccounts(packaged, "cookies"));
       assert.equal(
         result.credentialType,
         AccountTypeCredentials.MICROSOFT_JAVA_COOKIES,
@@ -207,9 +208,11 @@ effectTest(
       const exportedCookies =
         '[{"domain":"login.live.com","name":"__Host-MSAAUTHP","value":"cookie"}]';
       assert.equal(
-        localtsOrderAccounts(
-          { ...packaged, items: [{ id: "1", content: exportedCookies }] },
-          "cookies",
+        expectSuccess(
+          localtsOrderAccounts(
+            { ...packaged, items: [{ id: "1", content: exportedCookies }] },
+            "cookies",
+          ),
         ).payload[0],
         exportedCookies,
       );
@@ -222,7 +225,7 @@ test("Localts preserves account credential content and delivered items on partia
     "order-status": "PARTIALLY_REFUNDED" as const,
     items: [{ id: "1", content: "user@example.com:password:otp" }],
   };
-  const result = localtsOrderAccounts(order, "credentials");
+  const result = expectSuccess(localtsOrderAccounts(order, "credentials"));
   assert.equal(
     result.credentialType,
     AccountTypeCredentials.MICROSOFT_JAVA_CREDENTIALS,
@@ -239,7 +242,7 @@ test("Localts does not import pending, packaging or fully refunded orders", () =
     { ...packaged, "order-status": "REFUNDED" as const },
     { ...packaged, items: [] },
   ])
-    assert.throws(() => localtsOrderAccounts(order, "cookies"));
+    assert.ok(Result.isFailure(localtsOrderAccounts(order, "cookies")));
 });
 
 effectTest(

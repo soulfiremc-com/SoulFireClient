@@ -1,3 +1,5 @@
+import { runAppPromise } from "@/lib/runtime";
+import { useAtomAction } from "@/hooks/use-atom-action";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { useForm } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -114,7 +116,7 @@ export function MetadataEditor({
 
   const changeAtom = metadataChangeAtom(storeKey);
   const changeStore = useAtomSet(changeAtom);
-  const changeStoreExit = useAtomSet(changeAtom, { mode: "promiseExit" });
+  const changeStoreExit = useAtomAction(changeAtom);
   const change = (
     kind: MetadataChangeKind,
     run: Effect.Effect<unknown, MetadataError, ServerTransport>,
@@ -161,19 +163,25 @@ export function MetadataEditor({
         ...previous,
         { id: createMetadataEntryId(), namespace, key, value: submitted.value },
       ]);
-      return changeStoreExit(
-        change("add", adapter.set({ namespace, key, value })),
-      ).then((exit) => {
-        const current = formApi.state.values;
-        // The change reports the error. Keep the draft for a retry.
-        const clearDraft =
-          Exit.isSuccess(exit) &&
-          current.namespace === submitted.namespace &&
-          current.key === submitted.key &&
-          current.value === submitted.value;
-        if (clearDraft) formApi.reset();
-        return clearDraft;
-      });
+      return runAppPromise(
+        changeStoreExit(
+          change("add", adapter.set({ namespace, key, value })),
+        ).pipe(
+          Effect.flatMap((exit) =>
+            Effect.sync(() => {
+              const current = formApi.state.values;
+              // The change reports the error. Keep the draft for a retry.
+              const clearDraft =
+                Exit.isSuccess(exit) &&
+                current.namespace === submitted.namespace &&
+                current.key === submitted.key &&
+                current.value === submitted.value;
+              if (clearDraft) formApi.reset();
+              return clearDraft;
+            }),
+          ),
+        ),
+      );
     },
   });
 

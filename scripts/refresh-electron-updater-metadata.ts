@@ -18,16 +18,6 @@ class ReleaseError extends TaggedFailure<
   { readonly brand: unique symbol }
 >()("ReleaseError", { message: Schema.String }) {}
 
-/** Runs a synchronous check that throws, and keeps its message. */
-const check = <A>(evaluate: () => A) =>
-  Effect.try({
-    try: evaluate,
-    catch: (cause) =>
-      ReleaseError.make({
-        message: cause instanceof Error ? cause.message : String(cause),
-      }),
-  });
-
 const BlockMapInfo = Schema.fromJsonString(
   Schema.Struct({
     size: Schema.Finite,
@@ -102,11 +92,10 @@ function updateBlockMapSize(
   metadata: string,
   installerSize: number,
   blockMapSize: number,
-): string {
+) {
   if (/^\s+blockMapSize:\s*\d+$/mu.test(metadata)) {
-    return metadata.replace(
-      /^(\s+blockMapSize:\s*)\d+$/mu,
-      `$1${blockMapSize}`,
+    return Effect.succeed(
+      metadata.replace(/^(\s+blockMapSize:\s*)\d+$/mu, `$1${blockMapSize}`),
     );
   }
 
@@ -115,10 +104,14 @@ function updateBlockMapSize(
     `$1size: ${installerSize}\n$1blockMapSize: ${blockMapSize}`,
   );
   if (updatedMetadata === metadata) {
-    throw new Error("Could not insert blockMapSize into updater metadata");
+    return Effect.fail(
+      ReleaseError.make({
+        message: "Could not insert blockMapSize into updater metadata",
+      }),
+    );
   }
 
-  return updatedMetadata;
+  return Effect.succeed(updatedMetadata);
 }
 
 const refresh = Effect.gen(function* () {
@@ -168,8 +161,10 @@ const refresh = Effect.gen(function* () {
       continue;
     }
 
-    const updatedMetadata = (yield* check(() =>
-      updateBlockMapSize(metadata, signedInstallerInfo.size, blockMapSize),
+    const updatedMetadata = (yield* updateBlockMapSize(
+      metadata,
+      signedInstallerInfo.size,
+      blockMapSize,
     ))
       .replaceAll(/^(\s*sha512:\s*).+$/gmu, `$1${signedInstallerInfo.sha512}`)
       .replaceAll(/^(\s*size:\s*)\d+$/gmu, `$1${signedInstallerInfo.size}`);

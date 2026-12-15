@@ -1,3 +1,4 @@
+import { expectSuccess } from "@/tests/expect-success";
 import { Result } from "effect";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -14,12 +15,15 @@ test("flat and user-info imports preserve complete credentials", () => {
     "127.0.0.1:1080:qa-user:part1:part2@tail",
     "qa-user:part1:part2@tail@127.0.0.1:1080",
   ]) {
-    assert.deepEqual(success(parseNormalProxy(line, ProxyProto_Type.SOCKS5)), {
-      type: ProxyProto_Type.SOCKS5,
-      address: "inet://127.0.0.1:1080",
-      username: "qa-user",
-      password: "part1:part2@tail",
-    });
+    assert.deepEqual(
+      expectSuccess(parseNormalProxy(line, ProxyProto_Type.SOCKS5)),
+      {
+        type: ProxyProto_Type.SOCKS5,
+        address: "inet://127.0.0.1:1080",
+        username: "qa-user",
+        password: "part1:part2@tail",
+      },
+    );
   }
 });
 
@@ -28,19 +32,24 @@ test("bracketed IPv6 imports retain the complete endpoint", () => {
     "[2001:db8::5]:1080:qa-user:part1:part2",
     "qa-user:part1:part2@[2001:db8::5]:1080",
   ]) {
-    assert.deepEqual(success(parseNormalProxy(line, ProxyProto_Type.HTTP)), {
-      type: ProxyProto_Type.HTTP,
-      address: "inet://[2001:db8::5]:1080",
-      username: "qa-user",
-      password: "part1:part2",
-    });
+    assert.deepEqual(
+      expectSuccess(parseNormalProxy(line, ProxyProto_Type.HTTP)),
+      {
+        type: ProxyProto_Type.HTTP,
+        address: "inet://[2001:db8::5]:1080",
+        username: "qa-user",
+        password: "part1:part2",
+      },
+    );
   }
 });
 
 test("user-info imports support username-only authentication", () => {
   for (const address of ["127.0.0.1:1080", "[::1]:1080"]) {
     assert.deepEqual(
-      success(parseNormalProxy(`qa-user@${address}`, ProxyProto_Type.SOCKS4)),
+      expectSuccess(
+        parseNormalProxy(`qa-user@${address}`, ProxyProto_Type.SOCKS4),
+      ),
       {
         type: ProxyProto_Type.SOCKS4,
         address: `inet://${address}`,
@@ -68,7 +77,10 @@ test("URI exports round-trip reserved characters, Unicode, and IPv6", () => {
         username: "qa:user@/#?%",
         password,
       };
-      assert.deepEqual(success(parseURIProxy(formatProxyAsURI(proxy))), proxy);
+      assert.deepEqual(
+        expectSuccess(parseURIProxy(formatProxyAsURI(proxy))),
+        proxy,
+      );
     }
   }
 });
@@ -82,7 +94,7 @@ test("flat exports round-trip complete passwords and username-only authenticatio
       password,
     };
     assert.deepEqual(
-      success(parseNormalProxy(formatProxyAsFlat(proxy), proxy.type)),
+      expectSuccess(parseNormalProxy(formatProxyAsFlat(proxy), proxy.type)),
       proxy,
     );
   }
@@ -100,8 +112,14 @@ test("unauthenticated imports and exports preserve protocol and endpoint", () =>
       username: undefined,
       password: undefined,
     };
-    assert.deepEqual(success(parseNormalProxy("127.0.0.1:1080", type)), proxy);
-    assert.deepEqual(success(parseURIProxy(formatProxyAsURI(proxy))), proxy);
+    assert.deepEqual(
+      expectSuccess(parseNormalProxy("127.0.0.1:1080", type)),
+      proxy,
+    );
+    assert.deepEqual(
+      expectSuccess(parseURIProxy(formatProxyAsURI(proxy))),
+      proxy,
+    );
   }
 });
 
@@ -138,7 +156,7 @@ test("URI imports round-trip Unix socket paths and credentials", () => {
               : undefined,
         };
         assert.deepEqual(
-          success(parseURIProxy(formatProxyAsURI(proxy))),
+          expectSuccess(parseURIProxy(formatProxyAsURI(proxy))),
           proxy,
         );
       }
@@ -154,15 +172,10 @@ test("URI imports need a port, accept any scheme case, and reject paths", () => 
   ]) {
     assert.ok(Result.isFailure(parseURIProxy(line)), line);
   }
-  assert.deepEqual(success(parseURIProxy("HTTP://127.0.0.1:8080")), {
+  assert.deepEqual(expectSuccess(parseURIProxy("HTTP://127.0.0.1:8080")), {
     type: ProxyProto_Type.HTTP,
     address: "inet://127.0.0.1:8080",
     username: undefined,
     password: undefined,
   });
 });
-
-function success<T>(result: Result.Result<T, string>): T {
-  assert.ok(Result.isSuccess(result));
-  return result.success;
-}

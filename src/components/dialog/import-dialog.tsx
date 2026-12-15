@@ -114,12 +114,7 @@ function UrlDialog(props: ImportDialogProps) {
             headers: [],
           })
           .pipe(
-            Effect.flatMap((response) =>
-              Effect.try({
-                try: () => decodeTextDownload(response),
-                catch: () => DownloadHttpError.new(response.statusCode),
-              }),
-            ),
+            Effect.flatMap(decodeTextDownload),
             Effect.tap((text) =>
               Effect.sync(() => {
                 if (!text.trim()) {

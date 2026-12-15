@@ -1,3 +1,5 @@
+import { forkApp } from "@/lib/runtime";
+import { useAtomAction } from "@/hooks/use-atom-action";
 import { createRpcClient } from "@/lib/rpc";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import type { Transport } from "@connectrpc/connect";
@@ -80,7 +82,7 @@ export function BotChatBox(props: {
   // oxlint-disable-next-line react/hook-use-state -- Keep the lazily initialized atom for the lifetime of the component.
   const [chatAtom] = useState(makeBotChatAtom);
   const sendResult = useAtomValue(chatAtom);
-  const sendChat = useAtomSet(chatAtom, { mode: "promiseExit" });
+  const sendChat = useAtomAction(chatAtom);
   const resetSend = useAtomSet(chatAtom);
   const isPending = sendResult.waiting;
   const isSuccess = !isPending && AsyncResult.isSuccess(sendResult);
@@ -97,16 +99,22 @@ export function BotChatBox(props: {
   const submit = () => {
     const text = message.trim();
     if (text === "" || disabled || isPending) return;
-    void sendChat({
-      transport,
-      instanceId: props.instanceId,
-      botId: props.botId,
-      text,
-      cancelledMessage: t("bots.chatPanel.cancelled"),
-    }).then((exit) => {
-      if (Exit.isSuccess(exit))
-        setMessage((draft) => (draft.trim() === text ? "" : draft));
-    });
+    forkApp(
+      sendChat({
+        transport,
+        instanceId: props.instanceId,
+        botId: props.botId,
+        text,
+        cancelledMessage: t("bots.chatPanel.cancelled"),
+      }).pipe(
+        Effect.flatMap((exit) =>
+          Effect.sync(() => {
+            if (Exit.isSuccess(exit))
+              setMessage((draft) => (draft.trim() === text ? "" : draft));
+          }),
+        ),
+      ),
+    );
   };
 
   return (

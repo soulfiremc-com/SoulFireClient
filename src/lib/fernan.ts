@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { Effect, Result, Schema } from "effect";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import {
   ProviderApiError,
@@ -208,32 +208,37 @@ export function fetchFernanPurchase(key: string, id: string) {
 export function fernanPurchaseAccounts(
   purchase: FernanPurchase,
   format: FernanImportFormat,
-): { payload: string[]; credentialType: AccountTypeCredentials } {
-  if (purchase.products.length === 0) throw ProviderApiError.new("empty");
+) {
+  if (purchase.products.length === 0)
+    return Result.fail(ProviderApiError.new("empty"));
   const credentialType = {
     "access-token": AccountTypeCredentials.MICROSOFT_JAVA_ACCESS_TOKEN,
     cookies: AccountTypeCredentials.MICROSOFT_JAVA_COOKIES,
     credentials: AccountTypeCredentials.MICROSOFT_JAVA_CREDENTIALS,
   }[format];
-  const payload = purchase.products.map((item) => {
+  const payload: string[] = [];
+  for (const item of purchase.products) {
     if (format === "access-token") {
-      if (!item.access_token?.trim()) throw ProviderApiError.new("response");
-      return item.access_token;
+      if (!item.access_token?.trim())
+        return Result.fail(ProviderApiError.new("response"));
+      payload.push(item.access_token);
+      continue;
     }
-    try {
-      const value = new TextDecoder("utf-8", { fatal: true })
-        .decode(
-          Uint8Array.from(
-            atob(item.data),
-            (character) => character.codePointAt(0) ?? 0,
-          ),
-        )
-        .trim();
-      if (!value) throw new Error("Empty delivery");
-      return value;
-    } catch {
-      throw ProviderApiError.new("response");
-    }
-  });
-  return { payload, credentialType };
+    const decoded = Result.try({
+      try: () =>
+        new TextDecoder("utf-8", { fatal: true })
+          .decode(
+            Uint8Array.from(
+              atob(item.data),
+              (character) => character.codePointAt(0) ?? 0,
+            ),
+          )
+          .trim(),
+      catch: () => ProviderApiError.new("response"),
+    });
+    if (Result.isFailure(decoded)) return Result.fail(decoded.failure);
+    if (!decoded.success) return Result.fail(ProviderApiError.new("response"));
+    payload.push(decoded.success);
+  }
+  return Result.succeed({ payload, credentialType });
 }

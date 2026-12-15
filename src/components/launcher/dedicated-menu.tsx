@@ -1,4 +1,6 @@
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { runAppPromise } from "@/lib/runtime";
+import { useAtomAction } from "@/hooks/use-atom-action";
+import { useAtomValue } from "@effect/atom-react";
 import { useForm } from "@tanstack/react-form";
 import { Cause, Clock, Console, Effect } from "effect";
 import { Atom } from "effect/reactivity";
@@ -258,7 +260,7 @@ function EmailForm(props: {
   // oxlint-disable-next-line react/hook-use-state -- Keep the lazily initialized atom for the lifetime of the component.
   const [loginAtom] = useState(makeEmailLoginAtom);
   const loginResult = useAtomValue(loginAtom);
-  const requestCode = useAtomSet(loginAtom, { mode: "promiseExit" });
+  const requestCode = useAtomAction(loginAtom);
   const loginError = connectionError(loginResult);
   const form = useForm({
     defaultValues: {
@@ -269,11 +271,13 @@ function EmailForm(props: {
       onSubmit: toFormSchema(emailFormSchema),
     },
     onSubmit: ({ value }) =>
-      requestCode({
-        address: value.address,
-        email: value.email.trim(),
-        onCodeSent: props.onCodeSent,
-      }).then(() => undefined),
+      runAppPromise(
+        requestCode({
+          address: value.address,
+          email: value.email.trim(),
+          onCodeSent: props.onCodeSent,
+        }).pipe(Effect.asVoid),
+      ),
   });
 
   return (

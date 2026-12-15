@@ -1,7 +1,8 @@
-import { useAtomSet } from "@effect/atom-react";
+import { forkApp } from "@/lib/runtime";
+import { useAtomAction } from "@/hooks/use-atom-action";
 import { type QueryKey, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Exit } from "effect";
+import { Effect, Exit } from "effect";
 import { use, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFirstProjectAtom } from "@/components/instance-action-atoms.ts";
@@ -44,9 +45,7 @@ export function useFirstProject({
     alreadyCreated: hasCreatedFirstProject(localStorage, storageKey),
   });
 
-  const createFirstProject = useAtomSet(createFirstProjectAtom, {
-    mode: "promiseExit",
-  });
+  const createFirstProject = useAtomAction(createFirstProjectAtom);
   const [failed, setFailed] = useState(false);
 
   // Strict Mode runs effects twice, and one server should get one project.
@@ -56,21 +55,27 @@ export function useFirstProject({
     requested.current = true;
     // Try once only. On failure the empty page still offers the create button.
     markFirstProjectCreated(localStorage, storageKey);
-    void createFirstProject({
-      queryClient,
-      instanceListQueryKey,
-      friendlyName: t("firstProject.name"),
-    }).then((exit) => {
-      if (Exit.isFailure(exit)) {
-        setFailed(true);
-        return;
-      }
-      if (exit.value !== undefined)
-        void navigate({
-          to: "/instance/$instance",
-          params: { instance: exit.value.id },
-        });
-    });
+    forkApp(
+      createFirstProject({
+        queryClient,
+        instanceListQueryKey,
+        friendlyName: t("firstProject.name"),
+      }).pipe(
+        Effect.flatMap((exit) =>
+          Effect.sync(() => {
+            if (Exit.isFailure(exit)) {
+              setFailed(true);
+              return;
+            }
+            if (exit.value !== undefined)
+              void navigate({
+                to: "/instance/$instance",
+                params: { instance: exit.value.id },
+              });
+          }),
+        ),
+      ),
+    );
   }, [
     createFirstProject,
     instanceListQueryKey,

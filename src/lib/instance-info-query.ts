@@ -1,9 +1,10 @@
+import { TaggedError as TaggedFailure } from "effect/Schema";
 import { create } from "@bufbuild/protobuf";
 import { pollingInterval } from "@/lib/polling-interval";
 import { TimestampSchema } from "@bufbuild/protobuf/wkt";
 import type { Transport } from "@connectrpc/connect";
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import {
   demoInstancePermissions,
   demoInstancePlugins,
@@ -107,6 +108,11 @@ function demoInstanceInfo(instanceId: string): InstanceInfoQueryData {
   };
 }
 
+class InstanceInfoError extends TaggedFailure<
+  InstanceInfoError,
+  { readonly brand: unique symbol }
+>()("InstanceInfoError", { message: Schema.String }) {}
+
 /**
  * Fetches instance info. When the cached entry is still valid, it sends a
  * conditional request and keeps the cached profile.
@@ -132,7 +138,10 @@ export const fetchInstanceInfo = Effect.fn("fetchInstanceInfo")(function* (
   );
 
   if (result.result.case === "notModified") {
-    if (!previousData) throw new Error("No cached data available");
+    if (!previousData)
+      return yield* InstanceInfoError.make({
+        message: "No cached data available",
+      });
     const unchanged = result.result.value;
     if (!unchanged.botSummary && unchanged.instancePermissions.length === 0) {
       return previousData;
@@ -148,7 +157,9 @@ export const fetchInstanceInfo = Effect.fn("fetchInstanceInfo")(function* (
     };
   }
   if (result.result.case !== "info") {
-    throw new Error("Unexpected response type");
+    return yield* InstanceInfoError.make({
+      message: "Unexpected response type",
+    });
   }
   const info = result.result.value;
   return {

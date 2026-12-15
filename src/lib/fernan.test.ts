@@ -1,6 +1,7 @@
+import { expectSuccess } from "@/tests/expect-success";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Effect, Schema } from "effect";
+import { Effect, Result, Schema } from "effect";
 import { stringifyJson } from "@/lib/json";
 import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
@@ -251,11 +252,14 @@ effectTest(
 );
 
 test("Fernan imports delivered access tokens and decodes cookie files", () => {
-  assert.deepEqual(fernanPurchaseAccounts(delivered, "access-token"), {
-    payload: ["test-access-token"],
-    credentialType: AccountTypeCredentials.MICROSOFT_JAVA_ACCESS_TOKEN,
-  });
-  const cookies = fernanPurchaseAccounts(delivered, "cookies");
+  assert.deepEqual(
+    expectSuccess(fernanPurchaseAccounts(delivered, "access-token")),
+    {
+      payload: ["test-access-token"],
+      credentialType: AccountTypeCredentials.MICROSOFT_JAVA_ACCESS_TOKEN,
+    },
+  );
+  const cookies = expectSuccess(fernanPurchaseAccounts(delivered, "cookies"));
   assert.equal(
     cookies.credentialType,
     AccountTypeCredentials.MICROSOFT_JAVA_COOKIES,
@@ -264,13 +268,17 @@ test("Fernan imports delivered access tokens and decodes cookie files", () => {
     cookies.payload[0],
     "login.live.com\tFALSE\t/\tTRUE\t0\t__Host-MSAAUTHP\tcookie-value",
   );
-  assert.throws(() =>
-    fernanPurchaseAccounts({ ...delivered, products: [] }, "cookies"),
+  assert.ok(
+    Result.isFailure(
+      fernanPurchaseAccounts({ ...delivered, products: [] }, "cookies"),
+    ),
   );
-  assert.throws(() =>
-    fernanPurchaseAccounts(
-      { ...delivered, products: [{ data: "!invalid!" }] },
-      "cookies",
+  assert.ok(
+    Result.isFailure(
+      fernanPurchaseAccounts(
+        { ...delivered, products: [{ data: "!invalid!" }] },
+        "cookies",
+      ),
     ),
   );
 });
