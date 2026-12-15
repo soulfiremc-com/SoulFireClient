@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect, Fiber } from "effect";
 import { TestClock } from "effect/testing";
-import { effectTest } from "@/tests/effect-test";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 import {
   executeProviderRequestUntil,
   executeProviderRequestEffect,
@@ -78,10 +78,13 @@ effectTest(
   () =>
     Effect.gen(function* () {
       let received: RequestInit | undefined;
-      const fetcher: typeof fetch = async (_url, options) => {
-        received = options;
-        return new Response('{"results":[]}', { status: 200 });
-      };
+      const fetcher: typeof fetch = (_url, options) =>
+        runTestPromise(
+          Effect.sync(() => {
+            received = options;
+            return new Response('{"results":[]}', { status: 200 });
+          }),
+        );
       const response = yield* executeProviderRequestEffect(request, fetcher);
       assert.deepEqual(response, {
         status: 200,
@@ -100,9 +103,12 @@ effectTest(
     }),
 );
 
-const rejectingFetcher: typeof fetch = async () => {
-  throw new Error("Request https://provider.test/?password=secret failed");
-};
+const rejectingFetcher: typeof fetch = () =>
+  runTestPromise(
+    Effect.die(
+      new Error("Request https://provider.test/?password=secret failed"),
+    ),
+  );
 
 effectTest("network errors do not expose credential-bearing URLs", () =>
   Effect.gen(function* () {
@@ -116,10 +122,13 @@ effectTest("network errors do not expose credential-bearing URLs", () =>
 effectTest("requests do not reach the network for invalid endpoints", () =>
   Effect.gen(function* () {
     let calls = 0;
-    const fetcher: typeof fetch = async () => {
-      calls++;
-      return new Response();
-    };
+    const fetcher: typeof fetch = () =>
+      runTestPromise(
+        Effect.sync(() => {
+          calls++;
+          return new Response();
+        }),
+      );
     yield* Effect.flip(
       executeProviderRequestEffect(
         { ...request, url: "https://evil.test" },
@@ -136,16 +145,20 @@ effectTest(
     Effect.gen(function* () {
       let requestSignal: AbortSignal | undefined;
       const ready = deferred();
-      const fetcher: typeof fetch = async (_url, options) => {
-        const signal = assertDefined(
-          options?.signal,
-          "Expected the request to have a signal",
+      const fetcher: typeof fetch = (_url, options) =>
+        runTestPromise(
+          Effect.suspend(() => {
+            const signal = assertDefined(
+              options?.signal,
+              "Expected the request to have a signal",
+            );
+            requestSignal = signal;
+            ready.resolve();
+            return Effect.promise(() => untilAborted(signal)).pipe(
+              Effect.andThen(Effect.die(new Error("secret URL and token"))),
+            );
+          }),
         );
-        requestSignal = signal;
-        ready.resolve();
-        await untilAborted(signal);
-        throw new Error("secret URL and token");
-      };
       const fiber = yield* Effect.forkChild(
         executeProviderRequestEffect(request, fetcher),
       );
@@ -164,16 +177,20 @@ effectTest("caller cancellation aborts a provider HTTP request", () => {
   return Effect.gen(function* () {
     let requestSignal: AbortSignal | undefined;
     const ready = deferred();
-    const fetcher: typeof fetch = async (_url, options) => {
-      const signal = assertDefined(
-        options?.signal,
-        "Expected the request to have a signal",
+    const fetcher: typeof fetch = (_url, options) =>
+      runTestPromise(
+        Effect.suspend(() => {
+          const signal = assertDefined(
+            options?.signal,
+            "Expected the request to have a signal",
+          );
+          requestSignal = signal;
+          ready.resolve();
+          return Effect.promise(() => untilAborted(signal)).pipe(
+            Effect.andThen(Effect.die(new Error("private credentials"))),
+          );
+        }),
       );
-      requestSignal = signal;
-      ready.resolve();
-      await untilAborted(signal);
-      throw new Error("private credentials");
-    };
     const pending = yield* Effect.forkChild(
       executeProviderRequestUntil(request, fetcher, controller.signal),
     );
@@ -216,8 +233,16 @@ effectTest("provider responses keep the Retry-After header", () =>
   Effect.gen(function* () {
     const response = yield* executeProviderRequestEffect(
       { url: "https://altsmc.com/v1/me", method: "GET" },
-      async () =>
-        new Response("{}", { status: 429, headers: { "Retry-After": "5" } }),
+      () =>
+        runTestPromise(
+          Effect.sync(
+            () =>
+              new Response("{}", {
+                status: 429,
+                headers: { "Retry-After": "5" },
+              }),
+          ),
+        ),
     );
     assert.deepEqual(response, { status: 429, body: "{}", retryAfter: "5" });
   }),
@@ -229,12 +254,15 @@ effectTest("an abort while the body downloads stops the transfer", () => {
   return Effect.gen(function* () {
     let requestSignal: AbortSignal | undefined;
     const ready = deferred();
-    const fetcher: typeof fetch = async (_url, options) => {
-      requestSignal = options?.signal ?? undefined;
-      ready.resolve();
-      // The body never ends, so only the abort settles the request.
-      return new Response(new ReadableStream());
-    };
+    const fetcher: typeof fetch = (_url, options) =>
+      runTestPromise(
+        Effect.sync(() => {
+          requestSignal = options?.signal ?? undefined;
+          ready.resolve();
+          // The body never ends, so only the abort settles the request.
+          return new Response(new ReadableStream());
+        }),
+      );
     const pending = yield* Effect.forkChild(
       executeProviderRequestUntil(request, fetcher, controller.signal),
     );

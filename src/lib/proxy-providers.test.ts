@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect, Schema } from "effect";
-import { effectTest } from "@/tests/effect-test";
+import { stringifyJson } from "@/lib/json";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { ProxyProto_Type } from "@/generated/soulfire/common_pb";
 import { assertDefined } from "@/lib/assert-defined";
 import {
@@ -70,16 +71,20 @@ const values: ProviderConnection = {
 
 function mock(responses: unknown[]) {
   const requests: ProviderRequest[] = [];
-  const fetcher: ProviderFetch = async (request) => {
-    validateProviderRequest(request);
-    requests.push(request);
-    assert.ok(responses.length, "Unexpected provider request");
-    const response = responses.shift();
-    return {
-      status: 200,
-      body: typeof response === "string" ? response : JSON.stringify(response),
-    };
-  };
+  const fetcher: ProviderFetch = (request) =>
+    runTestPromise(
+      Effect.sync(() => {
+        validateProviderRequest(request);
+        requests.push(request);
+        assert.ok(responses.length, "Unexpected provider request");
+        const response = responses.shift();
+        return {
+          status: 200,
+          body:
+            typeof response === "string" ? response : stringifyJson(response),
+        };
+      }),
+    );
   return { fetcher, requests };
 }
 
@@ -159,10 +164,13 @@ effectTest(
     }),
 );
 
-const rejectedList: ProviderFetch = async (request) => {
-  validateProviderRequest(request);
-  return { status: 400, body: '{"detail":"Invalid mode"}' };
-};
+const rejectedList: ProviderFetch = (request) =>
+  runTestPromise(
+    Effect.sync(() => {
+      validateProviderRequest(request);
+      return { status: 400, body: '{"detail":"Invalid mode"}' };
+    }),
+  );
 
 effectTest("a rejected Webshare direct list suggests backbone mode", () =>
   Effect.gen(function* () {
@@ -562,10 +570,8 @@ effectTest(
 effectTest("HTTP and JSON errors do not expose provider secrets", () =>
   Effect.gen(function* () {
     for (const status of [401, 403, 429, 500]) {
-      const fetcher: ProviderFetch = async () => ({
-        status,
-        body: "secret-key",
-      });
+      const fetcher: ProviderFetch = () =>
+        runTestPromise(Effect.succeed({ status, body: "secret-key" }));
       const cause = yield* Effect.flip(
         withProviderFetch(
           providerJsonEffect({
@@ -593,14 +599,23 @@ effectTest("Proxy-Seller never retries an uncertain purchase", () =>
   Effect.gen(function* () {
     for (const failure of ["network", "server"] as const) {
       let purchases = 0;
-      const fetcher: ProviderFetch = async (request) => {
-        if (request.url.endsWith("/order/calc"))
-          return { status: 200, body: JSON.stringify(sellerQuoteResponse) };
-        purchases++;
-        if (failure === "network")
-          throw new Error("private-key in network error");
-        return { status: 502, body: "private account details" };
-      };
+      const fetcher: ProviderFetch = (request) =>
+        runTestPromise(
+          Effect.suspend(() => {
+            if (request.url.endsWith("/order/calc"))
+              return Effect.succeed({
+                status: 200,
+                body: stringifyJson(sellerQuoteResponse),
+              });
+            purchases++;
+            return failure === "network"
+              ? Effect.die(new Error("private-key in network error"))
+              : Effect.succeed({
+                  status: 502,
+                  body: "private account details",
+                });
+          }),
+        );
       const { reason, sent } = yield* Effect.flip(
         withProviderFetch(
           purchaseSellerOrder(values.apiKey, order, quote),

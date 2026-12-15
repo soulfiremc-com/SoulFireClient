@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { create } from "@bufbuild/protobuf";
-import { Effect, Exit, Fiber } from "effect";
-import { effectTest } from "@/tests/effect-test";
+import { Effect, Exit, Fiber, Stream } from "effect";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { ProxyCheckResponseSchema } from "@/generated/soulfire/proxy-check_pb";
 import { checkProxies } from "./proxy-check";
 import { rpcStream } from "./rpc";
@@ -19,20 +19,30 @@ effectTest(
   () =>
     Effect.gen(function* () {
       const events: string[] = [];
-      async function* responses() {
-        yield failed("host:1");
-        yield failed("host:2");
-        yield create(ProxyCheckResponseSchema, {
+      const responses = Stream.make(
+        failed("host:1"),
+        failed("host:2"),
+        create(ProxyCheckResponseSchema, {
           data: { case: "single", value: { valid: true } },
-        });
-        events.push("stream finished");
-        yield end();
-      }
+        }),
+      ).pipe(
+        Stream.concat(
+          Stream.fromEffectDrain(
+            Effect.sync(() => {
+              events.push("stream finished");
+            }),
+          ),
+        ),
+        Stream.concat(Stream.make(end())),
+      );
       const result = yield* checkProxies(
-        rpcStream("Test.Check", () => responses()),
-        async (proxies) => {
-          events.push(`remove ${proxies.map((p) => p.address).join(",")}`);
-        },
+        rpcStream("Test.Check", () => Stream.toAsyncIterable(responses)),
+        (proxies) =>
+          runTestPromise(
+            Effect.sync(() => {
+              events.push(`remove ${proxies.map((p) => p.address).join(",")}`);
+            }),
+          ),
         ({ success, failed: failedCount }) => {
           events.push(`progress ${success + failedCount}`);
         },
@@ -48,12 +58,15 @@ effectTest(
     }),
 );
 
-async function* untilCancelled(signal: AbortSignal) {
-  yield failed("host:1");
-  // The server keeps checking until the client cancels.
-  await untilAborted(signal);
-  yield end();
-}
+const untilCancelled = (signal: AbortSignal) =>
+  Stream.make(failed("host:1")).pipe(
+    // The server keeps checking until the client cancels.
+    Stream.concat(
+      Stream.fromEffectDrain(Effect.promise(() => untilAborted(signal))),
+    ),
+    Stream.concat(Stream.make(end())),
+    Stream.toAsyncIterable,
+  );
 
 effectTest("cancellation does not remove partially checked proxies", () =>
   Effect.gen(function* () {
@@ -62,15 +75,18 @@ effectTest("cancellation does not remove partially checked proxies", () =>
     const fiber = yield* Effect.forkChild(
       checkProxies(
         rpcStream("Test.Check", (signal) => untilCancelled(signal)),
-        async () => {
-          removals++;
-        },
+        () =>
+          runTestPromise(
+            Effect.sync(() => {
+              removals++;
+            }),
+          ),
         () => {
           progressed.resolve();
         },
       ),
     );
-    yield* Effect.promise(() => progressed.promise);
+    yield* progressed.await;
     yield* Fiber.interrupt(fiber);
     const exit = yield* Fiber.await(fiber);
     assert.equal(Exit.hasInterrupts(exit), true);
@@ -78,13 +94,9 @@ effectTest("cancellation does not remove partially checked proxies", () =>
   }),
 );
 
-async function* incomplete() {
-  yield failed("host:1");
-}
-async function* complete() {
-  yield failed("host:1");
-  yield end();
-}
+const incomplete = () => Stream.toAsyncIterable(Stream.make(failed("host:1")));
+const complete = () =>
+  Stream.toAsyncIterable(Stream.make(failed("host:1"), end()));
 
 effectTest(
   "an incomplete stream or failed settings write cannot report success",
@@ -92,18 +104,16 @@ effectTest(
     Effect.gen(function* () {
       const incompleteError = yield* Effect.flip(
         checkProxies(
-          rpcStream("Test.Check", () => incomplete()),
-          async () => {},
+          rpcStream("Test.Check", incomplete),
+          () => runTestPromise(Effect.void),
           () => {},
         ),
       );
       assert.match(incompleteError.message, /completion message/u);
       const writeError = yield* Effect.flip(
         checkProxies(
-          rpcStream("Test.Check", () => complete()),
-          async () => {
-            throw new Error("write failed");
-          },
+          rpcStream("Test.Check", complete),
+          () => runTestPromise(Effect.die(new Error("write failed"))),
           () => {},
         ),
       );

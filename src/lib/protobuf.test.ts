@@ -9,7 +9,8 @@ import {
   valueToJson,
 } from "./protobuf.ts";
 import { rpcStream } from "./rpc";
-import { effectTest } from "@/tests/effect-test";
+import { stringifyJson } from "./json.ts";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 
 effectTest(
   "stream observers await each handler and complete after releasing the subscription",
@@ -17,20 +18,30 @@ effectTest(
     Effect.gen(function* () {
       const events: string[] = [];
       let closed = false;
-      const stream = rpcStream("Test.Watch", async function* () {
-        try {
-          yield 1;
-          yield 2;
-        } finally {
-          closed = true;
-        }
-      });
+      const stream = rpcStream("Test.Watch", () =>
+        Stream.make(1, 2).pipe(
+          Stream.ensuring(
+            Effect.sync(() => {
+              closed = true;
+            }),
+          ),
+          Stream.toAsyncIterable,
+        ),
+      );
       yield* observeServerStream(stream, {
-        onMessage: async (value) => {
-          events.push(`start ${value}`);
-          await Promise.resolve();
-          events.push(`end ${value}`);
-        },
+        onMessage: (value) =>
+          runTestPromise(
+            Effect.sync(() => {
+              events.push(`start ${value}`);
+            }).pipe(
+              Effect.andThen(Effect.yieldNow),
+              Effect.andThen(
+                Effect.sync(() => {
+                  events.push(`end ${value}`);
+                }),
+              ),
+            ),
+          ),
         onComplete: () => {
           assert.equal(closed, true);
           events.push("complete");
@@ -54,18 +65,18 @@ effectTest(
       let closed = false;
       let received: unknown;
       let completed = false;
-      const stream = rpcStream("Test.Watch", async function* () {
-        try {
-          yield 1;
-          yield 2;
-        } finally {
-          closed = true;
-        }
-      });
+      const stream = rpcStream("Test.Watch", () =>
+        Stream.make(1, 2).pipe(
+          Stream.ensuring(
+            Effect.sync(() => {
+              closed = true;
+            }),
+          ),
+          Stream.toAsyncIterable,
+        ),
+      );
       yield* observeServerStream(stream, {
-        onMessage: async () => {
-          throw failure;
-        },
+        onMessage: () => runTestPromise(Effect.die(failure)),
         onError: (error) => {
           assert.equal(closed, true);
           received = error;
@@ -103,7 +114,7 @@ effectTest(
 
 test("metadata parsing preserves null and other false-like values through protobuf", () => {
   for (const value of [null, false, 0, "", { value: null, items: [null] }]) {
-    const parsed = parseJsonValue(JSON.stringify(value));
+    const parsed = parseJsonValue(stringifyJson(value));
     assert.ok(parsed !== undefined);
     assert.deepEqual(valueToJson(jsonToValue(parsed)), value);
   }
