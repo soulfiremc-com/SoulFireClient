@@ -5,6 +5,7 @@ import { init } from "i18next";
 import { Effect } from "effect";
 import { toast } from "sonner";
 import { DemoReadOnlyError } from "@/lib/instance-mutations.ts";
+import { effectTest } from "@/tests/effect-test";
 import { clearToasts } from "@/tests/toasts.ts";
 import { describeError, toastMutation } from "./error-toast.ts";
 
@@ -56,30 +57,38 @@ const messages = {
   error: "Could not remove",
 };
 
-async function settle(promise: Promise<unknown>) {
-  await promise.catch(() => undefined);
-  await Effect.runPromise(Effect.yieldNow);
-}
-
-test("a rejected demo write closes the loading toast without an error", async () => {
-  clearToasts();
-  const promise = Promise.reject(DemoReadOnlyError.make({}));
-  await settle(toastMutation(promise, messages));
-  const shown = new Set(shownToasts().map((item) => item.title));
-  assert.ok(!shown.has("Removing"));
-  assert.ok(!shown.has("Could not remove"));
-});
-
-test("a failed write replaces the loading toast with the reason", async () => {
-  clearToasts();
-  const promise = Promise.reject(
-    new ConnectError("socket hang up", Code.Unavailable),
+// Waits for the mutation to settle, whether it fails or not, and for the toast update after it.
+const settle = (promise: Promise<unknown>) =>
+  Effect.promise(() => promise).pipe(
+    Effect.exit,
+    Effect.andThen(Effect.yieldNow),
   );
-  await settle(toastMutation(promise, messages));
-  const failed = shownToasts().find(
-    (item) => item.title === "Could not remove",
-  );
-  assert.equal(failed?.type, "error");
-  assert.equal(failed.description, "Could not reach the server.");
-  assert.ok(!shownToasts().some((item) => item.title === "Removing"));
-});
+
+effectTest(
+  "a rejected demo write closes the loading toast without an error",
+  () =>
+    Effect.gen(function* () {
+      clearToasts();
+      const promise = Promise.reject(DemoReadOnlyError.make({}));
+      yield* settle(toastMutation(promise, messages));
+      const shown = new Set(shownToasts().map((item) => item.title));
+      assert.ok(!shown.has("Removing"));
+      assert.ok(!shown.has("Could not remove"));
+    }),
+);
+
+effectTest("a failed write replaces the loading toast with the reason", () =>
+  Effect.gen(function* () {
+    clearToasts();
+    const promise = Promise.reject(
+      new ConnectError("socket hang up", Code.Unavailable),
+    );
+    yield* settle(toastMutation(promise, messages));
+    const failed = shownToasts().find(
+      (item) => item.title === "Could not remove",
+    );
+    assert.equal(failed?.type, "error");
+    assert.equal(failed.description, "Could not reach the server.");
+    assert.ok(!shownToasts().some((item) => item.title === "Removing"));
+  }),
+);

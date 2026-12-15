@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { Cause, Effect } from "effect";
 import { desktop, formatShortcutForPlatform } from "@/lib/desktop";
+import { effectTest } from "@/tests/effect-test";
 
 describe("formatShortcutForPlatform", () => {
   test("keeps shortcuts unchanged outside macOS", () => {
@@ -30,36 +32,52 @@ describe("formatShortcutForPlatform", () => {
 });
 
 describe("desktop.updates", () => {
-  test("reports no update when the preload script has no update bridge", async () => {
-    const previous = globalThis.soulfireElectron;
-    // An older preload script exposes the bridge without `updates`.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
-    globalThis.soulfireElectron = {} as NonNullable<
-      typeof globalThis.soulfireElectron
-    >;
-    try {
-      expect(await desktop.updates.getReady()).toBeNull();
-      const stop = await desktop.updates.onReady(() => {});
-      expect(() => {
-        stop();
-      }).not.toThrow();
-    } finally {
-      globalThis.soulfireElectron = previous;
-    }
-  });
+  effectTest(
+    "reports no update when the preload script has no update bridge",
+    () =>
+      Effect.gen(function* () {
+        const previous = globalThis.soulfireElectron;
+        yield* Effect.addFinalizer(() =>
+          Effect.sync(() => {
+            globalThis.soulfireElectron = previous;
+          }),
+        );
+        // An older preload script exposes the bridge without `updates`.
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
+        globalThis.soulfireElectron = {} as NonNullable<
+          typeof globalThis.soulfireElectron
+        >;
+        const ready = yield* Effect.promise(() => desktop.updates.getReady());
+        expect(ready).toBeNull();
+        const stop = yield* Effect.promise(() =>
+          desktop.updates.onReady(() => {}),
+        );
+        expect(() => {
+          stop();
+        }).not.toThrow();
+      }),
+  );
 });
 
 describe("desktop bridge calls", () => {
-  test("reject instead of throwing when the desktop runtime is missing", async () => {
-    let call: Promise<string> = Promise.resolve("");
-    expect(() => {
-      call = desktop.fs.readTextFile("settings.json");
-    }).not.toThrow();
-    const error = await call.catch((error_: unknown) => error_);
-    expect(error).toBeInstanceOf(Error);
-    expect(error).toHaveProperty(
-      "message",
-      "Electron desktop runtime is not available",
-    );
-  });
+  effectTest(
+    "reject instead of throwing when the desktop runtime is missing",
+    () =>
+      Effect.gen(function* () {
+        let call: Promise<string> = Promise.resolve("");
+        expect(() => {
+          call = desktop.fs.readTextFile("settings.json");
+        }).not.toThrow();
+        const error = yield* Effect.promise(() => call).pipe(
+          Effect.sandbox,
+          Effect.flip,
+          Effect.map(Cause.squash),
+        );
+        expect(error).toBeInstanceOf(Error);
+        expect(error).toHaveProperty(
+          "message",
+          "Electron desktop runtime is not available",
+        );
+      }),
+  );
 });

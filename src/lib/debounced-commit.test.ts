@@ -2,45 +2,53 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DebouncedCommit, flushWhenPageHides } from "./debounced-commit";
 import { Effect } from "effect";
+import { effectTest } from "@/tests/effect-test";
 
-const wait = (ms: number) => Effect.runPromise(Effect.sleep(ms));
+// DebouncedCommit uses a browser timer, so the tests wait in real time.
+const wait = (ms: number) => Effect.sleep(ms);
 
-test("rapid edits commit only the latest value after the pause", async () => {
-  const commits: string[] = [];
-  const saver = new DebouncedCommit<string>(20);
-  for (const value of ["m", "mc", "mc.example"]) {
-    saver.schedule(value, (next) => {
+effectTest("rapid edits commit only the latest value after the pause", () =>
+  Effect.gen(function* () {
+    const commits: string[] = [];
+    const saver = new DebouncedCommit<string>(20);
+    for (const value of ["m", "mc", "mc.example"]) {
+      saver.schedule(value, (next) => {
+        commits.push(next);
+      });
+    }
+    assert.deepEqual(commits, []);
+    yield* wait(40);
+    assert.deepEqual(commits, ["mc.example"]);
+  }),
+);
+
+effectTest("flush commits a held edit at once and only once", () =>
+  Effect.gen(function* () {
+    const commits: number[] = [];
+    const saver = new DebouncedCommit<number>(20);
+    saver.schedule(35, (next) => {
       commits.push(next);
     });
-  }
-  assert.deepEqual(commits, []);
-  await wait(40);
-  assert.deepEqual(commits, ["mc.example"]);
-});
+    saver.flush();
+    saver.flush();
+    yield* wait(40);
+    assert.deepEqual(commits, [35]);
+  }),
+);
 
-test("flush commits a held edit at once and only once", async () => {
-  const commits: number[] = [];
-  const saver = new DebouncedCommit<number>(20);
-  saver.schedule(35, (next) => {
-    commits.push(next);
-  });
-  saver.flush();
-  saver.flush();
-  await wait(40);
-  assert.deepEqual(commits, [35]);
-});
-
-test("cancel drops a held edit", async () => {
-  const commits: number[] = [];
-  const saver = new DebouncedCommit<number>(20);
-  saver.schedule(3, (next) => {
-    commits.push(next);
-  });
-  saver.cancel();
-  saver.flush();
-  await wait(40);
-  assert.deepEqual(commits, []);
-});
+effectTest("cancel drops a held edit", () =>
+  Effect.gen(function* () {
+    const commits: number[] = [];
+    const saver = new DebouncedCommit<number>(20);
+    saver.schedule(3, (next) => {
+      commits.push(next);
+    });
+    saver.cancel();
+    saver.flush();
+    yield* wait(40);
+    assert.deepEqual(commits, []);
+  }),
+);
 
 const visibleState = (): { visibilityState: DocumentVisibilityState } => ({
   visibilityState: "visible",

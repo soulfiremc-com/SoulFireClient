@@ -6,27 +6,40 @@ import {
   DownloadHttpError,
 } from "./download.ts";
 
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
+import { stringifyJson } from "./json.ts";
+import { effectTest } from "@/tests/effect-test";
 
-test("text exports encode non-ASCII credentials as UTF-8", async () => {
-  const text = "127.0.0.1:1080:用户:pässβ🔑\n[::1]:1080:qa:東京";
-  const blob = createTextBlob(text);
-  const bytes = new Uint8Array(await blob.arrayBuffer());
+const decodeJson = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(Schema.Unknown),
+);
 
-  assert.deepEqual(bytes, new TextEncoder().encode(text));
-  assert.equal(new TextDecoder("utf-8", { fatal: true }).decode(bytes), text);
-});
+effectTest("text exports encode non-ASCII credentials as UTF-8", () =>
+  Effect.gen(function* () {
+    const text = "127.0.0.1:1080:用户:pässβ🔑\n[::1]:1080:qa:東京";
+    const blob = createTextBlob(text);
+    const buffer = yield* Effect.promise(() => blob.arrayBuffer());
+    const bytes = new Uint8Array(buffer);
 
-test("JSON profile exports preserve Unicode when read back", async () => {
-  const profile = {
-    settings: { messages: ["München", "東京", "🎮"] },
-    proxies: [{ username: "qa@β", password: "päss🔑" }],
-  };
-  const blob = createTextBlob(JSON.stringify(profile), "application/json");
+    assert.deepEqual(bytes, new TextEncoder().encode(text));
+    assert.equal(new TextDecoder("utf-8", { fatal: true }).decode(bytes), text);
+  }),
+);
 
-  assert.equal(blob.type.split(";")[0], "application/json");
-  assert.deepEqual(JSON.parse(await blob.text()), profile);
-});
+effectTest("JSON profile exports preserve Unicode when read back", () =>
+  Effect.gen(function* () {
+    const profile = {
+      settings: { messages: ["München", "東京", "🎮"] },
+      proxies: [{ username: "qa@β", password: "päss🔑" }],
+    };
+    const blob = createTextBlob(stringifyJson(profile), "application/json");
+
+    assert.equal(blob.type.split(";")[0], "application/json");
+    const text = yield* Effect.promise(() => blob.text());
+    const decoded = yield* decodeJson(text);
+    assert.deepEqual(decoded, profile);
+  }),
+);
 
 test("HTTP error responses cannot import their bodies as proxy lists", () => {
   const data = new TextEncoder().encode("127.0.0.1:1080");

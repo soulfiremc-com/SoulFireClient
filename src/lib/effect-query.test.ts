@@ -1,37 +1,57 @@
 import assert from "node:assert/strict";
-import { test } from "bun:test";
-import { Effect } from "effect";
+import { Cause, Effect, Exit, Scope } from "effect";
 import { runQueryEffect } from "./effect-query.ts";
+import { effectTest } from "@/tests/effect-test";
 
-test("a query Effect resolves the queryFn Promise with its value", async () => {
-  assert.equal(
-    await runQueryEffect(Effect.succeed(42), new AbortController().signal),
-    42,
+// Gives the error that a Promise from the code under test rejects with.
+const rejection = <A>(run: () => Promise<A>) =>
+  Effect.promise(run).pipe(
+    Effect.sandbox,
+    Effect.flip,
+    Effect.map(Cause.squash),
   );
-});
 
-test("a failed query Effect rejects the queryFn Promise with its error", async () => {
-  const error = new Error("unreachable server");
-  await assert.rejects(
-    runQueryEffect(Effect.fail(error), new AbortController().signal),
-    (rejected) => rejected === error,
-  );
-});
+effectTest("a query Effect resolves the queryFn Promise with its value", () =>
+  Effect.gen(function* () {
+    const signal = yield* Effect.abortSignal;
+    const value = yield* Effect.promise(() =>
+      runQueryEffect(Effect.succeed(42), signal),
+    );
+    assert.equal(value, 42);
+  }),
+);
 
-test("a cancelled query interrupts its Effect", async () => {
-  const controller = new AbortController();
-  let interrupted = false;
-  const result = runQueryEffect(
-    Effect.never.pipe(
-      Effect.onInterrupt(() =>
-        Effect.sync(() => {
-          interrupted = true;
-        }),
+effectTest(
+  "a failed query Effect rejects the queryFn Promise with its error",
+  () =>
+    Effect.gen(function* () {
+      const error = new Error("unreachable server");
+      const signal = yield* Effect.abortSignal;
+      const rejected = yield* rejection(() =>
+        runQueryEffect(Effect.fail(error), signal),
+      );
+      assert.equal(rejected, error);
+    }),
+);
+
+effectTest("a cancelled query interrupts its Effect", () =>
+  Effect.gen(function* () {
+    // Closing the scope aborts the signal, as when a query is cancelled.
+    const scope = yield* Scope.make();
+    const signal = yield* Effect.abortSignal.pipe(Scope.provide(scope));
+    let interrupted = false;
+    const result = runQueryEffect(
+      Effect.never.pipe(
+        Effect.onInterrupt(() =>
+          Effect.sync(() => {
+            interrupted = true;
+          }),
+        ),
       ),
-    ),
-    controller.signal,
-  );
-  controller.abort();
-  await assert.rejects(result);
-  assert.equal(interrupted, true);
-});
+      signal,
+    );
+    yield* Scope.close(scope, Exit.void);
+    yield* rejection(() => result);
+    assert.equal(interrupted, true);
+  }),
+);
