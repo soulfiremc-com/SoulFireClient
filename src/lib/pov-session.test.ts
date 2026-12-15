@@ -1,5 +1,4 @@
-import { setImmediate as nextTurn } from "node:timers/promises";
-import { afterEach, beforeEach, expect, jest, test } from "bun:test";
+import { afterEach, beforeEach, expect, jest } from "bun:test";
 import { create, fromBinary } from "@bufbuild/protobuf";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
 import {
@@ -9,8 +8,10 @@ import {
   PovService,
 } from "@/generated/soulfire/pov_pb";
 import { assertDefined } from "@/lib/assert-defined";
+import { Effect, Stream } from "effect";
 import { startPovSession } from "./pov-session";
 import { untilAborted } from "@/tests/deferred";
+import { effectTest } from "@/tests/effect-test";
 
 class Socket {
   static OPEN = 1;
@@ -56,9 +57,10 @@ afterEach(() => {
   });
   jest.useRealTimers();
 });
-async function settle() {
-  for (let index = 0; index < 1000; index++) await Promise.resolve();
-}
+// Bun's fake timers leave setImmediate real, and Effect's scheduler yields
+// through it. One yield waits a macrotask, so the microtasks that the session
+// queued run first.
+const settle = Effect.yieldNow;
 
 function fixture(mode: "no-frame" | "frame" | "offline" | "transient") {
   let calls = 0;
@@ -66,16 +68,33 @@ function fixture(mode: "no-frame" | "frame" | "offline" | "transient") {
   const errors: Error[] = [];
   const transport = createRouterTransport(({ service }) => {
     service(PovService, {
-      async *watch(_request, context) {
-        calls++;
-        signal = context.signal;
-        if (mode === "offline")
-          throw new ConnectError("Bot is not online", Code.FailedPrecondition);
-        if (mode === "transient" && calls === 1)
-          throw new ConnectError("Disconnected", Code.Unavailable);
-        if (mode !== "no-frame") yield { inputToken: "test-input-token" };
-        await untilAborted(context.signal);
-      },
+      watch: (_request, context) =>
+        Stream.toAsyncIterable(
+          Stream.suspend(() => {
+            calls++;
+            signal = context.signal;
+            if (mode === "offline")
+              return Stream.fail(
+                new ConnectError("Bot is not online", Code.FailedPrecondition),
+              );
+            if (mode === "transient" && calls === 1)
+              return Stream.fail(
+                new ConnectError("Disconnected", Code.Unavailable),
+              );
+            const frames =
+              mode === "no-frame"
+                ? Stream.empty
+                : Stream.make({ inputToken: "test-input-token" });
+            // The stream stays open until the client cancels it.
+            return frames.pipe(
+              Stream.concat(
+                Stream.fromEffectDrain(
+                  Effect.promise(() => untilAborted(context.signal)),
+                ),
+              ),
+            );
+          }),
+        ),
     });
   });
   const session = startPovSession(
@@ -100,219 +119,265 @@ function fixture(mode: "no-frame" | "frame" | "offline" | "transient") {
   };
 }
 
-test("a watch stream with no first frame stops after its connection deadline", async () => {
-  const state = fixture("no-frame");
-  await settle();
-  expect(state.calls()).toBe(1);
-  jest.advanceTimersByTime(35_000);
-  await settle();
-  expect(state.errors).toHaveLength(1);
-  expect(ConnectError.from(state.errors[0]).code).toBe(Code.DeadlineExceeded);
-  expect(state.aborted()).toBe(true);
-  jest.advanceTimersByTime(60_000);
-  await settle();
-  expect(state.calls()).toBe(1);
-});
+effectTest(
+  "a watch stream with no first frame stops after its connection deadline",
+  () =>
+    Effect.gen(function* () {
+      const state = fixture("no-frame");
+      yield* settle;
+      expect(state.calls()).toBe(1);
+      jest.advanceTimersByTime(35_000);
+      yield* settle;
+      expect(state.errors).toHaveLength(1);
+      expect(ConnectError.from(state.errors[0]).code).toBe(
+        Code.DeadlineExceeded,
+      );
+      expect(state.aborted()).toBe(true);
+      jest.advanceTimersByTime(60_000);
+      yield* settle;
+      expect(state.calls()).toBe(1);
+    }),
+);
 
-test("the input WebSocket handshake shares the connection deadline", async () => {
-  const state = fixture("frame");
-  await settle();
-  expect(Socket.instances).toHaveLength(1);
-  jest.advanceTimersByTime(35_000);
-  await settle();
-  expect(state.errors).toHaveLength(1);
-  expect(Socket.instances[0]?.readyState).toBe(3);
-});
+effectTest("the input WebSocket handshake shares the connection deadline", () =>
+  Effect.gen(function* () {
+    const state = fixture("frame");
+    yield* settle;
+    expect(Socket.instances).toHaveLength(1);
+    jest.advanceTimersByTime(35_000);
+    yield* settle;
+    expect(state.errors).toHaveLength(1);
+    expect(Socket.instances[0]?.readyState).toBe(3);
+  }),
+);
 
-test("a connected stream clears the deadline and stop cancels all pending work", async () => {
-  const state = fixture("frame");
-  await settle();
-  Socket.instances[0]?.open();
-  jest.advanceTimersByTime(20_000);
-  await settle();
-  expect(state.errors).toHaveLength(0);
-  expect(state.aborted()).toBe(false);
-  state.session.stop();
-  jest.advanceTimersByTime(60_000);
-  await settle();
-  expect(state.aborted()).toBe(true);
-  expect(state.calls()).toBe(1);
-  expect(state.errors).toHaveLength(0);
-});
+effectTest(
+  "a connected stream clears the deadline and stop cancels all pending work",
+  () =>
+    Effect.gen(function* () {
+      const state = fixture("frame");
+      yield* settle;
+      Socket.instances[0]?.open();
+      jest.advanceTimersByTime(20_000);
+      yield* settle;
+      expect(state.errors).toHaveLength(0);
+      expect(state.aborted()).toBe(false);
+      state.session.stop();
+      jest.advanceTimersByTime(60_000);
+      yield* settle;
+      expect(state.aborted()).toBe(true);
+      expect(state.calls()).toBe(1);
+      expect(state.errors).toHaveLength(0);
+    }),
+);
 
-test("a slow reconnect after a working stream retries instead of failing", async () => {
-  const state = fixture("frame");
-  await settle();
-  const first = assertDefined(Socket.instances[0], "No first socket");
-  first.open();
-  first.close();
-  await settle();
-  jest.advanceTimersByTime(500);
-  await settle();
-  expect(state.calls()).toBe(2);
-  jest.advanceTimersByTime(35_000);
-  await settle();
-  expect(state.errors).toHaveLength(0);
-  jest.advanceTimersByTime(500);
-  await settle();
-  expect(state.calls()).toBe(2);
-  jest.advanceTimersByTime(500);
-  await settle();
-  expect(state.calls()).toBe(3);
-});
+effectTest(
+  "a slow reconnect after a working stream retries instead of failing",
+  () =>
+    Effect.gen(function* () {
+      const state = fixture("frame");
+      yield* settle;
+      const first = assertDefined(Socket.instances[0], "No first socket");
+      first.open();
+      first.close();
+      yield* settle;
+      jest.advanceTimersByTime(500);
+      yield* settle;
+      expect(state.calls()).toBe(2);
+      jest.advanceTimersByTime(35_000);
+      yield* settle;
+      expect(state.errors).toHaveLength(0);
+      jest.advanceTimersByTime(500);
+      yield* settle;
+      expect(state.calls()).toBe(2);
+      jest.advanceTimersByTime(500);
+      yield* settle;
+      expect(state.calls()).toBe(3);
+    }),
+);
 
-test("a first input socket that closes before opening stops the session", async () => {
-  const state = fixture("frame");
-  await settle();
-  assertDefined(Socket.instances[0], "No socket").close();
-  await settle();
-  jest.advanceTimersByTime(60_000);
-  await settle();
-  expect(state.calls()).toBe(1);
-  expect(state.errors).toHaveLength(1);
-  expect(ConnectError.from(state.errors[0]).code).toBe(Code.Unavailable);
-});
+effectTest(
+  "a first input socket that closes before opening stops the session",
+  () =>
+    Effect.gen(function* () {
+      const state = fixture("frame");
+      yield* settle;
+      assertDefined(Socket.instances[0], "No socket").close();
+      yield* settle;
+      jest.advanceTimersByTime(60_000);
+      yield* settle;
+      expect(state.calls()).toBe(1);
+      expect(state.errors).toHaveLength(1);
+      expect(ConnectError.from(state.errors[0]).code).toBe(Code.Unavailable);
+    }),
+);
 
-test("reconnects back off and give up when the input socket never opens", async () => {
-  const state = fixture("frame");
-  await settle();
-  const first = assertDefined(Socket.instances[0], "No first socket");
-  first.open();
-  first.close();
-  await settle();
-  const delays = [500, 1000, 2000, 4000, 5000];
-  for (const [index, delay] of delays.entries()) {
-    jest.advanceTimersByTime(delay - 1);
-    await settle();
-    expect(state.calls()).toBe(index + 1);
+effectTest(
+  "reconnects back off and give up when the input socket never opens",
+  () =>
+    Effect.gen(function* () {
+      const state = fixture("frame");
+      yield* settle;
+      const first = assertDefined(Socket.instances[0], "No first socket");
+      first.open();
+      first.close();
+      yield* settle;
+      const delays = [500, 1000, 2000, 4000, 5000];
+      for (const [index, delay] of delays.entries()) {
+        jest.advanceTimersByTime(delay - 1);
+        yield* settle;
+        expect(state.calls()).toBe(index + 1);
+        jest.advanceTimersByTime(1);
+        yield* settle;
+        expect(state.calls()).toBe(index + 2);
+        // Each new stream sends a frame, but its input socket fails.
+        assertDefined(Socket.instances[index + 1], "No socket").close();
+        yield* settle;
+      }
+      expect(state.errors).toHaveLength(1);
+      expect(ConnectError.from(state.errors[0]).code).toBe(Code.Unavailable);
+      jest.advanceTimersByTime(60_000);
+      yield* settle;
+      expect(state.calls()).toBe(delays.length + 1);
+    }),
+);
+
+effectTest("input is sent in one batch shortly after it is queued", () =>
+  Effect.gen(function* () {
+    const state = fixture("frame");
+    yield* settle;
+    const socket = assertDefined(Socket.instances[0], "No socket");
+    socket.open();
+    state.session.capture(true);
+    const sent = socket.sent.length;
+    for (const code of [87, 65])
+      state.session.enqueue(
+        create(PovInputEventSchema, {
+          kind: PovInputEvent_Kind.KEY,
+          code,
+          action: 1,
+        }),
+      );
+    // The flush worker wakes on Effect's scheduler, which uses setImmediate.
+    // Fake timers leave setImmediate real, so wait for one turn.
+    yield* Effect.yieldNow;
+    yield* settle;
+    expect(socket.sent).toHaveLength(sent);
+    jest.advanceTimersByTime(15);
+    yield* settle;
+    expect(socket.sent).toHaveLength(sent);
     jest.advanceTimersByTime(1);
-    await settle();
-    expect(state.calls()).toBe(index + 2);
-    // Each new stream sends a frame, but its input socket fails.
-    assertDefined(Socket.instances[index + 1], "No socket").close();
-    await settle();
-  }
-  expect(state.errors).toHaveLength(1);
-  expect(ConnectError.from(state.errors[0]).code).toBe(Code.Unavailable);
-  jest.advanceTimersByTime(60_000);
-  await settle();
-  expect(state.calls()).toBe(delays.length + 1);
-});
-
-test("input is sent in one batch shortly after it is queued", async () => {
-  const state = fixture("frame");
-  await settle();
-  const socket = assertDefined(Socket.instances[0], "No socket");
-  socket.open();
-  state.session.capture(true);
-  const sent = socket.sent.length;
-  for (const code of [87, 65])
-    state.session.enqueue(
-      create(PovInputEventSchema, {
-        kind: PovInputEvent_Kind.KEY,
-        code,
-        action: 1,
-      }),
+    yield* settle;
+    expect(socket.sent).toHaveLength(sent + 1);
+    const request = fromBinary(
+      PovInputRequestSchema,
+      assertDefined(socket.sent.at(-1), "No input"),
     );
-  // The flush worker wakes on Effect's scheduler, which uses setImmediate.
-  // Fake timers leave setImmediate real, so wait for one turn.
-  await nextTurn();
-  await settle();
-  expect(socket.sent).toHaveLength(sent);
-  jest.advanceTimersByTime(15);
-  await settle();
-  expect(socket.sent).toHaveLength(sent);
-  jest.advanceTimersByTime(1);
-  await settle();
-  expect(socket.sent).toHaveLength(sent + 1);
-  const request = fromBinary(
-    PovInputRequestSchema,
-    assertDefined(socket.sent.at(-1), "No input"),
-  );
-  expect(request.events.map((event) => event.code)).toEqual([87, 65]);
-});
+    expect(request.events.map((event) => event.code)).toEqual([87, 65]);
+  }),
+);
 
-test("offline bots stop instead of reconnecting forever", async () => {
-  const state = fixture("offline");
-  await settle();
-  jest.advanceTimersByTime(60_000);
-  await settle();
-  expect(state.calls()).toBe(1);
-  expect(state.errors).toHaveLength(1);
-  expect(ConnectError.from(state.errors[0]).code).toBe(Code.FailedPrecondition);
-});
+effectTest("offline bots stop instead of reconnecting forever", () =>
+  Effect.gen(function* () {
+    const state = fixture("offline");
+    yield* settle;
+    jest.advanceTimersByTime(60_000);
+    yield* settle;
+    expect(state.calls()).toBe(1);
+    expect(state.errors).toHaveLength(1);
+    expect(ConnectError.from(state.errors[0]).code).toBe(
+      Code.FailedPrecondition,
+    );
+  }),
+);
 
-test("transient stream failures still reconnect with a fresh attempt", async () => {
-  const state = fixture("transient");
-  await settle();
-  expect(state.calls()).toBe(1);
-  jest.advanceTimersByTime(500);
-  await settle();
-  expect(state.calls()).toBe(2);
-  expect(state.errors).toHaveLength(0);
-  Socket.instances[0]?.open();
-  state.session.stop();
-});
+effectTest(
+  "transient stream failures still reconnect with a fresh attempt",
+  () =>
+    Effect.gen(function* () {
+      const state = fixture("transient");
+      yield* settle;
+      expect(state.calls()).toBe(1);
+      jest.advanceTimersByTime(500);
+      yield* settle;
+      expect(state.calls()).toBe(2);
+      expect(state.errors).toHaveLength(0);
+      Socket.instances[0]?.open();
+      state.session.stop();
+    }),
+);
 
-test("stopping during reconnect backoff prevents another RPC attempt", async () => {
-  const state = fixture("transient");
-  await settle();
-  state.session.stop();
-  jest.advanceTimersByTime(60_000);
-  await settle();
-  expect(state.calls()).toBe(1);
-  expect(state.errors).toHaveLength(0);
-});
+effectTest(
+  "stopping during reconnect backoff prevents another RPC attempt",
+  () =>
+    Effect.gen(function* () {
+      const state = fixture("transient");
+      yield* settle;
+      state.session.stop();
+      jest.advanceTimersByTime(60_000);
+      yield* settle;
+      expect(state.calls()).toBe(1);
+      expect(state.errors).toHaveLength(0);
+    }),
+);
 
-test("reconnecting releases the old socket and ignores its late callbacks", async () => {
-  const state = fixture("frame");
-  await settle();
-  const first = assertDefined(Socket.instances[0], "No first socket");
-  first.open();
-  state.session.requestKeyFrame();
-  const staleClose = assertDefined(first.onclose, "No close handler");
-  const staleOpen = assertDefined(first.onopen, "No open handler");
-  const firstInput = fromBinary(
-    PovInputRequestSchema,
-    assertDefined(first.sent[0], "No first input"),
-  );
-  assertDefined(first.onmessage, "No message handler")({ data: "9999" });
-  const sentBeforeReconnect = first.sent.length;
-  staleOpen();
-  state.session.requestKeyFrame();
-  expect(first.sent).toHaveLength(sentBeforeReconnect);
-  await settle();
-  expect(first.readyState).toBe(3);
-  expect(first.onmessage).toBeNull();
-  jest.advanceTimersByTime(500);
-  await settle();
-  expect(state.calls()).toBe(2);
-  const second = assertDefined(Socket.instances[1], "No second socket");
-  second.open();
-  state.session.requestKeyFrame();
-  const secondInput = fromBinary(
-    PovInputRequestSchema,
-    assertDefined(second.sent[0], "No second input"),
-  );
-  expect(secondInput.sessionId).not.toBe(firstInput.sessionId);
-  expect(secondInput.sequence).toBe(1n);
-  expect(secondInput.captured).toBe(false);
-  staleClose();
-  await settle();
-  jest.advanceTimersByTime(1000);
-  await settle();
-  expect(state.calls()).toBe(2);
-  expect(second.readyState).toBe(Socket.OPEN);
-  expect(state.errors).toHaveLength(0);
-});
+effectTest(
+  "reconnecting releases the old socket and ignores its late callbacks",
+  () =>
+    Effect.gen(function* () {
+      const state = fixture("frame");
+      yield* settle;
+      const first = assertDefined(Socket.instances[0], "No first socket");
+      first.open();
+      state.session.requestKeyFrame();
+      const staleClose = assertDefined(first.onclose, "No close handler");
+      const staleOpen = assertDefined(first.onopen, "No open handler");
+      const firstInput = fromBinary(
+        PovInputRequestSchema,
+        assertDefined(first.sent[0], "No first input"),
+      );
+      assertDefined(first.onmessage, "No message handler")({ data: "9999" });
+      const sentBeforeReconnect = first.sent.length;
+      staleOpen();
+      state.session.requestKeyFrame();
+      expect(first.sent).toHaveLength(sentBeforeReconnect);
+      yield* settle;
+      expect(first.readyState).toBe(3);
+      expect(first.onmessage).toBeNull();
+      jest.advanceTimersByTime(500);
+      yield* settle;
+      expect(state.calls()).toBe(2);
+      const second = assertDefined(Socket.instances[1], "No second socket");
+      second.open();
+      state.session.requestKeyFrame();
+      const secondInput = fromBinary(
+        PovInputRequestSchema,
+        assertDefined(second.sent[0], "No second input"),
+      );
+      expect(secondInput.sessionId).not.toBe(firstInput.sessionId);
+      expect(secondInput.sequence).toBe(1n);
+      expect(secondInput.captured).toBe(false);
+      staleClose();
+      yield* settle;
+      jest.advanceTimersByTime(1000);
+      yield* settle;
+      expect(state.calls()).toBe(2);
+      expect(second.readyState).toBe(Socket.OPEN);
+      expect(state.errors).toHaveLength(0);
+    }),
+);
 
-test("stopping before codec discovery finishes never opens a connection", async () => {
-  const state = fixture("frame");
-  state.session.stop();
-  await settle();
-  jest.advanceTimersByTime(60_000);
-  await settle();
-  expect(state.calls()).toBe(0);
-  expect(Socket.instances).toHaveLength(0);
-  expect(state.errors).toHaveLength(0);
-});
+effectTest(
+  "stopping before codec discovery finishes never opens a connection",
+  () =>
+    Effect.gen(function* () {
+      const state = fixture("frame");
+      state.session.stop();
+      yield* settle;
+      jest.advanceTimersByTime(60_000);
+      yield* settle;
+      expect(state.calls()).toBe(0);
+      expect(Socket.instances).toHaveLength(0);
+      expect(state.errors).toHaveLength(0);
+    }),
+);
