@@ -12,6 +12,10 @@ import {
 } from "effect";
 import { TestClock, TestConsole } from "effect/testing";
 
+import { runTestPromise } from "./run-test-promise.ts";
+
+export { runTestPromise };
+
 type TestServices = TestClock.TestClock | TestConsole.TestConsole;
 
 type Requirements<RS, ROut, T extends boolean> =
@@ -51,15 +55,6 @@ function toError(cause: Cause.Cause<unknown>): Error {
   const error = Cause.squash(cause);
   if (cause.reasons.length === 1 && error instanceof Error) return error;
   return new Error(Cause.pretty(cause), { cause });
-}
-
-/**
- * Runs an Effect where Bun or the code under test expects a Promise, such as a
- * test hook or a fake that must return one. A failure rejects with its error.
- */
-export function runTestPromise<A, E>(effect: Effect.Effect<A, E>): Promise<A> {
-  // oxlint-disable-next-line eslint/no-restricted-properties -- Bun's test runner and Promise-based fakes take Promises. Every Effect in the tests reaches them here.
-  return Effect.runPromise(effect);
 }
 
 function run<A, E, RS, ES, ROut, LE, T extends boolean>(

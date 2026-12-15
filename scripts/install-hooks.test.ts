@@ -1,151 +1,174 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import {
-  mkdtempSync,
-  readFileSync,
-  writeFileSync,
-  cpSync,
-  mkdirSync,
-  symlinkSync,
-  rmSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import test, { type TestContext } from "node:test";
-import { Config, Effect } from "effect";
+import { Effect, FileSystem, Path } from "effect";
+import { stringifyJson } from "../src/lib/json.ts";
+import { projectToolsEnv, runCommand } from "../src/tests/command.ts";
+import { effectNodeTest } from "./effect-node-test.ts";
 
 const project = fileURLToPath(new URL("../", import.meta.url));
-const installer = join(project, "scripts/install-hooks.ts");
-// The child processes get this environment with the project's tools first on PATH.
-const inheritedPath = Config.String("PATH").pipe(Config.withDefault(""));
-const env = {
-  ...process.env,
-  PATH: `${join(project, "node_modules/.bin")}${delimiter}${Effect.runSync(inheritedPath)}`,
-};
 // Each test runs Git, the installer, and Lefthook in child processes. Bun's
 // default 5 second test timeout is too short for them on a busy machine.
 const hookTimeout = 60_000;
-function run(cwd: string, command: string, args: readonly string[]) {
-  return spawnSync(command, args, { cwd, env, encoding: "utf8" });
-}
-function git(cwd: string, ...args: string[]): string {
-  const result = run(cwd, "git", args);
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  return result.stdout.trim();
-}
-function fixture(t: TestContext): string {
-  const cwd = mkdtempSync(join(tmpdir(), "lefthook-migration-"));
-  t.after(() => {
-    rmSync(cwd, { recursive: true, force: true });
+
+const run = (cwd: string, command: string, args: readonly string[]) =>
+  Effect.gen(function* () {
+    const env = yield* projectToolsEnv(project);
+    return yield* runCommand(command, args, { cwd, env });
   });
-  git(cwd, "init", "--initial-branch=main");
-  git(cwd, "config", "user.name", "Hook Test");
-  git(cwd, "config", "user.email", "hook-test@example.invalid");
-  git(cwd, "config", "commit.gpgsign", "false");
-  cpSync(join(project, "lefthook.yml"), join(cwd, "lefthook.yml"));
+
+const git = (cwd: string, ...args: string[]) =>
+  Effect.gen(function* () {
+    const result = yield* run(cwd, "git", args);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    return result.stdout.trim();
+  });
+
+const installer = Effect.map(Path.Path, (path) =>
+  path.join(project, "scripts/install-hooks.ts"),
+);
+
+const install = (cwd: string) =>
+  Effect.gen(function* () {
+    const script = yield* installer;
+    return yield* run(cwd, "node", [script]);
+  });
+
+const fixture = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const cwd = yield* fs.makeTempDirectoryScoped({
+    prefix: "lefthook-migration-",
+  });
+  yield* git(cwd, "init", "--initial-branch=main");
+  yield* git(cwd, "config", "user.name", "Hook Test");
+  yield* git(cwd, "config", "user.email", "hook-test@example.invalid");
+  yield* git(cwd, "config", "commit.gpgsign", "false");
+  yield* fs.copyFile(
+    path.join(project, "lefthook.yml"),
+    path.join(cwd, "lefthook.yml"),
+  );
   for (const config of [".oxlintrc.json", ".oxfmtrc.json"]) {
-    try {
-      cpSync(join(project, config), join(cwd, config));
-    } catch (error) {
-      if (
-        !(error instanceof Error && "code" in error) ||
-        error.code !== "ENOENT"
-      )
-        throw error;
-    }
+    const source = path.join(project, config);
+    if (yield* fs.exists(source))
+      yield* fs.copyFile(source, path.join(cwd, config));
   }
-  symlinkSync(join(project, "node_modules"), join(cwd, "node_modules"), "dir");
-  writeFileSync(
-    join(cwd, "package.json"),
-    JSON.stringify({
+  yield* fs.symlink(
+    path.join(project, "node_modules"),
+    path.join(cwd, "node_modules"),
+  );
+  yield* fs.writeFileString(
+    path.join(cwd, "package.json"),
+    stringifyJson({
       scripts: { knip: "knip" },
       devDependencies: { knip: "*" },
     }),
   );
-  writeFileSync(
-    join(cwd, "knip.json"),
-    JSON.stringify({ entry: ["src/*.ts"], project: ["src/*.ts"] }),
+  yield* fs.writeFileString(
+    path.join(cwd, "knip.json"),
+    stringifyJson({ entry: ["src/*.ts"], project: ["src/*.ts"] }),
   );
-  writeFileSync(join(cwd, ".gitignore"), "node_modules/\n");
-  mkdirSync(join(cwd, "src"));
+  yield* fs.writeFileString(path.join(cwd, ".gitignore"), "node_modules/\n");
+  yield* fs.makeDirectory(path.join(cwd, "src"));
   return cwd;
-}
+});
 
-test(
+effectNodeTest(
   "dependency preparation migrates the legacy Husky hook path",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const cwd = yield* fixture;
+      yield* git(cwd, "config", "core.hooksPath", ".husky/_");
+      const result = yield* install(cwd);
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+      const hooksPath = yield* run(cwd, "git", [
+        "config",
+        "--local",
+        "--get",
+        "core.hooksPath",
+      ]);
+      assert.equal(hooksPath.status, 1);
+      const hook = yield* fs.readFileString(
+        path.join(cwd, ".git/hooks/pre-commit"),
+      );
+      assert.match(hook, /lefthook/u);
+    }),
   { timeout: hookTimeout },
-  (t) => {
-    const cwd = fixture(t);
-    git(cwd, "config", "core.hooksPath", ".husky/_");
-    const result = run(cwd, "node", [installer]);
-    assert.equal(result.status, 0, result.stderr || result.stdout);
-    assert.equal(
-      run(cwd, "git", ["config", "--local", "--get", "core.hooksPath"]).status,
-      1,
-    );
-    assert.match(
-      readFileSync(join(cwd, ".git/hooks/pre-commit"), "utf8"),
-      /lefthook/u,
-    );
-  },
 );
 
-test(
+effectNodeTest(
   "dependency preparation preserves a custom hook path",
+  () =>
+    Effect.gen(function* () {
+      const cwd = yield* fixture;
+      yield* git(cwd, "config", "core.hooksPath", "custom-hooks");
+      yield* install(cwd);
+      const hooksPath = yield* git(cwd, "config", "--get", "core.hooksPath");
+      assert.equal(hooksPath, "custom-hooks");
+    }),
   { timeout: hookTimeout },
-  (t) => {
-    const cwd = fixture(t);
-    git(cwd, "config", "core.hooksPath", "custom-hooks");
-    run(cwd, "node", [installer]);
-    assert.equal(git(cwd, "config", "--get", "core.hooksPath"), "custom-hooks");
-  },
 );
 
-test(
+effectNodeTest(
   "a real commit formats a spaced filename and preserves its unstaged changes",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const cwd = yield* fixture;
+      const file = path.join(cwd, "src/hook sample.ts");
+      yield* fs.writeFileString(
+        file,
+        "export const first = 0;\n\nexport const second = 0;\n",
+      );
+      yield* git(cwd, "add", ".");
+      yield* git(cwd, "commit", "-m", "test: add hook fixture");
+      const installed = yield* install(cwd);
+      assert.equal(installed.status, 0, installed.stderr || installed.stdout);
+      yield* fs.writeFileString(
+        file,
+        "export const first=1;\n\nexport const second = 0;\n",
+      );
+      yield* git(cwd, "add", "src/hook sample.ts");
+      yield* fs.writeFileString(
+        file,
+        "export const first=1;\n\nexport const second = 2;\n",
+      );
+      yield* git(cwd, "commit", "-m", "test: format staged changes");
+      const committed = yield* git(cwd, "show", "HEAD:src/hook sample.ts");
+      assert.match(committed, /first = 1/u);
+      assert.match(committed, /second = 0/u);
+      const working = yield* fs.readFileString(file);
+      assert.match(working, /second = 2/u);
+      const unstaged = yield* git(cwd, "diff", "--", "src/hook sample.ts");
+      assert.match(unstaged, /second = 2/u);
+    }),
   { timeout: hookTimeout },
-  (t) => {
-    const cwd = fixture(t);
-    const file = join(cwd, "src/hook sample.ts");
-    writeFileSync(
-      file,
-      "export const first = 0;\n\nexport const second = 0;\n",
-    );
-    git(cwd, "add", ".");
-    git(cwd, "commit", "-m", "test: add hook fixture");
-    const installed = run(cwd, "node", [installer]);
-    assert.equal(installed.status, 0, installed.stderr || installed.stdout);
-    writeFileSync(file, "export const first=1;\n\nexport const second = 0;\n");
-    git(cwd, "add", "src/hook sample.ts");
-    writeFileSync(file, "export const first=1;\n\nexport const second = 2;\n");
-    git(cwd, "commit", "-m", "test: format staged changes");
-    const committed = git(cwd, "show", "HEAD:src/hook sample.ts");
-    assert.match(committed, /first = 1/u);
-    assert.match(committed, /second = 0/u);
-    assert.match(readFileSync(file, "utf8"), /second = 2/u);
-    assert.match(git(cwd, "diff", "--", "src/hook sample.ts"), /second = 2/u);
-  },
 );
 
-test(
+effectNodeTest(
   "a real commit rejects invalid staged syntax",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const cwd = yield* fixture;
+      const installed = yield* install(cwd);
+      assert.equal(installed.status, 0, installed.stderr || installed.stdout);
+      yield* fs.writeFileString(
+        path.join(cwd, "src/broken.ts"),
+        "export const broken = ;\n",
+      );
+      yield* git(cwd, "add", ".");
+      const result = yield* run(cwd, "git", [
+        "commit",
+        "-m",
+        "test: reject invalid syntax",
+      ]);
+      assert.notEqual(result.status, 0);
+      const head = yield* run(cwd, "git", ["rev-parse", "--verify", "HEAD"]);
+      assert.notEqual(head.status, 0);
+    }),
   { timeout: hookTimeout },
-  (t) => {
-    const cwd = fixture(t);
-    const installed = run(cwd, "node", [installer]);
-    assert.equal(installed.status, 0, installed.stderr || installed.stdout);
-    writeFileSync(join(cwd, "src/broken.ts"), "export const broken = ;\n");
-    git(cwd, "add", ".");
-    const result = run(cwd, "git", [
-      "commit",
-      "-m",
-      "test: reject invalid syntax",
-    ]);
-    assert.notEqual(result.status, 0);
-    assert.notEqual(
-      run(cwd, "git", ["rev-parse", "--verify", "HEAD"]).status,
-      0,
-    );
-  },
 );

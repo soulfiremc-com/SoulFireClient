@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
-import { delimiter, join } from "node:path";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { Config, Effect, Schema, Record as Rec } from "effect";
+import { Effect, FileSystem, Path, Schema, Record as Rec } from "effect";
+import { projectToolsEnv, runCommand } from "../src/tests/command.ts";
 import { effectTest } from "../src/tests/effect-test.ts";
 
 // Counts the exceptions to the shadcn lint rules. Each count may only go down.
@@ -64,18 +63,11 @@ const decodeRuleSetting = Schema.decodeUnknownEffect(ruleSettingSchema);
 const noOptions: RuleOptions = {};
 
 const project = fileURLToPath(new URL("../", import.meta.url));
-// Oxlint runs with the project's tools first on the inherited PATH.
-const inheritedPath = Config.String("PATH").pipe(Config.withDefault(""));
-
 const resolvedConfig = Effect.gen(function* () {
-  const inherited = yield* inheritedPath;
-  const result = spawnSync("oxlint", ["--print-config"], {
+  // Oxlint runs with the project's tools first on the inherited PATH.
+  const result = yield* runCommand("oxlint", ["--print-config"], {
     cwd: project,
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      PATH: `${join(project, "node_modules/.bin")}${delimiter}${inherited}`,
-    },
+    env: yield* projectToolsEnv(project),
   });
   assert.equal(result.status, 0, result.stderr);
   return yield* decodeConfig(result.stdout);
@@ -118,15 +110,19 @@ function measureApply(css: string) {
   };
 }
 
-function readCss(directory: string): string[] {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) return readCss(path);
-    return entry.name.endsWith(".css") ? [readFileSync(path, "utf8")] : [];
-  });
-}
+const readCss = Effect.fn("readCss")(function* (directory: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const entries = yield* fs.readDirectory(directory, { recursive: true });
+  return yield* Effect.forEach(
+    entries.filter((entry) => entry.endsWith(".css")),
+    (entry) => fs.readFileString(path.join(directory, entry)),
+    { concurrency: "unbounded" },
+  );
+});
 
 const measure = Effect.fn("measure")(function* (config: OxlintConfig) {
+  const path = yield* Path.Path;
   const overrides = (config.overrides ?? []).map((override) => ({
     files: override.files,
     shadcnRules: Rec.toEntries(override.rules ?? {}).filter(([name]) =>
@@ -176,48 +172,54 @@ const measure = Effect.fn("measure")(function* (config: OxlintConfig) {
       (entry) => entry !== "layout",
     ).length,
     unknownClassAllowEntries: unknownClasses.allow?.length ?? 0,
-    ...measureApply(readCss(join(project, "src")).join("\n")),
+    ...measureApply((yield* readCss(path.join(project, "src"))).join("\n")),
   };
   return measured;
 });
 
-effectTest("shadcn lint exceptions do not grow", () =>
-  Effect.gen(function* () {
-    const config = yield* resolvedConfig;
-    const actual = yield* measure(config);
-    const changes = Rec.toEntries(baseline).flatMap(([key, expected]) => {
-      const value = Rec.toEntries(actual).find(([name]) => name === key)?.[1];
-      if (value === undefined) return [`${key} has no measurement.`];
-      if (value > expected) {
-        return [
-          `${key} grew from ${expected} to ${value}. Fix the code instead.`,
-        ];
-      }
-      if (value < expected) {
-        return [
-          `${key} fell to ${value}. Lower its baseline from ${expected}.`,
-        ];
-      }
-      return [];
-    });
-    assert.deepEqual(changes, []);
-  }),
+effectTest(
+  "shadcn lint exceptions do not grow",
+  () =>
+    Effect.gen(function* () {
+      const config = yield* resolvedConfig;
+      const actual = yield* measure(config);
+      const changes = Rec.toEntries(baseline).flatMap(([key, expected]) => {
+        const value = Rec.toEntries(actual).find(([name]) => name === key)?.[1];
+        if (value === undefined) return [`${key} has no measurement.`];
+        if (value > expected) {
+          return [
+            `${key} grew from ${expected} to ${value}. Fix the code instead.`,
+          ];
+        }
+        if (value < expected) {
+          return [
+            `${key} fell to ${value}. Lower its baseline from ${expected}.`,
+          ];
+        }
+        return [];
+      });
+      assert.deepEqual(changes, []);
+    }),
+  { layer: NodeServices.layer },
 );
 
-effectTest("every restyle contract rejects arbitrary variants", () =>
-  Effect.gen(function* () {
-    const config = yield* resolvedConfig;
-    const options = yield* optionsOf(config.rules["shadcn/no-restyle"]);
-    assert.deepEqual(options.deny, requiredDeny);
-    const ownDeny = (options.contracts ?? [])
-      .filter((c) => c.deny !== undefined)
-      .map((c) => c.pattern);
-    assert.deepEqual(
-      ownDeny,
-      [],
-      "These contracts replace the shared deny list",
-    );
-  }),
+effectTest(
+  "every restyle contract rejects arbitrary variants",
+  () =>
+    Effect.gen(function* () {
+      const config = yield* resolvedConfig;
+      const options = yield* optionsOf(config.rules["shadcn/no-restyle"]);
+      assert.deepEqual(options.deny, requiredDeny);
+      const ownDeny = (options.contracts ?? [])
+        .filter((c) => c.deny !== undefined)
+        .map((c) => c.pattern);
+      assert.deepEqual(
+        ownDeny,
+        [],
+        "These contracts replace the shared deny list",
+      );
+    }),
+  { layer: NodeServices.layer },
 );
 
 test("@apply counts arbitrary values and raw palette colors", () => {

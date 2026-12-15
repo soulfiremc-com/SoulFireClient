@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { test } from "node:test";
+import { Effect } from "effect";
+import { Digest } from "effect/crypto";
+import { Base64 } from "effect/encoding";
+import { effectTest } from "../src/tests/effect-test.ts";
 import { hashInlineScriptsInCsp } from "./csp-inline-script-hashes";
 
 const themeScript =
@@ -18,13 +20,23 @@ const html = `<!doctype html>
   </head>
 </html>`;
 
-test("inline scripts are allowed by hash instead of 'unsafe-inline'", () => {
-  const hash = createHash("sha256").update(themeScript).digest("base64");
-  const result = hashInlineScriptsInCsp(html);
-  const policy = /content="([^"]*)"/u.exec(result)?.[1];
-  assert.equal(
-    policy,
-    `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://tc.soulfiremc.com 'sha256-${hash}'; style-src 'self' 'unsafe-inline'; object-src 'none';`,
-  );
-  assert.ok(result.includes(`<script>${themeScript}</script>`));
-});
+effectTest(
+  "inline scripts are allowed by hash instead of 'unsafe-inline'",
+  () =>
+    Effect.gen(function* () {
+      const digest = yield* Digest.Digest;
+      const bytes = yield* digest.digest(
+        Digest.sha256,
+        new TextEncoder().encode(themeScript),
+      );
+      const hash = Base64.encode(bytes);
+      const result = hashInlineScriptsInCsp(html);
+      const policy = /content="([^"]*)"/u.exec(result)?.[1];
+      assert.equal(
+        policy,
+        `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://tc.soulfiremc.com 'sha256-${hash}'; style-src 'self' 'unsafe-inline'; object-src 'none';`,
+      );
+      assert.ok(result.includes(`<script>${themeScript}</script>`));
+    }),
+  { layer: Digest.layerWebCrypto },
+);
