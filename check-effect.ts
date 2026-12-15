@@ -90,7 +90,9 @@ else if (process.argv.includes("--prune")) {
 // list must match the baseline, so a cleared file is checked by both passes.
 const migrationRules = [
   "effecttsgo/async-function",
+  "effecttsgo/crypto-random-uuid",
   "effecttsgo/global-console",
+  "effecttsgo/global-date",
   "effecttsgo/global-json",
   "effecttsgo/global-timers",
   "effecttsgo/new-promise",
