@@ -9,6 +9,7 @@ import {
   type RestartBotsRequest,
   type SetBotsDesiredStateRequest,
 } from "@/generated/soulfire/bot_pb";
+import { deferred, type TestDeferred } from "@/tests/deferred";
 
 // i18n.ts and posthog.ts need Vite build-time globals. This matches the mocks
 // in web-rpc.test.ts, because bun keeps module mocks for the whole process.
@@ -29,10 +30,7 @@ const { paletteOperationAtom, paletteOperationPendingAtom } =
 const { botMenuActionAtom, restartFailureGroupAtom, stopBotsAtom } =
   await import("./bot-state-atoms.ts");
 
-const settle = () =>
-  new Promise((resolve) => {
-    setTimeout(resolve, 10);
-  });
+const settle = () => Effect.runPromise(Effect.sleep(10));
 
 function makeRegistry(transport: Transport) {
   return AtomRegistry.make({
@@ -48,12 +46,12 @@ function makeRegistry(transport: Transport) {
 /** A bot service whose requests wait until the test releases them. */
 function gatedBotService() {
   const order: string[] = [];
-  const gates: (() => void)[] = [];
+  const gates: TestDeferred[] = [];
   const gate = async (name: string) => {
     order.push(`start ${name}`);
-    await new Promise<void>((resolve) => {
-      gates.push(resolve);
-    });
+    const held = deferred();
+    gates.push(held);
+    await held.promise;
     order.push(`end ${name}`);
   };
   const transport = createRouterTransport((router) => {
@@ -72,7 +70,7 @@ function gatedBotService() {
   });
   const releaseNext = async () => {
     await settle();
-    gates.shift()?.();
+    gates.shift()?.resolve();
     await settle();
   };
   return { transport, order, releaseNext };

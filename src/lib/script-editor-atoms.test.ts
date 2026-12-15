@@ -10,10 +10,7 @@ import {
   type ScriptActivation,
 } from "./script-editor-atoms";
 
-const settle = (ms = 0) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
+const settle = (ms = 0) => Effect.runPromise(Effect.sleep(ms));
 
 function mounted(atom: Atom.Atom<unknown>) {
   const registry = AtomRegistry.make();

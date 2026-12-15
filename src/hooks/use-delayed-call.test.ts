@@ -1,11 +1,9 @@
 import { expect, test } from "bun:test";
 import { AtomRegistry } from "effect/reactivity";
 import { makeDelayedCallAtom } from "./use-delayed-call.ts";
+import { Effect } from "effect";
 
-const wait = (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
+const wait = (ms: number) => Effect.runPromise(Effect.sleep(ms));
 
 test("a new call replaces the waiting one", async () => {
   const registry = AtomRegistry.make();

@@ -4,10 +4,7 @@ import { Effect, Option } from "effect";
 import { AsyncResult, AtomRegistry } from "effect/reactivity";
 import { makeCatalogAtom } from "./provider-catalog-atoms.ts";
 
-const settle = () =>
-  new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
+const settle = () => Effect.runPromise(Effect.yieldNow);
 
 test("a written catalog clears a failed load, and a refresh loads it again", async () => {
   let loads = 0;

@@ -22,6 +22,8 @@ export function deferred<A = void, E extends Error = Error>() {
   };
 }
 
+export type TestDeferred<A = void> = ReturnType<typeof deferred<A>>;
+
 /** Resolves when the signal aborts, such as when a client cancels a stream. */
 export const untilAborted = (signal: AbortSignal) =>
   Effect.callback<undefined>((resume) => {

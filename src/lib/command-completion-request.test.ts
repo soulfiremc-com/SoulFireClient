@@ -13,10 +13,7 @@ import {
   makeCommandCompletionAtom,
 } from "./command-completion-request";
 
-const settle = (ms = 0) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
+const settle = (ms = 0) => Effect.runPromise(Effect.sleep(ms));
 
 const suggestions = () => [create(CommandCompletionSchema)];
 

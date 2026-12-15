@@ -10,6 +10,7 @@ import {
   type BotSetContainerTextRequest,
   ClickType,
 } from "@/generated/soulfire/bot_pb";
+import { deferred, type TestDeferred } from "@/tests/deferred";
 
 // i18n.ts and posthog.ts need Vite build-time globals. This matches the mocks
 // in web-rpc.test.ts, because bun keeps module mocks for the whole process.
@@ -28,10 +29,7 @@ const { botContainerScope, containerScopeKey } =
   await import("@/lib/operation-scope.ts");
 const { containerActionAtom } = await import("./bot-inventory-atoms.ts");
 
-const settle = () =>
-  new Promise((resolve) => {
-    setTimeout(resolve, 10);
-  });
+const settle = () => Effect.runPromise(Effect.sleep(10));
 
 function makeRegistry(transport: Transport) {
   return AtomRegistry.make({
@@ -47,12 +45,12 @@ function makeRegistry(transport: Transport) {
 /** A bot service whose container actions wait until the test releases them. */
 function gatedBotService(options?: { rejectClicks?: boolean }) {
   const order: string[] = [];
-  const gates: (() => void)[] = [];
+  const gates: TestDeferred[] = [];
   const gate = async (name: string) => {
     order.push(`start ${name}`);
-    await new Promise<void>((resolve) => {
-      gates.push(resolve);
-    });
+    const held = deferred();
+    gates.push(held);
+    await held.promise;
     order.push(`end ${name}`);
   };
   const transport = createRouterTransport((router) => {
@@ -75,7 +73,7 @@ function gatedBotService(options?: { rejectClicks?: boolean }) {
   });
   const releaseNext = async () => {
     await settle();
-    gates.shift()?.();
+    gates.shift()?.resolve();
     await settle();
   };
   return { transport, order, releaseNext };
@@ -89,12 +87,10 @@ test("actions in one menu run in order and a text change waits for its refresh",
   const registry = makeRegistry(server.transport);
   const atom = containerActionAtom(bot);
   registry.mount(atom);
-  let finishRefresh!: () => void;
+  const refresh = deferred();
   const refetchText = () => {
     server.order.push("refetch");
-    return new Promise<void>((resolve) => {
-      finishRefresh = resolve;
-    });
+    return refresh.promise;
   };
 
   registry.set(atom, {
@@ -123,7 +119,7 @@ test("actions in one menu run in order and a text change waits for its refresh",
     "end text anvil Sword",
     "refetch",
   ]);
-  finishRefresh();
+  refresh.resolve();
   await server.releaseNext();
 
   expect(server.order).toEqual([

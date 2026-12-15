@@ -9,25 +9,14 @@ import {
   type PaletteIndexSource,
   paletteIndexStatuses,
 } from "./command-palette-index";
+import { Effect } from "effect";
+import { deferred, pending } from "@/tests/deferred";
 
-function deferred() {
-  let resolvePromise!: () => void;
-  let rejectPromise!: (reason: unknown) => void;
-  const promise = new Promise<void>((resolve, reject) => {
-    resolvePromise = resolve;
-    rejectPromise = reject;
-  });
-  return { promise, resolve: resolvePromise, reject: rejectPromise };
-}
-
-const hang = () => new Promise<never>(() => {});
+const hang = () => pending();
 const fetchHanging = (key: string) => (client: QueryClient) =>
   client.fetchQuery({ queryKey: ["index-test", key], queryFn: hang });
 
-const settle = () =>
-  new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
+const settle = () => Effect.runPromise(Effect.yieldNow);
 
 function source(
   id: string,

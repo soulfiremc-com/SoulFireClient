@@ -14,6 +14,7 @@ import {
   DeactivateScriptResponseSchema,
   ScriptService,
 } from "@/generated/soulfire/script_pb";
+import { deferred, type TestDeferred } from "@/tests/deferred";
 
 // i18n.ts and posthog.ts need Vite build-time globals. This matches the mocks
 // in web-rpc.test.ts, because bun keeps module mocks for the whole process.
@@ -31,10 +32,7 @@ const { appRuntime, ServerTransport } = await import("@/lib/atom-runtime.ts");
 const { deleteScriptAtom, pauseScriptAtom, pendingScriptTargetAtom } =
   await import("./script-action-atoms.ts");
 
-const settle = () =>
-  new Promise((resolve) => {
-    setTimeout(resolve, 10);
-  });
+const settle = () => Effect.runPromise(Effect.sleep(10));
 
 function makeRegistry(transport: Transport) {
   return AtomRegistry.make({
@@ -53,13 +51,13 @@ const lastToast = () => {
 };
 
 test("the pending pause target follows the latest call until every pause settles", async () => {
-  const pending = new Map<string, () => void>();
+  const pending = new Map<string, TestDeferred>();
   const transport = createRouterTransport((router) => {
     router.service(ScriptService, {
       deactivateScript: async (request) => {
-        await new Promise<void>((resolve) => {
-          pending.set(request.scriptId, resolve);
-        });
+        const held = deferred();
+        pending.set(request.scriptId, held);
+        await held.promise;
         return create(DeactivateScriptResponseSchema);
       },
     });
@@ -87,10 +85,10 @@ test("the pending pause target follows the latest call until every pause settles
   ).toBeUndefined();
 
   await settle();
-  pending.get("second")?.();
+  pending.get("second")?.resolve();
   await settle();
   expect(registry.get(target)).toBe("second");
-  pending.get("first")?.();
+  pending.get("first")?.resolve();
   await settle();
 
   expect(registry.get(target)).toBeUndefined();
@@ -99,13 +97,11 @@ test("the pending pause target follows the latest call until every pause settles
 
 test("a failed deletion clears its target, logs and shows the delete error", async () => {
   const logged = spyOn(console, "error").mockReturnValue(undefined);
-  let reject!: () => void;
+  const held = deferred();
   const transport = createRouterTransport((router) => {
     router.service(ScriptService, {
       deleteScript: async () => {
-        await new Promise<void>((resolve) => {
-          reject = resolve;
-        });
+        await held.promise;
         throw new ConnectError("Gone", Code.NotFound);
       },
     });
@@ -122,7 +118,7 @@ test("a failed deletion clears its target, logs and shows the delete error", asy
   registry.set(remove, { queryClient: new QueryClient(), scriptId: "old" });
   expect(registry.get(target)).toBe("old");
   await settle();
-  reject();
+  held.resolve();
   await settle();
 
   expect(registry.get(target)).toBeUndefined();

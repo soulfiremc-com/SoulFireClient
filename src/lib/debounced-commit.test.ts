@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DebouncedCommit, flushWhenPageHides } from "./debounced-commit";
+import { Effect } from "effect";
 
-const wait = async (ms: number) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
+const wait = (ms: number) => Effect.runPromise(Effect.sleep(ms));
 
 test("rapid edits commit only the latest value after the pause", async () => {
   const commits: string[] = [];
