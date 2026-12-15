@@ -146,13 +146,6 @@
   "src/stores/script-editor-store.test.ts#crypto-random-uuid": 2,
   "src/stores/terminal-log-store.test.ts#async-function": 25,
   "src/stores/terminal-log-store.test.ts#node-builtin-import": 1,
-  "src/tests/deferred.test.ts#async-function": 4,
-  "src/tests/deferred.ts#runtime-execution": 3,
-  "src/tests/effect-test.test.ts#async-function": 4,
-  "src/tests/effect-test.test.ts#node-builtin-import": 1,
-  "src/tests/effect-test.ts#async-function": 3,
-  "src/tests/effect-test.ts#runtime-execution": 3,
   "src/tests/fake-time.ts#async-function": 1,
-  "src/tests/fake-time.ts#node-builtin-import": 1,
-  "src/tests/toasts.ts#runtime-execution": 1
+  "src/tests/fake-time.ts#node-builtin-import": 1
 }

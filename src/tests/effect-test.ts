@@ -1,6 +1,15 @@
 import { afterAll, beforeAll, describe, onTestFinished, test } from "bun:test";
 
-import { Cause, Context, Effect, Exit, Layer, Scope } from "effect";
+import {
+  Cause,
+  Context,
+  Deferred,
+  Effect,
+  Exit,
+  Fiber,
+  Layer,
+  Scope,
+} from "effect";
 import { TestClock, TestConsole } from "effect/testing";
 
 type TestServices = TestClock.TestClock | TestConsole.TestConsole;
@@ -44,7 +53,16 @@ function toError(cause: Cause.Cause<unknown>): Error {
   return new Error(Cause.pretty(cause), { cause });
 }
 
-async function run<A, E, RS, ES, ROut, LE, T extends boolean>(
+/**
+ * Runs an Effect where Bun or the code under test expects a Promise, such as a
+ * test hook or a fake that must return one. A failure rejects with its error.
+ */
+export function runTestPromise<A, E>(effect: Effect.Effect<A, E>): Promise<A> {
+  // oxlint-disable-next-line eslint/no-restricted-properties -- Bun's test runner and Promise-based fakes take Promises. Every Effect in the tests reaches them here.
+  return Effect.runPromise(effect);
+}
+
+function run<A, E, RS, ES, ROut, LE, T extends boolean>(
   services: Services<RS, ES>,
   self: () => Effect.Effect<A, E, Requirements<RS, ROut, T>>,
   options: EffectTestOptions<ROut, LE, RS, T>,
@@ -61,22 +79,33 @@ async function run<A, E, RS, ES, ROut, LE, T extends boolean>(
       Effect.provideContext(Context.merge(shared, local)),
     );
   }).pipe(Effect.scoped);
-  const controller = new AbortController();
-  const exit = Effect.runPromiseExit(
-    // The body type only allows services that the scope, the shared layer and the test layers provide.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, effecttsgo/unsafe-effect-type-assertion -- TypeScript cannot reduce the excluded generic services to never.
-    program as Effect.Effect<A, E | ES | LE>,
-    { signal: controller.signal },
-  );
+  const started = Deferred.makeUnsafe<Fiber.Fiber<A, E | ES | LE>>();
+  let finished = false;
   // Bun stops waiting for a test that timed out. Interrupt it and wait for its finalizers.
-  onTestFinished(async () => {
-    controller.abort();
-    await exit;
+  onTestFinished(() => {
+    finished = true;
+    return runTestPromise(
+      started.pipe(Deferred.await, Effect.flatMap(Fiber.interrupt)),
+    );
   });
-  const result = await exit;
-  // After a timeout Bun already failed the test, so the interruption is not reported again.
-  if (Exit.isFailure(result) && !controller.signal.aborted)
-    throw toError(result.cause);
+  return runTestPromise(
+    Effect.forkDetach(
+      // The body type only allows services that the scope, the shared layer and the test layers provide.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion, effecttsgo/unsafe-effect-type-assertion -- TypeScript cannot reduce the excluded generic services to never.
+      program as Effect.Effect<A, E | ES | LE>,
+      // Start the body now, so an interrupt right after the test ends still runs its finalizers.
+      { startImmediately: true },
+    ).pipe(
+      Effect.tap((fiber) => Deferred.succeed(started, fiber)),
+      Effect.flatMap(Fiber.await),
+      Effect.flatMap((result) =>
+        // After a timeout Bun already failed the test, so the interruption is not reported again.
+        Exit.isFailure(result) && !finished
+          ? result.cause.pipe(toError, Effect.die)
+          : Effect.void,
+      ),
+    ),
+  );
 }
 
 /** Runs an Effect test body in a scope. Bun's timeout or the test end interrupts it. */
@@ -155,13 +184,17 @@ export function effectDescribe<RS, E>(
     let services: Services<RS, E> = Effect.die(
       new Error(`The layer of "${name}" is not built.`),
     );
-    beforeAll(async () => {
-      services = await layer.pipe(
-        Layer.buildWithScope(scope),
-        Effect.runPromiseExit,
-      );
-    });
-    afterAll(() => Effect.runPromise(Scope.close(scope, Exit.void)));
+    beforeAll(() =>
+      runTestPromise(
+        Effect.gen(function* () {
+          services = yield* layer.pipe(
+            Layer.buildWithScope(scope),
+            Effect.exit,
+          );
+        }),
+      ),
+    );
+    afterAll(() => runTestPromise(Scope.close(scope, Exit.void)));
     body(make(Effect.suspend(() => services)));
   });
 }

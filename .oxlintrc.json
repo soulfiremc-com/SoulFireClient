@@ -1529,12 +1529,7 @@
         "src/routes/_dashboard/user/-admin.test.ts",
         "src/stores/script-editor-store.test.ts",
         "src/stores/terminal-log-store.test.ts",
-        "src/tests/deferred.test.ts",
-        "src/tests/deferred.ts",
-        "src/tests/effect-test.test.ts",
-        "src/tests/effect-test.ts",
-        "src/tests/fake-time.ts",
-        "src/tests/toasts.ts"
+        "src/tests/fake-time.ts"
       ],
       "rules": {
         "effecttsgo/async-function": "off",

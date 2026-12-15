@@ -1,19 +1,12 @@
-import { Effect } from "effect";
 import { toast } from "sonner";
 
 // Sonner announces dismissals on the next frame. Bun has no frames.
 if (!("requestAnimationFrame" in globalThis)) {
   Object.assign(globalThis, {
     requestAnimationFrame: (callback: FrameRequestCallback) => {
-      Effect.runFork(
-        Effect.yieldNow.pipe(
-          Effect.andThen(
-            Effect.sync(() => {
-              callback(performance.now());
-            }),
-          ),
-        ),
-      );
+      queueMicrotask(() => {
+        callback(performance.now());
+      });
       return 0;
     },
   });
