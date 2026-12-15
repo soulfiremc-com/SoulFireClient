@@ -1,13 +1,12 @@
 {
   "overview": {
-    "welcome": "Witamy ponownie, {{name}}🧙",
     "serverMetrics": {
       "sectionTitle": "Metryki serwera",
       "summary": {
         "cpu": "CPU",
         "heapUsed": "Użycie sterty",
         "threads": "Wątki",
-        "botsOnline": "Połączone boty",
+        "botsOnline": "",
         "uptime": "Czas działania"
       },
       "cpuUsage": {
@@ -28,34 +27,39 @@
         "used": "Używana",
         "committed": "Zarezerwowana",
         "max": "Maks.",
-        "total": "Łącznie",
-        "daemon": "Daemon",
+        "total": "Razem",
+        "daemon": "",
         "online": "Połączono"
-      }
+      },
+      "collecting": "",
+      "peak": ""
     },
-    "instancesChart": {
-      "title": "Wszystkie instancje na tym serwerze",
-      "instances": "Instancje",
-      "label": {
-        "state": "Stan",
-        "active": "Aktywny",
-        "stopped": "Zatrzymana",
-        "other": "Inne"
-      }
-    },
-    "usersChart": {
-      "title": "Wszyscy użytkownicy na tym serwerze",
+    "stats": {
       "users": "Użytkownicy",
-      "label": {
-        "role": "Role",
-        "user": "Użytkownik",
-        "admin": "Administrator",
-        "other": "Inne"
-      }
+      "projects": "Instancje",
+      "admins_one": "",
+      "admins_few": "",
+      "admins_many": "",
+      "admins_other": "",
+      "active_one": "",
+      "active_few": "",
+      "active_many": "",
+      "active_other": ""
+    },
+    "server": {
+      "running": "",
+      "uptime": "",
+      "cores_one": "",
+      "cores_few": "",
+      "cores_many": "",
+      "cores_other": ""
     }
   },
   "users": {
-    "filterPlaceholder": "Filtruj użytkowników...",
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
     "baseUserDialog": {
       "form": {
         "username": {
@@ -80,6 +84,25 @@
         }
       }
     },
+    "addUser": "Dodaj użytkownika",
+    "actions": {
+      "edit": "Edytuj",
+      "editLabel": "",
+      "impersonate": "Podszyj się",
+      "impersonateLabel": ""
+    },
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
+    "stats": {
+      "total": "Użytkownicy",
+      "admins": "",
+      "users": "",
+      "share": "",
+      "recent": "",
+      "recentDetail": ""
+    },
     "addUserDialog": {
       "title": "Dodaj nowego użytkownika",
       "description": "Dodaj nowego użytkownika do tego serwera",
@@ -89,7 +112,7 @@
       }
     },
     "updateUserDialog": {
-      "title": "Aktualizuj użytkownika",
+      "title": "Edytuj użytkownika",
       "description": "Zaktualizuj informacje o użytkowniku",
       "form": {
         "cancel": "Anuluj",
@@ -109,13 +132,30 @@
     },
     "removeToast": {
       "loading": "Usuwanie użytkowników...",
-      "success": "Użytkownicy zostali usunięci",
-      "error": "Nie udało się usunąć użytkowników"
+      "partial": "",
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": "",
+      "error_one": "",
+      "error_few": "",
+      "error_many": "",
+      "error_other": ""
     },
     "invalidateToast": {
       "loading": "Wylogowywanie użytkowników...",
-      "success": "Wylogowano użytkowników",
-      "error": "Nie udało się wylogować użytkowników"
+      "partial": "",
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": "",
+      "error_one": "",
+      "error_few": "",
+      "error_many": "",
+      "error_other": ""
+    },
+    "impersonateToast": {
+      "error": ""
     },
     "table": {
       "username": "Nazwa użytkownika",
@@ -137,20 +177,20 @@
       "copyUserId": "Kopiuj ID użytkownika"
     },
     "removeDialog": {
+      "description": "To trwale usunie wybranych użytkowników i ich dostęp. Tej operacji nie można cofnąć.",
+      "confirm": "Usuń użytkowników",
       "title_one": "Usunąć {{count}} użytkownika?",
       "title_few": "Usunąć {{count}} użytkowników?",
       "title_many": "Usunąć {{count}} użytkowników?",
-      "title_other": "Usunąć {{count}} użytkownika?",
-      "description": "To trwale usunie wybranych użytkowników i ich dostęp. Tej operacji nie można cofnąć.",
-      "confirm": "Usuń użytkowników"
+      "title_other": "Usunąć {{count}} użytkownika?"
     },
     "invalidateDialog": {
+      "description": "To zakończy wszystkie sesje i tokeny wybranych użytkowników. Będą musieli zalogować się ponownie.",
+      "confirm": "Wyloguj użytkowników",
       "title_one": "Wylogować {{count}} użytkownika?",
       "title_few": "Wylogować {{count}} użytkowników?",
       "title_many": "Wylogować {{count}} użytkowników?",
-      "title_other": "Wylogować {{count}} użytkownika?",
-      "description": "To zakończy wszystkie sesje i tokeny wybranych użytkowników. Będą musieli zalogować się ponownie.",
-      "confirm": "Wyloguj użytkowników"
+      "title_other": "Wylogować {{count}} użytkownika?"
     }
   }
 }

@@ -1,13 +1,12 @@
 {
   "overview": {
-    "welcome": "ยินดีต้อนรับกลับ, {{name}} 🧙",
     "serverMetrics": {
       "sectionTitle": "เมตริกเซิร์ฟเวอร์",
       "summary": {
         "cpu": "หน่วยประมวลผลกลาง (CPU)",
         "heapUsed": "หน่วยความจำ Heap ที่ใช้ไป",
         "threads": "เธรด",
-        "botsOnline": "บอทที่เชื่อมต่อ",
+        "botsOnline": "",
         "uptime": "ระยะเวลาทำงาน"
       },
       "cpuUsage": {
@@ -28,34 +27,30 @@
         "used": "ใช้อยู่",
         "committed": "จองไว้",
         "max": "สูงสุด",
-        "total": "ทั้งหมด",
-        "daemon": "Daemon",
+        "total": "รวม",
+        "daemon": "",
         "online": "เชื่อมต่อแล้ว"
-      }
+      },
+      "collecting": "",
+      "peak": ""
     },
-    "instancesChart": {
-      "title": "อินสแตนซ์ทั้งหมดบนเซิร์ฟเวอร์นี้",
-      "instances": "อินสแตนซ์",
-      "label": {
-        "state": "สถานะ",
-        "active": "ใช้งานอยู่",
-        "stopped": "หยุดแล้ว",
-        "other": "อื่น ๆ"
-      }
-    },
-    "usersChart": {
-      "title": "ผู้ใช้ทั้งหมดบนเซิร์ฟเวอร์นี้",
+    "stats": {
       "users": "ผู้ใช้",
-      "label": {
-        "role": "บทบาท",
-        "user": "ผู้ใช้",
-        "admin": "แอดมิน",
-        "other": "อื่น ๆ"
-      }
+      "projects": "อินสแตนซ์",
+      "admins_other": "",
+      "active_other": ""
+    },
+    "server": {
+      "running": "",
+      "uptime": "",
+      "cores_other": ""
     }
   },
   "users": {
-    "filterPlaceholder": "กรองผู้ใช้...",
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
     "baseUserDialog": {
       "form": {
         "username": {
@@ -80,6 +75,25 @@
         }
       }
     },
+    "addUser": "เพิ่มผู้ใช้",
+    "actions": {
+      "edit": "แก้ไข",
+      "editLabel": "",
+      "impersonate": "สวมรอยเป็นผู้ใช้นี้",
+      "impersonateLabel": ""
+    },
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
+    "stats": {
+      "total": "ผู้ใช้",
+      "admins": "",
+      "users": "",
+      "share": "",
+      "recent": "",
+      "recentDetail": ""
+    },
     "addUserDialog": {
       "title": "เพิ่มผู้ใช้ใหม่",
       "description": "เพิ่มผู้ใช้ใหม่ในเซิร์ฟเวอร์นี้",
@@ -89,7 +103,7 @@
       }
     },
     "updateUserDialog": {
-      "title": "อัปเดตผู้ใช้",
+      "title": "แก้ไขผู้ใช้",
       "description": "อัปเดตข้อมูลของผู้ใช้",
       "form": {
         "cancel": "ยกเลิก",
@@ -109,13 +123,18 @@
     },
     "removeToast": {
       "loading": "กำลังลบผู้ใช้...",
-      "success": "ลบผู้ใช้แล้ว",
-      "error": "ไม่สามารถลบผู้ใช้ได้"
+      "partial": "",
+      "success_other": "",
+      "error_other": ""
     },
     "invalidateToast": {
       "loading": "กำลังออกจากระบบผู้ใช้...",
-      "success": "ออกจากระบบผู้ใช้แล้ว",
-      "error": "ไม่สามารถออกจากระบบผู้ใช้ได้"
+      "partial": "",
+      "success_other": "",
+      "error_other": ""
+    },
+    "impersonateToast": {
+      "error": ""
     },
     "table": {
       "username": "ชื่อผู้ใช้",
@@ -137,14 +156,14 @@
       "copyUserId": "คัดลอก User ID"
     },
     "removeDialog": {
-      "title_other": "ลบผู้ใช้ {{count}} คนหรือไม่",
       "description": "การดำเนินการนี้จะลบผู้ใช้ที่เลือกและสิทธิ์เข้าถึงอย่างถาวร คุณไม่สามารถย้อนกลับได้",
-      "confirm": "ลบผู้ใช้"
+      "confirm": "ลบผู้ใช้",
+      "title_other": "ลบผู้ใช้ {{count}} คนหรือไม่"
     },
     "invalidateDialog": {
-      "title_other": "ออกจากระบบผู้ใช้ {{count}} คนหรือไม่",
       "description": "การดำเนินการนี้จะสิ้นสุดทุกเซสชันและโทเค็นของผู้ใช้ที่เลือก ผู้ใช้ต้องเข้าสู่ระบบอีกครั้ง",
-      "confirm": "ออกจากระบบผู้ใช้"
+      "confirm": "ออกจากระบบผู้ใช้",
+      "title_other": "ออกจากระบบผู้ใช้ {{count}} คนหรือไม่"
     }
   }
 }

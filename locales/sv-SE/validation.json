@@ -33,7 +33,10 @@
   "url": "Ange en giltig URL.",
   "jwt": "Ange en giltig token.",
   "emailTooLong": "Använd högst 255 tecken.",
-  "jarSource": "Välj den officiella servern eller en anpassad jar.",
   "generationMode": "Välj hur befintliga konton ska hanteras.",
-  "userRole": "Välj en roll."
+  "userRole": "Välj en roll.",
+  "serverUrl": "",
+  "pattern": "",
+  "minLength_one": "",
+  "minLength_other": ""
 }

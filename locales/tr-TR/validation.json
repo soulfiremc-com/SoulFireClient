@@ -33,7 +33,10 @@
   "url": "Geçerli bir URL girin.",
   "jwt": "Geçerli bir jeton girin.",
   "emailTooLong": "En fazla 255 karakter kullanın.",
-  "jarSource": "Resmi sunucuyu veya özel bir jar dosyasını seçin.",
   "generationMode": "Mevcut hesapların nasıl ele alınacağını seçin.",
-  "userRole": "Bir rol seçin."
+  "userRole": "Bir rol seçin.",
+  "serverUrl": "",
+  "pattern": "",
+  "minLength_one": "",
+  "minLength_other": ""
 }

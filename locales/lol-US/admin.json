@@ -1,13 +1,12 @@
 {
   "overview": {
-    "welcome": "WELCUM BAK, {{name}} 🧙",
     "serverMetrics": {
       "sectionTitle": "Servur Metrikzz!",
       "summary": {
         "cpu": "CPUZ",
         "heapUsed": "Heap UZED",
         "threads": "THR3DZ",
-        "botsOnline": "Botz catnectd",
+        "botsOnline": "",
         "uptime": "UPTAIM"
       },
       "cpuUsage": {
@@ -23,39 +22,38 @@
         "title": "Botz catnectd (all instances)"
       },
       "legend": {
-        "process": "Process",
+        "process": "",
         "system": "Sistem",
         "used": "Uzed",
         "committed": "Committd",
-        "max": "Max",
-        "total": "Totul",
-        "daemon": "Daemon",
+        "max": "",
+        "total": "Totalz",
+        "daemon": "",
         "online": "Catnectd"
-      }
+      },
+      "collecting": "",
+      "peak": ""
     },
-    "instancesChart": {
-      "title": "Total instansz on dis server",
-      "instances": "Instances",
-      "label": {
-        "state": "Stait",
-        "active": "Actiev",
-        "stopped": "Stopped",
-        "other": "Othr"
-      }
-    },
-    "usersChart": {
-      "title": "Total hoomans on dis server",
+    "stats": {
       "users": "Hoomans",
-      "label": {
-        "role": "Roel",
-        "user": "Uzer",
-        "admin": "Admin",
-        "other": "Othr"
-      }
+      "projects": "Instances",
+      "admins_one": "",
+      "admins_other": "",
+      "active_one": "",
+      "active_other": ""
+    },
+    "server": {
+      "running": "",
+      "uptime": "",
+      "cores_one": "",
+      "cores_other": ""
     }
   },
   "users": {
-    "filterPlaceholder": "Filtur hoomans...",
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
     "baseUserDialog": {
       "form": {
         "username": {
@@ -80,6 +78,25 @@
         }
       }
     },
+    "addUser": "AD Hooman",
+    "actions": {
+      "edit": "Editsie",
+      "editLabel": "",
+      "impersonate": "Impurrrsonaet",
+      "impersonateLabel": ""
+    },
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
+    "stats": {
+      "total": "Hoomans",
+      "admins": "",
+      "users": "",
+      "share": "",
+      "recent": "",
+      "recentDetail": ""
+    },
     "addUserDialog": {
       "title": "Ad a new hooman",
       "description": "Ad a new hooman to dis server",
@@ -89,7 +106,7 @@
       }
     },
     "updateUserDialog": {
-      "title": "Updet hooman",
+      "title": "Edits Usr",
       "description": "Updet da hooman's info",
       "form": {
         "cancel": "cancel k?",
@@ -109,13 +126,22 @@
     },
     "removeToast": {
       "loading": "Remuvin hoomans...",
-      "success": "Hoomans remuved!",
-      "error": "Fayld to remuv hoomans"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
     },
     "invalidateToast": {
       "loading": "Loggin hoomans owt...",
-      "success": "Hoomans loggd owt!",
-      "error": "Fayld to log owt hoomans"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
+    },
+    "impersonateToast": {
+      "error": ""
     },
     "table": {
       "username": "Usernamez",
@@ -137,16 +163,16 @@
       "copyUserId": "Coppy Usr ID"
     },
     "removeDialog": {
-      "title_one": "Remoov {{count}} hooman?",
-      "title_other": "Remoov {{count}} hoomanz?",
       "description": "Dis deletz teh picked hoomanz an their access 4evr. U cant undo dis.",
-      "confirm": "Remoov hoomanz"
+      "confirm": "Remoov hoomanz",
+      "title_one": "Remoov {{count}} hooman?",
+      "title_other": "Remoov {{count}} hoomanz?"
     },
     "invalidateDialog": {
-      "title_one": "Sign out {{count}} hooman?",
-      "title_other": "Sign out {{count}} hoomanz?",
       "description": "Dis endz evry seshun an token ov teh picked hoomanz. Dey must sign in agen.",
-      "confirm": "Sign out hoomanz"
+      "confirm": "Sign out hoomanz",
+      "title_one": "Sign out {{count}} hooman?",
+      "title_other": "Sign out {{count}} hoomanz?"
     }
   }
 }

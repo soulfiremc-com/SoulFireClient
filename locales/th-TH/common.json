@@ -4,32 +4,62 @@
   "cancel": "ยกเลิก",
   "save": "บันทึก",
   "saving": "กำลังบันทึก...",
+  "demoReadOnly": "",
+  "errorToast": {
+    "connection": "",
+    "authentication": "",
+    "permission": ""
+  },
+  "analyticsConsent": {
+    "title": "",
+    "description": "",
+    "cookieless": "",
+    "accept": "",
+    "decline": "",
+    "preferences": "",
+    "privacyPolicy": "",
+    "cookiePolicy": ""
+  },
   "error": {
     "noAddressOrToken": "ไม่พบที่อยู่เซิร์ฟเวอร์หรือโทเค็น",
     "page": {
-      "title": "ข้อผิดพลาด",
-      "description": "หน้าเว็บโหลดไม่สำเร็จ กรุณาเปิดคอนโซลเพื่อดูข้อมูลเพิ่มเติม.",
       "logOut": "ออกจากระบบ",
       "reloadPage": "โหลดหน้านี้ใหม่",
-      "showDetails": "แสดงรายละเอียด"
-    },
-    "connectionFailed": "เชื่อมต่อกับเซิร์ฟเวอร์ SoulFire ไม่สำเร็จ"
+      "showDetails": "แสดงรายละเอียด",
+      "connectionSettings": "",
+      "restartLocalServer": "",
+      "reconnecting": "",
+      "kindTitle": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": "ข้อผิดพลาด"
+      },
+      "recovery": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": ""
+      }
+    }
+  },
+  "navigation": {
+    "pending": ""
   },
   "queryStatus": {
     "failed": "",
     "retry": "",
+    "retryNow": "",
+    "connectionLost": "",
     "stale": ""
   },
   "notFound": {
     "page": {
       "title": "ไม่พบ",
       "description": "ไม่มีหน้าเว็บในที่อยู่นี้",
-      "logOut": "ออกจากระบบ",
+      "home": "",
       "reloadPage": "โหลดหน้านี้ใหม่"
     }
-  },
-  "pending": {
-    "connecting": "กำลังเชื่อมต่อ..."
   },
   "dialog": {
     "about": {
@@ -53,10 +83,12 @@
     },
     "support": {
       "title": "สนับสนุน SoulFire",
-      "description": "SoulFire เป็นซอฟต์แวร์ฟรีและโอเพ่นซอร์ส พัฒนาอย่างตั้งใจโดยชุมชน",
       "body": "หาก SoulFire มีประโยชน์สำหรับคุณ กรุณาพิจารณาสนับสนุนโครงการนี้ การสนับสนุนของคุณจะช่วยชำระค่าเซิร์ฟเวอร์ สนับสนุนการพัฒนา และทำให้ SoulFire ฟรีสำหรับทุกคน",
       "dismiss": "ไว้ทีหลัง",
-      "action": "สนับสนุน SoulFire"
+      "action": "สนับสนุน SoulFire",
+      "alreadySupport": "",
+      "neverRemind": "",
+      "reminderFrequency": ""
     },
     "createInstance": {
       "title": "สร้างอินสแตนซ์ใหม่",
@@ -97,9 +129,16 @@
         "fromUrl": "จาก URL",
         "firstClipboardItem": "คลิปบอร์ดมีหลายรายการ SoulFire จะใช้รายการแรก",
         "fromClipboard": "จากคลิปบอร์ด",
+        "clipboardError": "",
+        "fileError": "",
+        "emptyFile": "",
+        "unsupportedFile": "",
+        "emptyClipboard": "",
         "textarea": {
+          "label": "",
           "placeholder": "ใส่ข้อความที่นี่...",
-          "submit": "โหลดจากข้อความ"
+          "submit": "โหลดจากข้อความ",
+          "empty": ""
         }
       },
       "url": {
@@ -107,7 +146,7 @@
         "form": {
           "url": {
             "placeholder": "ใส่ URL ที่นี่...",
-            "empty": "กรุณาใส่ URL ที่ถูกต้อง"
+            "empty": "ป้อน URL ที่ถูกต้อง"
           }
         },
         "submit": "โหลดจาก URL",
@@ -124,13 +163,22 @@
       "title": "ลบอินสแตนซ์หรือไม่",
       "description": "การดำเนินการนี้จะลบ \"{{name}}\" และข้อมูลอย่างถาวร คุณไม่สามารถย้อนกลับได้",
       "descriptionUnnamed": "การดำเนินการนี้จะลบอินสแตนซ์นี้และข้อมูลอย่างถาวร คุณไม่สามารถย้อนกลับได้"
+    },
+    "importConfiguration": {
+      "title": "",
+      "description": "",
+      "confirm": ""
     }
   },
   "commandInput": {
+    "label": "",
+    "suggestions": "",
     "placeholder": "ใส่คำสั่ง (พิมพ์ 'help' เพื่อดูรายการ)",
-    "emptySuggestions": "พิมพ์เพื่อขอรับคำแนะนำหรือกด Tab",
     "noSuggestions": "ไม่มีคำแนะนำที่พร้อมใช้งาน",
-    "emptySuggestionsPrefix": "พิมพ์เพื่อขอคำแนะนำ หรือกด"
+    "suggestionsUnavailable": "",
+    "botNotReady": "",
+    "connectionLost": "",
+    "demoUnavailable": ""
   },
   "controls": {
     "start": "เริ่มต้น",
@@ -142,12 +190,12 @@
     "startToast": {
       "loading": "กำลังเริ่มบอท...",
       "success": "อัปเดตสถานะบอทเรียบร้อยแล้ว",
-      "error": "ไม่สามารถเริ่มบอทได้"
+      "error": ""
     },
     "restartToast": {
       "loading": "กำลังรีสตาร์ทบอท...",
       "success": "บอทกำลังเชื่อมต่อใหม่",
-      "error": "ไม่สามารถรีสตาร์ทบอทได้"
+      "error": ""
     },
     "stopToast": {
       "loading": "กำลังหยุดบอท...",
@@ -157,9 +205,11 @@
     "permissionDenied": "คุณไม่มีสิทธิ์ในการเริ่มหรือหยุดบอทในอินสแตนซ์นี้.",
     "serverUpdateRequired": "เซิร์ฟเวอร์ไม่ได้รายงานสิทธิ์ควบคุมบอท โปรดตรวจสอบว่าเวอร์ชันของเซิร์ฟเวอร์และไคลเอนต์ตรงกันหรือไม่.",
     "startBots": "เริ่มบอท",
-    "moreActions": "ดำเนินการบอทเพิ่มเติม",
+    "allRunning": "",
     "generateFirst": "สร้างบัญชีเพื่อเริ่มต้นบอทตัวแรกของคุณ",
     "startCountHelp": "เริ่มบอทเพิ่มเติม บอทที่กำลังทำงานจะยังเชื่อมต่ออยู่",
+    "target": "",
+    "changeTarget": "",
     "startAllCount": "เริ่มทั้งหมด {{count}} ตัว",
     "validCount": "",
     "positiveCount": "",
@@ -169,13 +219,16 @@
     "restartCount_other": ""
   },
   "botFleetSummary": "เชื่อมต่อ {{online}} · ตั้งให้ทำงาน {{desired}} · ทั้งหมด {{total}}",
-  "icon": {
-    "invalidName": "ชื่อไอคอนไม่ถูกต้อง: {{name}}"
-  },
+  "botFleetSummaryEmpty": "",
   "dataTable": {
     "noResults": "ไม่พบผลลัพธ์",
-    "rowsSelected": "เลือก {{amount}} จากทั้งหมด {{total}} แถว",
+    "noMatches": {
+      "title": "",
+      "description": ""
+    },
+    "clearFilters": "ล้างตัวกรอง",
     "rowsPerPage": "จำนวนแถวต่อหน้า",
+    "sliderLabel": "",
     "currentPage": "หน้า {{page}} จาก {{total}}",
     "goFirst": "ไปยังหน้าด้านแรก",
     "goPrevious": "ไปยังหน้าก่อนหน้า",
@@ -183,7 +236,6 @@
     "goLast": "ไปยังหน้าสุดท้าย",
     "selectAll": "เลือกทั้งหมด",
     "selectRow": "เลือกแถว",
-    "selected": "เลือกแล้ว {{count}}",
     "clearSelection": "ล้างการเลือก",
     "escape": "Esc",
     "filter": "กรอง",
@@ -220,6 +272,8 @@
     "addSorting": "เพิ่มการเรียงลำดับเพื่อจัดระเบียบแถวของคุณ",
     "addSort": "เพิ่มเงื่อนไขการเรียงลำดับ",
     "resetSorting": "รีเซ็ตการเรียงลำดับ",
+    "removeSort": "",
+    "reorderSort": "",
     "columnHeader": {
       "asc": "น้อยไปมาก",
       "desc": "มากไปน้อย",
@@ -256,63 +310,164 @@
     "sortDirection": "ทิศทางการเรียง",
     "selectJoinOperator": "เลือกตัวดำเนินการเชื่อม",
     "joinOperator": "ตัวดำเนินการเชื่อม",
-    "escapeKey": "Escape",
+    "escapeKey": "",
     "selectDate": "เลือกวันที่",
     "selectDateRange": "เลือกช่วงวันที่",
     "clearFilter": "ล้างตัวกรอง {{title}}",
-    "clearFilters": "ล้างตัวกรอง",
     "clear": "ล้าง",
     "from": "จาก",
     "to": "ถึง",
     "sortDirectionFor": "ทิศทางการเรียงของ {{column}}",
     "minValue": "ค่าต่ำสุดของ {{label}}",
-    "maxValue": "ค่าสูงสุดของ {{label}}"
+    "maxValue": "ค่าสูงสุดของ {{label}}",
+    "rowsSelected_other": "",
+    "selected_other": ""
   },
   "pluginCard": {
-    "version": "เวอร์ชัน: {{version}}",
-    "author": "ผู้พัฒนา: {{author}}",
-    "license": "สัญญาอนุญาต: {{license}}",
-    "website": "เว็บไซต์"
+    "website": "เว็บไซต์",
+    "meta": "",
+    "configure": "",
+    "enable": ""
   },
   "settingsPage": {
+    "sections": {
+      "provider": {
+        "title": "",
+        "description": ""
+      },
+      "requests": {
+        "title": "",
+        "description": ""
+      },
+      "movement": {
+        "title": "",
+        "description": ""
+      },
+      "costs": {
+        "title": "",
+        "description": ""
+      },
+      "search": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "autoSave": "",
     "saveError": "บันทึก {{name}} ไม่ได้",
-    "namespacesNotFound": "ไม่พบ namespaces ของการตั้งค่า",
     "stringList": {
       "newEntry": "",
       "entry": "",
       "removeEntry": "",
-      "saveError": "บันทึก {{name}} ไม่ได้",
       "placeholder": "เพิ่มรายการใหม่...",
       "add": "เพิ่ม",
-      "remove": "ลบ"
+      "remove": "ลบ",
+      "removeAll": "",
+      "undo": "",
+      "count_other": "{{count}} รายการ",
+      "removedAll_other": ""
     },
     "combo": {
-      "searchPlaceholder": "ค้นหาค่า..."
+      "searchPlaceholder": "ค้นหาค่า...",
+      "selectPlaceholder": "",
+      "empty": "",
+      "more_other": ""
     },
     "invalidNumberToast": {
-      "title": "จำนวนไม่ถูกต้อง",
       "description": "ค่าต้องอยู่ระหว่าง {{min}} ถึง {{max}}"
     },
-    "minMaxLegend": "การตั้งค่าต่ำสุดและสูงสุด"
+    "saving": "กำลังบันทึก...",
+    "saved": "",
+    "notSaved": "",
+    "defaultValue": "",
+    "resetToDefault": "",
+    "filter": "",
+    "filterPlaceholder": "",
+    "closeFilter": "",
+    "searchEverywhere": "",
+    "noMatches": "",
+    "otherPages": "",
+    "demoNotSaved": "",
+    "scope": {
+      "instance": "",
+      "server": ""
+    },
+    "minMaxLegend": "การตั้งค่าต่ำสุดและสูงสุด",
+    "generalSection": "",
+    "onThisPage": "",
+    "otherSection": "",
+    "rangeValue": "",
+    "advanced_other": ""
   },
   "terminal": {
+    "actions": {
+      "run_command": "",
+      "suggest_command": "",
+      "copy_to_clipboard": "คัดลอกไปยังคลิปบอร์ด",
+      "open_url": "",
+      "unavailable": ""
+    },
     "noLogs": "ยังไม่มีล็อก รันคำสั่งเพื่อสร้างผลลัพธ์ล็อก",
-    "demo-1": "ยินดีต้อนรับสู่โหมดทดลอง! 🧪",
-    "demo-2": "นี่คืออินสแตนซ์ SoulFire แบบอ่านอย่างเดียว",
-    "demo-3": "ลองดูทุกเมนูและฟีเจอร์ก่อนจะตัดสินใจติดตั้ง SoulFire :D",
-    "demo-4": "สามารถเข้าร่วม Discord ของเราได้ หากต้องการติดต่อ: https://soulfiremc.com/discord"
+    "noLogsReadOnly": "",
+    "logsNoPermission": {
+      "title": "",
+      "description": ""
+    },
+    "logsDenied": "",
+    "botLogsNoPermission": {
+      "title": "",
+      "description": ""
+    },
+    "jumpToLatest": "",
+    "commandsNoPermission": {
+      "title": "",
+      "description": ""
+    },
+    "demo": {
+      "welcome": "",
+      "logs": "",
+      "commands": "",
+      "install": "",
+      "discord": ""
+    },
+    "toolbar": {
+      "label": "",
+      "search": "",
+      "levelFilter": "",
+      "all": "ทั้งหมด",
+      "levels": {
+        "FATAL": "",
+        "ERROR": "ข้อผิดพลาด",
+        "WARN": "",
+        "INFO": "",
+        "DEBUG": "",
+        "TRACE": ""
+      },
+      "pause": "หยุดชั่วคราว",
+      "resume": "ดำเนินการต่อ",
+      "clear": "",
+      "clearHint": "",
+      "download": "",
+      "cleared": "",
+      "noMatches": ""
+    }
   },
-  "uiBreadcrumb": {
-    "more": "เพิ่มเติม"
-  },
+  "skipToContent": "",
   "uiDialog": {
     "close": "ปิด"
   },
   "uiSheet": {
     "close": "ปิด"
   },
+  "updateReady": {
+    "title": "",
+    "description": "",
+    "restart": "",
+    "later": ""
+  },
   "uiSidebar": {
-    "toggle": "สลับแถบด้านข้าง"
+    "toggle": "สลับแถบด้านข้าง",
+    "title": "",
+    "description": ""
   },
   "window": {
     "minimize": "ย่อหน้าต่าง",
@@ -333,14 +488,11 @@
   },
   "castMenu": {
     "title": "Cast",
-    "disconnected": "ตัดการเชื่อมต่อจาก {{device}}",
-    "alreadyConnected": "เชื่อมต่อกับ {{device}} อยู่แล้ว",
     "connectToast": {
       "loading": "กำลังเชื่อมต่อกับ {{device}}...",
       "success": "เชื่อมต่อกับ {{device}} สำเร็จ",
       "error": "เชื่อมต่อกับ {{device}} ไม่สำเร็จ"
     },
-    "noDevices": "ไม่พบอุปกรณ์",
     "broadcastToast": {
       "loading": "กำลังส่งข้อความ...",
       "success": "ส่งข้อความแล้ว",
@@ -348,37 +500,157 @@
     }
   },
   "commandPalette": {
+    "title": "",
+    "trigger": "",
+    "triggerLabel": "",
+    "shortcutHint": "",
+    "description": "",
+    "placeholder": "",
+    "emptyTitle": "",
+    "emptyHint": "",
+    "emptyTitlePartial": "",
+    "emptyHintPartial": "",
+    "loading": "",
+    "loadError": "",
+    "retry": "ลองใหม่อีกครั้ง",
+    "index": {
+      "progress": "",
+      "server": "",
+      "serverFailed": "",
+      "failed_other": "",
+      "failedWithServer_other": ""
+    },
+    "copyProjectId": "คัดลอก Instance ID",
+    "copyUrl": "",
+    "copied": "",
+    "refresh": "",
+    "clearRecents": "",
+    "actionError": "",
+    "serverOverview": "",
+    "serverContext": "",
+    "browseProject": "",
+    "allProjects": "",
+    "changeScope": "",
+    "searchAllProjects": "",
+    "pickProjectPlaceholder": "",
+    "browsingPlaceholder": "",
+    "projectUnavailable": "",
+    "matchedBy": "",
+    "filterLabel": "",
+    "filters": {
+      "all": "ทั้งหมด",
+      "projects": "อินสแตนซ์",
+      "bots": "บอท",
+      "scripts": "สคริปต์",
+      "settings": "การตั้งค่า",
+      "actions": "การดำเนินการ"
+    },
+    "pin": "",
+    "unpin": "",
+    "pinLabel": "",
+    "unpinLabel": "",
+    "confirm": {
+      "description": "",
+      "confirmStart": "เริ่มบอท",
+      "confirmStop": "",
+      "confirmRestart": "",
+      "cancel": "ยกเลิก",
+      "unavailable": "",
+      "start_other": "",
+      "stop_other": "",
+      "restart_other": ""
+    },
     "feedback": {
+      "start": {
+        "loading": "",
+        "error": "",
+        "success_other": ""
+      },
+      "stop": {
+        "loading": "",
+        "error": "",
+        "success_other": ""
+      },
+      "restart": {
+        "loading": "",
+        "error": "",
+        "success_other": ""
+      },
       "activate": {
-        "loading": "กำลังเปิดสคริปต์...",
-        "success": "เปิดสคริปต์แล้ว",
+        "loading": "กำลังเปิดใช้งานสคริปต์...",
+        "success": "ทำงานสคริปต์ต่อแล้ว",
         "error": "เปิดสคริปต์ไม่ได้ ลองอีกครั้ง"
       },
       "deactivate": {
         "loading": "กำลังปิดสคริปต์...",
-        "success": "ปิดสคริปต์แล้ว",
+        "success": "หยุดสคริปต์ชั่วคราวแล้ว",
         "error": "ปิดสคริปต์ไม่ได้ ลองอีกครั้ง"
-      }
+      },
+      "busy": "",
+      "demo": ""
     },
     "operations": {
+      "startBot": "",
+      "stopBot": "",
+      "restartBot": "",
       "activateScript": "เปิดสคริปต์ {{name}}",
-      "deactivateScript": "ปิดสคริปต์ {{name}}"
+      "deactivateScript": "ปิดสคริปต์ {{name}}",
+      "startBots_other": "เริ่มบอท {{count}} ตัว",
+      "stopBots_other": "หยุดบอท {{count}} ตัว",
+      "retryBots_other": ""
     },
     "status": {
-      "active": "เปิด",
-      "paused": "ปิด"
-    }
+      "connected": "เชื่อมต่อแล้ว",
+      "starting": "กำลังเริ่มต้น",
+      "retrying": "กำลังลองใหม่อีกครั้ง",
+      "failed": "ล้มเหลว",
+      "stopping": "กำลังหยุด",
+      "stopped": "หยุดแล้ว",
+      "active": "",
+      "paused": "หยุดชั่วคราว"
+    },
+    "theme": {
+      "light": "",
+      "dark": "",
+      "system": ""
+    },
+    "keys": {
+      "navigate": "",
+      "select": "",
+      "close": "ปิด",
+      "back": "ย้อนกลับ"
+    },
+    "groups": {
+      "pinned": "",
+      "recent": "",
+      "navigation": "",
+      "currentProject": "",
+      "projects": "อินสแตนซ์",
+      "settings": "การตั้งค่า",
+      "bots": "บอท",
+      "scripts": "สคริปต์",
+      "admin": "",
+      "actions": "การดำเนินการ",
+      "results": "",
+      "projectPages": ""
+    },
+    "missingPin": {
+      "label": "",
+      "description": ""
+    },
+    "moreResults_other": "",
+    "pinLimit_other": ""
   },
   "instanceSidebar": {
     "readDocumentation": "อ่านเอกสารคู่มือ",
-    "backToDashboard": "กลับไปที่อินสแตนซ์",
+    "backToDashboard": "",
     "deleteToast": {
       "loading": "กำลังลบอินสแตนซ์...",
       "success": "ลบอินสแตนซ์แล้ว",
       "error": "ลบอินสแตนซ์ไม่สำเร็จ"
     },
     "instancesGroup": "อินสแตนซ์",
-    "createInstance": "สร้างอินสแตนซ์",
+    "createInstance": "ทำซ้ำ",
     "loadProfileToast": {
       "loading": "กำลังโหลดโปรไฟล์...",
       "success": "โหลดโปรไฟล์เรียบร้อย",
@@ -387,6 +659,7 @@
     "loadProfile": "โหลดโปรไฟล์",
     "loadFromFile": "โหลดจากไฟล์",
     "profileSaved": "บันทึกโปรไฟล์แล้ว",
+    "profileSaveError": "",
     "saveProfile": "บันทึกโปรไฟล์",
     "deleteInstance": "ลบอินสแตนซ์",
     "controlsGroup": "ส่วนควบคุม",
@@ -396,30 +669,29 @@
     "audit-log": "บันทึกตรวจสอบ",
     "settingsGroup": "การตั้งค่า",
     "extensionsGroup": "ส่วนขยาย",
-    "botSettings": "ตั้งค่าบอท",
-    "accountSettings": "ไอดี",
+    "accountSettings": "บัญชีผู้ใช้",
     "metaSettings": "ตั้งค่าอินสแตนซ์",
     "proxySettings": "พร็อกซี",
-    "aiSettings": "ตั้งค่า AI",
-    "pathfindingSettings": "ตั้งค่าการค้นหาเส้นทาง",
     "discoverPlugins": "ปลั๊กอิน",
-    "instanceScripts": "สคริปต์"
+    "togglePluginSettings": "",
+    "instanceScripts": "สคริปต์",
+    "configurationFileType": "",
+    "exportWarning": "",
+    "fleetStatusEmpty": "",
+    "fleetStatus_other": ""
   },
   "userSidebar": {
     "readDocumentation": "อ่านเอกสารคู่มือ",
     "userGroup": "ผู้ใช้",
     "instances": "อินสแตนซ์",
     "access": "การเข้าถึง",
-    "createInstance": "สร้างอินสแตนซ์",
+    "createInstance": "ทำซ้ำ",
     "settings": "การตั้งค่า",
     "adminGroup": "แอดมิน",
     "adminOverview": "ภาพรวม",
     "adminLogs": "บันทึก",
     "adminTerminal": "เทอร์มินัล",
     "users": "ผู้ใช้",
-    "adminScripts": "สคริปต์",
-    "serverSettings": "ตั้งค่าเซิร์ฟเวอร์",
-    "devSettings": "ตั้งค่านักพัฒนา",
     "theme": {
       "title": "ธีม",
       "system": "ระบบ",
@@ -437,7 +709,8 @@
     "logOutToast": {
       "loading": "กำลังออกจากระบบ...",
       "success": "ออกจากระบบแล้ว",
-      "error": "ออกจากระบบไม่สำเร็จ"
+      "error": "ออกจากระบบไม่สำเร็จ",
+      "stopError": ""
     },
     "exit": "ออก",
     "stopImpersonating": "หยุดเลียนแบบ",
@@ -456,6 +729,21 @@
     "bots": "บอท"
   },
   "noInstancesFound": "ไม่พบบัญชีอินสแตนซ์",
+  "noInstancesDescription": "",
+  "noInstancesNoPermission": "",
+  "firstProject": {
+    "name": "",
+    "creating": "",
+    "creatingDescription": "",
+    "error": ""
+  },
+  "pageDescription": {
+    "bots": "",
+    "accountSettings": "",
+    "proxySettings": "",
+    "audit-log": "",
+    "instances": ""
+  },
   "pageName": {
     "terminal": "เทอร์มินัล",
     "logs": "บันทึก",
@@ -468,28 +756,22 @@
     "proxySettings": "พร็อกซี",
     "overview": "ภาพรวม",
     "users": "ผู้ใช้",
-    "accountSettings": "ไอดี",
+    "accountSettings": "บัญชีผู้ใช้",
     "metaSettings": "ตั้งค่าอินสแตนซ์",
     "discoverPlugins": "ปลั๊กอิน",
-    "adminScripts": "สคริปต์",
     "instanceScripts": "สคริปต์"
   },
   "access": {
     "webdav": {
       "title": "เข้าถึง WebDAV",
       "description": "WebDAV ให้สิทธิ์การเข้าถึงไฟล์อินสแตนซ์, สคริปต์ และไฟล์อื่น ๆ",
-      "publicAddress": "ที่อยู่อินเทอร์เน็ต WebDAV สาธารณะ",
-      "personalToken": "โทเค็น WebDAV ส่วนตัว",
       "securityWarning": "เก็บ Token WebDAV ส่วนตัวของคุณเป็นความลับ เพราะมันให้สิทธิ์เข้าถึงไฟล์ของคุณ ใช้ Token นี้เป็นรหัสผ่าน WebDAV คุณไม่จำเป็นต้องใช้ชื่อผู้ใช้ หากแอปของคุณต้องการ ให้ใส่ค่าใดก็ได้ เช่น 'soulfire'",
       "addressDescription": "ใช้ที่อยู่นี้เพื่อเข้าถึงไฟล์ของคุณ บางโปรแกรมต้องใช้ dav:// หรือ davs:// แทนการใช้ http:// หรือ https://"
     },
     "api": {
       "title": "เข้าถึง API",
       "description": "ใช้ SoulFire API เพื่อจัดการอินสแตนซ์จากโปรแกรมของคุณเอง",
-      "publicAddress": "ที่อยู่ API สาธารณะ",
-      "personalToken": "โทเค็น API ส่วนตัว",
-      "securityWarning": "เก็บ Token API ส่วนตัวของคุณเป็นความลับ เพราะมันให้สิทธิ์เข้าถึง API ได้",
-      "addressDescription": "ใช้ที่อยู่นี้เพื่อเข้าถึง API"
+      "securityWarning": "เก็บ Token API ส่วนตัวของคุณเป็นความลับ เพราะมันให้สิทธิ์เข้าถึง API ได้"
     },
     "token": {
       "generate": "สร้างโทเค็น",
@@ -497,10 +779,13 @@
       "generating": "กำลังสร้างโทเค็น...",
       "success": "สร้างโทเค็นสำเร็จ",
       "error": "สร้างโทเค็นไม่สำเร็จ",
-      "copy": "คัดลอกโทเค็น"
+      "copy": "คัดลอกโทเค็น",
+      "label": "",
+      "noPermission": ""
     },
     "address": {
-      "copy": "คัดลอกที่อยู่"
+      "copy": "คัดลอกที่อยู่",
+      "label": "ที่อยู่"
     },
     "documentation": "เอกสารคู่มือ",
     "howToConnect": "วิธีเชื่อมต่อ"
@@ -514,9 +799,9 @@
   "searchWithGoogle": "ค้นหาด้วย Google",
   "copyToClipboard": "คัดลอกไปยังคลิปบอร์ด",
   "clipboardCopy": {
-    "loading": "กำลังคัดลอกไปยังคลิปบอร์ด...",
     "success": "คัดลอก \"{{content}}\" ไปยังคลิปบอร์ดแล้ว",
-    "error": "คัดลอกไปยังคลิปบอร์ดไม่สำเร็จ"
+    "error": "คัดลอกไปยังคลิปบอร์ดไม่สำเร็จ",
+    "sensitiveSuccess": ""
   },
   "instanceName": {
     "required": "",
@@ -528,8 +813,7 @@
   "userSettings": {
     "avatar": {
       "title": "อวตาร",
-      "description": "อวตารผู้ใช้ของคุณจะอิงจากอีเมลบัญชีของคุณ คุณสามารถเปลี่ยนรูปอวตารสำหรับอีเมลของคุณได้ที่",
-      "gravatar": "Gravatar"
+      "hint": ""
     },
     "username": {
       "uiName": "ชื่อผู้ใช้",
@@ -539,62 +823,83 @@
       "uiName": "อีเมล",
       "description": "อีเมลของคุณจะใช้สำหรับเข้าสู่ระบบและการแจ้งเตือน"
     },
+    "autoSave": "",
+    "noPermission": "",
     "saved": "",
     "conflict": "",
     "saveError": "อัปเดต {{field}} ไม่ได้"
   },
   "auditLog": {
-    "filterPlaceholder": "กรองบันทึกการตรวจสอบ...",
-    "user": "ผู้ใช้",
-    "action": "การกระทำ",
-    "type": "ประเภท",
-    "timestamp": "เวลาบันทึก",
+    "refresh": "รีเฟรช",
     "searchUsers": "ค้นหาผู้ใช้...",
-    "searchTimestamps": "ค้นหาวันเวลา...",
-    "executedCommand": "ดำเนินการคำสั่ง: {{data}}",
-    "changedBotDesiredState": "เปลี่ยนสถานะที่ต้องการของบอทแล้ว",
-    "restartedBots": "รีสตาร์ทบอทแล้ว",
-    "contextMenu": {
-      "copyUsername": "คัดลอกชื่อผู้ใช้",
-      "copyCommand": "คัดลอกคำสั่ง"
-    }
+    "typeFilter": "",
+    "allTypes": "ทั้งหมด",
+    "timeRange": "",
+    "anyTime": "",
+    "clearTimeRange": "",
+    "today": "",
+    "yesterday": "",
+    "showingCount": "",
+    "showMore": "",
+    "unknownUser": "",
+    "unknownType": "อื่น ๆ",
+    "types": {
+      "EXECUTE_COMMAND": "",
+      "BOT_DESIRED_STATE_CHANGE": "",
+      "BOT_RESTART": "",
+      "PLUGIN_RPC": ""
+    },
+    "sentence": {
+      "command": "",
+      "changedState": "",
+      "restartedBots": "",
+      "pluginRpc": "",
+      "unknown": "",
+      "started_other": "",
+      "stopped_other": "",
+      "restarted_other": ""
+    },
+    "empty": {
+      "title": "",
+      "description": ""
+    },
+    "filteredEmpty": {
+      "title": "",
+      "description": "",
+      "clear": "ล้างตัวกรอง"
+    },
+    "detail": {
+      "title": "",
+      "close": "",
+      "missing": "",
+      "copyField": "",
+      "copyCommand": "",
+      "user": "ผู้ใช้",
+      "email": "อีเมล",
+      "time": "เวลา",
+      "state": "",
+      "stateRunning": "กำลังทำงาน",
+      "stateStopped": "หยุดแล้ว",
+      "botCount": "บอท",
+      "botIds": "",
+      "truncated": "",
+      "plugin": "",
+      "service": "",
+      "method": "",
+      "status": "",
+      "botId": "",
+      "taskId": "",
+      "data": "",
+      "entryId": ""
+    },
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
+    "dayCount_other": "{{count}} รายการ"
   },
   "toggleTheme": "สลับธีม",
-  "pickADate": "เลือกวันที่",
   "scripts": {
-    "filterPlaceholder": "กรองสคริปต์...",
-    "baseScriptDialog": {
-      "form": {
-        "scriptName": {
-          "min": "ชื่อสคริปต์ต้องมีอย่างน้อย 3 ตัวอักษร",
-          "max": "ชื่อสคริปต์ต้องมีไม่เกิน 32 ตัวอักษร",
-          "regex": "ใช้ตัวอักษรพิมพ์เล็ก ตัวเลข และขีดกลางเท่านั้น ชื่อต้องขึ้นต้นและลงท้ายด้วยตัวอักษรหรือตัวเลข",
-          "label": "ชื่อ",
-          "placeholder": "my-script",
-          "description": "ชื่อของสคริปต์"
-        },
-        "elevatedPermissions": {
-          "label": "สิทธิ์สูงสุด",
-          "description": "สคริปต์จะถูกรันด้วยสิทธิ์ระดับสูง เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถเปิดใช้งานตัวเลือกนี้ได้"
-        }
-      }
-    },
-    "addScriptDialog": {
-      "title": "เพิ่มสคริปต์ใหม่",
-      "description": "สคริปต์คือโปรแกรมขนาดเล็กที่ใช้ในการอัตโนมัติและดำเนินการต่าง ๆ บนเซิร์ฟเวอร์ SoulFire",
-      "form": {
-        "cancel": "ยกเลิก",
-        "add": "เพิ่ม"
-      }
-    },
-    "updateScriptDialog": {
-      "title": "อัปเดตสคริปต์",
-      "description": "อัปเดตข้อมูลของสคริปต์",
-      "form": {
-        "cancel": "ยกเลิก",
-        "update": "อัปเดต"
-      }
-    },
     "removeToast": {
       "loading": "กำลังลบสคริปต์...",
       "success": "ลบสคริปต์แล้ว",
@@ -614,35 +919,28 @@
       "loading": "กำลังรีสตาร์ทสคริปต์...",
       "success": "รีสตาร์ทสคริปต์แล้ว",
       "error": "รีสตาร์ทสคริปต์ไม่สำเร็จ"
-    },
-    "table": {
-      "type": "ประเภท",
-      "scriptName": "ชื่อ",
-      "language": "ภาษา",
-      "elevatedPermissions": "สิทธิ์สูงสุด",
-      "createdAt": "วันที่สร้าง",
-      "actions": "การดำเนินการ"
-    },
-    "globalScript": "โกลบอล",
-    "instanceScript": "อินสแตนซ์"
+    }
   },
   "contextMenu": {
+    "actions": "การดำเนินการ",
     "instance": {
       "goToInstance": "ไปที่อินสแตนซ์",
-      "duplicateInstance": "ทำสำเนาอินสแตนซ์",
+      "duplicateInstance": "จำลองอินสแตนซ์ซ้ำใหม่อีกครั้งแล้ว",
       "copyInstanceId": "คัดลอก Instance ID",
       "copyInstanceName": "คัดลอกชื่อ Instance",
+      "actions": "",
       "deleteInstance": "ลบอินสแตนซ์"
     },
     "bot": {
       "goToBot": "ไปที่บอท",
+      "actions": "",
       "copyUsername": "คัดลอกชื่อผู้ใช้",
-      "copyUuid": "คัดลอก ID โปรไฟล์",
+      "copyUuid": "คัดลอกโปรไฟล์ ID",
       "copyCoordinates": "คัดลอกพิกัด"
     },
     "plugin": {
-      "enable": "เปิดใช้งาน",
-      "disable": "ปิดใช้งาน",
+      "enable": "ดำเนินการต่อ",
+      "disable": "หยุดชั่วคราว",
       "openSettings": "เปิดการตั้งค่า",
       "copyPluginName": "คัดลอกชื่อปลั๊กอิน",
       "copyVersion": "คัดลอกเวอร์ชัน",
@@ -655,7 +953,6 @@
     "openDirectory": "เปิดไดเรกทอรีข้อมูล",
     "openDirectoryError": "ไม่สามารถเปิดไดเรกทอรีข้อมูลได้",
     "elapsed": "",
-    "quiet": "",
     "status": {
       "idle": "ยังไม่เริ่มทำงาน",
       "preparing": "กำลังเตรียมไฟล์ Java และไฟล์เซิร์ฟเวอร์",
@@ -668,7 +965,7 @@
     "noOutput": "กำลังรอผลลัพธ์ของกระบวนการ...",
     "noMatches": "ไม่พบผลลัพธ์ที่ตรงกัน",
     "java": "ไฟล์ปฏิบัติการ Java",
-    "jar": "Server JAR",
+    "jar": "jar เซิร์ฟเวอร์",
     "data": "ไดเรกทอรีข้อมูล",
     "port": "พอร์ต RPC",
     "exit": "รหัสออกหรือสัญญาณ",
@@ -683,20 +980,129 @@
     "jcmdHelp": "Thread Dump ต้องใช้ jcmd ของ JDK 25 Java Runtime ที่แถมมาไม่มี jcmd โปรดติดตั้ง JDK 25 แล้วเลือก jcmd (หรือ jcmd.exe ใน Windows) ในโฟลเดอร์ bin",
     "openDump": "เปิด Thread Dump",
     "filter": "กรองผลลัพธ์ของกระบวนการ",
-    "truncated": "",
-    "privacy": "รายงานจะรวมเส้นทางโลคัลและล็อกล่าสุด โปรดตรวจสอบรายงานและ Thread Dump ว่ามีข้อมูลส่วนตัวหรือไม่ก่อนแบ่งปัน ไม่มีการอัปโหลดอัตโนมัติ"
+    "privacy": "รายงานจะรวมเส้นทางโลคัลและล็อกล่าสุด โปรดตรวจสอบรายงานและ Thread Dump ว่ามีข้อมูลส่วนตัวหรือไม่ก่อนแบ่งปัน ไม่มีการอัปโหลดอัตโนมัติ",
+    "quiet_other": "",
+    "truncated_other": ""
   },
   "instanceUnavailable": {
     "title": "",
-    "description": ""
+    "description": "",
+    "retry": ""
   },
   "botUnavailable": {
     "title": "",
     "description": ""
   },
+  "discover": {
+    "noPluginsTitle": "",
+    "noPluginsDescription": "",
+    "search": "",
+    "noMatches": "",
+    "filterLabel": "",
+    "scope": "",
+    "tasks": {
+      "all": "ทั้งหมด",
+      "connect": "",
+      "survive": "",
+      "chat": "",
+      "diagnose": "",
+      "other": "อื่น ๆ"
+    },
+    "enabledHeading": "",
+    "availableHeading": "พร้อมใช้งาน",
+    "movesToAvailable": "",
+    "movesToEnabled": ""
+  },
   "sdk": {
+    "title": "",
+    "description": "",
+    "docs": "",
+    "connectionTitle": "",
+    "connectionDescription": "",
+    "serverUrl": "",
+    "noUrl": "",
+    "copyUrl": "",
+    "token": "",
+    "copyToken": "",
+    "tokenHelp": "",
+    "tokenSetupHelp": "",
+    "impersonatingHelp": "",
+    "generateToken": "",
+    "generating": "กำลังสร้างโทเค็น...",
+    "tokenPermission": "",
+    "tokenError": "",
+    "tokenRetry": "",
+    "demoBody": "",
+    "demoBadge": "",
+    "localBadge": "",
+    "remoteBadge": "",
+    "unavailableBadge": "",
+    "missingUrlHelp": "",
+    "localHelp": "",
+    "integratedHelp": "",
+    "targetTitle": "",
+    "copyInstanceId": "คัดลอก Instance ID",
+    "openBots": "",
+    "openAccounts": "",
+    "exampleTitle": "",
+    "language": "",
+    "recipe": "",
+    "bot": "บอท",
     "botOnline": "เชื่อมต่อแล้ว",
-    "botOffline": "ตัดการเชื่อมต่อ"
+    "botOffline": "ตัดการเชื่อมต่อ",
+    "noBotsTitle": "",
+    "noBotsBody": "",
+    "stoppedTitle": "",
+    "stoppedBody": "",
+    "copyScript": "",
+    "copyAgentPrompt": "",
+    "previewAgentPrompt": "",
+    "agentPrompt": "",
+    "saveScript": "",
+    "runTitle": "",
+    "pythonRequirement": "",
+    "typescriptRequirement": "",
+    "shell": "",
+    "install": "",
+    "run": "",
+    "copyInstall": "",
+    "copyRun": "",
+    "replaceToken": "",
+    "version": "",
+    "recipes": {
+      "list-bots": {
+        "title": "",
+        "description": "",
+        "expected": ""
+      },
+      "read-state": {
+        "title": "",
+        "description": "",
+        "expected": ""
+      },
+      "send-chat": {
+        "title": "",
+        "description": "",
+        "expected": ""
+      }
+    },
+    "helpTitle": "",
+    "help": {
+      "connection": {
+        "title": "",
+        "body": ""
+      },
+      "authentication": {
+        "title": "",
+        "body": ""
+      },
+      "compatibility": {
+        "title": "",
+        "body": ""
+      }
+    },
+    "reference": "",
+    "moreExamples": ""
   },
   "minecraftActions": {
     "copyError": "คัดลอกข้อความไม่ได้ ใช้ HTTPS หรืออนุญาตการเข้าถึงคลิปบอร์ด",
@@ -706,9 +1112,39 @@
   },
   "instanceIcon": {
     "label": "ไอคอน",
-    "description": "ไอคอนของอินสแตนซ์ที่แสดงในแอป"
+    "description": "ไอคอนของอินสแตนซ์ที่แสดงในแอป",
+    "searchPlaceholder": "",
+    "empty": "",
+    "saveError": "",
+    "more_other": ""
   },
   "unknown": "ไม่ทราบ",
   "minecraftHead": "หัว Minecraft",
-  "textFile": "ไฟล์ข้อความ"
+  "textFile": "ไฟล์ข้อความ",
+  "settingsPageName": {
+    "bot": "",
+    "account": "",
+    "proxy": "",
+    "ai": "",
+    "pathfinding": "",
+    "server": "",
+    "dev": ""
+  },
+  "livePill": {
+    "live": "",
+    "stale": "",
+    "paused": ""
+  },
+  "projectStats": {
+    "projects": "อินสแตนซ์",
+    "connected": "",
+    "connectedShare": "",
+    "desired": "",
+    "desiredHint": "",
+    "attention": "",
+    "attentionHint": "",
+    "allClear": "",
+    "running_other": ""
+  },
+  "botFleetConnected_other": ""
 }

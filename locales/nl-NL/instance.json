@@ -1,67 +1,20 @@
 {
   "overview": {
     "logsDescription": "Ruwe instantie-uitvoer is hier beschikbaar als je de details van de console wilt inspecteren.",
-    "summary": {
-      "accounts": "Accounts",
-      "proxies": "Proxy's",
-      "configured": "{{count}} geconfigureerd",
-      "configuredShort": "Geconfigureerd",
-      "currentRate": "Huidig tempo",
-      "imported": "Geïmporteerd"
-    },
-    "readiness": {
-      "title": "Setup",
-      "accounts": "Accounts",
-      "accountsValue": "{{count}} geïmporteerd voor {{requested}} aangevraagde bots.",
-      "proxies": "Proxy's",
-      "proxiesValue": "{{count}} geconfigureerd",
-      "plugins": "Plug-ins",
-      "pluginsValue": "{{count}} beschikbaar"
-    },
-    "activity": {
-      "title": "Activiteit",
-      "tick": "Tick",
-      "health": "Gezondheid",
-      "world": "Wereld",
-      "worldValue": "{{chunks}} stukken, {{entities}} entiteiten",
-      "connections": "Verbindingen",
-      "connectionsValue": "+{{connections}} / -{{disconnections}}",
-      "noDataTitle": "Statistieken",
-      "noDataDescription": "Nog geen runtime-statistieken."
-    },
-    "metricsUnavailable": {
-      "title": "Statistieken",
-      "inactive": "Start een bot om live statistieken te verzamelen.",
-      "noPermission": "Je hebt geen toestemming om botstatistieken te bekijken."
-    },
-    "status": {
-      "ready": "Gereed",
-      "attention": "Heeft aandacht nodig",
-      "configured": "Geconfigureerd",
-      "optional": "Optioneel",
-      "available": "Beschikbaar",
-      "none": "Geen"
-    },
-    "actions": {
-      "manage": "Beheren",
-      "open": "Openen"
-    },
-    "spotlight": {
-      "noBots": "Nog geen bots geconfigureerd.",
-      "idle": "Inactief, wacht op instructies.",
-      "level": "Lvl {{level}}"
-    },
     "liveFeed": {
       "title": "Live feed",
       "empty": "Wacht op instantie-activiteit...",
+      "emptyBot": "",
       "noPermission": "Je hebt geen toestemming om de live feed te bekijken.",
       "lifecycle": {
         "connecting": "verbindt",
         "connected": "verbonden",
         "spawned": "is het spel binnengekomen",
         "died": "gestorven",
+        "diedWithReason": "",
         "respawned": "herrezen",
         "disconnected": "verbinding verbroken",
+        "disconnectedWithReason": "",
         "unknown": "heeft de status gewijzigd"
       },
       "pause": "Pauzeren",
@@ -79,11 +32,12 @@
         "time": "Tijd",
         "bot": "Bot",
         "message": "Bericht"
-      }
+      },
+      "botCount_one": "",
+      "botCount_other": ""
     },
     "bots": {
       "title": "Bots",
-      "viewAll": "Bekijk alle {{total}} bots",
       "viewAllShort": "Alles bekijken",
       "detailsFor": "Botdetails voor {{name}}"
     },
@@ -91,27 +45,47 @@
       "title": "Recente acties",
       "viewAll": "Bekijk geschiedenis",
       "empty": "Nog geen geregistreerde activiteit.",
-      "noPermission": "Je hebt geen toestemming om het auditlogboek te bekijken.",
       "types": {
         "executeCommand": "voerde een commando uit: {{data}}",
         "botDesiredStateChange": "gewenste botstatus gewijzigd",
         "botRestart": "bots opnieuw gestart",
+        "pluginRpc": "",
         "unknown": "een actie uitgevoerd"
       }
     },
     "plugins": {
       "title": "Plug-ins",
-      "empty": "Nog geen plugins rapporteren statistieken.",
-      "noPermission": "Je hebt geen toestemming om pluginstatistieken te bekijken.",
       "active": "Actief",
-      "activeBots": "{{count}} actieve bots",
-      "uptime": "up {{time}}"
+      "uptime": "up {{time}}",
+      "activeBots_one": "",
+      "activeBots_other": ""
     },
     "detailed": {
       "title": "Gedetailleerde statistieken",
       "composition": "Wereldcompositie"
     },
-    "loadError": "Kan de nieuwste gegevens niet laden."
+    "loadError": "Kan de nieuwste gegevens niet laden.",
+    "stats": {
+      "connected": "Verbonden",
+      "traffic": "",
+      "tick": "",
+      "packets": "",
+      "peak": ""
+    },
+    "fleetTimeline": {
+      "title": "",
+      "connected": "",
+      "now": "",
+      "range": "",
+      "underMinute": "",
+      "segmentLabel": "",
+      "openBot": "",
+      "empty": "",
+      "minutes_one": "",
+      "minutes_other": "",
+      "more_one": "",
+      "more_other": ""
+    }
   },
   "proxy": {
     "transport": {
@@ -119,15 +93,41 @@
       "unix": "Unix-socket"
     },
     "getProxies": "Proxy-aanbieders",
-    "addProxies": "Proxies toevoegen",
-    "filterPlaceholder": "Proxies filteren...",
+    "addProxies": "",
+    "settingsTitle": "",
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
     "listImportToast": {
-      "loading": "Proxies importeren...",
-      "success": "{{count}} proxies geïmporteerd",
-      "error": "Importeren van proxies mislukt",
-      "noProxies": "Geen proxies om te importeren"
+      "success_one": "",
+      "success_other": "",
+      "skipped_one": "",
+      "skipped_other": "",
+      "duplicates_one": "",
+      "duplicates_other": ""
     },
     "import": {
+      "review": {
+        "title": "",
+        "description": "",
+        "input": "",
+        "importing": "Proxies importeren...",
+        "error": {
+          "connection": "",
+          "authentication": "",
+          "permission": "",
+          "unexpected": ""
+        },
+        "accepted_one": "",
+        "accepted_other": "",
+        "alreadyInProject_one": "",
+        "alreadyInProject_other": "",
+        "rejected_one": "",
+        "rejected_other": "",
+        "confirm_one": "",
+        "confirm_other": ""
+      },
       "proxyType": "Proxytype",
       "http": "HTTP",
       "socks4": "SOCKS4",
@@ -140,31 +140,34 @@
     },
     "removeToast": {
       "loading": "Proxies worden verwijderd...",
-      "success": "{{count}} proxies verwijderd",
-      "error": "Verwijderen van proxies mislukt"
+      "error": "Verwijderen van proxies mislukt",
+      "success_one": "",
+      "success_other": ""
     },
     "checkToast": {
       "loading": "Proxies worden gecontroleerd... {{checked}}/{{total}} (Succes: {{success}} Mislukt: {{failed}})",
-      "success": "{{count}} defecte proxies verwijderd",
       "error": "Controleren van proxies mislukt",
-      "successKept": "{{failed}} van {{total}} proxies zijn niet door de controle gekomen. Er zijn geen proxies verwijderd."
+      "success_one": "",
+      "success_other": "",
+      "successKept_one": "",
+      "successKept_other": ""
     },
     "checkDialog": {
       "title": "Proxies controleren",
-      "description": "Je staat op het punt {{count}} proxies te controleren.",
       "confirm": "Controle starten",
       "removeFailed": "Mislukte proxies verwijderen",
-      "removeFailedHelp": "Een proxy kan mislukken door een tijdelijk netwerkprobleem. Schakel deze optie uit om alle proxies te behouden en alleen het resultaat te zien."
+      "removeFailedHelp": "Een proxy kan mislukken door een tijdelijk netwerkprobleem. Schakel deze optie uit om alle proxies te behouden en alleen het resultaat te zien.",
+      "description_one": "",
+      "description_other": ""
     },
-    "invalidFormat": "Ongeldig proxyformaat",
     "table": {
       "type": "Type",
+      "unknownType": "Onbekend",
       "address": "Adres",
       "username": "Gebruikersnaam",
       "password": "Wachtwoord",
       "searchAddresses": "Adressen zoeken...",
-      "searchUsernames": "Gebruikersnamen zoeken...",
-      "searchPasswords": "Wachtwoorden zoeken..."
+      "searchUsernames": "Gebruikersnamen zoeken..."
     },
     "removeSelectedTooltip": "Geselecteerde proxies verwijderen",
     "exportSelectedTooltip": "Geselecteerde proxies exporteren",
@@ -177,9 +180,10 @@
     },
     "postImportCheckDialog": {
       "title": "Geïmporteerde proxies controleren?",
-      "description": "Je hebt {{count}} proxies geïmporteerd. Nu controleren?",
       "confirm": "Proxies controleren",
-      "skip": "Overslaan"
+      "skip": "Overslaan",
+      "description_one": "",
+      "description_other": ""
     },
     "export": {
       "format": "Exportformaat",
@@ -190,34 +194,61 @@
       "noProxies": "Geen proxies om te exporteren"
     },
     "removeDialog": {
-      "title_one": "{{count}} proxy verwijderen?",
-      "title_other": "{{count}} proxies verwijderen?",
       "description": "Dit verwijdert de geselecteerde proxies en hun inloggegevens uit deze instantie. Je kunt dit niet ongedaan maken.",
-      "confirm": "Proxies verwijderen"
+      "confirm": "Proxies verwijderen",
+      "title_one": "{{count}} proxy verwijderen?",
+      "title_other": "{{count}} proxies verwijderen?"
+    },
+    "removeSingleDialog": {
+      "title": "",
+      "description": "",
+      "confirm": "Proxy verwijderen"
     },
     "showPassword": "Wachtwoord tonen",
-    "hidePassword": "Wachtwoord verbergen"
+    "hidePassword": "Wachtwoord verbergen",
+    "stats": {
+      "total": "Proxy's",
+      "withLogin": "",
+      "share": ""
+    }
   },
   "account": {
     "getAccounts": "Accountaanbieders",
     "addAccounts": "Accounts toevoegen",
+    "settingsTitle": "",
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
     "generateAccounts": "Accounts genereren",
-    "filterPlaceholder": "Accounts filteren...",
     "listImportToast": {
       "loading": "Accounts worden geïmporteerd... {{checked}}/{{total}} (Succes: {{success}} Mislukt: {{failed}})",
       "allFailed": "Importeren van accounts mislukt.",
-      "someFailed": "{{count}} accounts geïmporteerd, importeren van {{failed}} accounts mislukt.",
-      "noneFailed": "{{count}} accounts geïmporteerd",
+      "cancelled": "",
       "error": "Importeren van accounts mislukt.",
-      "noAccounts": "Geen accounts om te importeren"
+      "copyCredentials": "",
+      "noAccounts": "Geen accounts om te importeren",
+      "errorReason": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": ""
+      },
+      "someFailed_one": "",
+      "someFailed_other": "",
+      "noneFailed_one": "",
+      "noneFailed_other": "",
+      "cancelledSaved_one": "",
+      "cancelledSaved_other": "",
+      "errorSaved_one": "",
+      "errorSaved_other": ""
     },
-    "unknownError": "Onbekende fout",
     "types": {
       "OFFLINE": "Offline",
       "MICROSOFT_JAVA_CREDENTIALS": "Java (Inloggegevens)",
       "MICROSOFT_JAVA_DEVICE_CODE": "Java (Apparaatcode)",
       "MICROSOFT_JAVA_REFRESH_TOKEN": "Java (Vernieuwtoken)",
-      "MICROSOFT_JAVA_COOKIES": "Java (cookies)",
+      "MICROSOFT_JAVA_COOKIES": "",
       "MICROSOFT_JAVA_ACCESS_TOKEN": "Java (Toegangstoken)",
       "THE_ALTENING": "Java (TheAltening)",
       "MICROSOFT_BEDROCK_CREDENTIALS": "Bedrock (Inloggegevens)",
@@ -226,9 +257,18 @@
     "deviceCodeImportToast": {
       "loading": "Account wordt geïmporteerd...",
       "success": "Account geïmporteerd",
-      "error": "Importeren van account mislukt"
+      "error": "Importeren van account mislukt",
+      "saving": "",
+      "saveError": "",
+      "retrySave": ""
     },
     "generate": {
+      "replaceAllDialog": {
+        "description": "",
+        "confirm": "",
+        "title_one": "",
+        "title_other": ""
+      },
       "title": "Offline accounts genereren",
       "description": "Genereer offline Java-accounts met een aangepast naampatroon.",
       "amount": "Aantal",
@@ -242,12 +282,15 @@
       "submit": "Genereren",
       "generating": "Bezig met genereren...",
       "progress": "Accounts worden gegenereerd... {{checked}}/{{total}} (Succes: {{success}} Mislukt: {{failed}})",
-      "success": "{{count}} accounts gegenereerd",
       "allFailed": "Kon geen enkele account genereren",
       "allExist": "Alle gebruikersnamen bestaan al. Kies 'Bestaanden vervangen' om ze opnieuw te genereren.",
       "error": "Aanmaken van accounts mislukt",
-      "invalidAmount": "Voer een geldig aantal in (minimaal 1)",
-      "missingPlaceholder": "Naamformaat moet een %d placeholder bevatten"
+      "amountOutOfRange": "",
+      "missingNameFormat": "",
+      "success_one": "",
+      "success_other": "",
+      "preview_one": "",
+      "preview_other": ""
     },
     "import": {
       "javaEdition": "Java-editie",
@@ -261,21 +304,30 @@
       "theAltening": "TheAltening-token",
       "altProviders": "Alternatieve providers",
       "dialog": {
-        "title": "Importeer {{type}} accounts",
-        "description": "Plak hier je accounts, één per regel"
+        "title": "Importeer {{type}} accounts"
+      },
+      "demo": "",
+      "format": {
+        "offline": "",
+        "microsoftCredentials": "",
+        "refreshToken": "",
+        "cookies": "",
+        "accessToken": "",
+        "theAltening": ""
       }
     },
     "removeToast": {
       "loading": "Accounts worden verwijderd...",
-      "success": "{{count}} accounts verwijderd",
-      "error": "Verwijderen van accounts mislukt"
+      "error": "Verwijderen van accounts mislukt",
+      "success_one": "",
+      "success_other": ""
     },
     "table": {
       "type": "Type",
-      "profileId": "Profiel-ID",
+      "profileId": "",
       "lastKnownName": "Gebruikersnaam",
       "searchProfileIds": "Profiel-ID&#39;s zoeken...",
-      "searchLastKnownNames": "Laatste bekende namen zoeken...",
+      "searchLastKnownNames": "Gebruikersnamen zoeken...",
       "actions": "Acties"
     },
     "removeSelectedTooltip": "Geselecteerde accounts verwijderen",
@@ -289,9 +341,9 @@
       "title": "{{name}} configureren",
       "description": "Stel per-bot instellingen in voor dit account",
       "openButton": "Account configureren",
-      "pageTitle": "{{name}} - {{page}} Instellingen",
       "noSettings": "Geen instellingen beschikbaar voor deze pagina",
       "search": "Zoekinstellingen",
+      "pages": "",
       "overrides": "Overschrijvingen",
       "allSettings": "Alle instellingen",
       "noOverrides": "Deze bot heeft nog geen expliciete overschrijvingen.",
@@ -307,12 +359,12 @@
       "resetOverride": "Overschrijving resetten",
       "value": {
         "notSet": "Niet ingesteld",
-        "on": "Aan",
-        "off": "Uit",
-        "empty": "Leeg",
+        "on": "",
+        "off": "Gepauzeerd",
+        "empty": "",
+        "range": "Bereik",
         "entries_one": "{{count}} item",
-        "entries_other": "{{count}} items",
-        "range": "Bereik"
+        "entries_other": "{{count}} items"
       },
       "source": {
         "bot": "Bot-specifieke waarde",
@@ -331,75 +383,62 @@
       "openInBrowser": "Openen in browser",
       "orManually": "Of voer de code handmatig in",
       "codeLabel": "Je code",
-      "urlLabel": "Ga naar"
+      "urlLabel": "Ga naar",
+      "copyCode": "",
+      "copyUrl": ""
     },
     "metadata": {
       "openButton": "Metadata bewerken",
       "title": "Metadata: {{name}}",
-      "description": "Beheer persistente metadata-items voor dit account. Elk item heeft een namespace, sleutel en JSON-waarde.",
-      "namespacePlaceholder": "Namespace",
-      "keyPlaceholder": "Sleutel",
-      "valuePlaceholder": "Waarde (JSON)",
-      "noEntries": "Geen metadata-items. Voeg er hierboven één toe.",
-      "loadError": "Metadata kon niet worden geladen",
-      "loadErrorDescription": "",
-      "retryLoad": "Opnieuw proberen",
-      "addSuccess": "Item toegevoegd",
-      "addError": "Toevoegen van item mislukt",
-      "updateError": "Bijwerken van item mislukt",
-      "deleteSuccess": "Item verwijderd",
-      "deleteError": "Verwijderen van item mislukt",
-      "duplicateError": "Er bestaat al een item met deze namespace en sleutel",
-      "invalidJson": "Ongeldige JSON-waarde",
-      "namespaceLabel": "Namespace",
-      "keyLabel": "Sleutel",
-      "valueLabel": "Waarde",
-      "addEntryLegend": "Metadata-item toevoegen",
-      "addEntryButton": "Item toevoegen",
-      "entryLegend": "Metadata-item",
-      "removeEntryButton": "Verwijderen"
+      "description": "Beheer persistente metadata-items voor dit account. Elk item heeft een namespace, sleutel en JSON-waarde."
     },
     "removeDialog": {
-      "title_one": "{{count}} account verwijderen?",
-      "title_other": "{{count}} accounts verwijderen?",
       "description": "Dit verwijdert de geselecteerde accounts, hun opgeslagen inloggegevens en hun bots uit deze instantie. Je kunt dit niet ongedaan maken.",
-      "confirm": "Accounts verwijderen"
+      "confirm": "Accounts verwijderen",
+      "title_one": "{{count}} account verwijderen?",
+      "title_other": "{{count}} accounts verwijderen?"
+    },
+    "stats": {
+      "total": "Accounts",
+      "share": "",
+      "connected_one": "",
+      "connected_other": ""
     }
   },
   "instanceMetadata": {
     "title": "Instance Metadata",
-    "description": "Beheer permanente metadata-items voor deze instantie. Elk item heeft een namespace, sleutel en JSON-waarde.",
-    "namespacePlaceholder": "Namespace",
-    "keyPlaceholder": "Sleutel",
-    "valuePlaceholder": "Waarde (JSON)",
-    "noEntries": "Geen metadata-items. Voeg er hierboven één toe.",
-    "loadError": "Metadata kon niet worden geladen",
-    "addSuccess": "Item toegevoegd",
-    "addError": "Toevoegen van item mislukt",
-    "updateError": "Bijwerken van item mislukt",
-    "deleteSuccess": "Item verwijderd",
-    "deleteError": "Verwijderen van item mislukt",
-    "duplicateError": "Er bestaat al een item met deze namespace en sleutel",
-    "invalidJson": "Ongeldige JSON-waarde",
-    "namespaceLabel": "Namespace",
-    "keyLabel": "Sleutel",
+    "description": "Beheer permanente metadata-items voor deze instantie. Elk item heeft een namespace, sleutel en JSON-waarde."
+  },
+  "metadataEditor": {
+    "namespacePlaceholder": "",
+    "keyPlaceholder": "",
+    "valuePlaceholder": "",
+    "valueRequired": "",
+    "noEntries": "",
+    "loadError": "",
+    "loadErrorDescription": "",
+    "retryLoad": "Opnieuw proberen",
+    "addSuccess": "",
+    "addError": "",
+    "updateError": "",
+    "deleteSuccess": "",
+    "deleteError": "",
+    "duplicateError": "",
+    "invalidJson": "",
+    "namespaceLabel": "",
+    "keyLabel": "",
     "valueLabel": "Waarde",
-    "addEntryLegend": "Metadata-item toevoegen",
-    "addEntryButton": "Item toevoegen",
-    "entryLegend": "Metadata-item",
+    "addEntryLegend": "",
+    "addEntryButton": "",
+    "entryLegend": "",
     "removeEntryButton": "Verwijderen"
   },
   "bots": {
     "searchPlaceholder": "Bots zoeken...",
-    "onlineCount": "{{online}} verbonden / {{total}} totaal",
     "noBots": "Geen bots geconfigureerd. Voeg accounts toe via de pagina Accountinstellingen.",
     "noBotsFound": "Geen bots gevonden die overeenkomen met je zoekopdracht.",
-    "loadingMore": "Meer laden...",
     "showingCount": "Toont {{loaded}} van {{total}}",
     "allLoaded": "Alle {{total}} bots geladen",
-    "online": "Verbonden",
-    "offline": "Niet verbonden",
-    "notJoined": "Niet Deelnomen",
     "connectionPhase": {
       "connecting": "Verbindt",
       "connected": "Bezig met inloggen",
@@ -408,23 +447,16 @@
       "disconnected": "Niet verbonden",
       "ping": "{{ms}} ms"
     },
-    "runtimeState": {
-      "starting": "Starten",
-      "running": "Draait",
-      "retrying": "Opnieuw proberen",
-      "stopping": "Stoppen",
-      "failed": "Mislukt",
-      "waiting": "Wachten",
-      "stopped": "Gestopt"
-    },
     "backToBots": "Terug naar Bots",
+    "demoControls": "",
+    "notConnected": "",
     "tabs": {
       "overview": "Botweergave",
       "inventory": "Inventaris",
       "controls": "Bediening",
-      "terminal": "Terminal"
+      "terminal": "Terminal",
+      "label": ""
     },
-    "terminalPanel": {},
     "connectionPanel": {
       "proxy": "Proxy",
       "direct": "Direct (geen proxy)",
@@ -432,54 +464,64 @@
     },
     "positionPanel": {
       "title": "Positie & Rotatie",
-      "position": "Positie",
-      "rotation": "Rotatie",
+      "x": "",
+      "y": "",
+      "z": "",
+      "pitch": "",
+      "yaw": "",
+      "coordinates": "",
       "offline": "De bot is niet verbonden. Positiegegevens zijn alleen beschikbaar wanneer de bot is verbonden."
     },
     "chatPanel": {
-      "title": "Chatberichten"
-    },
-    "commandPanel": {
-      "title": "Botcommando's",
-      "placeholder": "Stuur een commando naar deze bot..."
-    },
-    "povPanel": {
-      "title": "Bot POV",
-      "capture": "Vastleggen",
-      "refresh": "Vernieuwen",
-      "auto": "Auto",
-      "startAutoRefresh": "Automatisch vernieuwen starten (interval van 1 seconde)",
-      "stopAutoRefresh": "Automatisch vernieuwen stoppen",
-      "clickToCapture": "Klik op Vastleggen om het perspectief van de bot weer te geven",
-      "offline": "Bot is offline. POV-weergave is alleen beschikbaar wanneer de bot is verbonden."
+      "title": "Chatberichten",
+      "label": "",
+      "placeholder": "",
+      "send": "",
+      "help": "",
+      "offlineHint": "",
+      "demo": "",
+      "sendError": "",
+      "sendErrorReason": "",
+      "cancelled": "",
+      "sending": "",
+      "sent": ""
     },
     "statsPanel": {
       "health": "Gezondheid",
+      "healthLabel": "",
+      "healthValue": "",
       "food": "Voedsel",
-      "saturation": "Verzadiging",
+      "foodLabel": "",
+      "foodValue": "",
       "experience": "Ervaring",
-      "level": "Niveau",
-      "toNextLevel": "tot volgend niveau",
-      "gameMode": "Spelmodus",
+      "levelShort": "",
       "survival": "Overleven",
       "creative": "Creatief",
       "adventure": "Avontuur",
       "spectator": "Toeschouwer",
-      "unknown": "Onbekend",
-      "offline": "De bot is niet verbonden. Statistieken zijn alleen beschikbaar wanneer de bot is verbonden."
+      "unknown": "Onbekend"
     },
     "inventoryPanel": {
       "title": "Inventaris",
       "actionRejected": "",
-      "hotbar": "Snelle balk",
-      "main": "Hoofd Inventaris",
-      "items": "items",
+      "actionError": "",
+      "output": "",
+      "slotInfo": {
+        "slot": "",
+        "item": "",
+        "region": "",
+        "hotbar": ""
+      },
       "carrying": "Draagt",
       "dropOne": "Laat Eén Vallen",
       "dropAll": "Laat Alles Vallen",
       "closeContainer": "Sluiten",
       "clickHint": "Linkermuisklik: oppakken/plaatsen | Rechtermuisklik: helft/één | Shift+klik: snel verplaatsen | Middelste muisklik: hotbar-slot selecteren",
       "offline": "De bot is niet verbonden. Inventaris is alleen beschikbaar wanneer de bot is verbonden.",
+      "waiting": "",
+      "demo": "",
+      "heldSlot": "",
+      "holdSlot": "",
       "buttons": {
         "stonecutterRecipes": "Recepten",
         "enchantments": "Betoveringen",
@@ -506,12 +548,19 @@
       "creativeCatalogHint": "",
       "creativeTrashHint": "",
       "destroyItem": "Voorwerp vernietigen",
-      "clickHints": {
-        "left": "Linkermuisknop: oppakken of plaatsen",
-        "right": "Rechtermuisknop: de helft oppakken of één plaatsen",
-        "shift": "Shift+klik: snel verplaatsen",
-        "middle": "Middelste muisknop: als actief slot kiezen"
-      }
+      "emptySlot": "",
+      "clickMode": {
+        "label": "",
+        "left": "Linkermuisklik",
+        "right": "Rechtermuisklik",
+        "shift": "",
+        "middle": ""
+      },
+      "keyboardHint": "",
+      "stack_one": "",
+      "stack_other": "",
+      "itemCount_one": "",
+      "itemCount_other": ""
     },
     "visualPanel": {
       "title": "Richting en wereld",
@@ -520,9 +569,23 @@
       "lookingUp": "Kijkt omhoog",
       "lookingDown": "Kijkt omlaag",
       "lookingStraight": "Kijkt recht vooruit",
+      "directions": {
+        "n": "",
+        "ne": "",
+        "e": "",
+        "se": "",
+        "s": "",
+        "sw": "",
+        "w": "",
+        "nw": ""
+      },
+      "dimensions": {
+        "overworld": "",
+        "the_nether": "",
+        "the_end": ""
+      },
       "worldInfo": "Wereldinformatie",
       "dimension": "Dimensie",
-      "biome": "Biome",
       "offline": "De bot is niet verbonden. Visuele data is alleen beschikbaar wanneer de bot is verbonden."
     },
     "actionsPanel": {
@@ -531,10 +594,13 @@
       "rightClick": "Rechtermuisklik",
       "leftClickDescription": "Entiteit aanvallen of blok breken",
       "rightClickDescription": "Item gebruiken of interactie",
+      "clickError": "",
       "offline": "De bot is niet verbonden. Acties zijn alleen beschikbaar wanneer de bot is verbonden."
     },
     "movementPanel": {
       "updateServer": "",
+      "movementError": "",
+      "rotationError": "",
       "title": "Bewegingsbediening",
       "movement": "Beweging (WASD)",
       "forward": "Vooruit gaan (W)",
@@ -550,12 +616,12 @@
       "lookDown": "Omlaag kijken",
       "lookLeft": "Links kijken",
       "lookRight": "Rechts kijken",
-      "offline": "De bot is niet verbonden. Bewegingsbediening is alleen beschikbaar wanneer de bot is verbonden."
+      "offline": "De bot is niet verbonden. Bewegingsbediening is alleen beschikbaar wanneer de bot is verbonden.",
+      "modifiers": ""
     },
     "dialogPanel": {
       "title": "Serverdialoog",
       "noDialog": "Er wordt momenteel geen serverdialoog weergegeven.",
-      "dialogType": "Type",
       "dialogId": "Dialoog-ID",
       "notice": "Melding",
       "confirmation": "Bevestiging",
@@ -563,12 +629,51 @@
       "serverLinks": "Serverlinks",
       "dialogList": "Dialooglijst",
       "unknownType": "Onbekend",
+      "submitError": "",
       "dismiss": "Sluiten",
       "submit": "Verzenden",
       "offline": "De bot is niet verbonden. Dialogen zijn alleen beschikbaar wanneer de bot is verbonden."
     },
+    "filterLabel": "",
+    "filterAll": "Alles",
+    "noBotsInState": "",
+    "displayState": {
+      "connected": "Verbonden",
+      "starting": "Starten",
+      "retrying": "Opnieuw proberen",
+      "failed": "Mislukt",
+      "stopping": "Stoppen",
+      "stopped": "Gestopt"
+    },
+    "detailsToggle": "",
+    "profileId": "",
+    "notice": {
+      "starting": "",
+      "stopped": "",
+      "failed": "",
+      "retrying": "",
+      "dialogOpen": {
+        "title": "",
+        "description": "",
+        "action": ""
+      }
+    },
     "pov": {
       "title": "Botweergave",
+      "watch": "",
+      "stopWatching": "",
+      "watchBot": "",
+      "takeControl": "",
+      "release": "",
+      "fullscreen": "",
+      "detach": "",
+      "offline": "",
+      "connecting": "",
+      "reconnecting": "",
+      "idle": "",
+      "watching": "",
+      "controlling": "",
+      "touchHint": "",
       "touchControlling": "Je bestuurt deze bot. Gebruik 'Release control' om te stoppen.",
       "popupBlocked": "Sta pop-ups toe om het botweergavevenster los te maken.",
       "windowTitle": "SoulFire-botweergave",
@@ -580,6 +685,9 @@
       "startError": "De botweergave kon niet worden gestart.",
       "releaseHint": "Druk op {{shortcut}} om je toetsenbord en muis vrij te geven.",
       "captureHint": "Klik op de weergave en sta het vastleggen van toetsenbord en muis toe.",
+      "capturing": "",
+      "captureCooldown": "",
+      "captureTimeout": "",
       "audioWaiting": "Wachten tot de botweergave verbinding maakt.",
       "audioWatchFirst": "Bekijk de bot om audio te gebruiken.",
       "audioUpdateServer": "Werk de server bij om audio in de botweergave te gebruiken.",
@@ -587,11 +695,11 @@
       "unmuteAudio": "Audio inschakelen",
       "audioStarting": "Audio starten...",
       "mute": "Dempen",
-      "unmute": "Dempen opheffen",
-      "audio": "Audio",
+      "unmute": "Demping opheffen",
+      "audio": "",
       "audioUnavailable": "Audio niet beschikbaar",
       "volume": "Volume van de botweergave",
-      "reconnect": "Opnieuw verbinden",
+      "reconnect": "",
       "showWindow": "Botweergavevenster tonen",
       "attachWindow": "Botweergavevenster vastmaken",
       "touch": {
@@ -603,22 +711,58 @@
         "keyboard": "Toetsenbord",
         "closeMenu": "Menu sluiten"
       },
-      "needsServer": "De botweergave heeft een verbonden SoulFire-server nodig."
+      "needsServer": "De botweergave heeft een verbonden SoulFire-server nodig.",
+      "connectTimeout": "",
+      "reconnectFailed": "",
+      "inputUpdateServer": "",
+      "inputUnavailable": "",
+      "decoderUnsupported": "",
+      "videoUnsupportedBrowser": "",
+      "audioUnsupportedBrowser": "",
+      "audioDecodeUnsupported": "",
+      "audioBlocked": "",
+      "audioInvalidFrame": "",
+      "streamMetrics": {
+        "title": "",
+        "waitingForVideo": "",
+        "unknown": "",
+        "fps": "",
+        "video": "",
+        "target": "",
+        "decoder": "",
+        "decoderWaitingForKey": "",
+        "keyframes": ""
+      },
+      "step": {
+        "online": "",
+        "queued": "",
+        "starting": "",
+        "joining": "",
+        "retrying": "",
+        "failed": "",
+        "stopping": "",
+        "stopped": ""
+      }
+    },
+    "detail": {
+      "title": "Botgegevens",
+      "close": "",
+      "open": "",
+      "actions": "Acties",
+      "missing": "",
+      "since": "",
+      "type": "Type",
+      "ping": "",
+      "health": "Gezondheid",
+      "food": "Voedsel",
+      "position": "",
+      "lastError": "",
+      "activity": ""
     }
   },
   "metrics": {
     "empty": {
       "noData": "Geen gegevens"
-    },
-    "botsOnline": {
-      "title": "Verbonden bots",
-      "online": "Verbonden",
-      "total": "Totaal"
-    },
-    "packets": {
-      "title": "Pakketten / Seconde",
-      "sent": "Verzonden/s",
-      "received": "Ontvangen/s"
     },
     "bandwidth": {
       "title": "Bandbreedte",
@@ -630,32 +774,11 @@
       "avg": "Gem. (ms)",
       "max": "Max (ms)"
     },
-    "healthFood": {
-      "title": "Gezondheid / Eten",
-      "health": "Gem. Gezondheid",
-      "food": "Gem. Eten"
-    },
-    "chunksEntities": {
-      "title": "Chunks / Entiteiten",
-      "chunks": "Chunks",
-      "entities": "Entiteiten"
-    },
-    "connections": {
-      "title": "Verbindingsgebeurtenissen",
-      "connections": "Verbindingen",
-      "disconnections": "Verbrekingen"
-    },
-    "healthDistribution": {
-      "title": "Gezondheidsverdeling",
-      "bots": "Bots"
-    },
     "dimensions": {
-      "title": "Dimensies",
-      "bots": "Bots"
+      "title": "Dimensies"
     },
     "gameModes": {
-      "title": "Spelmodi",
-      "bots": "Bots"
+      "title": "Spelmodi"
     },
     "positions": {
       "title": "Botposities (XZ)",
@@ -665,10 +788,8 @@
   "scripts": {
     "title": "Visuele scripts",
     "description": "Maak automatiseringsscripts met behulp van een visuele, op knooppunten gebaseerde editor.",
-    "experimentalTitle": "Experimentele functie",
-    "experimentalWarning": "Deze functie is experimenteel. Toekomstige updates kunnen bestaande scripts breken. Gebruik dit met voorzichtigheid.",
     "createScript": "Script aanmaken",
-    "createScriptTitle": "Nieuw script aanmaken",
+    "createScriptTitle": "Script aanmaken",
     "createScriptDescription": "Maak een nieuw visueel script voor deze instantie. Scripts kunnen botacties automatiseren en reageren op gebeurtenissen.",
     "scriptName": "Scriptnaam",
     "scriptNamePlaceholder": "Voer scriptnaam in...",
@@ -679,11 +800,23 @@
     "createError": "Aanmaken van script mislukt",
     "noScripts": "Nog geen scripts",
     "noScriptsDescription": "Maak je eerste script om botacties te automatiseren met de visuele knooppunteneditor.",
-    "createFirstScript": "Script aanmaken",
-    "running": "Draait",
+    "running": "",
     "paused": "Gepauzeerd",
-    "nodes": "knooppunten",
     "noDescription": "Geen beschrijving",
+    "edited": "",
+    "searchPlaceholder": "",
+    "filterLabel": "",
+    "filter": {
+      "all": "Alles",
+      "on": "",
+      "off": "Gepauzeerd"
+    },
+    "sort": {
+      "label": "",
+      "edited": "",
+      "name": "Naam"
+    },
+    "noMatches": "",
     "edit": "Bewerken",
     "pause": "Pauzeren",
     "pauseSuccess": "Script gepauzeerd",
@@ -696,18 +829,17 @@
     "deleteError": "Verwijderen van script mislukt",
     "saveSuccess": "Script succesvol opgeslagen",
     "saveError": "Opslaan van script mislukt",
-    "activateSuccess": "Script geactiveerd",
-    "activateError": "Script activeren mislukt",
-    "deactivateSuccess": "Script gedeactiveerd",
+    "activateSuccess": "Script hervat",
+    "activateError": "Hervatten van script mislukt",
+    "deactivateSuccess": "Script gepauzeerd",
     "untitledScript": "Naamloos script",
     "saveFirstBeforeActivating": "Sla het script eerst op voordat je het activeert",
     "activating": "Script wordt geactiveerd...",
-    "activated": "Script geactiveerd",
+    "activated": "Script hervat",
     "executionCompleted": "Script voltooid",
-    "executionCompletedSuccess": "Script succesvol voltooid",
-    "deactivated": "Script gedeactiveerd",
+    "executionCompletedSuccess": "Script voltooid",
+    "deactivated": "Script gepauzeerd",
     "deactivatedByUser": "Script gedeactiveerd door gebruiker",
-    "executionFailed": "Scriptuitvoering mislukt",
     "executionError": "Uitvoeringsfout: {{error}}",
     "monitoringError": "",
     "monitoringDisconnected": "",
@@ -734,15 +866,17 @@
         "pauseTooltip": "Onderbreek scriptexecutie",
         "unsaved": "Niet opgeslagen",
         "unsavedChanges": "Niet-opgeslagen wijzigingen",
-        "clearCanvas": "Canvas wissen",
-        "zoomIn": "Inzoomen",
-        "zoomOut": "Uitzoomen",
-        "fit": "Passend maken",
         "export": "Script exporteren",
         "import": "Script importeren",
         "exportSuccess": "Script succesvol geëxporteerd",
         "importSuccess": "Script succesvol geïmporteerd",
-        "importError": "Importeren van script mislukt"
+        "importError": "Importeren van script mislukt",
+        "resumeBlocked": "",
+        "undo": "",
+        "redo": "",
+        "resumeSaveFirst": "",
+        "resumeNeedsTrigger": "",
+        "scriptName": "Scriptnaam"
       },
       "palette": {
         "title": "Knooppuntpalet",
@@ -754,6 +888,12 @@
         "title": "Uitvoeringslogboeken",
         "clearTitle": "Logboeken wissen",
         "noLogs": "Nog geen logboeken. Voer het script uit om uitvoeringslogboeken te zien.",
+        "levels": {
+          "debug": "",
+          "info": "",
+          "warn": "",
+          "error": "Fout"
+        },
         "entries_one": "{{count}} item",
         "entries_other": "{{count}} items"
       },
@@ -767,25 +907,40 @@
         "unmute": "Demping opheffen",
         "showPreview": "Voorbeeld weergeven",
         "hidePreview": "Voorbeeld verbergen",
+        "openGroup": "",
+        "ungroup": "",
         "delete": "Verwijderen"
+      },
+      "connection": {
+        "self": "",
+        "execution": "",
+        "type": ""
       },
       "node": {
         "expand": "Node uitvouwen",
         "collapse": "Node samenvouwen",
-        "avgTime": "Gemiddelde uitvoeringstijd: {{avg}} ms (laatste {{count}} runs)",
-        "preview": "Voorbeeld"
+        "avgTimeBadge": "",
+        "preview": "Voorbeeld",
+        "muted": "",
+        "avgDuration_one": "",
+        "avgDuration_other": ""
       },
       "debug": {
         "copyValue": "Huidige waarde kopiëren",
         "clearHistory": "Geschiedenis wissen",
         "current": "Huidig ({{time}}):",
-        "noValue": "Nog geen waarde ontvangen"
+        "noValue": "Nog geen waarde ontvangen",
+        "input": "",
+        "output": "",
+        "history_one": "",
+        "history_other": ""
       },
       "edge": {
         "direction": "Randrichting"
       },
       "note": {
-        "placeholder": "Schrijf een notitie..."
+        "placeholder": "Schrijf een notitie...",
+        "contentLabel": ""
       },
       "complexity": {
         "title": "Scriptcomplexiteitsscore"
@@ -793,6 +948,7 @@
       "group": {
         "returnToRoot": "Ga terug naar de root (Tab)",
         "root": "Hoofdniveau",
+        "defaultLabel": "",
         "exitHint": "Druk op <key>Tab</key> om af te sluiten",
         "editHint": "Dubbelklik om te bewerken",
         "noInputs": "Geen ingangen gedefinieerd",
@@ -803,7 +959,7 @@
         "searchPlaceholder": "Zoek knooppunten...",
         "noResults": "Geen knooppunten gevonden",
         "noResultsDescription": "Probeer een andere zoekterm.",
-        "navigate": "Navigeren",
+        "navigate": "",
         "select": "Enter om te selecteren",
         "close": "Esc om te sluiten"
       },
@@ -842,6 +998,7 @@
         "mockInputs": "Gesimuleerde invoer",
         "valuePlaceholder": "{{type}} waarde",
         "start": "Start proefdraai",
+        "button": "Script proefdraaien",
         "stats_one": "",
         "stats_other": ""
       },
@@ -871,6 +1028,139 @@
         "empty": "Geen inkomende waarden",
         "title": "Meervoudige ingang: accepteert meerdere verbindingen",
         "connectTo": "Verbind waarden met {{label}}"
+      },
+      "shortcuts": {
+        "title": "",
+        "description": "",
+        "mouse": {
+          "drag": "",
+          "rightClick": ""
+        },
+        "actions": {
+          "quickAdd": "",
+          "quickAddAtCursor": "",
+          "selectAll": "",
+          "deselectAll": "",
+          "selectLinked": "",
+          "selectUpstream": "",
+          "selectDownstream": "",
+          "selectSimilar": "",
+          "duplicate": "",
+          "copy": "",
+          "paste": "",
+          "delete": "",
+          "rename": "",
+          "mute": "",
+          "collapse": "",
+          "hideSockets": "",
+          "preview": "",
+          "group": "",
+          "ungroup": "",
+          "enterGroup": "",
+          "frame": "",
+          "align": "",
+          "distribute": "",
+          "cutLinks": "",
+          "reroute": "",
+          "undo": "",
+          "redo": ""
+        }
+      },
+      "unsavedDialog": {
+        "title": "",
+        "description": "",
+        "stay": "",
+        "leave": ""
+      },
+      "layoutNodes": {
+        "category": {
+          "name": "",
+          "description": ""
+        },
+        "reroute": {
+          "label": "",
+          "description": ""
+        },
+        "frame": {
+          "label": "",
+          "description": ""
+        },
+        "group": {
+          "label": "",
+          "description": ""
+        },
+        "groupInput": {
+          "label": "",
+          "description": ""
+        },
+        "groupOutput": {
+          "label": "",
+          "description": ""
+        },
+        "debug": {
+          "label": "",
+          "description": ""
+        },
+        "note": {
+          "label": "",
+          "description": ""
+        }
+      }
+    },
+    "lifecycle": {
+      "title": "",
+      "saved": {
+        "term": "",
+        "description": ""
+      },
+      "on": {
+        "term": "",
+        "description": ""
+      },
+      "run": {
+        "term": "",
+        "description": ""
+      },
+      "test": {
+        "term": "Script proefdraaien",
+        "description": ""
+      }
+    },
+    "firstUse": {
+      "title": "",
+      "description": "",
+      "trigger": "",
+      "browse": "",
+      "template": "",
+      "connectHint": ""
+    },
+    "health": {
+      "title": "",
+      "description": "",
+      "empty": "",
+      "ok": "",
+      "noProblems": "",
+      "errors_one": "",
+      "errors_other": "",
+      "warnings_one": "",
+      "warnings_other": ""
+    },
+    "templates": {
+      "greet-on-join": {
+        "title": "",
+        "description": ""
+      },
+      "respawn-on-death": {
+        "title": "",
+        "description": ""
+      },
+      "reply-to-chat": {
+        "title": "",
+        "description": ""
+      },
+      "health-report": {
+        "title": "",
+        "description": ""
       }
     },
     "deleteDialog": {
@@ -878,10 +1168,683 @@
       "description": "Dit verwijdert '{{name}}' definitief. Je kunt dit niet ongedaan maken.",
       "descriptionUnnamed": "Dit verwijdert het script definitief. Je kunt dit niet ongedaan maken."
     },
-    "executionStats": "Uitvoeringsstatistieken: {{executed}}/{{max}} knooppunten uitgevoerd"
+    "executionStats": "Uitvoeringsstatistieken: {{executed}}/{{max}} knooppunten uitgevoerd",
+    "empty": {
+      "title": "",
+      "description": ""
+    },
+    "nodes_one": "",
+    "nodes_other": ""
   },
   "metadataValidation": {
     "invalidNamespace": "",
     "invalidKey": ""
+  },
+  "providers": {
+    "provider": "",
+    "action": "Actie",
+    "product": "",
+    "protocol": "",
+    "progress": "",
+    "openShop": "",
+    "connectionHelp": "",
+    "openCheckout": "",
+    "createAccount": "",
+    "connectBuy": "",
+    "connectImport": "",
+    "connect": "Verbinden",
+    "back": "Terug",
+    "allProvidersBack": "",
+    "reviewOrder": "",
+    "refresh": "",
+    "done": "",
+    "buyMore": "",
+    "affiliateDisclosure": "",
+    "accountsDescription": "",
+    "proxiesDescription": "",
+    "accountFileImport": "",
+    "proxyFileImport": "",
+    "allProviders": "",
+    "demo": "",
+    "filterLabel": "",
+    "filters": {
+      "all": "Alles",
+      "buy": "",
+      "import": "",
+      "checkout": ""
+    },
+    "capabilityShort": {
+      "buy": "",
+      "import": "",
+      "recover": "",
+      "checkout": ""
+    },
+    "capability": {
+      "buy": "",
+      "import": "",
+      "recover": ""
+    },
+    "inSoulFire": "",
+    "youNeed": "",
+    "requirement": {
+      "apiKey": "",
+      "proxyLogin": "",
+      "accountSign": "",
+      "orderId": "",
+      "subaccountId": "",
+      "balance": ""
+    },
+    "listedOffer": "",
+    "tags": {
+      "residential": "",
+      "datacenter": "",
+      "isp": "",
+      "ipv6": "",
+      "mobile": "",
+      "freeTier": "",
+      "cookieAccounts": "",
+      "fullAccess": "",
+      "instantDelivery": "",
+      "marketplace": ""
+    },
+    "catalog": {
+      "webshare": {
+        "summary": ""
+      },
+      "proxy-seller": {
+        "summary": "",
+        "offer": ""
+      },
+      "proxyscrape": {
+        "summary": ""
+      },
+      "iproyal": {
+        "summary": ""
+      },
+      "decodo": {
+        "summary": ""
+      },
+      "oxylabs": {
+        "summary": ""
+      },
+      "thordata": {
+        "summary": "",
+        "offer": ""
+      },
+      "bright-data": {
+        "summary": ""
+      },
+      "legionproxy": {
+        "summary": ""
+      },
+      "plainproxies": {
+        "summary": ""
+      },
+      "flameproxies": {
+        "summary": ""
+      },
+      "flashproxy": {
+        "summary": ""
+      },
+      "loopway": {
+        "summary": ""
+      },
+      "serpproxies": {
+        "summary": ""
+      },
+      "ravealts": {
+        "summary": "",
+        "offer": ""
+      },
+      "fernan": {
+        "summary": "",
+        "offer": ""
+      },
+      "localts": {
+        "summary": "",
+        "offer": ""
+      },
+      "alts-fast": {
+        "summary": "",
+        "offer": ""
+      },
+      "kynoselling": {
+        "summary": "",
+        "offer": ""
+      },
+      "g2g": {
+        "summary": ""
+      },
+      "shibamc": {
+        "summary": ""
+      },
+      "nicealts": {
+        "summary": ""
+      }
+    },
+    "steps": {
+      "connect": "Verbinden",
+      "choose": "",
+      "review": "",
+      "import": ""
+    },
+    "noAccountTitle": "",
+    "noAccountBody": "",
+    "modeBuy": "",
+    "modeRecover": "",
+    "recentOrders": "",
+    "noRecentOrders": "",
+    "orderId": "",
+    "loadOrder": "",
+    "importFormat": "",
+    "checkDelivery": "",
+    "balance": "",
+    "balanceAfter": "",
+    "total": "Totaal",
+    "unitPrice": "",
+    "outOfStock": "",
+    "onCooldown": "",
+    "noProducts": "",
+    "liveCatalog": "",
+    "lowBalanceTitle": "",
+    "lowBalanceBody": "",
+    "addFunds": "",
+    "purchaseComplete": "",
+    "orderLoaded": "",
+    "placedRefresh": "",
+    "uncertainTitle": "",
+    "checkOrders": "",
+    "referralCode": "",
+    "noCode": "Geen",
+    "removeCode": "",
+    "showValue": "",
+    "hideValue": "",
+    "decrease": "",
+    "increase": "",
+    "copyLabel": "",
+    "importExisting": "",
+    "buyWithBalance": "",
+    "direct": "",
+    "backbone": "",
+    "webshareBackboneHint": "",
+    "sharedDatacenter": "",
+    "dedicatedDatacenter": "",
+    "proxyscrapeCredentials": "",
+    "fields": {
+      "apiKey": "",
+      "username": "",
+      "password": "",
+      "resourceId": "",
+      "sign": "",
+      "limit": "",
+      "country": ""
+    },
+    "resourceHelp": {
+      "proxyscrape": "",
+      "iproyal": "",
+      "oxylabs": ""
+    },
+    "scope": {
+      "webshare": "",
+      "proxy-seller": "",
+      "proxyscrape": "",
+      "iproyal": "",
+      "decodo": "",
+      "oxylabs": "",
+      "thordata": ""
+    },
+    "continue": "",
+    "loadProxies": "",
+    "alreadyImported": "",
+    "orderCountry": "",
+    "quantity": "",
+    "coupon": "",
+    "sellerPurchaseHelp": "",
+    "checkPrice": "",
+    "purchase": "",
+    "period": "",
+    "oneMonth": "",
+    "orderCreatedTitle": "",
+    "orderCreated": "",
+    "optionalOrderId": "",
+    "optionalOrderHelp": "",
+    "purchaseUncertain": "",
+    "keyPrivacy": "",
+    "errors": {
+      "network": "",
+      "authentication": "",
+      "rejected": "",
+      "response": "",
+      "empty": "",
+      "limit": "",
+      "priceChanged": "",
+      "save": ""
+    },
+    "proxy": {
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": ""
+      }
+    },
+    "sellerBuy": {
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      }
+    },
+    "localts": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "keyHelp": "",
+      "credits": "",
+      "priceStock": "",
+      "perAccount": "",
+      "discountTier": "",
+      "reviewNote": "",
+      "purchase": "",
+      "purchased": "",
+      "cookieTokens": "",
+      "packagingTitle": "",
+      "packagingBody": "",
+      "refundedTitle": "",
+      "refundedBody": "",
+      "quantityHelp": "",
+      "access": {
+        "fullAccess": "",
+        "nonFullAccess": ""
+      },
+      "orderStatus_one": "",
+      "orderStatus_other": ""
+    },
+    "fernan": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "keyHelp": "",
+      "perAccount": "",
+      "listedTotal": "",
+      "referralHelp": "",
+      "total": "",
+      "paid": "",
+      "limit_one": "",
+      "limit_other": "",
+      "purchase_one": "",
+      "purchase_other": "",
+      "delivered_one": "",
+      "delivered_other": ""
+    },
+    "keyPrivacySaved": "",
+    "forgetKey": "",
+    "altsmc": {
+      "description": "",
+      "steps": {
+        "connect": "Verbinden",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "keyHelp": "",
+      "createKey": "",
+      "perAccount": "",
+      "bulkTier": "",
+      "estimate": "",
+      "getQuote": "",
+      "newQuote": "",
+      "discounts": "",
+      "quoteExpired": "",
+      "pay": "",
+      "retryPay": "",
+      "notPlaced": "",
+      "topUp": "",
+      "status": {
+        "processing": "",
+        "completed": "",
+        "partially_refunded": "",
+        "refunded": "",
+        "failed": "Mislukt"
+      },
+      "orderPage": "",
+      "processingTitle": "",
+      "orderPlaced": "",
+      "processingBody": "",
+      "processingStopped": "",
+      "refundedTitle": "",
+      "refundedBody": "",
+      "failedTitle": "",
+      "failedBody": "",
+      "secureTitle": "",
+      "secureStep1": "",
+      "secureStep2": "",
+      "secureStep3": "",
+      "secureStep3Manual": "",
+      "openSecure": "",
+      "copyAll": "",
+      "signIn": "",
+      "warrantyUntil": "",
+      "deliveredAccounts": "",
+      "noItems": "",
+      "fields": {
+        "email": "E-mailadres",
+        "password": "Wachtwoord",
+        "recoveryCode": "",
+        "recoveryEmail": ""
+      },
+      "twoFactor": "",
+      "codeInbox": "",
+      "withRequestId": "",
+      "errors": {
+        "INVALID_INPUT": "",
+        "INVALID_REFERRAL": "",
+        "UNSUPPORTED_FORMAT": "",
+        "QUOTE_EXPIRED": "",
+        "PRICE_CHANGED": "",
+        "OUT_OF_STOCK": "",
+        "INSUFFICIENT_BALANCE": "",
+        "IDEMPOTENCY_CONFLICT": "",
+        "QUANTITY_LIMIT": "",
+        "INVALID_API_KEY": "",
+        "INSUFFICIENT_SCOPE": "",
+        "FORBIDDEN": "",
+        "NOT_FOUND": "",
+        "INTERNAL_ERROR": "",
+        "UNAVAILABLE": "",
+        "other": "",
+        "RATE_LIMITED_one": "",
+        "RATE_LIMITED_other": ""
+      },
+      "quoteHolds_one": "",
+      "quoteHolds_other": "",
+      "orderLine_one": "",
+      "orderLine_other": "",
+      "partialBody_one": "",
+      "partialBody_other": ""
+    },
+    "nicealts": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": "",
+        "importCookies": ""
+      },
+      "keyHelp": "",
+      "findKey": "",
+      "credits": "",
+      "priceStock": "",
+      "perAccount": "",
+      "groups": {
+        "hypixelUnbanned": "",
+        "donutSmp": "",
+        "banned": ""
+      },
+      "products": {
+        "1": "",
+        "2": "",
+        "3": "",
+        "9": "",
+        "10": "",
+        "11": "",
+        "5": "",
+        "4": "",
+        "6": ""
+      },
+      "cookies": "",
+      "cookieHelp": "",
+      "cookiePending": "",
+      "downloadCookies": "",
+      "reviewNote": "",
+      "purchase": "",
+      "purchased": "",
+      "cooldown": "",
+      "refunded": "",
+      "historyHelp": "",
+      "formatHelp": "",
+      "errors": {
+        "balance": "",
+        "forbidden": "",
+        "outOfStock": "",
+        "rateLimited_one": "",
+        "rateLimited_other": ""
+      },
+      "delivered_one": "",
+      "delivered_other": ""
+    },
+    "ravealts": {
+      "price": "",
+      "restockSoon": ""
+    },
+    "importAccounts_one": "",
+    "importAccounts_other": "",
+    "inStock_one": "",
+    "inStock_other": "",
+    "previewMore_one": "",
+    "previewMore_other": "",
+    "preview_one": "",
+    "preview_other": "",
+    "importProxies_one": "",
+    "importProxies_other": ""
+  },
+  "fleet": {
+    "headline": {
+      "noneRunning_one": "",
+      "noneRunning_other": "",
+      "allConnected_one": "",
+      "allConnected_other": "",
+      "partial_one": "",
+      "partial_other": "",
+      "connecting_one": "",
+      "connecting_other": ""
+    },
+    "state": {
+      "connected": "verbonden",
+      "starting": "",
+      "retrying": "",
+      "failed": "",
+      "stopping": "",
+      "stopped": ""
+    },
+    "attention": "",
+    "groupTitle": {
+      "failed_one": "",
+      "failed_other": "",
+      "retrying_one": "",
+      "retrying_other": ""
+    },
+    "kind": {
+      "unreachable": {
+        "title": "",
+        "description": ""
+      },
+      "onlineAuth": {
+        "title": "",
+        "description": ""
+      },
+      "account": {
+        "title": "",
+        "description": ""
+      },
+      "blocked": {
+        "title": "",
+        "description": ""
+      },
+      "throttled": {
+        "title": "",
+        "description": ""
+      },
+      "version": {
+        "title": "",
+        "description": ""
+      },
+      "proxy": {
+        "title": "",
+        "description": ""
+      },
+      "other": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "fix": {
+      "checkServer": "",
+      "slowDown": "",
+      "accounts": "",
+      "proxies": ""
+    },
+    "restartError": "",
+    "startHint": "",
+    "startHintNoPermission": "",
+    "summary": {
+      "connected": "",
+      "noAttention": "",
+      "ping": "",
+      "attention_one": "",
+      "attention_other": ""
+    },
+    "restartGroup_one": "Herstart {{count}} bot",
+    "restartGroup_other": "Herstart {{count}} bots",
+    "restartRequested_one": "",
+    "restartRequested_other": "",
+    "namesMore_one": "",
+    "namesMore_other": "",
+    "connectingHint_one": "",
+    "connectingHint_other": ""
+  },
+  "setup": {
+    "title": "",
+    "description": "",
+    "later": "",
+    "optional": "Optioneel",
+    "continue": "",
+    "stepDone": "",
+    "noPermission": "",
+    "expert": "",
+    "expertLink": "Alle instellingen openen",
+    "server": {
+      "title": "",
+      "description": "",
+      "summary": "",
+      "versionHint": ""
+    },
+    "accounts": {
+      "title": "",
+      "description": "",
+      "summaryEmpty": "",
+      "offline": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "existing": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "provider": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "summary_one": "",
+      "summary_other": ""
+    },
+    "proxies": {
+      "title": "",
+      "description": "",
+      "summaryNone": "",
+      "skip": "",
+      "add": "",
+      "provider": "",
+      "summary_one": "",
+      "summary_other": ""
+    },
+    "start": {
+      "title": "",
+      "summary": "",
+      "reviewServer": "",
+      "reviewVersion": "",
+      "reviewAccounts": "Accounts",
+      "reviewProxies": "Proxy's",
+      "defaultAddress": "",
+      "needAccounts": "",
+      "count": "",
+      "help": "",
+      "addAccounts": "",
+      "error": "",
+      "noneStarted": "",
+      "action_one": "Start {{count}} bot",
+      "action_other": "Start {{count}} bots",
+      "countLimit_one": "",
+      "countLimit_other": "",
+      "countInvalid_one": "",
+      "countInvalid_other": "",
+      "useAll_one": "",
+      "useAll_other": ""
+    },
+    "connecting": {
+      "title": "",
+      "description": "",
+      "seeStatus": ""
+    },
+    "connected": {
+      "title": "",
+      "description": "",
+      "open": "",
+      "done": ""
+    },
+    "backToSetup": ""
   }
 }

@@ -1,13 +1,12 @@
 {
   "overview": {
-    "welcome": "Bienvenue, {{name}}🧙",
     "serverMetrics": {
       "sectionTitle": "Métriques du serveur",
       "summary": {
         "cpu": "CPU",
         "heapUsed": "Mémoire utilisée par le tas",
         "threads": "Threads",
-        "botsOnline": "Bots connectés",
+        "botsOnline": "",
         "uptime": "Temps de fonctionnement"
       },
       "cpuUsage": {
@@ -29,33 +28,32 @@
         "committed": "Réservée",
         "max": "Max.",
         "total": "Total",
-        "daemon": "Daemon",
+        "daemon": "",
         "online": "Connecté"
-      }
+      },
+      "collecting": "",
+      "peak": ""
     },
-    "instancesChart": {
-      "title": "Nombre total d'instances sur ce serveur",
-      "instances": "Instances",
-      "label": {
-        "state": "État",
-        "active": "Actif",
-        "stopped": "Arrêté",
-        "other": "Autre"
-      }
-    },
-    "usersChart": {
-      "title": "Nombre total d'utilisateurs sur ce serveur",
+    "stats": {
       "users": "Utilisateur·rice·s",
-      "label": {
-        "role": "Rôle",
-        "user": "Utilisateur",
-        "admin": "Administrateur",
-        "other": "Autre"
-      }
+      "projects": "Instances",
+      "admins_one": "",
+      "admins_other": "",
+      "active_one": "",
+      "active_other": ""
+    },
+    "server": {
+      "running": "",
+      "uptime": "",
+      "cores_one": "",
+      "cores_other": ""
     }
   },
   "users": {
-    "filterPlaceholder": "Filtrer les utilisateurs...",
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
     "baseUserDialog": {
       "form": {
         "username": {
@@ -80,6 +78,25 @@
         }
       }
     },
+    "addUser": "Ajouter un utilisateur",
+    "actions": {
+      "edit": "Éditer",
+      "editLabel": "",
+      "impersonate": "Se connecter en tant qu'utilisateur",
+      "impersonateLabel": ""
+    },
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
+    "stats": {
+      "total": "Utilisateur·rice·s",
+      "admins": "",
+      "users": "",
+      "share": "",
+      "recent": "",
+      "recentDetail": ""
+    },
     "addUserDialog": {
       "title": "Ajouter un nouvel utilisateur",
       "description": "Ajouter un nouvel utilisateur à ce serveur",
@@ -89,7 +106,7 @@
       }
     },
     "updateUserDialog": {
-      "title": "Mettre à jour l'utilisateur",
+      "title": "Modifier l'utilisateur",
       "description": "Mettre à jour les informations de l'utilisateur",
       "form": {
         "cancel": "Annuler",
@@ -109,13 +126,22 @@
     },
     "removeToast": {
       "loading": "Suppression des utilisateurs...",
-      "success": "Utilisateurs supprimés",
-      "error": "Impossible de supprimer les utilisateurs"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
     },
     "invalidateToast": {
       "loading": "Déconnexion des utilisateurs...",
-      "success": "Utilisateurs déconnectés",
-      "error": "Échec de la déconnexion des utilisateurs"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
+    },
+    "impersonateToast": {
+      "error": ""
     },
     "table": {
       "username": "Nom d´utilisateur",
@@ -137,16 +163,16 @@
       "copyUserId": "Copier l'ID de l'utilisateur"
     },
     "removeDialog": {
-      "title_one": "Supprimer {{count}} utilisateur ?",
-      "title_other": "Supprimer {{count}} utilisateurs ?",
       "description": "Cela supprime définitivement les utilisateurs sélectionnés et leur accès. Cette action est irréversible.",
-      "confirm": "Supprimer les utilisateurs"
+      "confirm": "Supprimer les utilisateurs",
+      "title_one": "Supprimer {{count}} utilisateur ?",
+      "title_other": "Supprimer {{count}} utilisateurs ?"
     },
     "invalidateDialog": {
-      "title_one": "Déconnecter {{count}} utilisateur ?",
-      "title_other": "Déconnecter {{count}} utilisateurs ?",
       "description": "Cela met fin à toutes les sessions et à tous les tokens des utilisateurs sélectionnés. Ils devront se reconnecter.",
-      "confirm": "Déconnecter les utilisateurs"
+      "confirm": "Déconnecter les utilisateurs",
+      "title_one": "Déconnecter {{count}} utilisateur ?",
+      "title_other": "Déconnecter {{count}} utilisateurs ?"
     }
   }
 }

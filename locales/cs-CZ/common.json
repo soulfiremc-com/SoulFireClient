@@ -4,32 +4,62 @@
   "cancel": "Zrušit",
   "save": "Uložit",
   "saving": "Ukládání...",
+  "demoReadOnly": "",
+  "errorToast": {
+    "connection": "",
+    "authentication": "",
+    "permission": ""
+  },
+  "analyticsConsent": {
+    "title": "",
+    "description": "",
+    "cookieless": "",
+    "accept": "",
+    "decline": "",
+    "preferences": "",
+    "privacyPolicy": "",
+    "cookiePolicy": ""
+  },
   "error": {
     "noAddressOrToken": "Nenalezena adresa serveru ani token",
     "page": {
-      "title": "Chyba",
-      "description": "Stránka se nenačetla. Otevřete konzoli pro více informací.",
       "logOut": "Odhlásit se",
       "reloadPage": "Znovu načíst stránku",
-      "showDetails": "Zobrazit podrobnosti"
-    },
-    "connectionFailed": "Připojení k serveru SoulFire selhalo."
+      "showDetails": "Zobrazit podrobnosti",
+      "connectionSettings": "",
+      "restartLocalServer": "",
+      "reconnecting": "",
+      "kindTitle": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": "Chyba"
+      },
+      "recovery": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": ""
+      }
+    }
+  },
+  "navigation": {
+    "pending": ""
   },
   "queryStatus": {
     "failed": "",
     "retry": "",
+    "retryNow": "",
+    "connectionLost": "",
     "stale": ""
   },
   "notFound": {
     "page": {
       "title": "Nenalezeno",
       "description": "Na této adrese není žádná stránka.",
-      "logOut": "Odhlásit se",
+      "home": "",
       "reloadPage": "Znovu načíst stránku"
     }
-  },
-  "pending": {
-    "connecting": "Připojování..."
   },
   "dialog": {
     "about": {
@@ -53,10 +83,12 @@
     },
     "support": {
       "title": "Podpořte SoulFire",
-      "description": "SoulFire je zdarma a open-source, vytvářený s láskou komunitou.",
       "body": "Pokud vám SoulFire pomohl, zvažte prosím podporu tohoto projektu. Vaše příspěvky pomáhají pokrýt náklady na servery, financovat vývoj a udržet SoulFire zdarma pro všechny.",
       "dismiss": "Možná později",
-      "action": "Podpořte SoulFire"
+      "action": "Podpořte SoulFire",
+      "alreadySupport": "",
+      "neverRemind": "",
+      "reminderFrequency": ""
     },
     "createInstance": {
       "title": "Vytvořit novou instanci",
@@ -97,9 +129,16 @@
         "fromUrl": "Z URL",
         "firstClipboardItem": "Schránka obsahuje více položek. SoulFire použije první položku.",
         "fromClipboard": "Ze schránky",
+        "clipboardError": "",
+        "fileError": "",
+        "emptyFile": "",
+        "unsupportedFile": "",
+        "emptyClipboard": "",
         "textarea": {
+          "label": "",
           "placeholder": "Zde vložte text...",
-          "submit": "Načíst z textu"
+          "submit": "Načíst z textu",
+          "empty": ""
         }
       },
       "url": {
@@ -107,7 +146,7 @@
         "form": {
           "url": {
             "placeholder": "Sem vložte URL...",
-            "empty": "Zadejte prosím platnou URL adresu"
+            "empty": "Zadejte platnou adresu URL."
           }
         },
         "submit": "Načíst z URL",
@@ -124,13 +163,22 @@
       "title": "Smazat instanci?",
       "description": "Tím se trvale smaže „{{name}}“ a související data. Tuto akci nelze vrátit zpět.",
       "descriptionUnnamed": "Tím se trvale smaže tato instance a její data. Tuto akci nelze vrátit zpět."
+    },
+    "importConfiguration": {
+      "title": "",
+      "description": "",
+      "confirm": ""
     }
   },
   "commandInput": {
+    "label": "",
+    "suggestions": "",
     "placeholder": "Zadejte příkaz (napište 'help' pro seznam)",
-    "emptySuggestions": "Začněte psát pro návrhy nebo stiskněte Tab.",
     "noSuggestions": "Žádné návrhy nejsou k dispozici.",
-    "emptySuggestionsPrefix": "Pište pro zobrazení návrhů nebo stiskněte"
+    "suggestionsUnavailable": "",
+    "botNotReady": "",
+    "connectionLost": "",
+    "demoUnavailable": ""
   },
   "controls": {
     "start": "Spustit",
@@ -142,12 +190,12 @@
     "startToast": {
       "loading": "Spouštění botů...",
       "success": "Stav bota byl aktualizován",
-      "error": "Nepodařilo se spustit boty"
+      "error": ""
     },
     "restartToast": {
       "loading": "Restartování botů...",
       "success": "Boti se znovu připojují",
-      "error": "Nepodařilo se restartovat boty"
+      "error": ""
     },
     "stopToast": {
       "loading": "Zastavování botů...",
@@ -157,9 +205,11 @@
     "permissionDenied": "Nemáte oprávnění spouštět nebo zastavovat boty v této instanci.",
     "serverUpdateRequired": "Server neohlásil oprávnění pro ovládání botů. Zkontrolujte, zda se verze serveru a klienta shodují.",
     "startBots": "Spustit boty",
-    "moreActions": "Další akce s boty",
+    "allRunning": "",
     "generateFirst": "Vytvořte účty pro spuštění svých prvních botů.",
     "startCountHelp": "Spustí další boty. Běžící boti zůstávají připojeni.",
+    "target": "",
+    "changeTarget": "",
     "startAllCount": "Spustit všech {{count}}",
     "validCount": "Zadejte celé číslo mezi 1 a {{count}}.",
     "positiveCount": "Zadejte celé číslo alespoň 1.",
@@ -181,13 +231,16 @@
     "restartCount_other": "Restartovat {{count}} botů"
   },
   "botFleetSummary": "{{online}} připojeno · {{desired}} má běžet · {{total}} celkem",
-  "icon": {
-    "invalidName": "Neplatný název ikony: {{name}}"
-  },
+  "botFleetSummaryEmpty": "",
   "dataTable": {
     "noResults": "Žádné výsledky.",
-    "rowsSelected": "{amount, plural, one {# z {total} řádku vybrán} few {# z {total} řádků vybrány} many {# z {total} řádků vybráno} other {# z {total} řádků vybráno}}",
+    "noMatches": {
+      "title": "",
+      "description": ""
+    },
+    "clearFilters": "Vymazat filtry",
     "rowsPerPage": "Řádků na stránku",
+    "sliderLabel": "",
     "currentPage": "Stránka {{page}} z {{total}}",
     "goFirst": "Jít na první stránku",
     "goPrevious": "Jít na předchozí stránku",
@@ -195,7 +248,6 @@
     "goLast": "Jít na poslední stránku",
     "selectAll": "Vybrat vše",
     "selectRow": "Vybrat řádek",
-    "selected": "{{count}} vybráno",
     "clearSelection": "Vymazat výběr",
     "escape": "Esc",
     "filter": "Filtr",
@@ -232,6 +284,8 @@
     "addSorting": "Přidejte řazení pro organizaci řádků.",
     "addSort": "Přidat řazení",
     "resetSorting": "Obnovit řazení",
+    "removeSort": "",
+    "reorderSort": "",
     "columnHeader": {
       "asc": "Vzestupně",
       "desc": "Sestupně",
@@ -268,63 +322,182 @@
     "sortDirection": "Směr řazení",
     "selectJoinOperator": "Vybrat spojovací operátor",
     "joinOperator": "Spojovací operátor",
-    "escapeKey": "Escape",
+    "escapeKey": "",
     "selectDate": "Vybrat datum",
     "selectDateRange": "Vybrat rozsah dat",
     "clearFilter": "Vymazat filtr {{title}}",
-    "clearFilters": "Vymazat filtry",
     "clear": "Vymazat",
     "from": "Od",
     "to": "Do",
     "sortDirectionFor": "Směr řazení: {{column}}",
     "minValue": "Minimální hodnota: {{label}}",
-    "maxValue": "Maximální hodnota: {{label}}"
+    "maxValue": "Maximální hodnota: {{label}}",
+    "rowsSelected_one": "",
+    "rowsSelected_few": "",
+    "rowsSelected_many": "",
+    "rowsSelected_other": "",
+    "selected_one": "",
+    "selected_few": "",
+    "selected_many": "",
+    "selected_other": ""
   },
   "pluginCard": {
-    "version": "Verze: {{version}}",
-    "author": "Autor: {{author}}",
-    "license": "Licence: {{license}}",
-    "website": "Webová stránka"
+    "website": "Webová stránka",
+    "meta": "",
+    "configure": "",
+    "enable": ""
   },
   "settingsPage": {
+    "sections": {
+      "provider": {
+        "title": "",
+        "description": ""
+      },
+      "requests": {
+        "title": "",
+        "description": ""
+      },
+      "movement": {
+        "title": "",
+        "description": ""
+      },
+      "costs": {
+        "title": "",
+        "description": ""
+      },
+      "search": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "autoSave": "",
     "saveError": "Nepodařilo se uložit {{name}}",
-    "namespacesNotFound": "Nebyly nalezeny žádné jmenné prostory nastavení",
     "stringList": {
       "newEntry": "",
       "entry": "",
       "removeEntry": "",
-      "saveError": "Nepodařilo se uložit {{name}}",
       "placeholder": "Přidat novou položku...",
       "add": "Přidat",
-      "remove": "Odebrat"
+      "remove": "Odebrat",
+      "removeAll": "",
+      "undo": "",
+      "count_one": "{{count}} záznam",
+      "count_few": "{{count}} záznamy",
+      "count_many": "{{count}} záznamů",
+      "count_other": "{{count}} záznamů",
+      "removedAll_one": "",
+      "removedAll_few": "",
+      "removedAll_many": "",
+      "removedAll_other": ""
     },
     "combo": {
-      "searchPlaceholder": "Hodnota vyhledávání..."
+      "searchPlaceholder": "Hodnota vyhledávání...",
+      "selectPlaceholder": "",
+      "empty": "",
+      "more_one": "",
+      "more_few": "",
+      "more_many": "",
+      "more_other": ""
     },
     "invalidNumberToast": {
-      "title": "Neplatné číslo",
       "description": "Hodnota musí být mezi {{min}} a {{max}}"
     },
-    "minMaxLegend": "Nastavení minima a maxima"
+    "saving": "Ukládání...",
+    "saved": "",
+    "notSaved": "",
+    "defaultValue": "",
+    "resetToDefault": "",
+    "filter": "",
+    "filterPlaceholder": "",
+    "closeFilter": "",
+    "searchEverywhere": "",
+    "noMatches": "",
+    "otherPages": "",
+    "demoNotSaved": "",
+    "scope": {
+      "instance": "",
+      "server": ""
+    },
+    "minMaxLegend": "Nastavení minima a maxima",
+    "generalSection": "",
+    "onThisPage": "",
+    "otherSection": "",
+    "rangeValue": "",
+    "advanced_one": "",
+    "advanced_few": "",
+    "advanced_many": "",
+    "advanced_other": ""
   },
   "terminal": {
+    "actions": {
+      "run_command": "",
+      "suggest_command": "",
+      "copy_to_clipboard": "Kopírovat do schránky",
+      "open_url": "",
+      "unavailable": ""
+    },
     "noLogs": "Zatím žádné logy. Spusťte příkaz pro vytvoření výstupu logu.",
-    "demo-1": "Vítejte v demo režimu! 🧪",
-    "demo-2": "Toto je instance SoulFire pouze pro čtení",
-    "demo-3": "Vyzkoušejte všechny nabídky a funkce, než se rozhodnete SoulFire nainstalovat :D",
-    "demo-4": "Klidně se připojte na náš Discord server, pokud se na nás chcete obrátit: https://soulfiremc.com/discord"
+    "noLogsReadOnly": "",
+    "logsNoPermission": {
+      "title": "",
+      "description": ""
+    },
+    "logsDenied": "",
+    "botLogsNoPermission": {
+      "title": "",
+      "description": ""
+    },
+    "jumpToLatest": "",
+    "commandsNoPermission": {
+      "title": "",
+      "description": ""
+    },
+    "demo": {
+      "welcome": "",
+      "logs": "",
+      "commands": "",
+      "install": "",
+      "discord": ""
+    },
+    "toolbar": {
+      "label": "",
+      "search": "",
+      "levelFilter": "",
+      "all": "Vše",
+      "levels": {
+        "FATAL": "",
+        "ERROR": "Chyba",
+        "WARN": "",
+        "INFO": "",
+        "DEBUG": "",
+        "TRACE": ""
+      },
+      "pause": "Pozastavit",
+      "resume": "Pokračovat",
+      "clear": "",
+      "clearHint": "",
+      "download": "",
+      "cleared": "",
+      "noMatches": ""
+    }
   },
-  "uiBreadcrumb": {
-    "more": "Více"
-  },
+  "skipToContent": "",
   "uiDialog": {
     "close": "Zavřít"
   },
   "uiSheet": {
     "close": "Zavřít"
   },
+  "updateReady": {
+    "title": "",
+    "description": "",
+    "restart": "",
+    "later": ""
+  },
   "uiSidebar": {
-    "toggle": "Přepnout postranní panel"
+    "toggle": "Přepnout postranní panel",
+    "title": "",
+    "description": ""
   },
   "window": {
     "minimize": "Minimalizovat",
@@ -345,14 +518,11 @@
   },
   "castMenu": {
     "title": "Přenášet",
-    "disconnected": "Odpojeno od zařízení {{device}}",
-    "alreadyConnected": "Již jste připojeni k zařízení {{device}}",
     "connectToast": {
       "loading": "Připojuje se k zařízení {{device}}...",
       "success": "Připojeno k zařízení {{device}}",
       "error": "Nepodařilo se připojit k zařízení {{device}}"
     },
-    "noDevices": "Nebyla nalezena žádná zařízení",
     "broadcastToast": {
       "loading": "Vysílání zprávy...",
       "success": "Zpráva byla odvysílána",
@@ -360,37 +530,196 @@
     }
   },
   "commandPalette": {
+    "title": "",
+    "trigger": "",
+    "triggerLabel": "",
+    "shortcutHint": "",
+    "description": "",
+    "placeholder": "",
+    "emptyTitle": "",
+    "emptyHint": "",
+    "emptyTitlePartial": "",
+    "emptyHintPartial": "",
+    "loading": "",
+    "loadError": "",
+    "retry": "Opakovat",
+    "index": {
+      "progress": "",
+      "server": "",
+      "serverFailed": "",
+      "failed_one": "",
+      "failed_few": "",
+      "failed_many": "",
+      "failed_other": "",
+      "failedWithServer_one": "",
+      "failedWithServer_few": "",
+      "failedWithServer_many": "",
+      "failedWithServer_other": ""
+    },
+    "copyProjectId": "Kopírovat ID instance",
+    "copyUrl": "",
+    "copied": "",
+    "refresh": "",
+    "clearRecents": "",
+    "actionError": "",
+    "serverOverview": "",
+    "serverContext": "",
+    "browseProject": "",
+    "allProjects": "",
+    "changeScope": "",
+    "searchAllProjects": "",
+    "pickProjectPlaceholder": "",
+    "browsingPlaceholder": "",
+    "projectUnavailable": "",
+    "matchedBy": "",
+    "filterLabel": "",
+    "filters": {
+      "all": "Vše",
+      "projects": "Instance",
+      "bots": "Boti",
+      "scripts": "Skripty",
+      "settings": "Nastavení",
+      "actions": "Akce"
+    },
+    "pin": "",
+    "unpin": "",
+    "pinLabel": "",
+    "unpinLabel": "",
+    "confirm": {
+      "description": "",
+      "confirmStart": "Spustit boty",
+      "confirmStop": "",
+      "confirmRestart": "",
+      "cancel": "Zrušit",
+      "unavailable": "",
+      "start_one": "",
+      "start_few": "",
+      "start_many": "",
+      "start_other": "",
+      "stop_one": "",
+      "stop_few": "",
+      "stop_many": "",
+      "stop_other": "",
+      "restart_one": "",
+      "restart_few": "",
+      "restart_many": "",
+      "restart_other": ""
+    },
     "feedback": {
+      "start": {
+        "loading": "",
+        "error": "",
+        "success_one": "",
+        "success_few": "",
+        "success_many": "",
+        "success_other": ""
+      },
+      "stop": {
+        "loading": "",
+        "error": "",
+        "success_one": "",
+        "success_few": "",
+        "success_many": "",
+        "success_other": ""
+      },
+      "restart": {
+        "loading": "",
+        "error": "",
+        "success_one": "",
+        "success_few": "",
+        "success_many": "",
+        "success_other": ""
+      },
       "activate": {
-        "loading": "Zapínání skriptu...",
-        "success": "Skript zapnut",
+        "loading": "Aktivuji skript...",
+        "success": "Skript obnoven",
         "error": "Skript se nepodařilo zapnout. Zkuste to znovu."
       },
       "deactivate": {
         "loading": "Vypínání skriptu...",
-        "success": "Skript vypnut",
+        "success": "Skript pozastaven",
         "error": "Skript se nepodařilo vypnout. Zkuste to znovu."
-      }
+      },
+      "busy": "",
+      "demo": ""
     },
     "operations": {
+      "startBot": "",
+      "stopBot": "",
+      "restartBot": "",
       "activateScript": "Zapnout skript {{name}}",
-      "deactivateScript": "Vypnout skript {{name}}"
+      "deactivateScript": "Vypnout skript {{name}}",
+      "startBots_one": "Spustit {{count}} bota",
+      "startBots_few": "Spustit {{count}} boty",
+      "startBots_many": "Spustit {{count}} botů",
+      "startBots_other": "Spustit {{count}} botů",
+      "stopBots_one": "Zastavit {{count}} bota",
+      "stopBots_few": "Zastavit {{count}} boty",
+      "stopBots_many": "Zastavit {{count}} botů",
+      "stopBots_other": "Zastavit {{count}} botů",
+      "retryBots_one": "",
+      "retryBots_few": "",
+      "retryBots_many": "",
+      "retryBots_other": ""
     },
     "status": {
-      "active": "Zap.",
-      "paused": "Vyp."
-    }
+      "connected": "Připojeno",
+      "starting": "Spouštění",
+      "retrying": "Opakování",
+      "failed": "Selhalo",
+      "stopping": "Zastavování",
+      "stopped": "Zastaveno",
+      "active": "",
+      "paused": "Pozastaveno"
+    },
+    "theme": {
+      "light": "",
+      "dark": "",
+      "system": ""
+    },
+    "keys": {
+      "navigate": "",
+      "select": "",
+      "close": "Zavřít",
+      "back": "Zpět"
+    },
+    "groups": {
+      "pinned": "",
+      "recent": "",
+      "navigation": "",
+      "currentProject": "",
+      "projects": "Instance",
+      "settings": "Nastavení",
+      "bots": "Boti",
+      "scripts": "Skripty",
+      "admin": "",
+      "actions": "Akce",
+      "results": "",
+      "projectPages": ""
+    },
+    "missingPin": {
+      "label": "",
+      "description": ""
+    },
+    "moreResults_one": "",
+    "moreResults_few": "",
+    "moreResults_many": "",
+    "moreResults_other": "",
+    "pinLimit_one": "",
+    "pinLimit_few": "",
+    "pinLimit_many": "",
+    "pinLimit_other": ""
   },
   "instanceSidebar": {
     "readDocumentation": "Přečíst dokumentaci",
-    "backToDashboard": "Zpět na instance",
+    "backToDashboard": "",
     "deleteToast": {
       "loading": "Maže se instance...",
       "success": "Instance byla smazána",
       "error": "Nepodařilo se smazat instanci"
     },
     "instancesGroup": "Instance",
-    "createInstance": "Vytvořit instanci",
+    "createInstance": "Duplikovat",
     "loadProfileToast": {
       "loading": "Načítání profilu...",
       "success": "Profil načten",
@@ -399,39 +728,42 @@
     "loadProfile": "Načíst profil",
     "loadFromFile": "Načíst ze souboru",
     "profileSaved": "Profil uložen",
+    "profileSaveError": "",
     "saveProfile": "Uložit profil",
     "deleteInstance": "Smazat instanci",
     "controlsGroup": "Ovládací prvky",
     "overview": "Přehled",
     "terminal": "Terminál",
     "bots": "Boti",
-    "audit-log": "Audit log",
+    "audit-log": "",
     "settingsGroup": "Nastavení",
     "extensionsGroup": "Rozšíření",
-    "botSettings": "Nastavení bota",
     "accountSettings": "Účty",
     "metaSettings": "Nastavení instance",
-    "proxySettings": "Proxy servery",
-    "aiSettings": "Nastavení AI",
-    "pathfindingSettings": "Nastavení hledání cesty",
+    "proxySettings": "Proxy",
     "discoverPlugins": "Pluginy",
-    "instanceScripts": "Skripty"
+    "togglePluginSettings": "",
+    "instanceScripts": "Skripty",
+    "configurationFileType": "",
+    "exportWarning": "",
+    "fleetStatusEmpty": "",
+    "fleetStatus_one": "",
+    "fleetStatus_few": "",
+    "fleetStatus_many": "",
+    "fleetStatus_other": ""
   },
   "userSidebar": {
     "readDocumentation": "Přečíst dokumentaci",
     "userGroup": "Uživatel",
     "instances": "Instance",
     "access": "Přístup",
-    "createInstance": "Vytvořit instanci",
+    "createInstance": "Duplikovat",
     "settings": "Nastavení",
     "adminGroup": "Admin",
     "adminOverview": "Přehled",
     "adminLogs": "Logy",
     "adminTerminal": "Terminál",
     "users": "Uživatelé",
-    "adminScripts": "Skripty",
-    "serverSettings": "Nastavení serveru",
-    "devSettings": "Vývojářské nastavení",
     "theme": {
       "title": "Motiv",
       "system": "Systém",
@@ -449,7 +781,8 @@
     "logOutToast": {
       "loading": "Odhlášení...",
       "success": "Odhlášeno",
-      "error": "Nepodařilo se odhlásit"
+      "error": "Nepodařilo se odhlásit",
+      "stopError": ""
     },
     "exit": "Ukončit",
     "stopImpersonating": "Zastavit vydávání se za někoho",
@@ -468,40 +801,49 @@
     "bots": "Boti"
   },
   "noInstancesFound": "Nebyly nalezeny žádné instance",
+  "noInstancesDescription": "",
+  "noInstancesNoPermission": "",
+  "firstProject": {
+    "name": "",
+    "creating": "",
+    "creatingDescription": "",
+    "error": ""
+  },
+  "pageDescription": {
+    "bots": "",
+    "accountSettings": "",
+    "proxySettings": "",
+    "audit-log": "",
+    "instances": ""
+  },
   "pageName": {
     "terminal": "Terminál",
     "logs": "Logy",
-    "audit-log": "Audit log",
+    "audit-log": "",
     "bots": "Boti",
     "botDetail": "Podrobnosti o botu",
     "instances": "Instance",
     "access": "Přístup",
     "settings": "Nastavení",
-    "proxySettings": "Proxy servery",
+    "proxySettings": "Proxy",
     "overview": "Přehled",
     "users": "Uživatelé",
     "accountSettings": "Účty",
     "metaSettings": "Nastavení instance",
     "discoverPlugins": "Pluginy",
-    "adminScripts": "Skripty",
     "instanceScripts": "Skripty"
   },
   "access": {
     "webdav": {
       "title": "WebDAV přístup",
       "description": "WebDAV poskytuje přístup k souborům instance, skriptům a dalším souborům.",
-      "publicAddress": "Veřejná adresa WebDAV",
-      "personalToken": "Osobní WebDAV token",
       "securityWarning": "Uchovejte svůj osobní WebDAV token v tajnosti. Umožňuje přístup k vašim souborům. Token použijte jako své WebDAV heslo. Uživatelské jméno zadávat nemusíte. Pokud ho vaše aplikace vyžaduje, zadejte libovolnou hodnotu, například 'soulfire'.",
       "addressDescription": "Pro přístup ke svým souborům použijte tuto adresu. Někteří klienti vyžadují místo http:// nebo https:// formát dav:// nebo davs://."
     },
     "api": {
       "title": "API přístup",
       "description": "Pomocí SoulFire API můžete spravovat instance z vlastních programů.",
-      "publicAddress": "Veřejná API adresa",
-      "personalToken": "Osobní API token",
-      "securityWarning": "Uchovejte svůj osobní API token v tajnosti. Umožňuje přístup k API.",
-      "addressDescription": "Pro přístup k API použijte tuto adresu."
+      "securityWarning": "Uchovejte svůj osobní API token v tajnosti. Umožňuje přístup k API."
     },
     "token": {
       "generate": "Vygenerovat token",
@@ -509,10 +851,13 @@
       "generating": "Generování tokenu...",
       "success": "Token byl úspěšně vygenerován",
       "error": "Nepodařilo se vygenerovat token",
-      "copy": "Kopírovat token"
+      "copy": "Kopírovat token",
+      "label": "",
+      "noPermission": ""
     },
     "address": {
-      "copy": "Kopírovat adresu"
+      "copy": "Kopírovat adresu",
+      "label": "Adresa"
     },
     "documentation": "Dokumentace",
     "howToConnect": "Jak se připojit"
@@ -526,9 +871,9 @@
   "searchWithGoogle": "Vyhledat pomocí Googlu",
   "copyToClipboard": "Kopírovat do schránky",
   "clipboardCopy": {
-    "loading": "Kopírování do schránky...",
     "success": "„{{content}}“ zkopírováno do schránky",
-    "error": "Nepodařilo se zkopírovat do schránky"
+    "error": "Nepodařilo se zkopírovat do schránky",
+    "sensitiveSuccess": ""
   },
   "instanceName": {
     "required": "",
@@ -540,8 +885,7 @@
   "userSettings": {
     "avatar": {
       "title": "Avatar",
-      "description": "Váš uživatelský avatar je založen na e-mailové adrese vašeho účtu. Avatar pro vaši e-mailovou adresu můžete změnit na",
-      "gravatar": "Gravatar"
+      "hint": ""
     },
     "username": {
       "uiName": "Uživatelské jméno",
@@ -551,62 +895,95 @@
       "uiName": "Email",
       "description": "Váš e-mail slouží k přihlášení a zasílání upozornění."
     },
+    "autoSave": "",
+    "noPermission": "",
     "saved": "",
     "conflict": "",
     "saveError": "Nepodařilo se aktualizovat: {{field}}"
   },
   "auditLog": {
-    "filterPlaceholder": "Filtrovat audit logy...",
-    "user": "Uživatel",
-    "action": "Akce",
-    "type": "Typ",
-    "timestamp": "Časové razítko",
+    "refresh": "Obnovit",
     "searchUsers": "Hledat uživatele...",
-    "searchTimestamps": "Hledat časová razítka...",
-    "executedCommand": "Proveden příkaz: {{data}}",
-    "changedBotDesiredState": "Změněn požadovaný stav bota",
-    "restartedBots": "Boti byli restartováni",
-    "contextMenu": {
-      "copyUsername": "Kopírovat uživatelské jméno",
-      "copyCommand": "Kopírovat příkaz"
-    }
+    "typeFilter": "",
+    "allTypes": "Vše",
+    "timeRange": "",
+    "anyTime": "",
+    "clearTimeRange": "",
+    "today": "",
+    "yesterday": "",
+    "showingCount": "",
+    "showMore": "",
+    "unknownUser": "",
+    "unknownType": "Ostatní",
+    "types": {
+      "EXECUTE_COMMAND": "",
+      "BOT_DESIRED_STATE_CHANGE": "",
+      "BOT_RESTART": "",
+      "PLUGIN_RPC": ""
+    },
+    "sentence": {
+      "command": "",
+      "changedState": "",
+      "restartedBots": "",
+      "pluginRpc": "",
+      "unknown": "",
+      "started_one": "",
+      "started_few": "",
+      "started_many": "",
+      "started_other": "",
+      "stopped_one": "",
+      "stopped_few": "",
+      "stopped_many": "",
+      "stopped_other": "",
+      "restarted_one": "",
+      "restarted_few": "",
+      "restarted_many": "",
+      "restarted_other": ""
+    },
+    "empty": {
+      "title": "",
+      "description": ""
+    },
+    "filteredEmpty": {
+      "title": "",
+      "description": "",
+      "clear": "Vymazat filtry"
+    },
+    "detail": {
+      "title": "",
+      "close": "",
+      "missing": "",
+      "copyField": "",
+      "copyCommand": "",
+      "user": "Uživatel",
+      "email": "Email",
+      "time": "Čas",
+      "state": "",
+      "stateRunning": "Běží",
+      "stateStopped": "Zastaveno",
+      "botCount": "Boti",
+      "botIds": "",
+      "truncated": "",
+      "plugin": "",
+      "service": "",
+      "method": "",
+      "status": "",
+      "botId": "",
+      "taskId": "",
+      "data": "",
+      "entryId": ""
+    },
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
+    "dayCount_one": "{{count}} záznam",
+    "dayCount_few": "{{count}} záznamy",
+    "dayCount_many": "{{count}} záznamů",
+    "dayCount_other": "{{count}} záznamů"
   },
   "toggleTheme": "Přepnout motiv",
-  "pickADate": "Vyberte datum",
   "scripts": {
-    "filterPlaceholder": "Filtrovat skripty...",
-    "baseScriptDialog": {
-      "form": {
-        "scriptName": {
-          "min": "Jméno skriptu musí být alespoň 3 znaky",
-          "max": "Jméno skriptu může být nejvýše 32 znaků",
-          "regex": "Používejte malá písmena, číslice a pomlčky. Název musí začínat a končit písmenem nebo číslicí.",
-          "label": "Název",
-          "placeholder": "Můj skript",
-          "description": "Název skriptu."
-        },
-        "elevatedPermissions": {
-          "label": "Zvýšená oprávnění",
-          "description": "Skript běží se zvýšenými oprávněními. Toto nastavení mohou povolit pouze administrátoři."
-        }
-      }
-    },
-    "addScriptDialog": {
-      "title": "Přidat nový skript",
-      "description": "Skripty jsou malé programy, které automatizují úlohy a další akce na serveru SoulFire.",
-      "form": {
-        "cancel": "Zrušit",
-        "add": "Přidat"
-      }
-    },
-    "updateScriptDialog": {
-      "title": "Aktualizovat skript",
-      "description": "Aktualizujte informace o skriptu.",
-      "form": {
-        "cancel": "Zrušit",
-        "update": "Aktualizovat"
-      }
-    },
     "removeToast": {
       "loading": "Odebírám skripty...",
       "success": "Skripty odebrány",
@@ -626,35 +1003,28 @@
       "loading": "Restartování skriptu...",
       "success": "Skript restartován",
       "error": "Nepodařilo se restartovat skript"
-    },
-    "table": {
-      "type": "Typ",
-      "scriptName": "Název",
-      "language": "Jazyk",
-      "elevatedPermissions": "Zvýšená oprávnění",
-      "createdAt": "Vytvořeno",
-      "actions": "Akce"
-    },
-    "globalScript": "Globální",
-    "instanceScript": "Instance"
+    }
   },
   "contextMenu": {
+    "actions": "Akce",
     "instance": {
       "goToInstance": "Přejít na instanci",
       "duplicateInstance": "Duplikovat instanci",
       "copyInstanceId": "Kopírovat ID instance",
       "copyInstanceName": "Kopírovat název instance",
+      "actions": "",
       "deleteInstance": "Smazat instanci"
     },
     "bot": {
       "goToBot": "Přejít na bota",
+      "actions": "",
       "copyUsername": "Kopírovat uživatelské jméno",
       "copyUuid": "Kopírovat ID profilu",
       "copyCoordinates": "Kopírovat souřadnice"
     },
     "plugin": {
-      "enable": "Povolit",
-      "disable": "Zakázat",
+      "enable": "Pokračovat",
+      "disable": "Pozastavit",
       "openSettings": "Otevřít nastavení",
       "copyPluginName": "Kopírovat název pluginu",
       "copyVersion": "Kopírovat verzi",
@@ -667,7 +1037,6 @@
     "openDirectory": "Otevřít datový adresář",
     "openDirectoryError": "Nelze otevřít datový adresář",
     "elapsed": "",
-    "quiet": "Žádný nový výstup po dobu {{count}} sekund. Spouštění může stále probíhat. Pořiďte výpis vláken (thread dump), abyste zjistili, co Java dělá.",
     "status": {
       "idle": "Nespusťeno",
       "preparing": "Připravuji Java a serverové soubory",
@@ -680,7 +1049,7 @@
     "noOutput": "Čekání na výstup procesu...",
     "noMatches": "Nenalezen žádný odpovídající výstup.",
     "java": "Java spustitelný soubor",
-    "jar": "Serverový JAR",
+    "jar": "Jar serveru",
     "data": "Složka s daty",
     "port": "RPC port",
     "exit": "Kód ukončení nebo signál",
@@ -695,20 +1064,135 @@
     "jcmdHelp": "Výpis vláken vyžaduje jcmd z JDK 25. Základní Java runtime jej neobsahuje. Nainstalujte si JDK 25 a zvolte jcmd (jcmd.exe na Windows) v jeho složce bin.",
     "openDump": "Otevřít výpis vláken",
     "filter": "Filtrovat výstup procesu",
-    "truncated": "{{count}} starších řádků logu bylo vynecháno. Kompletní serverové logy zůstávají v datovém adresáři.",
-    "privacy": "Zprávy obsahují lokální cesty a nedávné logy. Před sdílením zkontrolujte zprávy a výpisy vláken kvůli osobním údajům. Nic se automaticky neodesílá."
+    "privacy": "Zprávy obsahují lokální cesty a nedávné logy. Před sdílením zkontrolujte zprávy a výpisy vláken kvůli osobním údajům. Nic se automaticky neodesílá.",
+    "quiet_one": "",
+    "quiet_few": "",
+    "quiet_many": "",
+    "quiet_other": "",
+    "truncated_one": "",
+    "truncated_few": "",
+    "truncated_many": "",
+    "truncated_other": ""
   },
   "instanceUnavailable": {
     "title": "",
-    "description": ""
+    "description": "",
+    "retry": ""
   },
   "botUnavailable": {
     "title": "",
     "description": ""
   },
+  "discover": {
+    "noPluginsTitle": "",
+    "noPluginsDescription": "",
+    "search": "",
+    "noMatches": "",
+    "filterLabel": "",
+    "scope": "",
+    "tasks": {
+      "all": "Vše",
+      "connect": "",
+      "survive": "",
+      "chat": "",
+      "diagnose": "",
+      "other": "Ostatní"
+    },
+    "enabledHeading": "",
+    "availableHeading": "Dostupné",
+    "movesToAvailable": "",
+    "movesToEnabled": ""
+  },
   "sdk": {
+    "title": "",
+    "description": "",
+    "docs": "",
+    "connectionTitle": "",
+    "connectionDescription": "",
+    "serverUrl": "",
+    "noUrl": "",
+    "copyUrl": "",
+    "token": "",
+    "copyToken": "",
+    "tokenHelp": "",
+    "tokenSetupHelp": "",
+    "impersonatingHelp": "",
+    "generateToken": "",
+    "generating": "Generování tokenu...",
+    "tokenPermission": "",
+    "tokenError": "",
+    "tokenRetry": "",
+    "demoBody": "",
+    "demoBadge": "",
+    "localBadge": "",
+    "remoteBadge": "",
+    "unavailableBadge": "",
+    "missingUrlHelp": "",
+    "localHelp": "",
+    "integratedHelp": "",
+    "targetTitle": "",
+    "copyInstanceId": "Kopírovat ID instance",
+    "openBots": "",
+    "openAccounts": "",
+    "exampleTitle": "",
+    "language": "",
+    "recipe": "",
+    "bot": "Bot",
     "botOnline": "Připojeno",
-    "botOffline": "Odpojeno"
+    "botOffline": "Odpojeno",
+    "noBotsTitle": "",
+    "noBotsBody": "",
+    "stoppedTitle": "",
+    "stoppedBody": "",
+    "copyScript": "",
+    "copyAgentPrompt": "",
+    "previewAgentPrompt": "",
+    "agentPrompt": "",
+    "saveScript": "",
+    "runTitle": "",
+    "pythonRequirement": "",
+    "typescriptRequirement": "",
+    "shell": "",
+    "install": "",
+    "run": "",
+    "copyInstall": "",
+    "copyRun": "",
+    "replaceToken": "",
+    "version": "",
+    "recipes": {
+      "list-bots": {
+        "title": "",
+        "description": "",
+        "expected": ""
+      },
+      "read-state": {
+        "title": "",
+        "description": "",
+        "expected": ""
+      },
+      "send-chat": {
+        "title": "",
+        "description": "",
+        "expected": ""
+      }
+    },
+    "helpTitle": "",
+    "help": {
+      "connection": {
+        "title": "",
+        "body": ""
+      },
+      "authentication": {
+        "title": "",
+        "body": ""
+      },
+      "compatibility": {
+        "title": "",
+        "body": ""
+      }
+    },
+    "reference": "",
+    "moreExamples": ""
   },
   "minecraftActions": {
     "copyError": "Text se nepodařilo zkopírovat. Použijte HTTPS nebo povolte přístup ke schránce.",
@@ -718,9 +1202,48 @@
   },
   "instanceIcon": {
     "label": "Ikona",
-    "description": "Ikona instance zobrazená v aplikaci."
+    "description": "Ikona instance zobrazená v aplikaci.",
+    "searchPlaceholder": "",
+    "empty": "",
+    "saveError": "",
+    "more_one": "",
+    "more_few": "",
+    "more_many": "",
+    "more_other": ""
   },
-  "unknown": "Neznámé",
+  "unknown": "Neznámý",
   "minecraftHead": "Hlava z Minecraftu",
-  "textFile": "Textový soubor"
+  "textFile": "Textový soubor",
+  "settingsPageName": {
+    "bot": "",
+    "account": "",
+    "proxy": "",
+    "ai": "",
+    "pathfinding": "",
+    "server": "",
+    "dev": ""
+  },
+  "livePill": {
+    "live": "",
+    "stale": "",
+    "paused": ""
+  },
+  "projectStats": {
+    "projects": "Instance",
+    "connected": "",
+    "connectedShare": "",
+    "desired": "",
+    "desiredHint": "",
+    "attention": "",
+    "attentionHint": "",
+    "allClear": "",
+    "running_one": "",
+    "running_few": "",
+    "running_many": "",
+    "running_other": ""
+  },
+  "botFleetConnected_one": "",
+  "botFleetConnected_few": "",
+  "botFleetConnected_many": "",
+  "botFleetConnected_other": ""
 }

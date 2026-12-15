@@ -33,7 +33,9 @@
   "url": "请输入有效的 URL。",
   "jwt": "请输入有效的令牌。",
   "emailTooLong": "最多使用 255 个字符。",
-  "jarSource": "请选择官方服务器或自定义 jar。",
   "generationMode": "请选择如何处理现有账户。",
-  "userRole": "请选择角色。"
+  "userRole": "请选择角色。",
+  "serverUrl": "",
+  "pattern": "",
+  "minLength_other": ""
 }

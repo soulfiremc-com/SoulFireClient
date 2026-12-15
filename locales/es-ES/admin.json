@@ -1,13 +1,12 @@
 {
   "overview": {
-    "welcome": "Bienvenido/a de nuevo, {{name}}🧙",
     "serverMetrics": {
       "sectionTitle": "Métricas del servidor",
       "summary": {
         "cpu": "CPU",
         "heapUsed": "Heap usado",
         "threads": "Hilos",
-        "botsOnline": "Bots conectados",
+        "botsOnline": "",
         "uptime": "Tiempo de actividad"
       },
       "cpuUsage": {
@@ -29,33 +28,32 @@
         "committed": "Reservada",
         "max": "Máx.",
         "total": "Total",
-        "daemon": "Daemon",
+        "daemon": "",
         "online": "Conectado"
-      }
+      },
+      "collecting": "",
+      "peak": ""
     },
-    "instancesChart": {
-      "title": "Instalaciones totales en este servidor",
-      "instances": "Instancias",
-      "label": {
-        "state": "Estado",
-        "active": "Activo",
-        "stopped": "Detenido",
-        "other": "Otros"
-      }
-    },
-    "usersChart": {
-      "title": "Usuarios totales en este servidor",
+    "stats": {
       "users": "Usuarios",
-      "label": {
-        "role": "Rol",
-        "user": "Usuario",
-        "admin": "Admin",
-        "other": "Otros"
-      }
+      "projects": "Instancias",
+      "admins_one": "",
+      "admins_other": "",
+      "active_one": "",
+      "active_other": ""
+    },
+    "server": {
+      "running": "",
+      "uptime": "",
+      "cores_one": "",
+      "cores_other": ""
     }
   },
   "users": {
-    "filterPlaceholder": "Filtrar usuarios...",
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
     "baseUserDialog": {
       "form": {
         "username": {
@@ -80,6 +78,25 @@
         }
       }
     },
+    "addUser": "Añadir Usuario",
+    "actions": {
+      "edit": "Editar",
+      "editLabel": "",
+      "impersonate": "Suplantar",
+      "impersonateLabel": ""
+    },
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
+    "stats": {
+      "total": "Usuarios",
+      "admins": "",
+      "users": "",
+      "share": "",
+      "recent": "",
+      "recentDetail": ""
+    },
     "addUserDialog": {
       "title": "Agregar un nuevo usuario",
       "description": "Agregar un nuevo usuario a este servidor",
@@ -89,7 +106,7 @@
       }
     },
     "updateUserDialog": {
-      "title": "Actualizar Usuario",
+      "title": "Editar usuario",
       "description": "Actualizar la información del usuario",
       "form": {
         "cancel": "Cancelar",
@@ -109,13 +126,22 @@
     },
     "removeToast": {
       "loading": "Eliminando usuarios...",
-      "success": "¡Usuarios eliminados",
-      "error": "Error al eliminar usuarios"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
     },
     "invalidateToast": {
       "loading": "Cerrando sesión de usuarios...",
-      "success": "¡Sesiones de usuarios terminadas",
-      "error": "Error al cerrar sesión de usuarios"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
+    },
+    "impersonateToast": {
+      "error": ""
     },
     "table": {
       "username": "Nombre de usuario",
@@ -137,16 +163,16 @@
       "copyUserId": "Copiar ID de usuario"
     },
     "removeDialog": {
-      "title_one": "¿Eliminar {{count}} usuario?",
-      "title_other": "¿Eliminar {{count}} usuarios?",
       "description": "Esto elimina de forma permanente a los usuarios seleccionados y su acceso. No se puede deshacer.",
-      "confirm": "Eliminar usuarios"
+      "confirm": "Eliminar usuarios",
+      "title_one": "¿Eliminar {{count}} usuario?",
+      "title_other": "¿Eliminar {{count}} usuarios?"
     },
     "invalidateDialog": {
-      "title_one": "¿Cerrar la sesión de {{count}} usuario?",
-      "title_other": "¿Cerrar la sesión de {{count}} usuarios?",
       "description": "Esto finaliza todas las sesiones y tokens de los usuarios seleccionados. Tendrán que iniciar sesión de nuevo.",
-      "confirm": "Cerrar sesión de usuarios"
+      "confirm": "Cerrar sesión de usuarios",
+      "title_one": "¿Cerrar la sesión de {{count}} usuario?",
+      "title_other": "¿Cerrar la sesión de {{count}} usuarios?"
     }
   }
 }

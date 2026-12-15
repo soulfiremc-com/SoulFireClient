@@ -1,4 +1,13 @@
 {
+  "connection": {
+    "checking": "",
+    "connection": "",
+    "authentication": "",
+    "permission": "",
+    "unexpected": "",
+    "rateLimited": "",
+    "emailUnexpected": ""
+  },
   "header": {
     "image": {
       "alt": "Логотип SoulFire"
@@ -11,7 +20,8 @@
     "description": "Выберите тип подключения к SoulFire серверу.",
     "integrated": {
       "title": "Встроенный сервер (локально)",
-      "description": "Запускает сервер SoulFire на этом устройстве. Настройка происходит автоматически. Эта опция требует приложение для ПК или Android."
+      "description": "Запускает сервер SoulFire на этом устройстве. Настройка происходит автоматически. Эта опция требует приложение для ПК или Android.",
+      "webDescription": ""
     },
     "dedicated": {
       "title": "Выделенный сервер (удаленный)",
@@ -19,14 +29,24 @@
     },
     "demo": {
       "title": "Демонстративный сервер",
-      "description": "Предоставляет сервер только для чтения с демонстрационными данными. SoulFire не сохраняет изменения."
+      "description": "Предоставляет сервер только для чтения с демонстрационными данными. SoulFire не сохраняет изменения.",
+      "linkDescription": ""
+    },
+    "recommended": "",
+    "path": {
+      "label": "",
+      "app": "",
+      "server": "",
+      "minecraft": ""
+    },
+    "saved": {
+      "title": "",
+      "withAddress": ""
     }
   },
   "integrated": {
-    "preparing": "Подготовка к запуску встроенного сервера...",
     "toast": {
       "loading": "Запуск встроенного сервера...",
-      "success": "Встроенный сервер запущен за {{time}} сек.",
       "error": "Не удалось запустить встроенный сервер"
     },
     "retry": "Повторить",
@@ -34,49 +54,38 @@
       "button": "Сбросить данные",
       "loading": "Сброс данных SoulFire...",
       "success": "Данные SoulFire успешно сброшены. Попробуйте начать снова.",
-      "error": "Не удалось сбросить данные SoulFire"
+      "error": "Не удалось сбросить данные SoulFire",
+      "confirmTitle": "",
+      "confirmDescription": "",
+      "keep": ""
     },
     "description": "Интегрированный сервер работает на вашем компьютере. Ниже вы можете изменить аргументы запуска Java.",
     "form": {
       "jvmArgs": {
         "title": "JVM аргументы",
         "description": "Аргументы Java VM для SoulFire. Добавьте <bold>-Xmx4G</bold>, чтобы использовать 4 ГБ оперативной памяти. По умолчанию используется 25% доступной памяти.",
-        "placeholder": "Ваши JVM аргументы"
+        "placeholder": "Ваши JVM аргументы",
+        "reset": ""
       },
       "back": "Назад",
       "start": "Запуск",
       "jar": {
         "title": "Jar сервера",
-        "official": "Официальный",
-        "custom": "Свой",
         "officialTitle": "Официальный сервер SoulFire",
         "customTitle": "Свой jar сервера",
         "officialDescription": "Скачивает и проверяет подходящий выпуск SoulFire.",
         "customDescription": "Запускает импортированный jar. SoulFire не проверяет и не обновляет его.",
         "import": "Импортировать jar",
+        "remove": "",
         "importSuccess": "Импортирован {{name}}",
         "importError": "Не удалось импортировать свой jar SoulFire",
         "selectCustomFirst": "Перед запуском импортируйте и выберите свой jar.",
         "dialog": {
           "filter": "Архив Java",
           "title": "Выберите jar сервера SoulFire"
-        }
-      }
-    },
-    "mobile": {
-      "description": "Для запуска интегрированного сервера на мобильном телефоне необходимо выполнить несколько шагов.",
-      "form": {
-        "termuxCommand": {
-          "title": "Команда Termux",
-          "description": "Установите <a>приложение Termux</a>. Выполните эту команду в Termux для установки сервера SoulFire. Выполните <copy>generate-token api</copy> для создания токена. Затем введите токен ниже."
         },
-        "token": {
-          "title": "Токен",
-          "description": "Токен для аутентификации на локальном сервере.",
-          "placeholder": "Секретный токен"
-        },
-        "back": "Назад",
-        "connect": "Подключиться"
+        "removeError": "",
+        "loadError": ""
       }
     },
     "cancel": "Отменить запуск},{",
@@ -85,15 +94,73 @@
     "autoStart": {
       "title": "Запускать автоматически в следующий раз.",
       "description": "Пропустить выбор сервера и использовать эти настройки при запуске SoulFire."
-    }
+    },
+    "softwareRendering": {
+      "title": "",
+      "description": ""
+    },
+    "title": "",
+    "plan": {
+      "prepare": "",
+      "start": "",
+      "connect": ""
+    },
+    "advanced": {
+      "title": "",
+      "description": ""
+    },
+    "progress": {
+      "label": "",
+      "description": "",
+      "prepare": {
+        "title": "",
+        "description": ""
+      },
+      "start": {
+        "title": "",
+        "description": ""
+      },
+      "connect": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "details": "",
+    "changeSettings": "",
+    "useExisting": "",
+    "failure": {
+      "port-in-use": {
+        "title": "",
+        "description": ""
+      },
+      "out-of-memory": {
+        "title": "",
+        "description": ""
+      },
+      "java": {
+        "title": "",
+        "description": ""
+      },
+      "custom-jar": {
+        "title": "",
+        "description": ""
+      },
+      "download": {
+        "title": "",
+        "description": ""
+      },
+      "unknown": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "failedAttempts_one": "",
+    "failedAttempts_few": "",
+    "failedAttempts_many": "",
+    "failedAttempts_other": ""
   },
   "dedicated": {
     "description": "Введите адрес и токен сервера SoulFire.",
-    "toast": {
-      "loading": "Подключение к серверу...",
-      "success": "Подключен к серверу",
-      "error": "Не удалось подключиться к серверу"
-    },
     "form": {
       "address": {
         "title": "Адрес",
@@ -118,11 +185,11 @@
   },
   "emailCode": {
     "description": "Если у вас есть учетная запись, мы отправили код на адрес <bold>{{email}}</bold>. Введите его ниже.",
-    "toast": {
-      "loading": "Проверяем код...",
-      "success": "Вход выполнен",
-      "error": "Неверный код"
-    },
+    "checking": "",
+    "invalid": "",
+    "expired": "",
+    "resend": "",
+    "resent": "",
     "back": "Назад"
   },
   "footer": {
@@ -130,5 +197,110 @@
     "preview": "Ищете предпросмотр будущей версии?",
     "production": "Ищете релиз версию?",
     "helpTranslate": "Перевести SoulFire"
+  },
+  "welcome": {
+    "documentTitle": "",
+    "stepCount": "",
+    "continue": "",
+    "back": "Назад",
+    "skip": "",
+    "goal": {
+      "title": "",
+      "description": "",
+      "automate": {
+        "title": "",
+        "description": ""
+      },
+      "test": {
+        "title": "",
+        "description": ""
+      },
+      "build": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "server": {
+      "title": "",
+      "label": "",
+      "placeholder": "",
+      "description": "",
+      "invalid": "",
+      "thisComputer": "",
+      "rules": {
+        "automate": "",
+        "test": ""
+      }
+    },
+    "accounts": {
+      "title": "",
+      "offline": {
+        "title": "",
+        "description": ""
+      },
+      "microsoft": {
+        "title": "",
+        "description": ""
+      },
+      "count": "",
+      "countInvalid": ""
+    },
+    "review": {
+      "title": {
+        "bots": "",
+        "project": "",
+        "build": ""
+      },
+      "buildDescription": "",
+      "goal": "",
+      "server": "",
+      "accounts": "Аккаунты",
+      "microsoftAccounts": "",
+      "createProject": "Дублировать",
+      "retry": "Повторить",
+      "openProject": "",
+      "queued": {
+        "title": "Ожидание запуска SoulFire",
+        "description": ""
+      },
+      "offlineAccounts_one": "",
+      "offlineAccounts_few": "",
+      "offlineAccounts_many": "",
+      "offlineAccounts_other": "",
+      "startBots_one": "Запустить {{count}} бота",
+      "startBots_few": "Запустить {{count}} бота",
+      "startBots_many": "Запустить {{count}} ботов",
+      "startBots_other": "Запустить {{count}} ботов"
+    },
+    "setup": {
+      "project": "",
+      "server": "",
+      "error": {
+        "project": "",
+        "server": "",
+        "accounts": "",
+        "bots": "",
+        "description": ""
+      },
+      "accounts_one": "",
+      "accounts_few": "",
+      "accounts_many": "",
+      "accounts_other": "",
+      "bots_one": "",
+      "bots_few": "",
+      "bots_many": "",
+      "bots_other": ""
+    },
+    "rail": {
+      "title": "",
+      "description": "",
+      "readyTitle": "",
+      "readyDescription": "",
+      "running": ""
+    },
+    "connect": {
+      "title": "",
+      "description": ""
+    }
   }
 }

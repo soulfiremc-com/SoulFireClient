@@ -33,7 +33,10 @@
   "url": "Voer een geldige URL in.",
   "jwt": "Voer een geldig token in.",
   "emailTooLong": "Gebruik maximaal 255 tekens.",
-  "jarSource": "Kies de officiële server of een aangepaste jar.",
   "generationMode": "Kies hoe bestaande accounts worden behandeld.",
-  "userRole": "Kies een rol."
+  "userRole": "Kies een rol.",
+  "serverUrl": "",
+  "pattern": "",
+  "minLength_one": "",
+  "minLength_other": ""
 }

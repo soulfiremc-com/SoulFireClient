@@ -1,13 +1,12 @@
 {
   "overview": {
-    "welcome": "Vitaj späť, {{name}} 🧙",
     "serverMetrics": {
       "sectionTitle": "Metiky servera",
       "summary": {
         "cpu": "CPU",
         "heapUsed": "Použitá halda",
         "threads": "Vlákna",
-        "botsOnline": "Pripojení boti",
+        "botsOnline": "",
         "uptime": "Doba prevádzky"
       },
       "cpuUsage": {
@@ -28,34 +27,39 @@
         "used": "Využité",
         "committed": "Vyhradené",
         "max": "Max.",
-        "total": "Spolu",
-        "daemon": "Daemon",
-        "online": "Pripojené"
-      }
+        "total": "Celkovo",
+        "daemon": "",
+        "online": "Pripojený"
+      },
+      "collecting": "",
+      "peak": ""
     },
-    "instancesChart": {
-      "title": "Celkový počet inštancií na tomto serveri",
-      "instances": "Inštancie",
-      "label": {
-        "state": "Stav",
-        "active": "Aktívne",
-        "stopped": "Zastavené",
-        "other": "Ostatné"
-      }
-    },
-    "usersChart": {
-      "title": "Celkový počet používateľov na tomto serveri",
+    "stats": {
       "users": "Používatelia",
-      "label": {
-        "role": "Rola",
-        "user": "Používateľ",
-        "admin": "Admin",
-        "other": "Ostatné"
-      }
+      "projects": "Inštancie",
+      "admins_one": "",
+      "admins_few": "",
+      "admins_many": "",
+      "admins_other": "",
+      "active_one": "",
+      "active_few": "",
+      "active_many": "",
+      "active_other": ""
+    },
+    "server": {
+      "running": "",
+      "uptime": "",
+      "cores_one": "",
+      "cores_few": "",
+      "cores_many": "",
+      "cores_other": ""
     }
   },
   "users": {
-    "filterPlaceholder": "Filtrovať používateľov...",
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
     "baseUserDialog": {
       "form": {
         "username": {
@@ -80,6 +84,25 @@
         }
       }
     },
+    "addUser": "Pridať používateľa",
+    "actions": {
+      "edit": "Upraviť",
+      "editLabel": "",
+      "impersonate": "Imitovať",
+      "impersonateLabel": ""
+    },
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
+    "stats": {
+      "total": "Používatelia",
+      "admins": "",
+      "users": "",
+      "share": "",
+      "recent": "",
+      "recentDetail": ""
+    },
     "addUserDialog": {
       "title": "Pridať nového používateľa",
       "description": "Pridať nového používateľa na tento server",
@@ -89,7 +112,7 @@
       }
     },
     "updateUserDialog": {
-      "title": "Aktualizovať používateľa",
+      "title": "Upraviť používateľa",
       "description": "Aktualizujte informácie o používateľovi",
       "form": {
         "cancel": "Zrušiť",
@@ -109,13 +132,30 @@
     },
     "removeToast": {
       "loading": "Odstraňovanie používateľov...",
-      "success": "Používatelia boli odstránení",
-      "error": "Nepodarilo sa odstrániť používateľov"
+      "partial": "",
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": "",
+      "error_one": "",
+      "error_few": "",
+      "error_many": "",
+      "error_other": ""
     },
     "invalidateToast": {
       "loading": "Odhlasovanie používateľov...",
-      "success": "Používatelia boli odhlásení",
-      "error": "Nepodarilo sa odhlásiť používateľov"
+      "partial": "",
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": "",
+      "error_one": "",
+      "error_few": "",
+      "error_many": "",
+      "error_other": ""
+    },
+    "impersonateToast": {
+      "error": ""
     },
     "table": {
       "username": "Používateľské meno",
@@ -137,20 +177,20 @@
       "copyUserId": "Kopírovať ID používateľa"
     },
     "removeDialog": {
+      "description": "Týmto sa vybraní používatelia a ich prístup natrvalo odstránia. Túto akciu nemožno vrátiť späť.",
+      "confirm": "Odstrániť používateľov",
       "title_one": "Odstrániť {{count}} používateľa?",
       "title_few": "Odstrániť {{count}} používateľov?",
       "title_many": "Odstrániť {{count}} používateľa?",
-      "title_other": "Odstrániť {{count}} používateľov?",
-      "description": "Týmto sa vybraní používatelia a ich prístup natrvalo odstránia. Túto akciu nemožno vrátiť späť.",
-      "confirm": "Odstrániť používateľov"
+      "title_other": "Odstrániť {{count}} používateľov?"
     },
     "invalidateDialog": {
+      "description": "Týmto sa ukončia všetky relácie a tokeny vybraných používateľov. Budú sa musieť prihlásiť znova.",
+      "confirm": "Odhlásiť používateľov",
       "title_one": "Odhlásiť {{count}} používateľa?",
       "title_few": "Odhlásiť {{count}} používateľov?",
       "title_many": "Odhlásiť {{count}} používateľa?",
-      "title_other": "Odhlásiť {{count}} používateľov?",
-      "description": "Týmto sa ukončia všetky relácie a tokeny vybraných používateľov. Budú sa musieť prihlásiť znova.",
-      "confirm": "Odhlásiť používateľov"
+      "title_other": "Odhlásiť {{count}} používateľov?"
     }
   }
 }

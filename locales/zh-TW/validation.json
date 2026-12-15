@@ -33,7 +33,9 @@
   "url": "請輸入有效的 URL。",
   "jwt": "請輸入有效的權杖。",
   "emailTooLong": "最多使用 255 個字元。",
-  "jarSource": "請選擇官方伺服器或自訂 jar。",
   "generationMode": "請選擇如何處理現有帳戶。",
-  "userRole": "請選擇角色。"
+  "userRole": "請選擇角色。",
+  "serverUrl": "",
+  "pattern": "",
+  "minLength_other": ""
 }

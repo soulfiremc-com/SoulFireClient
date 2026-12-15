@@ -1,67 +1,20 @@
 {
   "overview": {
     "logsDescription": "Keluaran instance mentah tersedia di sini saat Anda perlu memeriksa detail konsol.",
-    "summary": {
-      "accounts": "Akun",
-      "proxies": "Proxy",
-      "configured": "{{count}} dikonfigurasi",
-      "configuredShort": "Dikonfigurasi",
-      "currentRate": "Tingkat saat ini",
-      "imported": "Diimpor"
-    },
-    "readiness": {
-      "title": "Pengaturan",
-      "accounts": "Akun",
-      "accountsValue": "{{count}} diimpor untuk {{requested}} bot yang diminta",
-      "proxies": "Proxy",
-      "proxiesValue": "{{count}} dikonfigurasi",
-      "plugins": "Plugin",
-      "pluginsValue": "{{count}} tersedia"
-    },
-    "activity": {
-      "title": "Aktivitas",
-      "tick": "Tick",
-      "health": "Kesehatan",
-      "world": "Dunia",
-      "worldValue": "{{chunks}} chunk, {{entities}} entitas",
-      "connections": "Koneksi",
-      "connectionsValue": "+{{connections}} / -{{disconnections}}",
-      "noDataTitle": "Metrik",
-      "noDataDescription": "Belum ada metrik runtime."
-    },
-    "metricsUnavailable": {
-      "title": "Metrik",
-      "inactive": "Mulai bot untuk mengumpulkan metrik secara langsung.",
-      "noPermission": "Anda tidak memiliki izin untuk melihat metrik bot."
-    },
-    "status": {
-      "ready": "Siap",
-      "attention": "Butuh perhatian",
-      "configured": "Dikonfigurasi",
-      "optional": "Opsional",
-      "available": "Tersedia",
-      "none": "Tidak ada"
-    },
-    "actions": {
-      "manage": "Kelola",
-      "open": "Buka"
-    },
-    "spotlight": {
-      "noBots": "Belum ada bot yang dikonfigurasi.",
-      "idle": "Idle, menunggu instruksi.",
-      "level": "Lvl {{level}}"
-    },
     "liveFeed": {
       "title": "Umpan langsung",
       "empty": "Menunggu aktivitas instance...",
+      "emptyBot": "",
       "noPermission": "Anda tidak memiliki izin untuk melihat umpan langsung.",
       "lifecycle": {
         "connecting": "sedang terhubung",
         "connected": "terhubung",
         "spawned": "bergabung ke permainan",
         "died": "mati",
+        "diedWithReason": "",
         "respawned": "respawn",
         "disconnected": "terputus",
+        "disconnectedWithReason": "",
         "unknown": "mengubah status"
       },
       "pause": "Jeda",
@@ -79,11 +32,11 @@
         "time": "Waktu",
         "bot": "Bot",
         "message": "Pesan"
-      }
+      },
+      "botCount_other": ""
     },
     "bots": {
       "title": "Bot",
-      "viewAll": "Lihat semua {{total}} bot",
       "viewAllShort": "Lihat semua",
       "detailsFor": "Detail bot untuk {{name}}"
     },
@@ -91,27 +44,44 @@
       "title": "Aksi terbaru",
       "viewAll": "Lihat riwayat",
       "empty": "Belum ada aktivitas yang tercatat.",
-      "noPermission": "Anda tidak memiliki izin untuk melihat log audit.",
       "types": {
         "executeCommand": "menjalankan perintah: {{data}}",
         "botDesiredStateChange": "mengubah status yang diinginkan bot",
         "botRestart": "me-restart bot",
+        "pluginRpc": "",
         "unknown": "melakukan sebuah aksi"
       }
     },
     "plugins": {
       "title": "Plugin",
-      "empty": "Belum ada plugin yang melaporkan statistik.",
-      "noPermission": "Anda tidak memiliki izin untuk melihat statistik plugin.",
       "active": "Aktif",
-      "activeBots": "{{count}} bot aktif",
-      "uptime": "aktif {{time}}"
+      "uptime": "aktif {{time}}",
+      "activeBots_other": ""
     },
     "detailed": {
       "title": "Metrik detail",
       "composition": "Komposisi dunia"
     },
-    "loadError": "Tidak dapat memuat data terbaru."
+    "loadError": "Tidak dapat memuat data terbaru.",
+    "stats": {
+      "connected": "Terhubung",
+      "traffic": "",
+      "tick": "",
+      "packets": "",
+      "peak": ""
+    },
+    "fleetTimeline": {
+      "title": "",
+      "connected": "",
+      "now": "",
+      "range": "",
+      "underMinute": "",
+      "segmentLabel": "",
+      "openBot": "",
+      "empty": "",
+      "minutes_other": "",
+      "more_other": ""
+    }
   },
   "proxy": {
     "transport": {
@@ -119,15 +89,34 @@
       "unix": "Socket unix"
     },
     "getProxies": "Penyedia proxy",
-    "addProxies": "Tambah Proxy",
-    "filterPlaceholder": "Saring proxy...",
+    "addProxies": "",
+    "settingsTitle": "",
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
     "listImportToast": {
-      "loading": "Mengimpor proxy...",
-      "success": "{{count}} proxy berhasil diimpor",
-      "error": "Gagal mengimpor proxy",
-      "noProxies": "Tidak ada proxy untuk diimpor"
+      "success_other": "",
+      "skipped_other": "",
+      "duplicates_other": ""
     },
     "import": {
+      "review": {
+        "title": "",
+        "description": "",
+        "input": "",
+        "importing": "Mengimpor proxy...",
+        "error": {
+          "connection": "",
+          "authentication": "",
+          "permission": "",
+          "unexpected": ""
+        },
+        "accepted_other": "",
+        "alreadyInProject_other": "",
+        "rejected_other": "",
+        "confirm_other": ""
+      },
       "proxyType": "Jenis Proxy",
       "http": "HTTP",
       "socks4": "SOCKS4",
@@ -140,31 +129,30 @@
     },
     "removeToast": {
       "loading": "Menghapus proxy...",
-      "success": "{{count}} proxy telah dihapus",
-      "error": "Gagal menghapus proxy"
+      "error": "Gagal menghapus proxy",
+      "success_other": ""
     },
     "checkToast": {
       "loading": "Memeriksa proxy... {{checked}}/{{total}} (Berhasil: {{success}} Gagal: {{failed}})",
-      "success": "{{count}} proxy rusak telah dihapus",
       "error": "Gagal memeriksa proxy",
-      "successKept": "{{failed}} dari {{total}} proxy gagal dalam pemeriksaan. Tidak ada proxy yang dihapus."
+      "success_other": "",
+      "successKept_other": ""
     },
     "checkDialog": {
       "title": "Periksa Proksi",
-      "description": "Anda akan memeriksa {{count}} proxy.",
       "confirm": "Mulai Pemeriksaan",
       "removeFailed": "Hapus proxy yang gagal",
-      "removeFailedHelp": "Proxy bisa gagal karena masalah jaringan sementara. Matikan opsi ini untuk menyimpan semua proxy dan hanya melihat hasilnya."
+      "removeFailedHelp": "Proxy bisa gagal karena masalah jaringan sementara. Matikan opsi ini untuk menyimpan semua proxy dan hanya melihat hasilnya.",
+      "description_other": ""
     },
-    "invalidFormat": "Format proxy tidak valid",
     "table": {
       "type": "Tipe",
+      "unknownType": "Tidak diketahui",
       "address": "Alamat",
       "username": "Nama Pengguna",
       "password": "Kata Sandi",
       "searchAddresses": "Cari alamat...",
-      "searchUsernames": "Cari nama pengguna...",
-      "searchPasswords": "Cari kata sandi..."
+      "searchUsernames": "Cari nama pengguna..."
     },
     "removeSelectedTooltip": "Hapus proxy yang dipilih",
     "exportSelectedTooltip": "Ekspor proxy yang dipilih",
@@ -177,9 +165,9 @@
     },
     "postImportCheckDialog": {
       "title": "Cek proxy yang diimpor?",
-      "description": "Anda mengimpor {{count}} proxy. Periksa sekarang?",
       "confirm": "Periksa Proksi",
-      "skip": "Lewati"
+      "skip": "Lewati",
+      "description_other": ""
     },
     "export": {
       "format": "Format Ekspor",
@@ -190,32 +178,55 @@
       "noProxies": "Tidak ada proxy untuk diekspor"
     },
     "removeDialog": {
-      "title_other": "Hapus {{count}} proxy?",
       "description": "Tindakan ini menghapus proxy yang dipilih dan kredensialnya dari instansi ini. Tindakan ini tidak dapat dibatalkan.",
-      "confirm": "Hapus proxy"
+      "confirm": "Hapus proxy",
+      "title_other": "Hapus {{count}} proxy?"
+    },
+    "removeSingleDialog": {
+      "title": "",
+      "description": "",
+      "confirm": "Hapus Proxy"
     },
     "showPassword": "Tampilkan kata sandi",
-    "hidePassword": "Sembunyikan kata sandi"
+    "hidePassword": "Sembunyikan kata sandi",
+    "stats": {
+      "total": "Proxy",
+      "withLogin": "",
+      "share": ""
+    }
   },
   "account": {
     "getAccounts": "Penyedia akun",
     "addAccounts": "Tambah Akun",
+    "settingsTitle": "",
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
     "generateAccounts": "Buat Akun",
-    "filterPlaceholder": "Saring akun...",
     "listImportToast": {
       "loading": "Mengimpor akun... {{checked}}/{{total}} (Berhasil: {{success}} Gagal: {{failed}})",
       "allFailed": "Gagal mengimpor akun apa pun",
-      "someFailed": "Berhasil mengimpor {{count}} akun, gagal mengimpor {{failed}} akun",
-      "noneFailed": "{{count}} akun berhasil diimpor",
+      "cancelled": "",
       "error": "Gagal mengimpor akun",
-      "noAccounts": "Tidak ada akun untuk diimpor"
+      "copyCredentials": "",
+      "noAccounts": "Tidak ada akun untuk diimpor",
+      "errorReason": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": ""
+      },
+      "someFailed_other": "",
+      "noneFailed_other": "",
+      "cancelledSaved_other": "",
+      "errorSaved_other": ""
     },
-    "unknownError": "Kesalahan tidak diketahui",
     "types": {
       "OFFLINE": "Luring",
       "MICROSOFT_JAVA_CREDENTIALS": "Java (Kredensial)",
       "MICROSOFT_JAVA_DEVICE_CODE": "Java (Kode Perangkat)",
-      "MICROSOFT_JAVA_REFRESH_TOKEN": "Java (refresh token)",
+      "MICROSOFT_JAVA_REFRESH_TOKEN": "",
       "MICROSOFT_JAVA_COOKIES": "Java (Cookie)",
       "MICROSOFT_JAVA_ACCESS_TOKEN": "Java (Token Akses)",
       "THE_ALTENING": "Java (TheAltening)",
@@ -225,9 +236,17 @@
     "deviceCodeImportToast": {
       "loading": "Mengimpor akun...",
       "success": "Akun berhasil diimpor",
-      "error": "Gagal mengimpor akun"
+      "error": "Gagal mengimpor akun",
+      "saving": "",
+      "saveError": "",
+      "retrySave": ""
     },
     "generate": {
+      "replaceAllDialog": {
+        "description": "",
+        "confirm": "",
+        "title_other": ""
+      },
       "title": "Buat Akun Offline",
       "description": "Buat akun Java offline dengan format nama khusus.",
       "amount": "Jumlah",
@@ -241,12 +260,13 @@
       "submit": "Buat",
       "generating": "Sedang membuat...",
       "progress": "Sedang membuat akun... {{checked}}/{{total}} (Berhasil: {{success}} Gagal: {{failed}})",
-      "success": "Berhasil membuat {{count}} akun",
       "allFailed": "Gagal membuat akun apa pun",
       "allExist": "Semua nama pengguna sudah ada. Pilih \"Ganti yang Ada\" untuk membuatnya lagi.",
       "error": "Gagal membuat akun",
-      "invalidAmount": "Silakan masukkan jumlah yang valid (setidaknya 1)",
-      "missingPlaceholder": "Format nama harus mengandung penampung %d"
+      "amountOutOfRange": "",
+      "missingNameFormat": "",
+      "success_other": "",
+      "preview_other": ""
     },
     "import": {
       "javaEdition": "Java Edition",
@@ -260,21 +280,29 @@
       "theAltening": "Token TheAltening",
       "altProviders": "Penyedia Alternatif",
       "dialog": {
-        "title": "Impor akun {{type}}",
-        "description": "Tempel akun Anda di sini, satu baris per akun"
+        "title": "Impor akun {{type}}"
+      },
+      "demo": "",
+      "format": {
+        "offline": "",
+        "microsoftCredentials": "",
+        "refreshToken": "",
+        "cookies": "",
+        "accessToken": "",
+        "theAltening": ""
       }
     },
     "removeToast": {
       "loading": "Menghapus akun...",
-      "success": "{{count}} akun telah dihapus",
-      "error": "Gagal menghapus akun"
+      "error": "Gagal menghapus akun",
+      "success_other": ""
     },
     "table": {
       "type": "Tipe",
-      "profileId": "ID profil",
+      "profileId": "",
       "lastKnownName": "Nama Pengguna",
       "searchProfileIds": "Cari ID profil...",
-      "searchLastKnownNames": "Cari nama terakhir yang diketahui...",
+      "searchLastKnownNames": "Cari nama pengguna...",
       "actions": "Aksi"
     },
     "removeSelectedTooltip": "Hapus akun yang dipilih",
@@ -288,9 +316,9 @@
       "title": "Konfigurasi {{name}}",
       "description": "Atur pengaturan per-bot untuk akun ini",
       "openButton": "Konfigurasi akun",
-      "pageTitle": "{{name}} - Pengaturan {{page}}",
       "noSettings": "Tidak ada pengaturan yang tersedia untuk halaman ini",
       "search": "Pengaturan pencarian",
+      "pages": "",
       "overrides": "Penimpaan",
       "allSettings": "Semua pengaturan",
       "noOverrides": "Bot ini belum memiliki penimpaan eksplisit.",
@@ -306,11 +334,11 @@
       "resetOverride": "Atur ulang penggantian",
       "value": {
         "notSet": "Belum diatur",
-        "on": "Nyala",
-        "off": "Mati",
-        "empty": "Kosong",
-        "entries_other": "{{count}} entri",
-        "range": "Rentang"
+        "on": "",
+        "off": "Dijeda",
+        "empty": "",
+        "range": "Rentang",
+        "entries_other": "{{count}} entri"
       },
       "source": {
         "bot": "Nilai khusus bot",
@@ -329,74 +357,60 @@
       "openInBrowser": "Buka di Peramban",
       "orManually": "Atau masukkan kode secara manual",
       "codeLabel": "Kode Anda",
-      "urlLabel": "Kunjungi"
+      "urlLabel": "Kunjungi",
+      "copyCode": "",
+      "copyUrl": ""
     },
     "metadata": {
-      "openButton": "Edit metadata",
+      "openButton": "",
       "title": "Metadata: {{name}}",
-      "description": "Kelola entri metadata persisten untuk akun ini. Setiap entri memiliki namespace, kunci, dan nilai JSON.",
-      "namespacePlaceholder": "Namespace",
-      "keyPlaceholder": "Kunci",
-      "valuePlaceholder": "Nilai (JSON)",
-      "noEntries": "Tidak ada entri metadata. Tambahkan satu di atas.",
-      "loadError": "Tidak dapat memuat metadata",
-      "loadErrorDescription": "",
-      "retryLoad": "Coba Lagi",
-      "addSuccess": "Entri berhasil ditambahkan",
-      "addError": "Gagal menambahkan entri",
-      "updateError": "Gagal memperbarui entri",
-      "deleteSuccess": "Entri dihapus",
-      "deleteError": "Gagal menghapus entri",
-      "duplicateError": "Entri dengan namespace dan kunci ini sudah ada",
-      "invalidJson": "Nilai JSON tidak valid",
-      "namespaceLabel": "Namespace",
-      "keyLabel": "Kunci",
-      "valueLabel": "Nilai",
-      "addEntryLegend": "Tambah entri metadata",
-      "addEntryButton": "Tambah entri",
-      "entryLegend": "Entri metadata",
-      "removeEntryButton": "Hapus"
+      "description": "Kelola entri metadata persisten untuk akun ini. Setiap entri memiliki namespace, kunci, dan nilai JSON."
     },
     "removeDialog": {
-      "title_other": "Hapus {{count}} akun?",
       "description": "Tindakan ini menghapus akun yang dipilih, kredensial tersimpannya, dan botnya dari instansi ini. Tindakan ini tidak dapat dibatalkan.",
-      "confirm": "Hapus akun"
+      "confirm": "Hapus akun",
+      "title_other": "Hapus {{count}} akun?"
+    },
+    "stats": {
+      "total": "Akun",
+      "share": "",
+      "connected_other": ""
     }
   },
   "instanceMetadata": {
     "title": "Metadata Instance",
-    "description": "Kelola entri metadata persisten untuk instance ini. Setiap entri memiliki namespace, kunci, dan nilai JSON.",
-    "namespacePlaceholder": "Namespace",
-    "keyPlaceholder": "Kunci",
-    "valuePlaceholder": "Nilai (JSON)",
-    "noEntries": "Tidak ada entri metadata. Tambahkan satu di atas.",
-    "loadError": "Tidak dapat memuat metadata",
-    "addSuccess": "Entri berhasil ditambahkan",
-    "addError": "Gagal menambahkan entri",
-    "updateError": "Gagal memperbarui entri",
-    "deleteSuccess": "Entri dihapus",
-    "deleteError": "Gagal menghapus entri",
-    "duplicateError": "Entri dengan namespace dan kunci ini sudah ada",
-    "invalidJson": "Nilai JSON tidak valid",
-    "namespaceLabel": "Namespace",
-    "keyLabel": "Kunci",
+    "description": "Kelola entri metadata persisten untuk instance ini. Setiap entri memiliki namespace, kunci, dan nilai JSON."
+  },
+  "metadataEditor": {
+    "namespacePlaceholder": "",
+    "keyPlaceholder": "",
+    "valuePlaceholder": "",
+    "valueRequired": "",
+    "noEntries": "",
+    "loadError": "",
+    "loadErrorDescription": "",
+    "retryLoad": "Coba Lagi",
+    "addSuccess": "",
+    "addError": "",
+    "updateError": "",
+    "deleteSuccess": "",
+    "deleteError": "",
+    "duplicateError": "",
+    "invalidJson": "",
+    "namespaceLabel": "",
+    "keyLabel": "",
     "valueLabel": "Nilai",
-    "addEntryLegend": "Tambah entri metadata",
-    "addEntryButton": "Tambah entri",
-    "entryLegend": "Entri metadata",
+    "addEntryLegend": "",
+    "addEntryButton": "",
+    "entryLegend": "",
     "removeEntryButton": "Hapus"
   },
   "bots": {
     "searchPlaceholder": "Cari bot...",
-    "onlineCount": "{{online}} terhubung / {{total}} total",
     "noBots": "Belum ada bot yang dikonfigurasi. Tambahkan akun dari halaman Pengaturan Akun.",
     "noBotsFound": "Tidak ada bot yang cocok dengan pencarian Anda.",
-    "loadingMore": "Memuat lebih banyak...",
     "showingCount": "Menampilkan {{loaded}} dari {{total}}",
     "allLoaded": "Semua {{total}} bot dimuat",
-    "online": "Terhubung",
-    "offline": "Terputus",
-    "notJoined": "Belum Bergabung",
     "connectionPhase": {
       "connecting": "Menghubungkan",
       "connected": "Sedang masuk",
@@ -405,23 +419,16 @@
       "disconnected": "Terputus",
       "ping": "{{ms}} ms"
     },
-    "runtimeState": {
-      "starting": "Memulai",
-      "running": "Berjalan",
-      "retrying": "Mencoba ulang",
-      "stopping": "Menghentikan",
-      "failed": "Gagal",
-      "waiting": "Menunggu",
-      "stopped": "Dihentikan"
-    },
     "backToBots": "Kembali ke Bot",
+    "demoControls": "",
+    "notConnected": "",
     "tabs": {
       "overview": "Tampilan bot",
       "inventory": "Inventaris",
       "controls": "Kontrol",
-      "terminal": "Terminal"
+      "terminal": "Terminal",
+      "label": ""
     },
-    "terminalPanel": {},
     "connectionPanel": {
       "proxy": "Proxy",
       "direct": "Langsung (tanpa proxy)",
@@ -429,54 +436,64 @@
     },
     "positionPanel": {
       "title": "Posisi & Rotasi",
-      "position": "Posisi",
-      "rotation": "Rotasi",
+      "x": "",
+      "y": "",
+      "z": "",
+      "pitch": "",
+      "yaw": "",
+      "coordinates": "",
       "offline": "Bot terputus. Data posisi hanya tersedia ketika bot terhubung."
     },
     "chatPanel": {
-      "title": "Pesan Chat"
-    },
-    "commandPanel": {
-      "title": "Perintah Bot",
-      "placeholder": "Kirim perintah ke bot ini..."
-    },
-    "povPanel": {
-      "title": "POV Bot",
-      "capture": "Tangkap",
-      "refresh": "Muat Ulang",
-      "auto": "Otomatis",
-      "startAutoRefresh": "Mulai penyegaran otomatis (interval 1 detik)",
-      "stopAutoRefresh": "Hentikan penyegaran otomatis",
-      "clickToCapture": "Klik Tangkap untuk menampilkan sudut pandang bot",
-      "offline": "Bot sedang offline. Rendering POV hanya tersedia saat bot terhubung."
+      "title": "Pesan Chat",
+      "label": "",
+      "placeholder": "",
+      "send": "",
+      "help": "",
+      "offlineHint": "",
+      "demo": "",
+      "sendError": "",
+      "sendErrorReason": "",
+      "cancelled": "",
+      "sending": "",
+      "sent": ""
     },
     "statsPanel": {
       "health": "Kesehatan",
+      "healthLabel": "",
+      "healthValue": "",
       "food": "Makanan",
-      "saturation": "Saturasi",
+      "foodLabel": "",
+      "foodValue": "",
       "experience": "Pengalaman",
-      "level": "Level",
-      "toNextLevel": "ke level berikutnya",
-      "gameMode": "Mode Permainan",
+      "levelShort": "",
       "survival": "Bertahan Hidup",
       "creative": "Kreatif",
       "adventure": "Petualangan",
       "spectator": "Penonton",
-      "unknown": "Tidak diketahui",
-      "offline": "Bot terputus. Statistik hanya tersedia saat bot terhubung."
+      "unknown": "Tidak diketahui"
     },
     "inventoryPanel": {
       "title": "Inventaris",
       "actionRejected": "",
-      "hotbar": "Hotbar",
-      "main": "Inventaris Utama",
-      "items": "item",
+      "actionError": "",
+      "output": "",
+      "slotInfo": {
+        "slot": "",
+        "item": "",
+        "region": "",
+        "hotbar": ""
+      },
       "carrying": "Membawa",
       "dropOne": "Buang Satu",
       "dropAll": "Buang Semua",
       "closeContainer": "Tutup",
       "clickHint": "Klik kiri: ambil/tempatkan | Klik kanan: setengah/satu | Shift+klik: pindahkan cepat | Klik tengah: pilih slot hotbar",
       "offline": "Bot terputus. Inventaris hanya tersedia saat bot terhubung.",
+      "waiting": "",
+      "demo": "",
+      "heldSlot": "",
+      "holdSlot": "",
       "buttons": {
         "stonecutterRecipes": "Resep",
         "enchantments": "Enchantment",
@@ -503,12 +520,17 @@
       "creativeCatalogHint": "",
       "creativeTrashHint": "",
       "destroyItem": "Hancurkan item",
-      "clickHints": {
-        "left": "Klik kiri: ambil atau taruh",
-        "right": "Klik kanan: ambil setengah atau taruh satu",
-        "shift": "Shift+klik: pindah cepat",
-        "middle": "Klik tengah: pilih sebagai slot aktif"
-      }
+      "emptySlot": "",
+      "clickMode": {
+        "label": "",
+        "left": "Klik Kiri",
+        "right": "Klik Kanan",
+        "shift": "",
+        "middle": ""
+      },
+      "keyboardHint": "",
+      "stack_other": "",
+      "itemCount_other": ""
     },
     "visualPanel": {
       "title": "Arah dan dunia",
@@ -517,9 +539,23 @@
       "lookingUp": "Melihat ke atas",
       "lookingDown": "Melihat ke bawah",
       "lookingStraight": "Melihat lurus",
+      "directions": {
+        "n": "",
+        "ne": "",
+        "e": "",
+        "se": "",
+        "s": "",
+        "sw": "",
+        "w": "",
+        "nw": ""
+      },
+      "dimensions": {
+        "overworld": "",
+        "the_nether": "",
+        "the_end": ""
+      },
       "worldInfo": "Info Dunia",
       "dimension": "Dimensi",
-      "biome": "Bioma",
       "offline": "Bot terputus. Data visual hanya tersedia saat bot terhubung."
     },
     "actionsPanel": {
@@ -528,10 +564,13 @@
       "rightClick": "Klik Kanan",
       "leftClickDescription": "Serang entitas atau hancurkan blok",
       "rightClickDescription": "Gunakan item atau berinteraksi",
+      "clickError": "",
       "offline": "Bot terputus. Aksi hanya tersedia saat bot terhubung."
     },
     "movementPanel": {
       "updateServer": "",
+      "movementError": "",
+      "rotationError": "",
       "title": "Kontrol Gerakan",
       "movement": "Gerakan (WASD)",
       "forward": "Maju (W)",
@@ -547,12 +586,12 @@
       "lookDown": "Lihat Bawah",
       "lookLeft": "Lihat Kiri",
       "lookRight": "Lihat Kanan",
-      "offline": "Bot terputus. Kontrol gerakan hanya tersedia saat bot terhubung."
+      "offline": "Bot terputus. Kontrol gerakan hanya tersedia saat bot terhubung.",
+      "modifiers": ""
     },
     "dialogPanel": {
       "title": "Dialog Server",
       "noDialog": "Tidak ada dialog server yang sedang ditampilkan.",
-      "dialogType": "Tipe",
       "dialogId": "ID Dialog",
       "notice": "Pemberitahuan",
       "confirmation": "Konfirmasi",
@@ -560,12 +599,51 @@
       "serverLinks": "Tautan Server",
       "dialogList": "Daftar Dialog",
       "unknownType": "Tidak diketahui",
+      "submitError": "",
       "dismiss": "Tutup",
       "submit": "Kirim",
       "offline": "Bot terputus. Dialog hanya tersedia saat bot terhubung."
     },
+    "filterLabel": "",
+    "filterAll": "Semua",
+    "noBotsInState": "",
+    "displayState": {
+      "connected": "Terhubung",
+      "starting": "Memulai",
+      "retrying": "Mencoba ulang",
+      "failed": "Gagal",
+      "stopping": "Menghentikan",
+      "stopped": "Dihentikan"
+    },
+    "detailsToggle": "",
+    "profileId": "",
+    "notice": {
+      "starting": "",
+      "stopped": "",
+      "failed": "",
+      "retrying": "",
+      "dialogOpen": {
+        "title": "",
+        "description": "",
+        "action": ""
+      }
+    },
     "pov": {
       "title": "Tampilan bot",
+      "watch": "",
+      "stopWatching": "",
+      "watchBot": "",
+      "takeControl": "",
+      "release": "",
+      "fullscreen": "",
+      "detach": "",
+      "offline": "",
+      "connecting": "",
+      "reconnecting": "",
+      "idle": "",
+      "watching": "",
+      "controlling": "",
+      "touchHint": "",
       "touchControlling": "Anda mengendalikan bot ini. Gunakan \"Release control\" untuk berhenti.",
       "popupBlocked": "Izinkan popup untuk melepas jendela tampilan bot.",
       "windowTitle": "Tampilan bot SoulFire",
@@ -577,45 +655,84 @@
       "startError": "Tidak dapat memulai tampilan bot.",
       "releaseHint": "Tekan {{shortcut}} untuk melepas keyboard dan mouse Anda.",
       "captureHint": "Klik tampilan dan izinkan penangkapan keyboard dan mouse.",
+      "capturing": "",
+      "captureCooldown": "",
+      "captureTimeout": "",
       "audioWaiting": "Menunggu tampilan bot terhubung.",
       "audioWatchFirst": "Tonton bot untuk memakai audio.",
       "audioUpdateServer": "Perbarui server untuk memakai audio tampilan bot.",
       "muteAudio": "Bisukan audio",
       "unmuteAudio": "Bunyikan audio",
       "audioStarting": "Memulai audio...",
-      "mute": "Bisukan",
+      "mute": "Bisu",
       "unmute": "Bunyikan",
-      "audio": "Audio",
+      "audio": "",
       "audioUnavailable": "Audio tidak tersedia",
       "volume": "Volume tampilan bot",
-      "reconnect": "Hubungkan ulang",
+      "reconnect": "",
       "showWindow": "Tampilkan jendela tampilan bot",
       "attachWindow": "Gabungkan jendela tampilan bot",
       "touch": {
         "jump": "Lompat",
-        "sneak": "Menyelinap",
+        "sneak": "Mengendap",
         "attack": "Serang",
         "use": "Gunakan",
         "inventory": "Inventaris",
-        "keyboard": "Keyboard",
+        "keyboard": "",
         "closeMenu": "Tutup menu"
       },
-      "needsServer": "Tampilan bot memerlukan server SoulFire yang terhubung."
+      "needsServer": "Tampilan bot memerlukan server SoulFire yang terhubung.",
+      "connectTimeout": "",
+      "reconnectFailed": "",
+      "inputUpdateServer": "",
+      "inputUnavailable": "",
+      "decoderUnsupported": "",
+      "videoUnsupportedBrowser": "",
+      "audioUnsupportedBrowser": "",
+      "audioDecodeUnsupported": "",
+      "audioBlocked": "",
+      "audioInvalidFrame": "",
+      "streamMetrics": {
+        "title": "",
+        "waitingForVideo": "",
+        "unknown": "",
+        "fps": "",
+        "video": "",
+        "target": "",
+        "decoder": "",
+        "decoderWaitingForKey": "",
+        "keyframes": ""
+      },
+      "step": {
+        "online": "",
+        "queued": "",
+        "starting": "",
+        "joining": "",
+        "retrying": "",
+        "failed": "",
+        "stopping": "",
+        "stopped": ""
+      }
+    },
+    "detail": {
+      "title": "Detail Bot",
+      "close": "",
+      "open": "",
+      "actions": "Aksi",
+      "missing": "",
+      "since": "",
+      "type": "Tipe",
+      "ping": "",
+      "health": "Kesehatan",
+      "food": "Makanan",
+      "position": "",
+      "lastError": "",
+      "activity": ""
     }
   },
   "metrics": {
     "empty": {
       "noData": "Tidak ada data"
-    },
-    "botsOnline": {
-      "title": "Bot terhubung",
-      "online": "Terhubung",
-      "total": "Total"
-    },
-    "packets": {
-      "title": "Paket / Detik",
-      "sent": "Dikirim/d",
-      "received": "Diterima/d"
     },
     "bandwidth": {
       "title": "Bandwidth",
@@ -627,32 +744,11 @@
       "avg": "Rata-rata (ms)",
       "max": "Maks (ms)"
     },
-    "healthFood": {
-      "title": "Kesehatan / Makanan",
-      "health": "Rata-rata Kesehatan",
-      "food": "Rata-rata Makanan"
-    },
-    "chunksEntities": {
-      "title": "Chunk / Entitas",
-      "chunks": "Chunk",
-      "entities": "Entitas"
-    },
-    "connections": {
-      "title": "Peristiwa Koneksi",
-      "connections": "Koneksi",
-      "disconnections": "Diskoneksi"
-    },
-    "healthDistribution": {
-      "title": "Distribusi Kesehatan",
-      "bots": "Bot"
-    },
     "dimensions": {
-      "title": "Dimensi",
-      "bots": "Bot"
+      "title": "Dimensi"
     },
     "gameModes": {
-      "title": "Mode Permainan",
-      "bots": "Bot"
+      "title": "Mode Permainan"
     },
     "positions": {
       "title": "Posisi Bot (XZ)",
@@ -662,10 +758,8 @@
   "scripts": {
     "title": "Skrip Visual",
     "description": "Buat skrip otomatisasi menggunakan editor node visual.",
-    "experimentalTitle": "Fitur Eksperimental",
-    "experimentalWarning": "Fitur ini masih eksperimental. Pembaruan di masa depan bisa membuat skrip yang ada menjadi rusak. Gunakan dengan hati-hati.",
     "createScript": "Buat Skrip",
-    "createScriptTitle": "Buat Skrip Baru",
+    "createScriptTitle": "Buat Skrip",
     "createScriptDescription": "Buat skrip visual baru untuk instance ini. Skrip dapat mengotomatisasi aksi bot dan merespons kejadian.",
     "scriptName": "Nama Skrip",
     "scriptNamePlaceholder": "Masukkan nama skrip...",
@@ -676,11 +770,23 @@
     "createError": "Gagal membuat skrip",
     "noScripts": "Belum Ada Skrip",
     "noScriptsDescription": "Buat skrip pertama Anda untuk mengotomatisasi aksi bot menggunakan editor node visual.",
-    "createFirstScript": "Buat Skrip",
-    "running": "Berjalan",
+    "running": "",
     "paused": "Dijeda",
-    "nodes": "node",
     "noDescription": "Tidak ada deskripsi",
+    "edited": "",
+    "searchPlaceholder": "",
+    "filterLabel": "",
+    "filter": {
+      "all": "Semua",
+      "on": "",
+      "off": "Dijeda"
+    },
+    "sort": {
+      "label": "",
+      "edited": "",
+      "name": "Nama"
+    },
+    "noMatches": "",
     "edit": "Edit",
     "pause": "Jeda",
     "pauseSuccess": "Skrip dijeda",
@@ -693,18 +799,17 @@
     "deleteError": "Gagal menghapus skrip",
     "saveSuccess": "Skrip berhasil disimpan",
     "saveError": "Gagal menyimpan skrip",
-    "activateSuccess": "Skrip diaktifkan",
-    "activateError": "Gagal mengaktifkan skrip",
-    "deactivateSuccess": "Skrip dinonaktifkan",
+    "activateSuccess": "Skrip dilanjutkan",
+    "activateError": "Gagal melanjutkan skrip",
+    "deactivateSuccess": "Skrip dijeda",
     "untitledScript": "Skrip Tanpa Judul",
     "saveFirstBeforeActivating": "Simpan skrip terlebih dahulu sebelum mengaktifkan",
     "activating": "Mengaktifkan skrip...",
-    "activated": "Skrip diaktifkan",
+    "activated": "Skrip dilanjutkan",
     "executionCompleted": "Skrip selesai",
-    "executionCompletedSuccess": "Skrip selesai dengan sukses",
-    "deactivated": "Skrip dinonaktifkan",
+    "executionCompletedSuccess": "Skrip selesai",
+    "deactivated": "Skrip dijeda",
     "deactivatedByUser": "Skrip dinonaktifkan oleh pengguna",
-    "executionFailed": "Eksekusi skrip gagal",
     "executionError": "Kesalahan eksekusi: {{error}}",
     "monitoringError": "",
     "monitoringDisconnected": "",
@@ -731,15 +836,17 @@
         "pauseTooltip": "Jeda eksekusi skrip",
         "unsaved": "Belum disimpan",
         "unsavedChanges": "Perubahan belum disimpan",
-        "clearCanvas": "Bersihkan kanvas",
-        "zoomIn": "Perbesar",
-        "zoomOut": "Perkecil",
-        "fit": "Sesuaikan",
         "export": "Ekspor skrip",
         "import": "Impor skrip",
         "exportSuccess": "Skrip berhasil diekspor",
         "importSuccess": "Skrip berhasil diimpor",
-        "importError": "Gagal mengimpor skrip"
+        "importError": "Gagal mengimpor skrip",
+        "resumeBlocked": "",
+        "undo": "",
+        "redo": "",
+        "resumeSaveFirst": "",
+        "resumeNeedsTrigger": "",
+        "scriptName": "Nama Skrip"
       },
       "palette": {
         "title": "Palet Node",
@@ -751,6 +858,12 @@
         "title": "Log Eksekusi",
         "clearTitle": "Bersihkan log",
         "noLogs": "Belum ada log. Jalankan skrip untuk melihat log eksekusi.",
+        "levels": {
+          "debug": "",
+          "info": "",
+          "warn": "",
+          "error": "Kesalahan"
+        },
         "entries_other": "{{count}} entri"
       },
       "contextMenu": {
@@ -763,25 +876,38 @@
         "unmute": "Bunyikan",
         "showPreview": "Tampilkan Pratinjau",
         "hidePreview": "Sembunyikan Pratinjau",
+        "openGroup": "",
+        "ungroup": "",
         "delete": "Hapus"
+      },
+      "connection": {
+        "self": "",
+        "execution": "",
+        "type": ""
       },
       "node": {
         "expand": "Perluas node",
         "collapse": "Ciutkan node",
-        "avgTime": "Waktu eksekusi rata-rata: {{avg}} ms ({{count}} eksekusi terakhir)",
-        "preview": "Pratinjau"
+        "avgTimeBadge": "",
+        "preview": "Pratinjau",
+        "muted": "",
+        "avgDuration_other": ""
       },
       "debug": {
         "copyValue": "Salin nilai saat ini",
         "clearHistory": "Bersihkan riwayat",
         "current": "Saat ini ({{time}}):",
-        "noValue": "Belum ada nilai yang diterima"
+        "noValue": "Belum ada nilai yang diterima",
+        "input": "",
+        "output": "",
+        "history_other": ""
       },
       "edge": {
         "direction": "Arah edge"
       },
       "note": {
-        "placeholder": "Tulis catatan..."
+        "placeholder": "Tulis catatan...",
+        "contentLabel": ""
       },
       "complexity": {
         "title": "Skor kompleksitas skrip"
@@ -789,6 +915,7 @@
       "group": {
         "returnToRoot": "Kembali ke root (Tab)",
         "root": "Akar",
+        "defaultLabel": "",
         "exitHint": "Tekan <key>Tab</key> untuk keluar",
         "editHint": "Klik dua kali untuk mengedit",
         "noInputs": "Tidak ada input yang ditentukan",
@@ -799,7 +926,7 @@
         "searchPlaceholder": "Cari node...",
         "noResults": "Node tidak ditemukan",
         "noResultsDescription": "Coba istilah pencarian lain.",
-        "navigate": "Navigasi",
+        "navigate": "",
         "select": "Enter untuk memilih",
         "close": "Esc untuk menutup"
       },
@@ -833,6 +960,7 @@
         "mockInputs": "Input Tiruan",
         "valuePlaceholder": "nilai {{type}}",
         "start": "Mulai Dry Run",
+        "button": "Script Dry Run",
         "stats_other": ""
       },
       "quotas": {
@@ -861,6 +989,137 @@
         "empty": "Tidak ada nilai masuk",
         "title": "Multi-input: menerima beberapa koneksi",
         "connectTo": "Hubungkan nilai ke {{label}}"
+      },
+      "shortcuts": {
+        "title": "",
+        "description": "",
+        "mouse": {
+          "drag": "",
+          "rightClick": ""
+        },
+        "actions": {
+          "quickAdd": "",
+          "quickAddAtCursor": "",
+          "selectAll": "",
+          "deselectAll": "",
+          "selectLinked": "",
+          "selectUpstream": "",
+          "selectDownstream": "",
+          "selectSimilar": "",
+          "duplicate": "",
+          "copy": "",
+          "paste": "",
+          "delete": "",
+          "rename": "",
+          "mute": "",
+          "collapse": "",
+          "hideSockets": "",
+          "preview": "",
+          "group": "",
+          "ungroup": "",
+          "enterGroup": "",
+          "frame": "",
+          "align": "",
+          "distribute": "",
+          "cutLinks": "",
+          "reroute": "",
+          "undo": "",
+          "redo": ""
+        }
+      },
+      "unsavedDialog": {
+        "title": "",
+        "description": "",
+        "stay": "",
+        "leave": ""
+      },
+      "layoutNodes": {
+        "category": {
+          "name": "",
+          "description": ""
+        },
+        "reroute": {
+          "label": "",
+          "description": ""
+        },
+        "frame": {
+          "label": "",
+          "description": ""
+        },
+        "group": {
+          "label": "",
+          "description": ""
+        },
+        "groupInput": {
+          "label": "",
+          "description": ""
+        },
+        "groupOutput": {
+          "label": "",
+          "description": ""
+        },
+        "debug": {
+          "label": "",
+          "description": ""
+        },
+        "note": {
+          "label": "",
+          "description": ""
+        }
+      }
+    },
+    "lifecycle": {
+      "title": "",
+      "saved": {
+        "term": "",
+        "description": ""
+      },
+      "on": {
+        "term": "",
+        "description": ""
+      },
+      "run": {
+        "term": "",
+        "description": ""
+      },
+      "test": {
+        "term": "Script Dry Run",
+        "description": ""
+      }
+    },
+    "firstUse": {
+      "title": "",
+      "description": "",
+      "trigger": "",
+      "browse": "",
+      "template": "",
+      "connectHint": ""
+    },
+    "health": {
+      "title": "",
+      "description": "",
+      "empty": "",
+      "ok": "",
+      "noProblems": "",
+      "errors_other": "",
+      "warnings_other": ""
+    },
+    "templates": {
+      "greet-on-join": {
+        "title": "",
+        "description": ""
+      },
+      "respawn-on-death": {
+        "title": "",
+        "description": ""
+      },
+      "reply-to-chat": {
+        "title": "",
+        "description": ""
+      },
+      "health-report": {
+        "title": "",
+        "description": ""
       }
     },
     "deleteDialog": {
@@ -868,10 +1127,650 @@
       "description": "Tindakan ini menghapus \"{{name}}\" secara permanen. Tindakan ini tidak dapat dibatalkan.",
       "descriptionUnnamed": "Tindakan ini menghapus skrip secara permanen. Tindakan ini tidak dapat dibatalkan."
     },
-    "executionStats": "Statistik eksekusi: {{executed}}/{{max}} node dieksekusi"
+    "executionStats": "Statistik eksekusi: {{executed}}/{{max}} node dieksekusi",
+    "empty": {
+      "title": "",
+      "description": ""
+    },
+    "nodes_other": ""
   },
   "metadataValidation": {
     "invalidNamespace": "",
     "invalidKey": ""
+  },
+  "providers": {
+    "provider": "",
+    "action": "Aksi",
+    "product": "",
+    "protocol": "",
+    "progress": "",
+    "openShop": "",
+    "connectionHelp": "",
+    "openCheckout": "",
+    "createAccount": "",
+    "connectBuy": "",
+    "connectImport": "",
+    "connect": "Hubungkan",
+    "back": "Kembali",
+    "allProvidersBack": "",
+    "reviewOrder": "",
+    "refresh": "",
+    "done": "",
+    "buyMore": "",
+    "affiliateDisclosure": "",
+    "accountsDescription": "",
+    "proxiesDescription": "",
+    "accountFileImport": "",
+    "proxyFileImport": "",
+    "allProviders": "",
+    "demo": "",
+    "filterLabel": "",
+    "filters": {
+      "all": "Semua",
+      "buy": "",
+      "import": "",
+      "checkout": ""
+    },
+    "capabilityShort": {
+      "buy": "",
+      "import": "",
+      "recover": "",
+      "checkout": ""
+    },
+    "capability": {
+      "buy": "",
+      "import": "",
+      "recover": ""
+    },
+    "inSoulFire": "",
+    "youNeed": "",
+    "requirement": {
+      "apiKey": "",
+      "proxyLogin": "",
+      "accountSign": "",
+      "orderId": "",
+      "subaccountId": "",
+      "balance": ""
+    },
+    "listedOffer": "",
+    "tags": {
+      "residential": "",
+      "datacenter": "",
+      "isp": "",
+      "ipv6": "",
+      "mobile": "",
+      "freeTier": "",
+      "cookieAccounts": "",
+      "fullAccess": "",
+      "instantDelivery": "",
+      "marketplace": ""
+    },
+    "catalog": {
+      "webshare": {
+        "summary": ""
+      },
+      "proxy-seller": {
+        "summary": "",
+        "offer": ""
+      },
+      "proxyscrape": {
+        "summary": ""
+      },
+      "iproyal": {
+        "summary": ""
+      },
+      "decodo": {
+        "summary": ""
+      },
+      "oxylabs": {
+        "summary": ""
+      },
+      "thordata": {
+        "summary": "",
+        "offer": ""
+      },
+      "bright-data": {
+        "summary": ""
+      },
+      "legionproxy": {
+        "summary": ""
+      },
+      "plainproxies": {
+        "summary": ""
+      },
+      "flameproxies": {
+        "summary": ""
+      },
+      "flashproxy": {
+        "summary": ""
+      },
+      "loopway": {
+        "summary": ""
+      },
+      "serpproxies": {
+        "summary": ""
+      },
+      "ravealts": {
+        "summary": "",
+        "offer": ""
+      },
+      "fernan": {
+        "summary": "",
+        "offer": ""
+      },
+      "localts": {
+        "summary": "",
+        "offer": ""
+      },
+      "alts-fast": {
+        "summary": "",
+        "offer": ""
+      },
+      "kynoselling": {
+        "summary": "",
+        "offer": ""
+      },
+      "g2g": {
+        "summary": ""
+      },
+      "shibamc": {
+        "summary": ""
+      },
+      "nicealts": {
+        "summary": ""
+      }
+    },
+    "steps": {
+      "connect": "Hubungkan",
+      "choose": "",
+      "review": "",
+      "import": ""
+    },
+    "noAccountTitle": "",
+    "noAccountBody": "",
+    "modeBuy": "",
+    "modeRecover": "",
+    "recentOrders": "",
+    "noRecentOrders": "",
+    "orderId": "",
+    "loadOrder": "",
+    "importFormat": "",
+    "checkDelivery": "",
+    "balance": "",
+    "balanceAfter": "",
+    "total": "Total",
+    "unitPrice": "",
+    "outOfStock": "",
+    "onCooldown": "",
+    "noProducts": "",
+    "liveCatalog": "",
+    "lowBalanceTitle": "",
+    "lowBalanceBody": "",
+    "addFunds": "",
+    "purchaseComplete": "",
+    "orderLoaded": "",
+    "placedRefresh": "",
+    "uncertainTitle": "",
+    "checkOrders": "",
+    "referralCode": "",
+    "noCode": "Tidak ada",
+    "removeCode": "",
+    "showValue": "",
+    "hideValue": "",
+    "decrease": "",
+    "increase": "",
+    "copyLabel": "",
+    "importExisting": "",
+    "buyWithBalance": "",
+    "direct": "",
+    "backbone": "",
+    "webshareBackboneHint": "",
+    "sharedDatacenter": "",
+    "dedicatedDatacenter": "",
+    "proxyscrapeCredentials": "",
+    "fields": {
+      "apiKey": "",
+      "username": "",
+      "password": "",
+      "resourceId": "",
+      "sign": "",
+      "limit": "",
+      "country": ""
+    },
+    "resourceHelp": {
+      "proxyscrape": "",
+      "iproyal": "",
+      "oxylabs": ""
+    },
+    "scope": {
+      "webshare": "",
+      "proxy-seller": "",
+      "proxyscrape": "",
+      "iproyal": "",
+      "decodo": "",
+      "oxylabs": "",
+      "thordata": ""
+    },
+    "continue": "",
+    "loadProxies": "",
+    "alreadyImported": "",
+    "orderCountry": "",
+    "quantity": "",
+    "coupon": "",
+    "sellerPurchaseHelp": "",
+    "checkPrice": "",
+    "purchase": "",
+    "period": "",
+    "oneMonth": "",
+    "orderCreatedTitle": "",
+    "orderCreated": "",
+    "optionalOrderId": "",
+    "optionalOrderHelp": "",
+    "purchaseUncertain": "",
+    "keyPrivacy": "",
+    "errors": {
+      "network": "",
+      "authentication": "",
+      "rejected": "",
+      "response": "",
+      "empty": "",
+      "limit": "",
+      "priceChanged": "",
+      "save": ""
+    },
+    "proxy": {
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": ""
+      }
+    },
+    "sellerBuy": {
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      }
+    },
+    "localts": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "keyHelp": "",
+      "credits": "",
+      "priceStock": "",
+      "perAccount": "",
+      "discountTier": "",
+      "reviewNote": "",
+      "purchase": "",
+      "purchased": "",
+      "cookieTokens": "",
+      "packagingTitle": "",
+      "packagingBody": "",
+      "refundedTitle": "",
+      "refundedBody": "",
+      "quantityHelp": "",
+      "access": {
+        "fullAccess": "",
+        "nonFullAccess": ""
+      },
+      "orderStatus_other": ""
+    },
+    "fernan": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "keyHelp": "",
+      "perAccount": "",
+      "listedTotal": "",
+      "referralHelp": "",
+      "total": "",
+      "paid": "",
+      "limit_other": "",
+      "purchase_other": "",
+      "delivered_other": ""
+    },
+    "keyPrivacySaved": "",
+    "forgetKey": "",
+    "altsmc": {
+      "description": "",
+      "steps": {
+        "connect": "Hubungkan",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "keyHelp": "",
+      "createKey": "",
+      "perAccount": "",
+      "bulkTier": "",
+      "estimate": "",
+      "getQuote": "",
+      "newQuote": "",
+      "discounts": "",
+      "quoteExpired": "",
+      "pay": "",
+      "retryPay": "",
+      "notPlaced": "",
+      "topUp": "",
+      "status": {
+        "processing": "",
+        "completed": "",
+        "partially_refunded": "",
+        "refunded": "",
+        "failed": "Gagal"
+      },
+      "orderPage": "",
+      "processingTitle": "",
+      "orderPlaced": "",
+      "processingBody": "",
+      "processingStopped": "",
+      "refundedTitle": "",
+      "refundedBody": "",
+      "failedTitle": "",
+      "failedBody": "",
+      "secureTitle": "",
+      "secureStep1": "",
+      "secureStep2": "",
+      "secureStep3": "",
+      "secureStep3Manual": "",
+      "openSecure": "",
+      "copyAll": "",
+      "signIn": "",
+      "warrantyUntil": "",
+      "deliveredAccounts": "",
+      "noItems": "",
+      "fields": {
+        "email": "Email",
+        "password": "Kata Sandi",
+        "recoveryCode": "",
+        "recoveryEmail": ""
+      },
+      "twoFactor": "",
+      "codeInbox": "",
+      "withRequestId": "",
+      "errors": {
+        "INVALID_INPUT": "",
+        "INVALID_REFERRAL": "",
+        "UNSUPPORTED_FORMAT": "",
+        "QUOTE_EXPIRED": "",
+        "PRICE_CHANGED": "",
+        "OUT_OF_STOCK": "",
+        "INSUFFICIENT_BALANCE": "",
+        "IDEMPOTENCY_CONFLICT": "",
+        "QUANTITY_LIMIT": "",
+        "INVALID_API_KEY": "",
+        "INSUFFICIENT_SCOPE": "",
+        "FORBIDDEN": "",
+        "NOT_FOUND": "",
+        "INTERNAL_ERROR": "",
+        "UNAVAILABLE": "",
+        "other": "",
+        "RATE_LIMITED_other": ""
+      },
+      "quoteHolds_other": "",
+      "orderLine_other": "",
+      "partialBody_other": ""
+    },
+    "nicealts": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": "",
+        "importCookies": ""
+      },
+      "keyHelp": "",
+      "findKey": "",
+      "credits": "",
+      "priceStock": "",
+      "perAccount": "",
+      "groups": {
+        "hypixelUnbanned": "",
+        "donutSmp": "",
+        "banned": ""
+      },
+      "products": {
+        "1": "",
+        "2": "",
+        "3": "",
+        "9": "",
+        "10": "",
+        "11": "",
+        "5": "",
+        "4": "",
+        "6": ""
+      },
+      "cookies": "",
+      "cookieHelp": "",
+      "cookiePending": "",
+      "downloadCookies": "",
+      "reviewNote": "",
+      "purchase": "",
+      "purchased": "",
+      "cooldown": "",
+      "refunded": "",
+      "historyHelp": "",
+      "formatHelp": "",
+      "errors": {
+        "balance": "",
+        "forbidden": "",
+        "outOfStock": "",
+        "rateLimited_other": ""
+      },
+      "delivered_other": ""
+    },
+    "ravealts": {
+      "price": "",
+      "restockSoon": ""
+    },
+    "importAccounts_other": "",
+    "inStock_other": "",
+    "previewMore_other": "",
+    "preview_other": "",
+    "importProxies_other": ""
+  },
+  "fleet": {
+    "headline": {
+      "noneRunning_other": "",
+      "allConnected_other": "",
+      "partial_other": "",
+      "connecting_other": ""
+    },
+    "state": {
+      "connected": "terhubung",
+      "starting": "",
+      "retrying": "",
+      "failed": "",
+      "stopping": "",
+      "stopped": ""
+    },
+    "attention": "",
+    "groupTitle": {
+      "failed_other": "",
+      "retrying_other": ""
+    },
+    "kind": {
+      "unreachable": {
+        "title": "",
+        "description": ""
+      },
+      "onlineAuth": {
+        "title": "",
+        "description": ""
+      },
+      "account": {
+        "title": "",
+        "description": ""
+      },
+      "blocked": {
+        "title": "",
+        "description": ""
+      },
+      "throttled": {
+        "title": "",
+        "description": ""
+      },
+      "version": {
+        "title": "",
+        "description": ""
+      },
+      "proxy": {
+        "title": "",
+        "description": ""
+      },
+      "other": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "fix": {
+      "checkServer": "",
+      "slowDown": "",
+      "accounts": "",
+      "proxies": ""
+    },
+    "restartError": "",
+    "startHint": "",
+    "startHintNoPermission": "",
+    "summary": {
+      "connected": "",
+      "noAttention": "",
+      "ping": "",
+      "attention_other": ""
+    },
+    "restartGroup_other": "",
+    "restartRequested_other": "",
+    "namesMore_other": "",
+    "connectingHint_other": ""
+  },
+  "setup": {
+    "title": "",
+    "description": "",
+    "later": "",
+    "optional": "Opsional",
+    "continue": "",
+    "stepDone": "",
+    "noPermission": "",
+    "expert": "",
+    "expertLink": "Buka semua pengaturan",
+    "server": {
+      "title": "",
+      "description": "",
+      "summary": "",
+      "versionHint": ""
+    },
+    "accounts": {
+      "title": "",
+      "description": "",
+      "summaryEmpty": "",
+      "offline": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "existing": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "provider": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "summary_other": ""
+    },
+    "proxies": {
+      "title": "",
+      "description": "",
+      "summaryNone": "",
+      "skip": "",
+      "add": "",
+      "provider": "",
+      "summary_other": ""
+    },
+    "start": {
+      "title": "",
+      "summary": "",
+      "reviewServer": "",
+      "reviewVersion": "",
+      "reviewAccounts": "Akun",
+      "reviewProxies": "Proxy",
+      "defaultAddress": "",
+      "needAccounts": "",
+      "count": "",
+      "help": "",
+      "addAccounts": "",
+      "error": "",
+      "noneStarted": "",
+      "action_other": "Mulai {{count}} bot",
+      "countLimit_other": "",
+      "countInvalid_other": "",
+      "useAll_other": ""
+    },
+    "connecting": {
+      "title": "",
+      "description": "",
+      "seeStatus": ""
+    },
+    "connected": {
+      "title": "",
+      "description": "",
+      "open": "",
+      "done": ""
+    },
+    "backToSetup": ""
   }
 }

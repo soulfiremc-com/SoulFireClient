@@ -1,13 +1,12 @@
 {
   "overview": {
-    "welcome": "Ласкаво просимо назад, {{name}} 🧙",
     "serverMetrics": {
       "sectionTitle": "Метрики сервера",
       "summary": {
         "cpu": "ЦП",
         "heapUsed": "Використана купа",
         "threads": "Потоки",
-        "botsOnline": "Підключені боти",
+        "botsOnline": "",
         "uptime": "Час роботи"
       },
       "cpuUsage": {
@@ -28,34 +27,39 @@
         "used": "Зайнято",
         "committed": "Виділено",
         "max": "Макс.",
-        "total": "Усього",
+        "total": "Всього",
         "daemon": "Демони",
         "online": "Підключено"
-      }
+      },
+      "collecting": "",
+      "peak": ""
     },
-    "instancesChart": {
-      "title": "Загальна кількість екземплярів на цьому сервері",
-      "instances": "Екземпляри",
-      "label": {
-        "state": "Стан",
-        "active": "Активний",
-        "stopped": "Зупинено",
-        "other": "Інший"
-      }
-    },
-    "usersChart": {
-      "title": "Загальна кількість користувачів на цьому сервері",
+    "stats": {
       "users": "Користувачі",
-      "label": {
-        "role": "Роль",
-        "user": "Користувач",
-        "admin": "Адмін",
-        "other": "Інший"
-      }
+      "projects": "Екземпляри",
+      "admins_one": "",
+      "admins_few": "",
+      "admins_many": "",
+      "admins_other": "",
+      "active_one": "",
+      "active_few": "",
+      "active_many": "",
+      "active_other": ""
+    },
+    "server": {
+      "running": "",
+      "uptime": "",
+      "cores_one": "",
+      "cores_few": "",
+      "cores_many": "",
+      "cores_other": ""
     }
   },
   "users": {
-    "filterPlaceholder": "Фільтрувати користувачів...",
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
     "baseUserDialog": {
       "form": {
         "username": {
@@ -80,6 +84,25 @@
         }
       }
     },
+    "addUser": "Додати користувача",
+    "actions": {
+      "edit": "Редагувати",
+      "editLabel": "",
+      "impersonate": "Увійти як користувач",
+      "impersonateLabel": ""
+    },
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
+    "stats": {
+      "total": "Користувачі",
+      "admins": "",
+      "users": "",
+      "share": "",
+      "recent": "",
+      "recentDetail": ""
+    },
     "addUserDialog": {
       "title": "Додати нового користувача",
       "description": "Додати нового користувача на цей сервер",
@@ -89,7 +112,7 @@
       }
     },
     "updateUserDialog": {
-      "title": "Оновити користувача",
+      "title": "Редагувати користувача",
       "description": "Оновіть інформацію про користувача",
       "form": {
         "cancel": "Скасувати",
@@ -109,13 +132,30 @@
     },
     "removeToast": {
       "loading": "Видалення користувачів...",
-      "success": "Користувачів видалено",
-      "error": "Не вдалося видалити користувачів"
+      "partial": "",
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": "",
+      "error_one": "",
+      "error_few": "",
+      "error_many": "",
+      "error_other": ""
     },
     "invalidateToast": {
       "loading": "Вихід користувачів...",
-      "success": "Користувачів виведено з системи",
-      "error": "Не вдалося вивести користувачів з системи"
+      "partial": "",
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": "",
+      "error_one": "",
+      "error_few": "",
+      "error_many": "",
+      "error_other": ""
+    },
+    "impersonateToast": {
+      "error": ""
     },
     "table": {
       "username": "Ім'я користувача",
@@ -137,20 +177,20 @@
       "copyUserId": "Скопіювати ідентифікатор користувача"
     },
     "removeDialog": {
+      "description": "Це назавжди видалить вибраних користувачів і їхній доступ. Скасувати це неможливо.",
+      "confirm": "Видалити користувачів",
       "title_one": "Видалити {{count}} користувача?",
       "title_few": "Видалити {{count}} користувачів?",
       "title_many": "Видалити {{count}} користувачів?",
-      "title_other": "Видалити {{count}} користувача?",
-      "description": "Це назавжди видалить вибраних користувачів і їхній доступ. Скасувати це неможливо.",
-      "confirm": "Видалити користувачів"
+      "title_other": "Видалити {{count}} користувача?"
     },
     "invalidateDialog": {
+      "description": "Це завершить усі сеанси й токени вибраних користувачів. Їм доведеться увійти знову.",
+      "confirm": "Завершити сеанси користувачів",
       "title_one": "Завершити сеанси {{count}} користувача?",
       "title_few": "Завершити сеанси {{count}} користувачів?",
       "title_many": "Завершити сеанси {{count}} користувачів?",
-      "title_other": "Завершити сеанси {{count}} користувача?",
-      "description": "Це завершить усі сеанси й токени вибраних користувачів. Їм доведеться увійти знову.",
-      "confirm": "Завершити сеанси користувачів"
+      "title_other": "Завершити сеанси {{count}} користувача?"
     }
   }
 }

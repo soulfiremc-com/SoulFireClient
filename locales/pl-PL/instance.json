@@ -1,67 +1,20 @@
 {
   "overview": {
     "logsDescription": "Surowe wyjście instancji jest dostępne tutaj, gdy potrzebujesz sprawdzić szczegóły konsoli.",
-    "summary": {
-      "accounts": "Konta",
-      "proxies": "Proksy",
-      "configured": "Skonfigurowano: {{count}}",
-      "configuredShort": "Skonfigurowano",
-      "currentRate": "Aktualna stawka",
-      "imported": "Zaimportowano"
-    },
-    "readiness": {
-      "title": "Konfiguracja",
-      "accounts": "Konta",
-      "accountsValue": "Zaimportowano {{count}} dla {{requested}} żądanych botów.",
-      "proxies": "Proksy",
-      "proxiesValue": "Skonfigurowano: {{count}}",
-      "plugins": "Wtyczki",
-      "pluginsValue": "{{count}} dostępnych"
-    },
-    "activity": {
-      "title": "Aktywność",
-      "tick": "Tick",
-      "health": "Zdrowie",
-      "world": "Świat",
-      "worldValue": "{{chunks}} chunków, {{entities}} jednostek",
-      "connections": "Połączenia",
-      "connectionsValue": "+{{connections}} / -{{disconnections}}",
-      "noDataTitle": "Metryki",
-      "noDataDescription": "Brak metryk działania."
-    },
-    "metricsUnavailable": {
-      "title": "Metryki",
-      "inactive": "Uruchom bota, aby zbierać aktualne metryki.",
-      "noPermission": "Nie masz uprawnień do przeglądania metryk botów."
-    },
-    "status": {
-      "ready": "Gotowe",
-      "attention": "Wymaga uwagi",
-      "configured": "Skonfigurowano",
-      "optional": "Opcjonalne",
-      "available": "Dostępne",
-      "none": "Brak"
-    },
-    "actions": {
-      "manage": "Zarządzaj",
-      "open": "Otwórz"
-    },
-    "spotlight": {
-      "noBots": "Nie skonfigurowano jeszcze botów.",
-      "idle": "Bezczynny, oczekuje na instrukcje.",
-      "level": "Poziom {{level}}"
-    },
     "liveFeed": {
       "title": "Transmisja na żywo",
       "empty": "Oczekiwanie na aktywność instancji...",
+      "emptyBot": "",
       "noPermission": "Nie masz uprawnień do wyświetlania transmisji na żywo.",
       "lifecycle": {
         "connecting": "łączy się",
         "connected": "połączono",
         "spawned": "dołączył do gry",
         "died": "zginął",
+        "diedWithReason": "",
         "respawned": "odrodził się",
         "disconnected": "rozłączony",
+        "disconnectedWithReason": "",
         "unknown": "zmienił stan"
       },
       "pause": "Wstrzymaj",
@@ -79,11 +32,14 @@
         "time": "Czas",
         "bot": "Bot",
         "message": "Wiadomość"
-      }
+      },
+      "botCount_one": "",
+      "botCount_few": "",
+      "botCount_many": "",
+      "botCount_other": ""
     },
     "bots": {
       "title": "Boty",
-      "viewAll": "Wyświetl wszystkich {{total}} botów",
       "viewAllShort": "Wyświetl wszystkich",
       "detailsFor": "Szczegóły bota dla {{name}}"
     },
@@ -91,27 +47,53 @@
       "title": "Ostatnie akcje",
       "viewAll": "Zobacz historię",
       "empty": "Brak zarejestrowanej aktywności.",
-      "noPermission": "Nie masz uprawnień do przeglądania dziennika audytu.",
       "types": {
         "executeCommand": "wykonał polecenie: {{data}}",
         "botDesiredStateChange": "zmieniono żądany stan bota",
         "botRestart": "zrestartowano boty",
+        "pluginRpc": "",
         "unknown": "wykonał akcję"
       }
     },
     "plugins": {
       "title": "Wtyczki",
-      "empty": "Brak pluginów raportujących statystyki.",
-      "noPermission": "Nie masz uprawnień do wyświetlania statystyk pluginów.",
       "active": "Aktywny",
-      "activeBots": "{{count}} aktywnych botów",
-      "uptime": "działa od {{time}}"
+      "uptime": "działa od {{time}}",
+      "activeBots_one": "",
+      "activeBots_few": "",
+      "activeBots_many": "",
+      "activeBots_other": ""
     },
     "detailed": {
       "title": "Szczegółowe metryki",
       "composition": "Skład świata"
     },
-    "loadError": "Nie udało się załadować najnowszych danych."
+    "loadError": "Nie udało się załadować najnowszych danych.",
+    "stats": {
+      "connected": "Połączono",
+      "traffic": "",
+      "tick": "",
+      "packets": "",
+      "peak": ""
+    },
+    "fleetTimeline": {
+      "title": "",
+      "connected": "",
+      "now": "",
+      "range": "",
+      "underMinute": "",
+      "segmentLabel": "",
+      "openBot": "",
+      "empty": "",
+      "minutes_one": "",
+      "minutes_few": "",
+      "minutes_many": "",
+      "minutes_other": "",
+      "more_one": "",
+      "more_few": "",
+      "more_many": "",
+      "more_other": ""
+    }
   },
   "proxy": {
     "transport": {
@@ -119,15 +101,55 @@
       "unix": "Gniazdo Unix"
     },
     "getProxies": "Dostawcy proxy",
-    "addProxies": "Dodaj proxy",
-    "filterPlaceholder": "Filtruj proxy...",
+    "addProxies": "",
+    "settingsTitle": "",
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
     "listImportToast": {
-      "loading": "Importowanie serwerów proxy...",
-      "success": "Zaimportowano {{count}} serwerów proxy",
-      "error": "Nie udało się zaimportować serwerów proxy",
-      "noProxies": "Brak serwerów proxy do importu"
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": "",
+      "skipped_one": "",
+      "skipped_few": "",
+      "skipped_many": "",
+      "skipped_other": "",
+      "duplicates_one": "",
+      "duplicates_few": "",
+      "duplicates_many": "",
+      "duplicates_other": ""
     },
     "import": {
+      "review": {
+        "title": "",
+        "description": "",
+        "input": "",
+        "importing": "Importowanie serwerów proxy...",
+        "error": {
+          "connection": "",
+          "authentication": "",
+          "permission": "",
+          "unexpected": ""
+        },
+        "accepted_one": "",
+        "accepted_few": "",
+        "accepted_many": "",
+        "accepted_other": "",
+        "alreadyInProject_one": "",
+        "alreadyInProject_few": "",
+        "alreadyInProject_many": "",
+        "alreadyInProject_other": "",
+        "rejected_one": "",
+        "rejected_few": "",
+        "rejected_many": "",
+        "rejected_other": "",
+        "confirm_one": "",
+        "confirm_few": "",
+        "confirm_many": "",
+        "confirm_other": ""
+      },
       "proxyType": "Typ serwera proxy",
       "http": "HTTP",
       "socks4": "SOCKS4",
@@ -140,31 +162,42 @@
     },
     "removeToast": {
       "loading": "Usuwanie proxy...",
-      "success": "Usunięto {{count}} serwerów proxy",
-      "error": "Nie udało się usunąć serwerów proxy"
+      "error": "Nie udało się usunąć serwerów proxy",
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": ""
     },
     "checkToast": {
       "loading": "Sprawdzanie proxy... {{checked}}/{{total}} (Sukces: {{success}} Niepowodzenie: {{failed}})",
-      "success": "Usunięto {{count}} uszkodzonych serwerów proxy",
       "error": "Nie udało się sprawdzić serwerów proxy",
-      "successKept": "{{failed}} z {{total}} proxy nie przeszło testu. Nie usunięto żadnego proxy."
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": "",
+      "successKept_one": "",
+      "successKept_few": "",
+      "successKept_many": "",
+      "successKept_other": ""
     },
     "checkDialog": {
       "title": "Sprawdź serwery proxy",
-      "description": "Za chwilę sprawdzisz proxy: {{count}}.",
       "confirm": "Rozpocznij sprawdzanie",
       "removeFailed": "Usuń proxy, które nie przejdą testu",
-      "removeFailedHelp": "Proxy może nie przejść testu z powodu chwilowego problemu z siecią. Odznacz tę opcję, aby zachować wszystkie proxy i zobaczyć tylko wynik."
+      "removeFailedHelp": "Proxy może nie przejść testu z powodu chwilowego problemu z siecią. Odznacz tę opcję, aby zachować wszystkie proxy i zobaczyć tylko wynik.",
+      "description_one": "",
+      "description_few": "",
+      "description_many": "",
+      "description_other": ""
     },
-    "invalidFormat": "Nieprawidłowy format proxy",
     "table": {
       "type": "Typ",
+      "unknownType": "Nieznany",
       "address": "Adres",
       "username": "Nazwa użytkownika",
       "password": "Hasło",
       "searchAddresses": "Szukaj adresów...",
-      "searchUsernames": "Szukaj nazw użytkowników...",
-      "searchPasswords": "Szukaj haseł..."
+      "searchUsernames": "Szukaj nazw użytkowników..."
     },
     "removeSelectedTooltip": "Usuń wybrane serwery proxy",
     "exportSelectedTooltip": "Eksportuj wybrane proxy",
@@ -177,9 +210,12 @@
     },
     "postImportCheckDialog": {
       "title": "Sprawdzić zaimportowane serwery proxy?",
-      "description": "Zaimportowano proxy: {{count}}. Sprawdzić je teraz?",
       "confirm": "Sprawdź serwery proxy",
-      "skip": "Pomiń"
+      "skip": "Pomiń",
+      "description_one": "",
+      "description_few": "",
+      "description_many": "",
+      "description_other": ""
     },
     "export": {
       "format": "Format eksportu",
@@ -190,30 +226,65 @@
       "noProxies": "Brak serwerów proxy do eksportu"
     },
     "removeDialog": {
+      "description": "To usunie z tej instancji wybrane proxy i ich dane logowania. Tej operacji nie można cofnąć.",
+      "confirm": "Usuń proxy",
       "title_one": "Usunąć {{count}} proxy?",
       "title_few": "Usunąć {{count}} proxy?",
       "title_many": "Usunąć {{count}} proxy?",
-      "title_other": "Usunąć {{count}} proxy?",
-      "description": "To usunie z tej instancji wybrane proxy i ich dane logowania. Tej operacji nie można cofnąć.",
+      "title_other": "Usunąć {{count}} proxy?"
+    },
+    "removeSingleDialog": {
+      "title": "",
+      "description": "",
       "confirm": "Usuń proxy"
     },
     "showPassword": "Pokaż hasło",
-    "hidePassword": "Ukryj hasło"
+    "hidePassword": "Ukryj hasło",
+    "stats": {
+      "total": "Proksy",
+      "withLogin": "",
+      "share": ""
+    }
   },
   "account": {
     "getAccounts": "Dostawcy kont",
     "addAccounts": "Dodaj konta",
+    "settingsTitle": "",
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
     "generateAccounts": "Generuj konta",
-    "filterPlaceholder": "Filtruj konta...",
     "listImportToast": {
       "loading": "Importowanie kont... {{checked}}/{{total}} (Sukces: {{success}} Niepowodzenie: {{failed}})",
       "allFailed": "Nie udało się zaimportować żadnych kont",
-      "someFailed": "Zaimportowano {{count}} kont, nie udało się zaimportować {{failed}} kont",
-      "noneFailed": "Zaimportowano {{count}} kont",
+      "cancelled": "",
       "error": "Nie udało się zaimportować kont",
-      "noAccounts": "Brak kont do importu"
+      "copyCredentials": "",
+      "noAccounts": "Brak kont do importu",
+      "errorReason": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": ""
+      },
+      "someFailed_one": "",
+      "someFailed_few": "",
+      "someFailed_many": "",
+      "someFailed_other": "",
+      "noneFailed_one": "",
+      "noneFailed_few": "",
+      "noneFailed_many": "",
+      "noneFailed_other": "",
+      "cancelledSaved_one": "",
+      "cancelledSaved_few": "",
+      "cancelledSaved_many": "",
+      "cancelledSaved_other": "",
+      "errorSaved_one": "",
+      "errorSaved_few": "",
+      "errorSaved_many": "",
+      "errorSaved_other": ""
     },
-    "unknownError": "Nieznany błąd",
     "types": {
       "OFFLINE": "Niedostępny",
       "MICROSOFT_JAVA_CREDENTIALS": "Java (Poświadczenia)",
@@ -228,9 +299,20 @@
     "deviceCodeImportToast": {
       "loading": "Importowanie konta...",
       "success": "Konto zaimportowane",
-      "error": "Nie udało się zaimportować konta"
+      "error": "Nie udało się zaimportować konta",
+      "saving": "",
+      "saveError": "",
+      "retrySave": ""
     },
     "generate": {
+      "replaceAllDialog": {
+        "description": "",
+        "confirm": "",
+        "title_one": "",
+        "title_few": "",
+        "title_many": "",
+        "title_other": ""
+      },
       "title": "Generuj konta offline",
       "description": "Generuj offline'owe konta Java z własnym formatem nazwy.",
       "amount": "Ilość",
@@ -244,12 +326,19 @@
       "submit": "Generuj",
       "generating": "Generowanie...",
       "progress": "Generowanie kont... {{checked}}/{{total}} (Sukces: {{success}} Niepowodzenie: {{failed}})",
-      "success": "Wygenerowano {{count}} kont",
       "allFailed": "Nie udało się wygenerować żadnych kont",
       "allExist": "Wszystkie nazwy użytkowników już istnieją. Wybierz „Zastąp istniejące”, aby wygenerować je ponownie.",
       "error": "Nie udało się wygenerować kont",
-      "invalidAmount": "Wprowadź poprawną ilość (co najmniej 1)",
-      "missingPlaceholder": "Format nazwy musi zawierać symbol zastępczy %d"
+      "amountOutOfRange": "",
+      "missingNameFormat": "",
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": "",
+      "preview_one": "",
+      "preview_few": "",
+      "preview_many": "",
+      "preview_other": ""
     },
     "import": {
       "javaEdition": "Edycja Java",
@@ -257,27 +346,38 @@
       "offline": "Niedostępny",
       "microsoftCredentials": "Poświadczenia Microsoft",
       "microsoftDeviceCode": "Kod urządzenia Microsoft",
-      "microsoftRefreshToken": "Microsoft refresh token",
+      "microsoftRefreshToken": "",
       "microsoftCookies": "Ciasteczka Microsoft",
       "microsoftAccessToken": "Token dostępu Microsoft",
       "theAltening": "Token TheAltening",
       "altProviders": "Dostawcy kont alternatywnych",
       "dialog": {
-        "title": "Importuj konta {{type}}",
-        "description": "Wklej tutaj swoje konta, po jednym na linię"
+        "title": "Importuj konta {{type}}"
+      },
+      "demo": "",
+      "format": {
+        "offline": "",
+        "microsoftCredentials": "",
+        "refreshToken": "",
+        "cookies": "",
+        "accessToken": "",
+        "theAltening": ""
       }
     },
     "removeToast": {
       "loading": "Usuwanie kont...",
-      "success": "Usunięto {{count}} kont",
-      "error": "Nie udało się usunąć kont"
+      "error": "Nie udało się usunąć kont",
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": ""
     },
     "table": {
       "type": "Typ",
-      "profileId": "ID profilu",
+      "profileId": "",
       "lastKnownName": "Nazwa użytkownika",
       "searchProfileIds": "Szukaj ID profili...",
-      "searchLastKnownNames": "Szukaj ostatnich znanych nazw...",
+      "searchLastKnownNames": "Szukaj nazw użytkowników...",
       "actions": "Akcje"
     },
     "removeSelectedTooltip": "Usuń wybrane konta",
@@ -291,9 +391,9 @@
       "title": "Konfiguruj {{name}}",
       "description": "Skonfiguruj ustawienia dla tego konta osobno dla każdego bota",
       "openButton": "Skonfiguruj konto",
-      "pageTitle": "{{name}} - Ustawienia {{page}}",
       "noSettings": "Brak dostępnych ustawień dla tej strony",
       "search": "Ustawienia wyszukiwania",
+      "pages": "",
       "overrides": "Nadpisania",
       "allSettings": "Wszystkie ustawienia",
       "noOverrides": "Ten bot nie ma jeszcze żadnych jawnych nadpisań.",
@@ -309,14 +409,14 @@
       "resetOverride": "Resetuj nadpisanie",
       "value": {
         "notSet": "Nie ustawiono",
-        "on": "Wł.",
-        "off": "Wył.",
-        "empty": "Puste",
+        "on": "",
+        "off": "Wstrzymana",
+        "empty": "",
+        "range": "Zakres",
         "entries_one": "{{count}} wpis",
         "entries_few": "{{count}} wpisy",
         "entries_many": "{{count}} wpisów",
-        "entries_other": "{{count}} wpisu",
-        "range": "Zakres"
+        "entries_other": "{{count}} wpisów"
       },
       "source": {
         "bot": "Nadpisanie bota",
@@ -335,77 +435,66 @@
       "openInBrowser": "Otwórz w przeglądarce",
       "orManually": "Lub wpisz kod ręcznie",
       "codeLabel": "Twój kod",
-      "urlLabel": "Przejdź do"
+      "urlLabel": "Przejdź do",
+      "copyCode": "",
+      "copyUrl": ""
     },
     "metadata": {
       "openButton": "Edytuj metadane",
       "title": "Metadane: {{name}}",
-      "description": "Zarządzaj trwałymi wpisami metadanych dla tego konta. Każdy wpis posiada przestrzeń nazw, klucz oraz wartość w formacie JSON.",
-      "namespacePlaceholder": "Przestrzeń nazw",
-      "keyPlaceholder": "Klucz",
-      "valuePlaceholder": "Wartość (JSON)",
-      "noEntries": "Brak wpisów metadanych. Dodaj jeden powyżej.",
-      "loadError": "Nie udało się wczytać metadanych",
-      "loadErrorDescription": "",
-      "retryLoad": "Ponów próbę",
-      "addSuccess": "Wpis dodany",
-      "addError": "Nie udało się dodać wpisu",
-      "updateError": "Nie udało się zaktualizować wpisu",
-      "deleteSuccess": "Wpis został usunięty",
-      "deleteError": "Nie udało się usunąć wpisu",
-      "duplicateError": "Wpis z tą przestrzenią nazw i kluczem już istnieje",
-      "invalidJson": "Nieprawidłowa wartość JSON",
-      "namespaceLabel": "Przestrzeń nazw",
-      "keyLabel": "Klucz",
-      "valueLabel": "Wartość",
-      "addEntryLegend": "Dodaj wpis metadanych",
-      "addEntryButton": "Dodaj wpis",
-      "entryLegend": "Wpis metadanych",
-      "removeEntryButton": "Usuń"
+      "description": "Zarządzaj trwałymi wpisami metadanych dla tego konta. Każdy wpis posiada przestrzeń nazw, klucz oraz wartość w formacie JSON."
     },
     "removeDialog": {
+      "description": "To usunie z tej instancji wybrane konta, ich zapisane dane logowania i ich boty. Tej operacji nie można cofnąć.",
+      "confirm": "Usuń konta",
       "title_one": "Usunąć {{count}} konto?",
       "title_few": "Usunąć {{count}} konta?",
       "title_many": "Usunąć {{count}} kont?",
-      "title_other": "Usunąć {{count}} konta?",
-      "description": "To usunie z tej instancji wybrane konta, ich zapisane dane logowania i ich boty. Tej operacji nie można cofnąć.",
-      "confirm": "Usuń konta"
+      "title_other": "Usunąć {{count}} konta?"
+    },
+    "stats": {
+      "total": "Konta",
+      "share": "",
+      "connected_one": "",
+      "connected_few": "",
+      "connected_many": "",
+      "connected_other": ""
     }
   },
   "instanceMetadata": {
     "title": "Metadane instancji",
-    "description": "Zarządzaj trwałymi wpisami metadanych dla tej instancji. Każdy wpis ma przestrzeń nazw, klucz i wartość JSON.",
-    "namespacePlaceholder": "Przestrzeń nazw",
-    "keyPlaceholder": "Klucz",
-    "valuePlaceholder": "Wartość (JSON)",
-    "noEntries": "Brak wpisów metadanych. Dodaj jeden powyżej.",
-    "loadError": "Nie udało się wczytać metadanych",
-    "addSuccess": "Wpis dodany",
-    "addError": "Nie udało się dodać wpisu",
-    "updateError": "Nie udało się zaktualizować wpisu",
-    "deleteSuccess": "Wpis został usunięty",
-    "deleteError": "Nie udało się usunąć wpisu",
-    "duplicateError": "Wpis z tą przestrzenią nazw i kluczem już istnieje",
-    "invalidJson": "Nieprawidłowa wartość JSON",
-    "namespaceLabel": "Przestrzeń nazw",
-    "keyLabel": "Klucz",
+    "description": "Zarządzaj trwałymi wpisami metadanych dla tej instancji. Każdy wpis ma przestrzeń nazw, klucz i wartość JSON."
+  },
+  "metadataEditor": {
+    "namespacePlaceholder": "",
+    "keyPlaceholder": "",
+    "valuePlaceholder": "",
+    "valueRequired": "",
+    "noEntries": "",
+    "loadError": "",
+    "loadErrorDescription": "",
+    "retryLoad": "Ponów próbę",
+    "addSuccess": "",
+    "addError": "",
+    "updateError": "",
+    "deleteSuccess": "",
+    "deleteError": "",
+    "duplicateError": "",
+    "invalidJson": "",
+    "namespaceLabel": "",
+    "keyLabel": "",
     "valueLabel": "Wartość",
-    "addEntryLegend": "Dodaj wpis metadanych",
-    "addEntryButton": "Dodaj wpis",
-    "entryLegend": "Wpis metadanych",
+    "addEntryLegend": "",
+    "addEntryButton": "",
+    "entryLegend": "",
     "removeEntryButton": "Usuń"
   },
   "bots": {
     "searchPlaceholder": "Szukaj botów...",
-    "onlineCount": "{{online}} połączonych / {{total}} łącznie",
     "noBots": "Brak skonfigurowanych botów. Dodaj konta na stronie Ustawienia kont.",
     "noBotsFound": "Brak botów pasujących do Twojego wyszukiwania.",
-    "loadingMore": "Wczytywanie kolejnych...",
     "showingCount": "Wyświetlanie {{loaded}} z {{total}}",
     "allLoaded": "Załadowano wszystkie {{total}} boty",
-    "online": "Połączono",
-    "offline": "Rozłączono",
-    "notJoined": "Nie dołączono",
     "connectionPhase": {
       "connecting": "Łączenie",
       "connected": "Logowanie",
@@ -414,23 +503,16 @@
       "disconnected": "Rozłączono",
       "ping": "{{ms}} ms"
     },
-    "runtimeState": {
-      "starting": "Uruchamianie",
-      "running": "Uruchomiona",
-      "retrying": "Ponawianie próby",
-      "stopping": "Zatrzymywanie",
-      "failed": "Nie powiodło się",
-      "waiting": "Oczekiwanie",
-      "stopped": "Zatrzymana"
-    },
     "backToBots": "Powrót do botów",
+    "demoControls": "",
+    "notConnected": "",
     "tabs": {
       "overview": "Widok bota",
       "inventory": "Ekwipunek",
       "controls": "Sterowanie",
-      "terminal": "Konsola"
+      "terminal": "Konsola",
+      "label": ""
     },
-    "terminalPanel": {},
     "connectionPanel": {
       "proxy": "Proxy",
       "direct": "Bezpośrednio (bez proxy)",
@@ -438,54 +520,64 @@
     },
     "positionPanel": {
       "title": "Pozycja i obrót",
-      "position": "Pozycja",
-      "rotation": "Obrót",
+      "x": "",
+      "y": "",
+      "z": "",
+      "pitch": "",
+      "yaw": "",
+      "coordinates": "",
       "offline": "Bot jest rozłączony. Dane o pozycji są dostępne tylko, gdy bot jest połączony."
     },
     "chatPanel": {
-      "title": "Wiadomości na czacie"
-    },
-    "commandPanel": {
-      "title": "Polecenia bota",
-      "placeholder": "Wyślij polecenie do tego bota..."
-    },
-    "povPanel": {
-      "title": "POV bota",
-      "capture": "Przechwyć",
-      "refresh": "Odśwież",
-      "auto": "Auto",
-      "startAutoRefresh": "Uruchom auto-odświeżanie (odstęp 1 sekunda)",
-      "stopAutoRefresh": "Zatrzymaj auto-odświeżanie",
-      "clickToCapture": "Kliknij \"Przechwyć\", aby wyświetlić widok bota",
-      "offline": "Bot jest offline. Renderowanie widoku możliwe tylko, gdy bot jest połączony."
+      "title": "Wiadomości na czacie",
+      "label": "",
+      "placeholder": "",
+      "send": "",
+      "help": "",
+      "offlineHint": "",
+      "demo": "",
+      "sendError": "",
+      "sendErrorReason": "",
+      "cancelled": "",
+      "sending": "",
+      "sent": ""
     },
     "statsPanel": {
       "health": "Zdrowie",
+      "healthLabel": "",
+      "healthValue": "",
       "food": "Pożywienie",
-      "saturation": "Nasycenie",
+      "foodLabel": "",
+      "foodValue": "",
       "experience": "Doświadczenie",
-      "level": "Poziom",
-      "toNextLevel": "do następnego poziomu",
-      "gameMode": "Tryb gry",
+      "levelShort": "",
       "survival": "Przetrwanie",
       "creative": "Kreatywny",
       "adventure": "Przygoda",
       "spectator": "Widok",
-      "unknown": "Nieznany",
-      "offline": "Bot jest rozłączony. Statystyki dostępne tylko, gdy bot jest połączony."
+      "unknown": "Nieznany"
     },
     "inventoryPanel": {
       "title": "Ekwipunek",
       "actionRejected": "",
-      "hotbar": "Pasek szybkiego wyboru",
-      "main": "Główny ekwipunek",
-      "items": "przedmiotów",
+      "actionError": "",
+      "output": "",
+      "slotInfo": {
+        "slot": "",
+        "item": "",
+        "region": "",
+        "hotbar": ""
+      },
       "carrying": "Niesione",
       "dropOne": "Upuść jeden",
       "dropAll": "Upuść wszystko",
       "closeContainer": "Zamknij",
       "clickHint": "Lewy klik: podnieś/umieść | Prawy klik: połowa/jeden | Shift+klik: szybkie przeniesienie | Środkowy klik: wybierz slot paska szybkiego dostępu",
       "offline": "Bot jest rozłączony. Ekwipunek dostępny tylko, gdy bot jest połączony.",
+      "waiting": "",
+      "demo": "",
+      "heldSlot": "",
+      "holdSlot": "",
       "buttons": {
         "stonecutterRecipes": "Przepisy",
         "enchantments": "Zaklęcia",
@@ -512,12 +604,23 @@
       "creativeCatalogHint": "",
       "creativeTrashHint": "",
       "destroyItem": "Zniszcz przedmiot",
-      "clickHints": {
-        "left": "Lewy przycisk: podnieś lub połóż",
-        "right": "Prawy przycisk: podnieś połowę lub połóż jeden",
-        "shift": "Shift+klik: szybkie przeniesienie",
-        "middle": "Środkowy przycisk: wybierz jako aktywny slot"
-      }
+      "emptySlot": "",
+      "clickMode": {
+        "label": "",
+        "left": "Lewy klik",
+        "right": "Prawy klik",
+        "shift": "",
+        "middle": ""
+      },
+      "keyboardHint": "",
+      "stack_one": "",
+      "stack_few": "",
+      "stack_many": "",
+      "stack_other": "",
+      "itemCount_one": "",
+      "itemCount_few": "",
+      "itemCount_many": "",
+      "itemCount_other": ""
     },
     "visualPanel": {
       "title": "Kierunek i świat",
@@ -526,9 +629,23 @@
       "lookingUp": "Patrzy w górę",
       "lookingDown": "Patrzy w dół",
       "lookingStraight": "Patrzy prosto",
+      "directions": {
+        "n": "",
+        "ne": "",
+        "e": "",
+        "se": "",
+        "s": "",
+        "sw": "",
+        "w": "",
+        "nw": ""
+      },
+      "dimensions": {
+        "overworld": "",
+        "the_nether": "",
+        "the_end": ""
+      },
       "worldInfo": "Informacje o świecie",
       "dimension": "Wymiar",
-      "biome": "Biom",
       "offline": "Bot jest rozłączony. Dane wizualne dostępne tylko, gdy bot jest połączony."
     },
     "actionsPanel": {
@@ -537,10 +654,13 @@
       "rightClick": "Prawy klik",
       "leftClickDescription": "Atakuj jednostkę lub niszcz blok",
       "rightClickDescription": "Użyj przedmiotu lub wejdź w interakcję",
+      "clickError": "",
       "offline": "Bot jest rozłączony. Akcje są dostępne tylko gdy bot jest połączony."
     },
     "movementPanel": {
       "updateServer": "",
+      "movementError": "",
+      "rotationError": "",
       "title": "Sterowanie ruchem",
       "movement": "Ruch (WASD)",
       "forward": "Idź do przodu (W)",
@@ -556,12 +676,12 @@
       "lookDown": "Patrz w dół",
       "lookLeft": "Patrz w lewo",
       "lookRight": "Patrz w prawo",
-      "offline": "Bot jest rozłączony. Sterowanie ruchem jest dostępne tylko gdy bot jest połączony."
+      "offline": "Bot jest rozłączony. Sterowanie ruchem jest dostępne tylko gdy bot jest połączony.",
+      "modifiers": ""
     },
     "dialogPanel": {
       "title": "Dialog serwera",
       "noDialog": "Aktualnie nie wyświetlono żadnego dialogu serwera.",
-      "dialogType": "Typ",
       "dialogId": "ID dialogu",
       "notice": "Powiadomienie",
       "confirmation": "Potwierdzenie",
@@ -569,12 +689,51 @@
       "serverLinks": "Linki serwera",
       "dialogList": "Lista dialogów",
       "unknownType": "Nieznany",
+      "submitError": "",
       "dismiss": "Zamknij",
       "submit": "Wyślij",
       "offline": "Bot jest rozłączony. Dialogi są dostępne tylko gdy bot jest połączony."
     },
+    "filterLabel": "",
+    "filterAll": "Wszystko",
+    "noBotsInState": "",
+    "displayState": {
+      "connected": "Połączono",
+      "starting": "Uruchamianie",
+      "retrying": "Ponawianie próby",
+      "failed": "Nie powiodło się",
+      "stopping": "Zatrzymywanie",
+      "stopped": "Zatrzymana"
+    },
+    "detailsToggle": "",
+    "profileId": "",
+    "notice": {
+      "starting": "",
+      "stopped": "",
+      "failed": "",
+      "retrying": "",
+      "dialogOpen": {
+        "title": "",
+        "description": "",
+        "action": ""
+      }
+    },
     "pov": {
       "title": "Widok bota",
+      "watch": "",
+      "stopWatching": "",
+      "watchBot": "",
+      "takeControl": "",
+      "release": "",
+      "fullscreen": "",
+      "detach": "",
+      "offline": "",
+      "connecting": "",
+      "reconnecting": "",
+      "idle": "",
+      "watching": "",
+      "controlling": "",
+      "touchHint": "",
       "touchControlling": "Sterujesz tym botem. Użyj „Release control”, aby przestać.",
       "popupBlocked": "Zezwól na wyskakujące okna, aby odłączyć okno widoku bota.",
       "windowTitle": "Widok bota SoulFire",
@@ -586,6 +745,9 @@
       "startError": "Nie udało się uruchomić widoku bota.",
       "releaseHint": "Naciśnij {{shortcut}}, aby zwolnić klawiaturę i mysz.",
       "captureHint": "Kliknij widok i zezwól na przechwytywanie klawiatury i myszy.",
+      "capturing": "",
+      "captureCooldown": "",
+      "captureTimeout": "",
       "audioWaiting": "Oczekiwanie na połączenie widoku bota.",
       "audioWatchFirst": "Obserwuj bota, aby używać dźwięku.",
       "audioUpdateServer": "Zaktualizuj serwer, aby używać dźwięku w widoku bota.",
@@ -597,34 +759,70 @@
       "audio": "Dźwięk",
       "audioUnavailable": "Dźwięk niedostępny",
       "volume": "Głośność widoku bota",
-      "reconnect": "Połącz ponownie",
+      "reconnect": "",
       "showWindow": "Pokaż okno widoku bota",
       "attachWindow": "Dołącz okno widoku bota",
       "touch": {
         "jump": "Skok",
-        "sneak": "Skradanie",
+        "sneak": "Skradanie się",
         "attack": "Atak",
         "use": "Użyj",
         "inventory": "Ekwipunek",
         "keyboard": "Klawiatura",
         "closeMenu": "Zamknij menu"
       },
-      "needsServer": "Widok bota wymaga połączonego serwera SoulFire."
+      "needsServer": "Widok bota wymaga połączonego serwera SoulFire.",
+      "connectTimeout": "",
+      "reconnectFailed": "",
+      "inputUpdateServer": "",
+      "inputUnavailable": "",
+      "decoderUnsupported": "",
+      "videoUnsupportedBrowser": "",
+      "audioUnsupportedBrowser": "",
+      "audioDecodeUnsupported": "",
+      "audioBlocked": "",
+      "audioInvalidFrame": "",
+      "streamMetrics": {
+        "title": "",
+        "waitingForVideo": "",
+        "unknown": "",
+        "fps": "",
+        "video": "",
+        "target": "",
+        "decoder": "",
+        "decoderWaitingForKey": "",
+        "keyframes": ""
+      },
+      "step": {
+        "online": "",
+        "queued": "",
+        "starting": "",
+        "joining": "",
+        "retrying": "",
+        "failed": "",
+        "stopping": "",
+        "stopped": ""
+      }
+    },
+    "detail": {
+      "title": "Szczegóły bota",
+      "close": "",
+      "open": "",
+      "actions": "Akcje",
+      "missing": "",
+      "since": "",
+      "type": "Typ",
+      "ping": "",
+      "health": "Zdrowie",
+      "food": "Pożywienie",
+      "position": "",
+      "lastError": "",
+      "activity": ""
     }
   },
   "metrics": {
     "empty": {
       "noData": "Brak danych"
-    },
-    "botsOnline": {
-      "title": "Połączone boty",
-      "online": "Połączono",
-      "total": "Razem"
-    },
-    "packets": {
-      "title": "Pakiety / Sekunda",
-      "sent": "Wysłane/s",
-      "received": "Odebrane/s"
     },
     "bandwidth": {
       "title": "Przepustowość",
@@ -636,32 +834,11 @@
       "avg": "Średnia (ms)",
       "max": "Maks. (ms)"
     },
-    "healthFood": {
-      "title": "Zdrowie / Jedzenie",
-      "health": "Średnie zdrowie",
-      "food": "Średnie jedzenie"
-    },
-    "chunksEntities": {
-      "title": "Chunki / Byty",
-      "chunks": "Chunki",
-      "entities": "Byty"
-    },
-    "connections": {
-      "title": "Zdarzenia połączeń",
-      "connections": "Połączenia",
-      "disconnections": "Rozłączenia"
-    },
-    "healthDistribution": {
-      "title": "Rozkład zdrowia",
-      "bots": "Boty"
-    },
     "dimensions": {
-      "title": "Wymiary",
-      "bots": "Boty"
+      "title": "Wymiary"
     },
     "gameModes": {
-      "title": "Tryby gry",
-      "bots": "Boty"
+      "title": "Tryby gry"
     },
     "positions": {
       "title": "Pozycje bota (XZ)",
@@ -671,10 +848,8 @@
   "scripts": {
     "title": "Skrypty wizualne",
     "description": "Twórz skrypty automatyzacji za pomocą wizualnego edytora węzłów.",
-    "experimentalTitle": "Funkcja eksperymentalna",
-    "experimentalWarning": "Ta funkcja jest eksperymentalna. Przyszłe aktualizacje mogą uszkodzić istniejące skrypty. Używaj jej ostrożnie.",
     "createScript": "Utwórz skrypt",
-    "createScriptTitle": "Utwórz nowy skrypt",
+    "createScriptTitle": "Utwórz skrypt",
     "createScriptDescription": "Utwórz nowy skrypt wizualny dla tej instancji. Skrypty mogą automatyzować działania bota i reagować na zdarzenia.",
     "scriptName": "Nazwa skryptu",
     "scriptNamePlaceholder": "Wprowadź nazwę skryptu...",
@@ -685,11 +860,23 @@
     "createError": "Nie udało się utworzyć skryptu",
     "noScripts": "Brak skryptów",
     "noScriptsDescription": "Utwórz swój pierwszy skrypt, aby zautomatyzować działania bota za pomocą wizualnego edytora węzłów.",
-    "createFirstScript": "Utwórz skrypt",
-    "running": "Uruchomiona",
+    "running": "",
     "paused": "Wstrzymana",
-    "nodes": "węzły",
     "noDescription": "Brak opisu",
+    "edited": "",
+    "searchPlaceholder": "",
+    "filterLabel": "",
+    "filter": {
+      "all": "Wszystko",
+      "on": "",
+      "off": "Wstrzymana"
+    },
+    "sort": {
+      "label": "",
+      "edited": "",
+      "name": "Nazwa"
+    },
+    "noMatches": "",
     "edit": "Edytuj",
     "pause": "Wstrzymaj",
     "pauseSuccess": "Skrypt wstrzymany",
@@ -702,18 +889,17 @@
     "deleteError": "Nie udało się usunąć skryptu",
     "saveSuccess": "Skrypt został pomyślnie zapisany",
     "saveError": "Nie udało się zapisać skryptu",
-    "activateSuccess": "Skrypt został aktywowany",
-    "activateError": "Nie udało się aktywować skryptu",
-    "deactivateSuccess": "Skrypt został dezaktywowany",
+    "activateSuccess": "Skrypt wznowiony",
+    "activateError": "Nie udało się wznowić skryptu",
+    "deactivateSuccess": "Skrypt wstrzymany",
     "untitledScript": "Skrypt bez nazwy",
     "saveFirstBeforeActivating": "Najpierw zapisz skrypt przed aktywacją",
     "activating": "Aktywowanie skryptu...",
-    "activated": "Skrypt został aktywowany",
+    "activated": "Skrypt wznowiony",
     "executionCompleted": "Wykonywanie skryptu zakończone",
-    "executionCompletedSuccess": "Skrypt zakończony pomyślnie",
-    "deactivated": "Skrypt został dezaktywowany",
+    "executionCompletedSuccess": "Wykonywanie skryptu zakończone",
+    "deactivated": "Skrypt wstrzymany",
     "deactivatedByUser": "Skrypt dezaktywowany przez użytkownika",
-    "executionFailed": "Wykonywanie skryptu nie powiodło się",
     "executionError": "Błąd wykonania: {{error}}",
     "monitoringError": "",
     "monitoringDisconnected": "",
@@ -740,15 +926,17 @@
         "pauseTooltip": "Wstrzymaj wykonywanie skryptu",
         "unsaved": "Niezapisane",
         "unsavedChanges": "Niezapisane zmiany",
-        "clearCanvas": "Wyczyść płótno",
-        "zoomIn": "Powiększ",
-        "zoomOut": "Pomniejsz",
-        "fit": "Dopasuj",
         "export": "Eksportuj skrypt",
         "import": "Importuj skrypt",
         "exportSuccess": "Skrypt został pomyślnie wyeksportowany",
         "importSuccess": "Skrypt został pomyślnie zaimportowany",
-        "importError": "Nie udało się zaimportować skryptu"
+        "importError": "Nie udało się zaimportować skryptu",
+        "resumeBlocked": "",
+        "undo": "",
+        "redo": "",
+        "resumeSaveFirst": "",
+        "resumeNeedsTrigger": "",
+        "scriptName": "Nazwa skryptu"
       },
       "palette": {
         "title": "Paleta węzłów",
@@ -760,6 +948,12 @@
         "title": "Logi wykonania",
         "clearTitle": "Wyczyść logi",
         "noLogs": "Brak logów. Uruchom skrypt, aby zobaczyć logi wykonywania.",
+        "levels": {
+          "debug": "",
+          "info": "",
+          "warn": "",
+          "error": "Błąd"
+        },
         "entries_one": "{{count}} wpis",
         "entries_few": "{{count}} wpisy",
         "entries_many": "{{count}} wpisów",
@@ -775,25 +969,44 @@
         "unmute": "Wyłącz wyciszenie",
         "showPreview": "Pokaż podgląd",
         "hidePreview": "Ukryj podgląd",
+        "openGroup": "",
+        "ungroup": "",
         "delete": "Usuń"
+      },
+      "connection": {
+        "self": "",
+        "execution": "",
+        "type": ""
       },
       "node": {
         "expand": "Rozwiń węzeł",
         "collapse": "Zwiń węzeł",
-        "avgTime": "Średni czas wykonania: {{avg}} ms (ostatnie uruchomienia: {{count}})",
-        "preview": "Podgląd"
+        "avgTimeBadge": "",
+        "preview": "Podgląd",
+        "muted": "",
+        "avgDuration_one": "",
+        "avgDuration_few": "",
+        "avgDuration_many": "",
+        "avgDuration_other": ""
       },
       "debug": {
         "copyValue": "Skopiuj bieżącą wartość",
         "clearHistory": "Wyczyść historię",
         "current": "Bieżąca ({{time}}):",
-        "noValue": "Nie otrzymano jeszcze żadnej wartości"
+        "noValue": "Nie otrzymano jeszcze żadnej wartości",
+        "input": "",
+        "output": "",
+        "history_one": "",
+        "history_few": "",
+        "history_many": "",
+        "history_other": ""
       },
       "edge": {
         "direction": "Kierunek krawędzi"
       },
       "note": {
-        "placeholder": "Napisz notatkę..."
+        "placeholder": "Napisz notatkę...",
+        "contentLabel": ""
       },
       "complexity": {
         "title": "Wskaźnik złożoności skryptu"
@@ -801,6 +1014,7 @@
       "group": {
         "returnToRoot": "Wróć do korzenia (Tab)",
         "root": "Poziom główny",
+        "defaultLabel": "",
         "exitHint": "Naciśnij <key>Tab</key>, aby wyjść",
         "editHint": "Kliknij dwukrotnie, aby edytować",
         "noInputs": "Brak zdefiniowanych wejść",
@@ -811,7 +1025,7 @@
         "searchPlaceholder": "Szukaj węzłów...",
         "noResults": "Nie znaleziono węzłów",
         "noResultsDescription": "Spróbuj innego hasła wyszukiwania.",
-        "navigate": "Nawigacja",
+        "navigate": "",
         "select": "Enter, aby wybrać",
         "close": "Esc, aby zamknąć"
       },
@@ -860,6 +1074,7 @@
         "mockInputs": "Przykładowe dane wejściowe",
         "valuePlaceholder": "Wartość typu {{type}}",
         "start": "Rozpocznij symulację",
+        "button": "Symuluj skrypt",
         "stats_one": "",
         "stats_few": "",
         "stats_many": "",
@@ -891,6 +1106,143 @@
         "empty": "Brak wartości wejściowych",
         "title": "Wejście wielokrotne: przyjmuje wiele połączeń",
         "connectTo": "Podłącz wartości do {{label}}"
+      },
+      "shortcuts": {
+        "title": "",
+        "description": "",
+        "mouse": {
+          "drag": "",
+          "rightClick": ""
+        },
+        "actions": {
+          "quickAdd": "",
+          "quickAddAtCursor": "",
+          "selectAll": "",
+          "deselectAll": "",
+          "selectLinked": "",
+          "selectUpstream": "",
+          "selectDownstream": "",
+          "selectSimilar": "",
+          "duplicate": "",
+          "copy": "",
+          "paste": "",
+          "delete": "",
+          "rename": "",
+          "mute": "",
+          "collapse": "",
+          "hideSockets": "",
+          "preview": "",
+          "group": "",
+          "ungroup": "",
+          "enterGroup": "",
+          "frame": "",
+          "align": "",
+          "distribute": "",
+          "cutLinks": "",
+          "reroute": "",
+          "undo": "",
+          "redo": ""
+        }
+      },
+      "unsavedDialog": {
+        "title": "",
+        "description": "",
+        "stay": "",
+        "leave": ""
+      },
+      "layoutNodes": {
+        "category": {
+          "name": "",
+          "description": ""
+        },
+        "reroute": {
+          "label": "",
+          "description": ""
+        },
+        "frame": {
+          "label": "",
+          "description": ""
+        },
+        "group": {
+          "label": "",
+          "description": ""
+        },
+        "groupInput": {
+          "label": "",
+          "description": ""
+        },
+        "groupOutput": {
+          "label": "",
+          "description": ""
+        },
+        "debug": {
+          "label": "",
+          "description": ""
+        },
+        "note": {
+          "label": "",
+          "description": ""
+        }
+      }
+    },
+    "lifecycle": {
+      "title": "",
+      "saved": {
+        "term": "",
+        "description": ""
+      },
+      "on": {
+        "term": "",
+        "description": ""
+      },
+      "run": {
+        "term": "",
+        "description": ""
+      },
+      "test": {
+        "term": "Symuluj skrypt",
+        "description": ""
+      }
+    },
+    "firstUse": {
+      "title": "",
+      "description": "",
+      "trigger": "",
+      "browse": "",
+      "template": "",
+      "connectHint": ""
+    },
+    "health": {
+      "title": "",
+      "description": "",
+      "empty": "",
+      "ok": "",
+      "noProblems": "",
+      "errors_one": "",
+      "errors_few": "",
+      "errors_many": "",
+      "errors_other": "",
+      "warnings_one": "",
+      "warnings_few": "",
+      "warnings_many": "",
+      "warnings_other": ""
+    },
+    "templates": {
+      "greet-on-join": {
+        "title": "",
+        "description": ""
+      },
+      "respawn-on-death": {
+        "title": "",
+        "description": ""
+      },
+      "reply-to-chat": {
+        "title": "",
+        "description": ""
+      },
+      "health-report": {
+        "title": "",
+        "description": ""
       }
     },
     "deleteDialog": {
@@ -898,17 +1250,126 @@
       "description": "To trwale usunie „{{name}}”. Tej operacji nie można cofnąć.",
       "descriptionUnnamed": "To trwale usunie skrypt. Tej operacji nie można cofnąć."
     },
-    "executionStats": "Statystyki wykonania: wykonano {{executed}}/{{max}} węzłów"
+    "executionStats": "Statystyki wykonania: wykonano {{executed}}/{{max}} węzłów",
+    "empty": {
+      "title": "",
+      "description": ""
+    },
+    "nodes_one": "",
+    "nodes_few": "",
+    "nodes_many": "",
+    "nodes_other": ""
   },
   "metadataValidation": {
     "invalidNamespace": "",
     "invalidKey": ""
   },
   "providers": {
+    "provider": "",
+    "action": "Akcja",
+    "product": "",
+    "protocol": "",
+    "progress": "",
+    "openShop": "",
+    "connectionHelp": "",
+    "openCheckout": "",
+    "createAccount": "",
+    "connectBuy": "",
+    "connectImport": "",
+    "connect": "Połącz",
+    "back": "Wróć",
+    "allProvidersBack": "",
+    "reviewOrder": "",
+    "refresh": "",
+    "done": "",
+    "buyMore": "",
+    "affiliateDisclosure": "",
+    "accountsDescription": "",
+    "proxiesDescription": "",
+    "accountFileImport": "",
+    "proxyFileImport": "",
+    "allProviders": "",
+    "demo": "",
+    "filterLabel": "",
+    "filters": {
+      "all": "Wszystko",
+      "buy": "",
+      "import": "",
+      "checkout": ""
+    },
+    "capabilityShort": {
+      "buy": "",
+      "import": "",
+      "recover": "",
+      "checkout": ""
+    },
+    "capability": {
+      "buy": "",
+      "import": "",
+      "recover": ""
+    },
+    "inSoulFire": "",
+    "youNeed": "",
+    "requirement": {
+      "apiKey": "",
+      "proxyLogin": "",
+      "accountSign": "",
+      "orderId": "",
+      "subaccountId": "",
+      "balance": ""
+    },
+    "listedOffer": "",
     "tags": {
-      "marketplace": "Marketplace"
+      "residential": "",
+      "datacenter": "",
+      "isp": "",
+      "ipv6": "",
+      "mobile": "",
+      "freeTier": "",
+      "cookieAccounts": "",
+      "fullAccess": "",
+      "instantDelivery": "",
+      "marketplace": ""
     },
     "catalog": {
+      "webshare": {
+        "summary": ""
+      },
+      "proxy-seller": {
+        "summary": "",
+        "offer": ""
+      },
+      "proxyscrape": {
+        "summary": ""
+      },
+      "iproyal": {
+        "summary": ""
+      },
+      "decodo": {
+        "summary": ""
+      },
+      "oxylabs": {
+        "summary": ""
+      },
+      "thordata": {
+        "summary": "",
+        "offer": ""
+      },
+      "bright-data": {
+        "summary": ""
+      },
+      "legionproxy": {
+        "summary": ""
+      },
+      "plainproxies": {
+        "summary": ""
+      },
+      "flameproxies": {
+        "summary": ""
+      },
+      "flashproxy": {
+        "summary": ""
+      },
       "loopway": {
         "summary": "Proxy rezydencjalne, mobilne, statyczne ISP, centrów danych i IPv6, z darmowym okresem próbnym."
       },
@@ -916,10 +1377,24 @@
         "summary": "Proxy rezydencjalne, mobilne, statyczne ISP, centrów danych i IPv6, z darmowymi próbkami."
       },
       "ravealts": {
-        "summary": "Konta z ciasteczkami i z pełnym dostępem, kupowane za kredyty na stronie Ravealts."
+        "summary": "Konta z ciasteczkami i z pełnym dostępem, kupowane za kredyty na stronie Ravealts.",
+        "offer": ""
+      },
+      "fernan": {
+        "summary": "",
+        "offer": ""
+      },
+      "localts": {
+        "summary": "",
+        "offer": ""
       },
       "alts-fast": {
-        "summary": "Konta z pełnym dostępem, sprawdzane przed dostawą, z 7-dniową gwarancją wymiany."
+        "summary": "Konta z pełnym dostępem, sprawdzane przed dostawą, z 7-dniową gwarancją wymiany.",
+        "offer": ""
+      },
+      "kynoselling": {
+        "summary": "",
+        "offer": ""
       },
       "g2g": {
         "summary": "Marketplace z kontami Java i Bedrock z pełnym dostępem od wielu sprzedawców. GamerProtect chroni kwalifikujące się konta przez 14 dni."
@@ -931,78 +1406,251 @@
         "summary": "Konta z tokenem i ciasteczkami dla Hypixel i DonutSMP, kupowane pojedynczo za Twoje kredyty Nicealts."
       }
     },
+    "steps": {
+      "connect": "Połącz",
+      "choose": "",
+      "review": "",
+      "import": ""
+    },
+    "noAccountTitle": "",
+    "noAccountBody": "",
+    "modeBuy": "",
+    "modeRecover": "",
+    "recentOrders": "",
+    "noRecentOrders": "",
+    "orderId": "",
+    "loadOrder": "",
+    "importFormat": "",
+    "checkDelivery": "",
+    "balance": "",
+    "balanceAfter": "",
+    "total": "Razem",
+    "unitPrice": "",
+    "outOfStock": "",
+    "onCooldown": "",
+    "noProducts": "",
+    "liveCatalog": "",
+    "lowBalanceTitle": "",
+    "lowBalanceBody": "",
+    "addFunds": "",
+    "purchaseComplete": "",
+    "orderLoaded": "",
+    "placedRefresh": "",
+    "uncertainTitle": "",
+    "checkOrders": "",
+    "referralCode": "",
+    "noCode": "Brak",
+    "removeCode": "",
+    "showValue": "",
+    "hideValue": "",
+    "decrease": "",
+    "increase": "",
+    "copyLabel": "",
+    "importExisting": "",
+    "buyWithBalance": "",
+    "direct": "",
+    "backbone": "",
     "webshareBackboneHint": "Webshare odrzucił bezpośrednią listę proxy. Plany Residential działają tylko z opcją „Residential backbone”. Wybierz ją w polu „Product” i wczytaj proxy ponownie.",
-    "localts": {
-      "stageHelp": {
-        "connect": "Twój klucz API wczytuje kredyty, produkty i ostatnie zamówienia."
+    "sharedDatacenter": "",
+    "dedicatedDatacenter": "",
+    "proxyscrapeCredentials": "",
+    "fields": {
+      "apiKey": "",
+      "username": "",
+      "password": "",
+      "resourceId": "",
+      "sign": "",
+      "limit": "",
+      "country": ""
+    },
+    "resourceHelp": {
+      "proxyscrape": "",
+      "iproyal": "",
+      "oxylabs": ""
+    },
+    "scope": {
+      "webshare": "",
+      "proxy-seller": "",
+      "proxyscrape": "",
+      "iproyal": "",
+      "decodo": "",
+      "oxylabs": "",
+      "thordata": ""
+    },
+    "continue": "",
+    "loadProxies": "",
+    "alreadyImported": "",
+    "orderCountry": "",
+    "quantity": "",
+    "coupon": "",
+    "sellerPurchaseHelp": "",
+    "checkPrice": "",
+    "purchase": "",
+    "period": "",
+    "oneMonth": "",
+    "orderCreatedTitle": "",
+    "orderCreated": "",
+    "optionalOrderId": "",
+    "optionalOrderHelp": "",
+    "purchaseUncertain": "",
+    "keyPrivacy": "",
+    "errors": {
+      "network": "",
+      "authentication": "",
+      "rejected": "",
+      "response": "",
+      "empty": "",
+      "limit": "",
+      "priceChanged": "",
+      "save": ""
+    },
+    "proxy": {
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": ""
       },
-      "access": {
-        "fullAccess": "Pełny dostęp",
-        "nonFullAccess": "Bez pełnego dostępu"
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": ""
       }
     },
+    "sellerBuy": {
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      }
+    },
+    "localts": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "Twój klucz API wczytuje kredyty, produkty i ostatnie zamówienia.",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "keyHelp": "",
+      "credits": "",
+      "priceStock": "",
+      "perAccount": "",
+      "discountTier": "",
+      "reviewNote": "",
+      "purchase": "",
+      "purchased": "",
+      "cookieTokens": "",
+      "packagingTitle": "",
+      "packagingBody": "",
+      "refundedTitle": "",
+      "refundedBody": "",
+      "quantityHelp": "",
+      "access": {
+        "fullAccess": "",
+        "nonFullAccess": "Bez pełnego dostępu"
+      },
+      "orderStatus_one": "",
+      "orderStatus_few": "",
+      "orderStatus_many": "",
+      "orderStatus_other": ""
+    },
+    "fernan": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "keyHelp": "",
+      "perAccount": "",
+      "listedTotal": "",
+      "referralHelp": "",
+      "total": "",
+      "paid": "",
+      "limit_one": "",
+      "limit_few": "",
+      "limit_many": "",
+      "limit_other": "",
+      "purchase_one": "",
+      "purchase_few": "",
+      "purchase_many": "",
+      "purchase_other": "",
+      "delivered_one": "",
+      "delivered_few": "",
+      "delivered_many": "",
+      "delivered_other": ""
+    },
+    "keyPrivacySaved": "",
     "forgetKey": "Zapomnij zapisany klucz",
     "altsmc": {
       "description": "Kupuj konta z pełnym dostępem za saldo AltsMC lub wczytaj wcześniejsze zamówienie.",
       "steps": {
         "connect": "Połącz",
-        "choose": "Wybierz",
-        "review": "Sprawdź",
+        "choose": "",
+        "review": "",
         "secure": "Zabezpiecz"
       },
       "stage": {
         "connect": "Połącz AltsMC",
-        "choose": "Wybierz konta",
-        "review": "Sprawdź zamówienie",
+        "choose": "",
+        "review": "",
         "secure": "Zabezpiecz konta"
       },
       "stageHelp": {
         "connect": "Twój klucz API wczytuje saldo, produkty i ostatnie zamówienia.",
-        "choose": "Wybierz produkt lub wczytaj wcześniejsze zamówienie.",
-        "review": "Nic nie zostanie pobrane, dopóki nie potwierdzisz.",
+        "choose": "",
+        "review": "",
         "secure": "AltsMC dostarcza kody odzyskiwania, a nie gotowe dane logowania. Zabezpiecz każde konto, zanim się zalogujesz."
       },
       "keyHelp": "Utwórz klucz w sekcji API keys w swoim profilu AltsMC. Nadaj mu zakresy account, catalog, quotes, orders i delivery.",
       "createKey": "Utwórz klucz API",
-      "perAccount": "{{price}} za sztukę",
+      "perAccount": "",
       "bulkTier": "{{price}} za sztukę od {{quantity}}",
       "estimate": "Około {{total}}. Dokładna cena pojawi się w następnym kroku.",
       "getQuote": "Pobierz dokładną cenę",
       "newQuote": "Pobierz nową cenę",
       "discounts": "Rabaty",
-      "quoteHolds_one": "Ta cena obowiązuje jeszcze przez {{count}} sekundę.",
-      "quoteHolds_few": "Ta cena obowiązuje jeszcze przez {{count}} sekundy.",
-      "quoteHolds_many": "Ta cena obowiązuje jeszcze przez {{count}} sekund.",
-      "quoteHolds_other": "Ta cena obowiązuje jeszcze przez {{count}} sekundy.",
       "quoteExpired": "Ta cena prawdopodobnie wygasła. AltsMC sprawdzi ją przy płatności. Możesz też pobrać nową cenę.",
       "pay": "Zapłać {{total}}",
       "retryPay": "Ponów płatność {{total}}",
       "notPlaced": "AltsMC nie ma zamówienia dla tej płatności. Ponowienie wysyła to samo żądanie, więc AltsMC nie obciąży Cię dwukrotnie.",
       "topUp": "Doładuj saldo",
-      "orderLine_one": "{{product}}, {{count}} konto",
-      "orderLine_few": "{{product}}, {{count}} konta",
-      "orderLine_many": "{{product}}, {{count}} kont",
-      "orderLine_other": "{{product}}, {{count}} konta",
       "status": {
         "processing": "W realizacji",
         "completed": "Zrealizowane",
         "partially_refunded": "Częściowo zwrócone",
         "refunded": "Zwrócone",
-        "failed": "Nieudane"
+        "failed": "Nie powiodło się"
       },
       "orderPage": "Otwórz zamówienie w AltsMC",
       "processingTitle": "AltsMC dostarcza Twoje zamówienie",
       "orderPlaced": "Zamówienie złożone. AltsMC je dostarcza",
       "processingBody": "Zwykle trwa to kilka sekund. SoulFire sprawdza ponownie automatycznie.",
       "processingStopped": "Dostawa trwa dłużej niż zwykle. Za chwilę sprawdź dostawę ponownie.",
-      "refundedTitle": "To zamówienie zostało zwrócone",
+      "refundedTitle": "",
       "refundedBody": "AltsMC zwróciło pełną kwotę na Twoje saldo. Nie ma kont do zabezpieczenia.",
       "failedTitle": "To zamówienie nie powiodło się",
       "failedBody": "AltsMC nie pobrało opłaty lub zwróciło pełną kwotę na Twoje saldo.",
-      "partialBody_one": "AltsMC nie dostarczyło {{count}} konta i zwróciło {{amount}} na Twoje saldo.",
-      "partialBody_few": "AltsMC nie dostarczyło {{count}} kont i zwróciło {{amount}} na Twoje saldo.",
-      "partialBody_many": "AltsMC nie dostarczyło {{count}} kont i zwróciło {{amount}} na Twoje saldo.",
-      "partialBody_other": "AltsMC nie dostarczyło {{count}} konta i zwróciło {{amount}} na Twoje saldo.",
       "secureTitle": "Zanim się zalogujesz",
       "secureStep1": "Otwórz stronę zabezpieczania AltsMC. Wpisz adres e-mail konta i jego kod odzyskiwania.",
       "secureStep2": "Wykonaj kroki, aby ustawić własne hasło i dane zabezpieczające.",
@@ -1039,36 +1687,48 @@
         "NOT_FOUND": "AltsMC nie znalazło tego zamówienia ani produktu.",
         "INTERNAL_ERROR": "W AltsMC wystąpił błąd wewnętrzny. Spróbuj ponownie za chwilę.",
         "UNAVAILABLE": "AltsMC jest teraz niedostępne. Spróbuj ponownie za chwilę.",
+        "other": "AltsMC odrzuciło żądanie ({{code}}).",
         "RATE_LIMITED_one": "Zbyt wiele żądań do AltsMC. Odczekaj {{count}} sekundę, a potem spróbuj ponownie.",
         "RATE_LIMITED_few": "Zbyt wiele żądań do AltsMC. Odczekaj {{count}} sekundy, a potem spróbuj ponownie.",
         "RATE_LIMITED_many": "Zbyt wiele żądań do AltsMC. Odczekaj {{count}} sekund, a potem spróbuj ponownie.",
-        "RATE_LIMITED_other": "Zbyt wiele żądań do AltsMC. Odczekaj {{count}} sekundy, a potem spróbuj ponownie.",
-        "other": "AltsMC odrzuciło żądanie ({{code}})."
-      }
+        "RATE_LIMITED_other": "Zbyt wiele żądań do AltsMC. Odczekaj {{count}} sekundy, a potem spróbuj ponownie."
+      },
+      "quoteHolds_one": "Ta cena obowiązuje jeszcze przez {{count}} sekundę.",
+      "quoteHolds_few": "Ta cena obowiązuje jeszcze przez {{count}} sekundy.",
+      "quoteHolds_many": "Ta cena obowiązuje jeszcze przez {{count}} sekund.",
+      "quoteHolds_other": "Ta cena obowiązuje jeszcze przez {{count}} sekundy.",
+      "orderLine_one": "{{product}}, {{count}} konto",
+      "orderLine_few": "{{product}}, {{count}} konta",
+      "orderLine_many": "{{product}}, {{count}} kont",
+      "orderLine_other": "{{product}}, {{count}} konta",
+      "partialBody_one": "AltsMC nie dostarczyło {{count}} konta i zwróciło {{amount}} na Twoje saldo.",
+      "partialBody_few": "AltsMC nie dostarczyło {{count}} kont i zwróciło {{amount}} na Twoje saldo.",
+      "partialBody_many": "AltsMC nie dostarczyło {{count}} kont i zwróciło {{amount}} na Twoje saldo.",
+      "partialBody_other": "AltsMC nie dostarczyło {{count}} konta i zwróciło {{amount}} na Twoje saldo."
     },
     "nicealts": {
       "description": "Kupuj konta za kredyty Nicealts lub zaimportuj ostatni zakup.",
       "stage": {
         "connect": "Połącz Nicealts",
         "choose": "Wybierz konto",
-        "review": "Sprawdź zamówienie",
+        "review": "",
         "import": "Zaimportuj konto"
       },
       "stageHelp": {
         "connect": "Twój klucz API wczytuje kredyty i ostatnie zakupy.",
         "choose": "Wybierz produkt lub wczytaj jeden z 5 ostatnich zakupów.",
-        "review": "Nic nie zostanie pobrane, dopóki nie potwierdzisz.",
-        "import": "Wybierz, jak SoulFire ma logować się na te konta.",
+        "review": "",
+        "import": "",
         "importCookies": "SoulFire loguje się na te konta za pomocą ich ciasteczek Microsoft."
       },
       "keyHelp": "Klucz API znajdziesz na nicealts.com w Settings, a następnie API.",
       "findKey": "Gdzie znaleźć klucz",
-      "credits": "Kredyty: {{balance}}",
-      "priceStock": "Kredyty: {{price}}, dostępne: {{stock}}",
-      "perAccount": "Kredyty za sztukę: {{price}}",
+      "credits": "",
+      "priceStock": "",
+      "perAccount": "",
       "groups": {
         "hypixelUnbanned": "Hypixel bez bana",
-        "donutSmp": "DonutSMP",
+        "donutSmp": "",
         "banned": "Hypixel z banem"
       },
       "products": {
@@ -1078,7 +1738,7 @@
         "9": "Ciasteczka bez bana",
         "10": "Ciasteczka bez bana, poziom 8+",
         "11": "Ciasteczka bez bana, z rangą",
-        "5": "DonutSMP",
+        "5": "",
         "4": "Ciasteczka DonutSMP",
         "6": "Z banem"
       },
@@ -1087,15 +1747,11 @@
       "cookiePending": "Nicealts dostarcza {{product}} jako plik zip. Pobierz go, aby zaimportować konta.",
       "downloadCookies": "Pobierz ciasteczka",
       "reviewNote": "Nicealts sprzedaje jedno konto na zakup i pozwala na jeden zakup na minutę. SoulFire ponownie sprawdza cenę, dostępność i Twoje kredyty, zanim pobierze opłatę.",
-      "purchase": "Zapłać {{total}} kredytów",
+      "purchase": "",
       "purchased": "Nicealts dostarczyło Twoje konto.",
       "cooldown": "Zakup zakończony. Nicealts pozwoli na kolejny zakup za minutę.",
       "refunded": "Zwrócone",
       "historyHelp": "Nicealts pokazuje 5 ostatnich zakupów. Zwróconych zakupów nie można zaimportować.",
-      "delivered_one": "Dostarczono {{count}} konto ({{product}}).",
-      "delivered_few": "Dostarczono {{count}} konta ({{product}}).",
-      "delivered_many": "Dostarczono {{count}} kont ({{product}}).",
-      "delivered_other": "Dostarczono {{count}} konta ({{product}}).",
       "formatHelp": "Nicealts nie dokumentuje swojego formatu dostawy. Dostawy z tokenem są automatycznie wybierane jako tokeny dostępu.",
       "errors": {
         "balance": "Masz za mało kredytów Nicealts na to konto. Dodaj kredyty, a potem spróbuj ponownie.",
@@ -1105,11 +1761,238 @@
         "rateLimited_few": "Nicealts ogranicza żądania. Odczekaj {{count}} sekundy, a potem spróbuj ponownie.",
         "rateLimited_many": "Nicealts ogranicza żądania. Odczekaj {{count}} sekund, a potem spróbuj ponownie.",
         "rateLimited_other": "Nicealts ogranicza żądania. Odczekaj {{count}} sekundy, a potem spróbuj ponownie."
-      }
+      },
+      "delivered_one": "Dostarczono {{count}} konto ({{product}}).",
+      "delivered_few": "Dostarczono {{count}} konta ({{product}}).",
+      "delivered_many": "Dostarczono {{count}} kont ({{product}}).",
+      "delivered_other": "Dostarczono {{count}} konta ({{product}})."
     },
     "ravealts": {
       "price": "Kredyty: {{price}}",
       "restockSoon": "Wkrótce znów dostępne"
-    }
+    },
+    "importAccounts_one": "",
+    "importAccounts_few": "",
+    "importAccounts_many": "",
+    "importAccounts_other": "",
+    "inStock_one": "",
+    "inStock_few": "",
+    "inStock_many": "",
+    "inStock_other": "",
+    "previewMore_one": "",
+    "previewMore_few": "",
+    "previewMore_many": "",
+    "previewMore_other": "",
+    "preview_one": "",
+    "preview_few": "",
+    "preview_many": "",
+    "preview_other": "",
+    "importProxies_one": "",
+    "importProxies_few": "",
+    "importProxies_many": "",
+    "importProxies_other": ""
+  },
+  "fleet": {
+    "headline": {
+      "noneRunning_one": "",
+      "noneRunning_few": "",
+      "noneRunning_many": "",
+      "noneRunning_other": "",
+      "allConnected_one": "",
+      "allConnected_few": "",
+      "allConnected_many": "",
+      "allConnected_other": "",
+      "partial_one": "",
+      "partial_few": "",
+      "partial_many": "",
+      "partial_other": "",
+      "connecting_one": "",
+      "connecting_few": "",
+      "connecting_many": "",
+      "connecting_other": ""
+    },
+    "state": {
+      "connected": "połączono",
+      "starting": "",
+      "retrying": "",
+      "failed": "",
+      "stopping": "",
+      "stopped": ""
+    },
+    "attention": "",
+    "groupTitle": {
+      "failed_one": "",
+      "failed_few": "",
+      "failed_many": "",
+      "failed_other": "",
+      "retrying_one": "",
+      "retrying_few": "",
+      "retrying_many": "",
+      "retrying_other": ""
+    },
+    "kind": {
+      "unreachable": {
+        "title": "",
+        "description": ""
+      },
+      "onlineAuth": {
+        "title": "",
+        "description": ""
+      },
+      "account": {
+        "title": "",
+        "description": ""
+      },
+      "blocked": {
+        "title": "",
+        "description": ""
+      },
+      "throttled": {
+        "title": "",
+        "description": ""
+      },
+      "version": {
+        "title": "",
+        "description": ""
+      },
+      "proxy": {
+        "title": "",
+        "description": ""
+      },
+      "other": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "fix": {
+      "checkServer": "",
+      "slowDown": "",
+      "accounts": "",
+      "proxies": ""
+    },
+    "restartError": "",
+    "startHint": "",
+    "startHintNoPermission": "",
+    "summary": {
+      "connected": "",
+      "noAttention": "",
+      "ping": "",
+      "attention_one": "",
+      "attention_few": "",
+      "attention_many": "",
+      "attention_other": ""
+    },
+    "restartGroup_one": "",
+    "restartGroup_few": "",
+    "restartGroup_many": "",
+    "restartGroup_other": "",
+    "restartRequested_one": "",
+    "restartRequested_few": "",
+    "restartRequested_many": "",
+    "restartRequested_other": "",
+    "namesMore_one": "",
+    "namesMore_few": "",
+    "namesMore_many": "",
+    "namesMore_other": "",
+    "connectingHint_one": "",
+    "connectingHint_few": "",
+    "connectingHint_many": "",
+    "connectingHint_other": ""
+  },
+  "setup": {
+    "title": "",
+    "description": "",
+    "later": "",
+    "optional": "Opcjonalne",
+    "continue": "",
+    "stepDone": "",
+    "noPermission": "",
+    "expert": "",
+    "expertLink": "Otwórz wszystkie ustawienia",
+    "server": {
+      "title": "",
+      "description": "",
+      "summary": "",
+      "versionHint": ""
+    },
+    "accounts": {
+      "title": "",
+      "description": "",
+      "summaryEmpty": "",
+      "offline": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "existing": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "provider": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "summary_one": "",
+      "summary_few": "",
+      "summary_many": "",
+      "summary_other": ""
+    },
+    "proxies": {
+      "title": "",
+      "description": "",
+      "summaryNone": "",
+      "skip": "",
+      "add": "",
+      "provider": "",
+      "summary_one": "",
+      "summary_few": "",
+      "summary_many": "",
+      "summary_other": ""
+    },
+    "start": {
+      "title": "",
+      "summary": "",
+      "reviewServer": "",
+      "reviewVersion": "",
+      "reviewAccounts": "Konta",
+      "reviewProxies": "Proksy",
+      "defaultAddress": "",
+      "needAccounts": "",
+      "count": "",
+      "help": "",
+      "addAccounts": "",
+      "error": "",
+      "noneStarted": "",
+      "action_one": "Uruchom {{count}} bota",
+      "action_few": "Uruchom {{count}} boty",
+      "action_many": "Uruchom {{count}} botów",
+      "action_other": "Uruchom {{count}} botów",
+      "countLimit_one": "",
+      "countLimit_few": "",
+      "countLimit_many": "",
+      "countLimit_other": "",
+      "countInvalid_one": "",
+      "countInvalid_few": "",
+      "countInvalid_many": "",
+      "countInvalid_other": "",
+      "useAll_one": "",
+      "useAll_few": "",
+      "useAll_many": "",
+      "useAll_other": ""
+    },
+    "connecting": {
+      "title": "",
+      "description": "",
+      "seeStatus": ""
+    },
+    "connected": {
+      "title": "",
+      "description": "",
+      "open": "",
+      "done": ""
+    },
+    "backToSetup": ""
   }
 }

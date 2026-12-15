@@ -4,32 +4,62 @@
   "cancel": "cancel k?",
   "save": "SAEV",
   "saving": "SAEVIN...",
+  "demoReadOnly": "",
+  "errorToast": {
+    "connection": "",
+    "authentication": "",
+    "permission": ""
+  },
+  "analyticsConsent": {
+    "title": "",
+    "description": "",
+    "cookieless": "",
+    "accept": "",
+    "decline": "",
+    "preferences": "",
+    "privacyPolicy": "",
+    "cookiePolicy": ""
+  },
   "error": {
     "noAddressOrToken": "No servr addres or token findz",
     "page": {
-      "title": "Ewwow",
-      "description": "Da page doez not loadz. Opun teh consol fur moar infoz, kthx.",
       "logOut": "Walk out",
       "reloadPage": "Spin paeg",
-      "showDetails": "Sho detalez"
-    },
-    "connectionFailed": "Cunnection unsuccessful."
+      "showDetails": "Sho detalez",
+      "connectionSettings": "",
+      "restartLocalServer": "",
+      "reconnecting": "",
+      "kindTitle": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": "Ewwow"
+      },
+      "recovery": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": ""
+      }
+    }
+  },
+  "navigation": {
+    "pending": ""
   },
   "queryStatus": {
     "failed": "",
     "retry": "",
+    "retryNow": "",
+    "connectionLost": "",
     "stale": ""
   },
   "notFound": {
     "page": {
       "title": "Nuh Found",
       "description": "Nawt page at dis addrezz, sry.",
-      "logOut": "Walk out",
+      "home": "",
       "reloadPage": "Spin paeg"
     }
-  },
-  "pending": {
-    "connecting": "Catwalking..."
   },
   "dialog": {
     "about": {
@@ -53,10 +83,12 @@
     },
     "support": {
       "title": "Halp SoulFire plz",
-      "description": "SoulFire iz free an open-soars, bilt wif luv by teh community. ",
       "body": "If SoulFire has bin useful 2 u, plz consider halping teh projek. Ur contribushun helps payz for servur costz, funds devz, an keepz SoulFire free fur all teh kittehs.",
       "dismiss": "Maybz latah",
-      "action": "Halp SoulFire plz"
+      "action": "Halp SoulFire plz",
+      "alreadySupport": "",
+      "neverRemind": "",
+      "reminderFrequency": ""
     },
     "createInstance": {
       "title": "Creaet nu instanec",
@@ -97,9 +129,16 @@
         "fromUrl": "Frum URL",
         "firstClipboardItem": "Clipboard haz lotz ov itemz. SoulFire usin da furst one, kthxbai.",
         "fromClipboard": "Frum clipboard",
+        "clipboardError": "",
+        "fileError": "",
+        "emptyFile": "",
+        "unsupportedFile": "",
+        "emptyClipboard": "",
         "textarea": {
+          "label": "",
           "placeholder": "Give taxt here...",
-          "submit": "Load form taxt"
+          "submit": "Load form taxt",
+          "empty": ""
         }
       },
       "url": {
@@ -107,7 +146,7 @@
         "form": {
           "url": {
             "placeholder": "Put URL hah...",
-            "empty": "Plez give valid URL"
+            "empty": ""
           }
         },
         "submit": "Load form URL",
@@ -124,13 +163,22 @@
       "title": "Delete instance?",
       "description": "Dis deletz \"{{name}}\" an its data 4evr. U cant undo dis.",
       "descriptionUnnamed": "Dis deletz dis instance an its data 4evr. U cant undo dis."
+    },
+    "importConfiguration": {
+      "title": "",
+      "description": "",
+      "confirm": ""
     }
   },
   "commandInput": {
+    "label": "",
+    "suggestions": "",
     "placeholder": "Entah teh command (type 'help' if yar confoosed)",
-    "emptySuggestions": "Typz to get sugjestshunz or smash Tab, kthx.",
     "noSuggestions": "No sugjestshunz r here, sry.",
-    "emptySuggestionsPrefix": "Type 2 ask 4 hintz or press"
+    "suggestionsUnavailable": "",
+    "botNotReady": "",
+    "connectionLost": "",
+    "demoUnavailable": ""
   },
   "controls": {
     "start": "Strat",
@@ -142,12 +190,12 @@
     "startToast": {
       "loading": "STAWTIN BOTZ...",
       "success": "Bot state iz updaited, yay!",
-      "error": "Fialed tu stawt botz :c"
+      "error": ""
     },
     "restartToast": {
       "loading": "Restartin botz...",
       "success": "Botz iz reconectin, brb",
-      "error": "Fialed tu restart botz :<"
+      "error": ""
     },
     "stopToast": {
       "loading": "Stawpin botz...",
@@ -157,9 +205,11 @@
     "permissionDenied": "U haz no pawmission to start or stop teh bots in dis instunce. Sry, kitteh.",
     "serverUpdateRequired": "Servur didn\\'t say if yu can control bots. Pleez chek if ur servur an client haz same vershun. Meow.",
     "startBots": "Stawt botz",
-    "moreActions": "Moar bot akshunz",
+    "allRunning": "",
     "generateFirst": "Mak accountz tu stawt ur furst botz.",
     "startCountHelp": "Stawts moar bots. Runnin bots stay conected.",
+    "target": "",
+    "changeTarget": "",
     "startAllCount": "Stawt all {{count}}",
     "validCount": "",
     "positiveCount": "",
@@ -173,13 +223,16 @@
     "restartCount_other": ""
   },
   "botFleetSummary": "{{online}} catnectd · {{desired}} set 2 run · {{total}} totul",
-  "icon": {
-    "invalidName": "Invalid ikon naym: {{name}}"
-  },
+  "botFleetSummaryEmpty": "",
   "dataTable": {
     "noResults": "Nu results.",
-    "rowsSelected": "{{amount}} ov {{total}} row(s) selekted",
+    "noMatches": {
+      "title": "",
+      "description": ""
+    },
+    "clearFilters": "Cleer filturz",
     "rowsPerPage": "Rowz per page",
+    "sliderLabel": "",
     "currentPage": "Page {{page}} ov {{total}}",
     "goFirst": "Go to furst page",
     "goPrevious": "Go to previous page",
@@ -187,7 +240,6 @@
     "goLast": "Go to last page",
     "selectAll": "Selecc all",
     "selectRow": "Selekt row",
-    "selected": "{{count}} selektid",
     "clearSelection": "Cler selekshun",
     "escape": "Esc",
     "filter": "FILTUR",
@@ -224,6 +276,8 @@
     "addSorting": "Ad sorting 2 organiz ur rowz.",
     "addSort": "Ad sort",
     "resetSorting": "Reset sorting",
+    "removeSort": "",
+    "reorderSort": "",
     "columnHeader": {
       "asc": "Asc",
       "desc": "Desc",
@@ -259,64 +313,171 @@
     "filterValue": "Filtur valu",
     "sortDirection": "Sort direkshun",
     "selectJoinOperator": "Pick join operator",
-    "joinOperator": "Join operator",
-    "escapeKey": "Escape",
+    "joinOperator": "",
+    "escapeKey": "",
     "selectDate": "Pick date",
     "selectDateRange": "Pick date range",
     "clearFilter": "Cleer {{title}} filtur",
-    "clearFilters": "Cleer filturz",
     "clear": "Cleer",
     "from": "Frum",
     "to": "2",
     "sortDirectionFor": "Sort direkshun 4 {{column}}",
     "minValue": "{{label}} smollest valu",
-    "maxValue": "{{label}} biggest valu"
+    "maxValue": "{{label}} biggest valu",
+    "rowsSelected_one": "",
+    "rowsSelected_other": "",
+    "selected_one": "",
+    "selected_other": ""
   },
   "pluginCard": {
-    "version": "Vurshun: {{version}}",
-    "author": "Author: {{author}}",
-    "license": "License: {{license}}",
-    "website": "Website"
+    "website": "Website",
+    "meta": "",
+    "configure": "",
+    "enable": ""
   },
   "settingsPage": {
+    "sections": {
+      "provider": {
+        "title": "",
+        "description": ""
+      },
+      "requests": {
+        "title": "",
+        "description": ""
+      },
+      "movement": {
+        "title": "",
+        "description": ""
+      },
+      "costs": {
+        "title": "",
+        "description": ""
+      },
+      "search": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "autoSave": "",
     "saveError": "Cud not saev {{name}}",
-    "namespacesNotFound": "Settingz naymespaces not finded",
     "stringList": {
       "newEntry": "",
       "entry": "",
       "removeEntry": "",
-      "saveError": "Cud not saev {{name}}",
       "placeholder": "Add new entry...",
       "add": "Put stuff",
-      "remove": "Exit stuff"
+      "remove": "Exit stuff",
+      "removeAll": "",
+      "undo": "",
+      "count_one": "{{count}} entry",
+      "count_other": "{{count}} entriez",
+      "removedAll_one": "",
+      "removedAll_other": ""
     },
     "combo": {
-      "searchPlaceholder": "SRS VALUE..."
+      "searchPlaceholder": "SRS VALUE...",
+      "selectPlaceholder": "",
+      "empty": "",
+      "more_one": "",
+      "more_other": ""
     },
     "invalidNumberToast": {
-      "title": "Iz Invalid Numberz!",
       "description": "Da valyo must be btw {{min}} an {{max}}"
     },
-    "minMaxLegend": "Smollest an biggest settingz"
+    "saving": "SAEVIN...",
+    "saved": "",
+    "notSaved": "",
+    "defaultValue": "",
+    "resetToDefault": "",
+    "filter": "",
+    "filterPlaceholder": "",
+    "closeFilter": "",
+    "searchEverywhere": "",
+    "noMatches": "",
+    "otherPages": "",
+    "demoNotSaved": "",
+    "scope": {
+      "instance": "",
+      "server": ""
+    },
+    "minMaxLegend": "Smollest an biggest settingz",
+    "generalSection": "",
+    "onThisPage": "",
+    "otherSection": "",
+    "rangeValue": "",
+    "advanced_one": "",
+    "advanced_other": ""
   },
   "terminal": {
+    "actions": {
+      "run_command": "",
+      "suggest_command": "",
+      "copy_to_clipboard": "Copyz to clipbored",
+      "open_url": "",
+      "unavailable": ""
+    },
     "noLogs": "No logz yetz. Run a command an log cheezburger out!",
-    "demo-1": "Herro, demo mode! 🧪",
-    "demo-2": "Dis iz read-only SoulFire thingy",
-    "demo-3": "Check awt all teh menuz an fun stuff befur puttin SoulFire on ur blockz :D",
-    "demo-4": "If u wanna meow, hopz on our Discord: https://soulfiremc.com/discord"
+    "noLogsReadOnly": "",
+    "logsNoPermission": {
+      "title": "",
+      "description": ""
+    },
+    "logsDenied": "",
+    "botLogsNoPermission": {
+      "title": "",
+      "description": ""
+    },
+    "jumpToLatest": "",
+    "commandsNoPermission": {
+      "title": "",
+      "description": ""
+    },
+    "demo": {
+      "welcome": "",
+      "logs": "",
+      "commands": "",
+      "install": "",
+      "discord": ""
+    },
+    "toolbar": {
+      "label": "",
+      "search": "",
+      "levelFilter": "",
+      "all": "ALL teh thingz",
+      "levels": {
+        "FATAL": "",
+        "ERROR": "Ewwow",
+        "WARN": "",
+        "INFO": "",
+        "DEBUG": "",
+        "TRACE": ""
+      },
+      "pause": "Pawse",
+      "resume": "Resoome",
+      "clear": "",
+      "clearHint": "",
+      "download": "",
+      "cleared": "",
+      "noMatches": ""
+    }
   },
-  "uiBreadcrumb": {
-    "more": "More"
-  },
+  "skipToContent": "",
   "uiDialog": {
     "close": "Cloes"
   },
   "uiSheet": {
     "close": "Cloes"
   },
+  "updateReady": {
+    "title": "",
+    "description": "",
+    "restart": "",
+    "later": ""
+  },
   "uiSidebar": {
-    "toggle": "Toggle sidebar"
+    "toggle": "",
+    "title": "",
+    "description": ""
   },
   "window": {
     "minimize": "minimiez",
@@ -337,14 +498,11 @@
   },
   "castMenu": {
     "title": "Cast",
-    "disconnected": "Disconectd frum {{device}}",
-    "alreadyConnected": "You alreddy connekted to {{device}}",
     "connectToast": {
       "loading": "Connektin to {{device}}...",
       "success": "Connekted to {{device}}",
       "error": "Faild 2 connekt to {{device}}"
     },
-    "noDevices": "No devisez foundz",
     "broadcastToast": {
       "loading": "Broadcastin messige...",
       "success": "Messige broadcasted!",
@@ -352,37 +510,170 @@
     }
   },
   "commandPalette": {
+    "title": "",
+    "trigger": "",
+    "triggerLabel": "",
+    "shortcutHint": "",
+    "description": "",
+    "placeholder": "",
+    "emptyTitle": "",
+    "emptyHint": "",
+    "emptyTitlePartial": "",
+    "emptyHintPartial": "",
+    "loading": "",
+    "loadError": "",
+    "retry": "Try agin? kthx!",
+    "index": {
+      "progress": "",
+      "server": "",
+      "serverFailed": "",
+      "failed_one": "",
+      "failed_other": "",
+      "failedWithServer_one": "",
+      "failedWithServer_other": ""
+    },
+    "copyProjectId": "Copy Instunce IDZ",
+    "copyUrl": "",
+    "copied": "",
+    "refresh": "",
+    "clearRecents": "",
+    "actionError": "",
+    "serverOverview": "",
+    "serverContext": "",
+    "browseProject": "",
+    "allProjects": "",
+    "changeScope": "",
+    "searchAllProjects": "",
+    "pickProjectPlaceholder": "",
+    "browsingPlaceholder": "",
+    "projectUnavailable": "",
+    "matchedBy": "",
+    "filterLabel": "",
+    "filters": {
+      "all": "ALL teh thingz",
+      "projects": "Instances",
+      "bots": "BOTZ",
+      "scripts": "Scriptz",
+      "settings": "Settingz",
+      "actions": "Akshuns"
+    },
+    "pin": "",
+    "unpin": "",
+    "pinLabel": "",
+    "unpinLabel": "",
+    "confirm": {
+      "description": "",
+      "confirmStart": "Stawt botz",
+      "confirmStop": "",
+      "confirmRestart": "",
+      "cancel": "cancel k?",
+      "unavailable": "",
+      "start_one": "",
+      "start_other": "",
+      "stop_one": "",
+      "stop_other": "",
+      "restart_one": "",
+      "restart_other": ""
+    },
     "feedback": {
+      "start": {
+        "loading": "",
+        "error": "",
+        "success_one": "",
+        "success_other": ""
+      },
+      "stop": {
+        "loading": "",
+        "error": "",
+        "success_one": "",
+        "success_other": ""
+      },
+      "restart": {
+        "loading": "",
+        "error": "",
+        "success_one": "",
+        "success_other": ""
+      },
       "activate": {
-        "loading": "Turnin on skript...",
-        "success": "Skript iz on",
+        "loading": "Aktivatin scripty...",
+        "success": "Skript iz bak in accionz!",
         "error": "Cud not turn on teh skript. Try agen."
       },
       "deactivate": {
         "loading": "Turnin off skript...",
-        "success": "Skript iz off",
+        "success": "Skript iz pausd, kthx!",
         "error": "Cud not turn off teh skript. Try agen."
-      }
+      },
+      "busy": "",
+      "demo": ""
     },
     "operations": {
+      "startBot": "",
+      "stopBot": "",
+      "restartBot": "",
       "activateScript": "Turn on skript {{name}}",
-      "deactivateScript": "Turn off skript {{name}}"
+      "deactivateScript": "Turn off skript {{name}}",
+      "startBots_one": "Stawt {{count}} bot",
+      "startBots_other": "Stawt {{count}} bots",
+      "stopBots_one": "Stawp {{count}} bot",
+      "stopBots_other": "Stawp {{count}} bots",
+      "retryBots_one": "",
+      "retryBots_other": ""
     },
     "status": {
-      "active": "ON",
-      "paused": "OFF"
-    }
+      "connected": "Catnectd",
+      "starting": "Strat-in",
+      "retrying": "Tryz agin",
+      "failed": "FAILD",
+      "stopping": "Stoppin",
+      "stopped": "Stopped",
+      "active": "",
+      "paused": "Pawzed"
+    },
+    "theme": {
+      "light": "",
+      "dark": "",
+      "system": ""
+    },
+    "keys": {
+      "navigate": "",
+      "select": "",
+      "close": "Cloes",
+      "back": "Bak"
+    },
+    "groups": {
+      "pinned": "",
+      "recent": "",
+      "navigation": "",
+      "currentProject": "",
+      "projects": "Instances",
+      "settings": "Settingz",
+      "bots": "BOTZ",
+      "scripts": "Scriptz",
+      "admin": "",
+      "actions": "Akshuns",
+      "results": "",
+      "projectPages": ""
+    },
+    "missingPin": {
+      "label": "",
+      "description": ""
+    },
+    "moreResults_one": "",
+    "moreResults_other": "",
+    "pinLimit_one": "",
+    "pinLimit_other": ""
   },
   "instanceSidebar": {
     "readDocumentation": "Reed dokumentashun",
-    "backToDashboard": "Bak 2 instances",
+    "backToDashboard": "",
     "deleteToast": {
       "loading": "Deletin instance...",
       "success": "Instance deleted",
       "error": "Faild 2 delet instance"
     },
     "instancesGroup": "Instances",
-    "createInstance": "Creeate Instance",
+    "createInstance": "Copy dat",
     "loadProfileToast": {
       "loading": "Loadin profile...",
       "success": "Profile loaded",
@@ -391,39 +682,40 @@
     "loadProfile": "Load Profile",
     "loadFromFile": "Load frum file",
     "profileSaved": "Profile saved",
+    "profileSaveError": "",
     "saveProfile": "Save Profile",
     "deleteInstance": "Deleet Instance",
     "controlsGroup": "Controlz",
     "overview": "Ovarview",
     "terminal": "Termenawl",
     "bots": "BOTZ",
-    "audit-log": "Audit log",
+    "audit-log": "",
     "settingsGroup": "Settingz",
     "extensionsGroup": "EXTENSCHUNZ",
-    "botSettings": "Bot Settingz",
-    "accountSettings": "Accountz",
+    "accountSettings": "Akkountz",
     "metaSettings": "Instance Settingz",
-    "proxySettings": "Proxyz",
-    "aiSettings": "AI Settingz",
-    "pathfindingSettings": "Pathfindin Settin'z",
+    "proxySettings": "Proxiez",
     "discoverPlugins": "Plugins",
-    "instanceScripts": "Scriptz"
+    "togglePluginSettings": "",
+    "instanceScripts": "Scriptz",
+    "configurationFileType": "",
+    "exportWarning": "",
+    "fleetStatusEmpty": "",
+    "fleetStatus_one": "",
+    "fleetStatus_other": ""
   },
   "userSidebar": {
     "readDocumentation": "Reed dokumentashun",
     "userGroup": "Uzer",
     "instances": "Instances",
     "access": "Akcess",
-    "createInstance": "Creeate Instance",
+    "createInstance": "Copy dat",
     "settings": "Settingz",
     "adminGroup": "Admin",
     "adminOverview": "Ovarview",
     "adminLogs": "LOGZ",
     "adminTerminal": "Termenawl",
     "users": "Hoomans",
-    "adminScripts": "Scriptz",
-    "serverSettings": "Server Settingz",
-    "devSettings": "Dev Settingz",
     "theme": {
       "title": "Theme",
       "system": "Sistem",
@@ -441,7 +733,8 @@
     "logOutToast": {
       "loading": "Loggin owt...",
       "success": "Logged owt",
-      "error": "Faild 2 log owt"
+      "error": "Faild 2 log owt",
+      "stopError": ""
     },
     "exit": "Exitz",
     "stopImpersonating": "Stop im-pur-sonatin",
@@ -460,40 +753,49 @@
     "bots": "BOTZ"
   },
   "noInstancesFound": "No instancez founded",
+  "noInstancesDescription": "",
+  "noInstancesNoPermission": "",
+  "firstProject": {
+    "name": "",
+    "creating": "",
+    "creatingDescription": "",
+    "error": ""
+  },
+  "pageDescription": {
+    "bots": "",
+    "accountSettings": "",
+    "proxySettings": "",
+    "audit-log": "",
+    "instances": ""
+  },
   "pageName": {
     "terminal": "Termenawl",
     "logs": "LOGZ",
-    "audit-log": "Audit log",
+    "audit-log": "",
     "bots": "BOTZ",
     "botDetail": "BOT DTAILZ",
     "instances": "Instances",
     "access": "Akcess",
     "settings": "Settingz",
-    "proxySettings": "Proxyz",
+    "proxySettings": "Proxiez",
     "overview": "Ovarview",
     "users": "Hoomans",
-    "accountSettings": "Accountz",
+    "accountSettings": "Akkountz",
     "metaSettings": "Instance Settingz",
     "discoverPlugins": "Plugins",
-    "adminScripts": "Scriptz",
     "instanceScripts": "Scriptz"
   },
   "access": {
     "webdav": {
       "title": "WebDAV Akcess",
       "description": "WebDAV lets u sees ur instance filez, skriptz, an teh udder filez!",
-      "publicAddress": "Public WebDAV Adress",
-      "personalToken": "Pursonal WebDAV Token",
       "securityWarning": "Hidez ur WebDAV toekn, iz sekrit, openz ur filez! Us up as passwurd, no needz username. If app wantz wun, type anithin, liek 'soulfire'.",
       "addressDescription": "Uze dis addrezz 2 get ur filez. Sum clientz likes dav:// or davs:// insted ov http:// or https://, lol!"
     },
     "api": {
       "title": "API Akcess",
       "description": "Uze teh SoulFire API 2 manage instances frum ur own programz.",
-      "publicAddress": "Public API Adress",
-      "personalToken": "Pursonal API Token",
-      "securityWarning": "Hide ur API toekn! It letz hoomanz use API!",
-      "addressDescription": "Uze dis addrezz for da API, kthx."
+      "securityWarning": "Hide ur API toekn! It letz hoomanz use API!"
     },
     "token": {
       "generate": "Genrate Token",
@@ -501,10 +803,13 @@
       "generating": "Genrating token...",
       "success": "Token made'd successfulleh",
       "error": "Faild 2 genrate token",
-      "copy": "Coppy Token"
+      "copy": "Coppy Token",
+      "label": "",
+      "noPermission": ""
     },
     "address": {
-      "copy": "Coppy Adress"
+      "copy": "Coppy Adress",
+      "label": "Addres"
     },
     "documentation": "Documentashun",
     "howToConnect": "How 2 connekt"
@@ -518,9 +823,9 @@
   "searchWithGoogle": "Seerch wit Google",
   "copyToClipboard": "Copyz to clipbored",
   "clipboardCopy": {
-    "loading": "Copyin to clipbored...",
     "success": "Copied \"{{content}}\" to clipbored",
-    "error": "Copyz to clipbored FAILED!"
+    "error": "Copyz to clipbored FAILED!",
+    "sensitiveSuccess": ""
   },
   "instanceName": {
     "required": "",
@@ -532,8 +837,7 @@
   "userSettings": {
     "avatar": {
       "title": "Avatarr",
-      "description": "Ur usah avatarr iz based on ur akount email adress. U kin changez avatarr 4 ur email adress at",
-      "gravatar": "Gravataar"
+      "hint": ""
     },
     "username": {
       "uiName": "Usernamez",
@@ -543,62 +847,87 @@
       "uiName": "EMAYL",
       "description": "Ur email iz used 4 login an notifikashunz."
     },
+    "autoSave": "",
+    "noPermission": "",
     "saved": "",
     "conflict": "",
     "saveError": "Cud not update {{field}}"
   },
   "auditLog": {
-    "filterPlaceholder": "Filter audit logz...",
-    "user": "Uzer",
-    "action": "Akshun",
-    "type": "Tyep",
-    "timestamp": "Timestamp",
+    "refresh": "REFRESH PLZ",
     "searchUsers": "Serch usahs...",
-    "searchTimestamps": "Serch timez stampz...",
-    "executedCommand": "Did command: {{data}}",
-    "changedBotDesiredState": "Changed bot desierd statez",
-    "restartedBots": "Restarted all teh botz",
-    "contextMenu": {
-      "copyUsername": "Copy Usernamez",
-      "copyCommand": "Copy Commandz"
-    }
+    "typeFilter": "",
+    "allTypes": "ALL teh thingz",
+    "timeRange": "",
+    "anyTime": "",
+    "clearTimeRange": "",
+    "today": "",
+    "yesterday": "",
+    "showingCount": "",
+    "showMore": "",
+    "unknownUser": "",
+    "unknownType": "Othr",
+    "types": {
+      "EXECUTE_COMMAND": "",
+      "BOT_DESIRED_STATE_CHANGE": "",
+      "BOT_RESTART": "",
+      "PLUGIN_RPC": ""
+    },
+    "sentence": {
+      "command": "",
+      "changedState": "",
+      "restartedBots": "",
+      "pluginRpc": "",
+      "unknown": "",
+      "started_one": "",
+      "started_other": "",
+      "stopped_one": "",
+      "stopped_other": "",
+      "restarted_one": "",
+      "restarted_other": ""
+    },
+    "empty": {
+      "title": "",
+      "description": ""
+    },
+    "filteredEmpty": {
+      "title": "",
+      "description": "",
+      "clear": "Cleer filturz"
+    },
+    "detail": {
+      "title": "",
+      "close": "",
+      "missing": "",
+      "copyField": "",
+      "copyCommand": "",
+      "user": "Uzer",
+      "email": "EMAYL",
+      "time": "Tiem",
+      "state": "",
+      "stateRunning": "Runnin",
+      "stateStopped": "Stopped",
+      "botCount": "BOTZ",
+      "botIds": "",
+      "truncated": "",
+      "plugin": "",
+      "service": "",
+      "method": "",
+      "status": "",
+      "botId": "",
+      "taskId": "",
+      "data": "",
+      "entryId": ""
+    },
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
+    "dayCount_one": "{{count}} entry",
+    "dayCount_other": "{{count}} entriez"
   },
   "toggleTheme": "Toggle thiem",
-  "pickADate": "Pickz a datez",
   "scripts": {
-    "filterPlaceholder": "Filter scriptz...",
-    "baseScriptDialog": {
-      "form": {
-        "scriptName": {
-          "min": "Script naymz need b at leest 3 letturz",
-          "max": "Script naymz can be 32 letterz max",
-          "regex": "Use lowercase letturz, numburz an dashz. Name must start an end viz a lettur or numbur, no cheezburgerz.",
-          "label": "Naym",
-          "placeholder": "Mah Script",
-          "description": "Da naym of da script."
-        },
-        "elevatedPermissions": {
-          "label": "Elevatid Permishunz",
-          "description": "Skrypt runs wif superpowerz. Only admin catz can turn dizz on."
-        }
-      }
-    },
-    "addScriptDialog": {
-      "title": "Add new script",
-      "description": "Skripts be lil' programz dat do automatey an stuf on SoulFire server. Much wow.",
-      "form": {
-        "cancel": "cancel k?",
-        "add": "Put stuff"
-      }
-    },
-    "updateScriptDialog": {
-      "title": "Uppdate script",
-      "description": "Uppdate informations of da script.",
-      "form": {
-        "cancel": "cancel k?",
-        "update": "Uppdate"
-      }
-    },
     "removeToast": {
       "loading": "Remooving scriptz...",
       "success": "Scriptz remooved!",
@@ -618,36 +947,29 @@
       "loading": "Restarrting script...",
       "success": "Scriptz restarted!",
       "error": "Faild 2 restarrt script"
-    },
-    "table": {
-      "type": "Tyep",
-      "scriptName": "Naym",
-      "language": "Langwage",
-      "elevatedPermissions": "Elevatid Permishunz",
-      "createdAt": "Makd",
-      "actions": "Akshuns"
-    },
-    "globalScript": "Globel",
-    "instanceScript": "Inztanz"
+    }
   },
   "contextMenu": {
+    "actions": "Akshuns",
     "instance": {
       "goToInstance": "Go tu Instanz",
-      "duplicateInstance": "Duplikate Instanec",
+      "duplicateInstance": "Duplikit instansz",
       "copyInstanceId": "Copy Instunce IDZ",
       "copyInstanceName": "Copy Instunce Naym",
+      "actions": "",
       "deleteInstance": "Deleet Instance"
     },
     "bot": {
       "goToBot": "Go tu Bot",
+      "actions": "",
       "copyUsername": "Copy Usernamez",
-      "copyUuid": "Copy profil ID",
+      "copyUuid": "COPY PROFILE ID, SRSLY",
       "copyCoordinates": "Copy Ceewrdinaytz"
     },
     "plugin": {
-      "enable": "Enablez",
-      "disable": "Disablez",
-      "openSettings": "Open Settingz",
+      "enable": "Resoome",
+      "disable": "Pawse",
+      "openSettings": "Open settingz",
       "copyPluginName": "Copy Plugun Naym",
       "copyVersion": "Copy Verzshun",
       "openWebsite": "Open Websyte"
@@ -659,7 +981,6 @@
     "openDirectory": "Openz data litter box",
     "openDirectoryError": "Cant openz da data litter box, o noes!",
     "elapsed": "{{count}}s has past, lol",
-    "quiet": "Noes moar outputz for {{count}} sekondz. Startup might stil be wurkin. Grab a thred dump to sees wut Java in doin, kthx.",
     "status": {
       "idle": "Not begunz yet",
       "preparing": "Prep awl Java an servur fylez... wait 4 it...",
@@ -672,7 +993,7 @@
     "noOutput": "Waitin for process spam...",
     "noMatches": "Nope, no outputs match. Sadcat.",
     "java": "Java clicky-thing (exekyootabul)",
-    "jar": "Servur JAR kitteh",
+    "jar": "",
     "data": "Data direktery",
     "port": "Talky port (RPC)",
     "exit": "Exit kitteh code or signalz",
@@ -687,32 +1008,176 @@
     "jcmdHelp": "Thred dumps needz jcmd frum JDK 25. Bundl'd Java runtime dont gotz it. Installz JDK 25 an chuz jcmd (jcmd.exe foor Windows ov doom) frum bin bukkit.",
     "openDump": "Openz thred dumpz, kthx",
     "filter": "Filter proccess spamz for moar win",
-    "truncated": "{{count}} older log pawprints hid. All server logz stil in litter box.",
-    "privacy": "Reportz gotz local pawths an recent spamz. Check reportz an thred dumpz for ur own private kitteh info befur sharing. Nothin uploads by itself, so chill."
+    "privacy": "Reportz gotz local pawths an recent spamz. Check reportz an thred dumpz for ur own private kitteh info befur sharing. Nothin uploads by itself, so chill.",
+    "quiet_one": "",
+    "quiet_other": "",
+    "truncated_one": "",
+    "truncated_other": ""
   },
   "instanceUnavailable": {
     "title": "",
-    "description": ""
+    "description": "",
+    "retry": ""
   },
   "botUnavailable": {
     "title": "",
     "description": ""
   },
+  "discover": {
+    "noPluginsTitle": "",
+    "noPluginsDescription": "",
+    "search": "",
+    "noMatches": "",
+    "filterLabel": "",
+    "scope": "",
+    "tasks": {
+      "all": "ALL teh thingz",
+      "connect": "",
+      "survive": "",
+      "chat": "",
+      "diagnose": "",
+      "other": "Othr"
+    },
+    "enabledHeading": "",
+    "availableHeading": "Availabuls",
+    "movesToAvailable": "",
+    "movesToEnabled": ""
+  },
   "sdk": {
+    "title": "",
+    "description": "",
+    "docs": "",
+    "connectionTitle": "",
+    "connectionDescription": "",
+    "serverUrl": "",
+    "noUrl": "",
+    "copyUrl": "",
+    "token": "",
+    "copyToken": "",
+    "tokenHelp": "",
+    "tokenSetupHelp": "",
+    "impersonatingHelp": "",
+    "generateToken": "",
+    "generating": "Genrating token...",
+    "tokenPermission": "",
+    "tokenError": "",
+    "tokenRetry": "",
+    "demoBody": "",
+    "demoBadge": "",
+    "localBadge": "",
+    "remoteBadge": "",
+    "unavailableBadge": "",
+    "missingUrlHelp": "",
+    "localHelp": "",
+    "integratedHelp": "",
+    "targetTitle": "",
+    "copyInstanceId": "Copy Instunce IDZ",
+    "openBots": "",
+    "openAccounts": "",
+    "exampleTitle": "",
+    "language": "",
+    "recipe": "",
+    "bot": "Botteh",
     "botOnline": "Catnectd",
-    "botOffline": "Discatnectd"
+    "botOffline": "Discatnectd",
+    "noBotsTitle": "",
+    "noBotsBody": "",
+    "stoppedTitle": "",
+    "stoppedBody": "",
+    "copyScript": "",
+    "copyAgentPrompt": "",
+    "previewAgentPrompt": "",
+    "agentPrompt": "",
+    "saveScript": "",
+    "runTitle": "",
+    "pythonRequirement": "",
+    "typescriptRequirement": "",
+    "shell": "",
+    "install": "",
+    "run": "",
+    "copyInstall": "",
+    "copyRun": "",
+    "replaceToken": "",
+    "version": "",
+    "recipes": {
+      "list-bots": {
+        "title": "",
+        "description": "",
+        "expected": ""
+      },
+      "read-state": {
+        "title": "",
+        "description": "",
+        "expected": ""
+      },
+      "send-chat": {
+        "title": "",
+        "description": "",
+        "expected": ""
+      }
+    },
+    "helpTitle": "",
+    "help": {
+      "connection": {
+        "title": "",
+        "body": ""
+      },
+      "authentication": {
+        "title": "",
+        "body": ""
+      },
+      "compatibility": {
+        "title": "",
+        "body": ""
+      }
+    },
+    "reference": "",
+    "moreExamples": ""
   },
   "minecraftActions": {
     "copyError": "Cud not copy text. Uze HTTPS or allow clipbord plz.",
     "openError": "Cud not open teh link.",
     "popupBlocked": "Ur browzer blokd teh new tab.",
-    "openLink": "Open link"
+    "openLink": ""
   },
   "instanceIcon": {
-    "label": "Icon",
-    "description": "Teh instance icon shown in teh app."
+    "label": "",
+    "description": "Teh instance icon shown in teh app.",
+    "searchPlaceholder": "",
+    "empty": "",
+    "saveError": "",
+    "more_one": "",
+    "more_other": ""
   },
-  "unknown": "Dunno",
+  "unknown": "Unkownz",
   "minecraftHead": "Minecraft hed",
-  "textFile": "Text file"
+  "textFile": "",
+  "settingsPageName": {
+    "bot": "",
+    "account": "",
+    "proxy": "",
+    "ai": "",
+    "pathfinding": "",
+    "server": "",
+    "dev": ""
+  },
+  "livePill": {
+    "live": "",
+    "stale": "",
+    "paused": ""
+  },
+  "projectStats": {
+    "projects": "Instances",
+    "connected": "",
+    "connectedShare": "",
+    "desired": "",
+    "desiredHint": "",
+    "attention": "",
+    "attentionHint": "",
+    "allClear": "",
+    "running_one": "",
+    "running_other": ""
+  },
+  "botFleetConnected_one": "",
+  "botFleetConnected_other": ""
 }

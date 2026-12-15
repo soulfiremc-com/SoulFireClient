@@ -33,7 +33,12 @@
   "url": "Zadajte platnú adresu URL.",
   "jwt": "Zadajte platný token.",
   "emailTooLong": "Použite najviac 255 znakov.",
-  "jarSource": "Zvoľte oficiálny server alebo vlastný jar.",
   "generationMode": "Zvoľte, ako naložiť s existujúcimi účtami.",
-  "userRole": "Zvoľte rolu."
+  "userRole": "Zvoľte rolu.",
+  "serverUrl": "",
+  "pattern": "",
+  "minLength_one": "",
+  "minLength_few": "",
+  "minLength_many": "",
+  "minLength_other": ""
 }

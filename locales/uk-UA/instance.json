@@ -1,67 +1,20 @@
 {
   "overview": {
     "logsDescription": "Сирий вивід інстанції доступний тут, коли потрібно переглянути деталі консолі.",
-    "summary": {
-      "accounts": "Акаунти",
-      "proxies": "Проксі",
-      "configured": "{{count}} налаштовано",
-      "configuredShort": "Налаштовано",
-      "currentRate": "Поточна швидкість",
-      "imported": "Імпортовано"
-    },
-    "readiness": {
-      "title": "Налаштування",
-      "accounts": "Акаунти",
-      "accountsValue": "{{count}} імпортовано для {{requested}} запитаних ботів.",
-      "proxies": "Проксі",
-      "proxiesValue": "{{count}} налаштовано",
-      "plugins": "Плагіни",
-      "pluginsValue": "Доступно: {{count}}"
-    },
-    "activity": {
-      "title": "Активність",
-      "tick": "Тік",
-      "health": "Здоровʼя",
-      "world": "Світ",
-      "worldValue": "{{chunks}} чанків, {{entities}} сутностей",
-      "connections": "Зʼєднання",
-      "connectionsValue": "+{{connections}} / -{{disconnections}}",
-      "noDataTitle": "Метрики",
-      "noDataDescription": "Поки що немає метрик часу виконання."
-    },
-    "metricsUnavailable": {
-      "title": "Метрики",
-      "inactive": "Запустіть бота, щоб збирати живі метрики.",
-      "noPermission": "У вас немає дозволу переглядати метрики ботів."
-    },
-    "status": {
-      "ready": "Готово",
-      "attention": "Потребує уваги",
-      "configured": "Налаштовано",
-      "optional": "Необовʼязково",
-      "available": "Доступно",
-      "none": "Відсутньо"
-    },
-    "actions": {
-      "manage": "Керувати",
-      "open": "Відкрити"
-    },
-    "spotlight": {
-      "noBots": "Боти ще не налаштовані.",
-      "idle": "Бездiяльний, очікує інструкцій.",
-      "level": "Рівень {{level}}"
-    },
     "liveFeed": {
       "title": "Живий стрім",
       "empty": "Очікування активності інстансу...",
+      "emptyBot": "",
       "noPermission": "У вас немає дозволу переглядати живу стрічку.",
       "lifecycle": {
         "connecting": "з'єднується",
         "connected": "підключено",
         "spawned": "приєднався до гри",
         "died": "загинув",
+        "diedWithReason": "",
         "respawned": "відродився",
         "disconnected": "відключено",
+        "disconnectedWithReason": "",
         "unknown": "змінив стан"
       },
       "pause": "Призупинити",
@@ -79,11 +32,14 @@
         "time": "Час",
         "bot": "Бот",
         "message": "Повідомлення"
-      }
+      },
+      "botCount_one": "",
+      "botCount_few": "",
+      "botCount_many": "",
+      "botCount_other": ""
     },
     "bots": {
       "title": "Боти",
-      "viewAll": "Переглянути всіх {{total}} ботів",
       "viewAllShort": "Переглянути все",
       "detailsFor": "Деталі бота для {{name}}"
     },
@@ -91,27 +47,53 @@
       "title": "Останні дії",
       "viewAll": "Переглянути історію",
       "empty": "Ще немає зафіксованої активності.",
-      "noPermission": "У вас немає дозволу переглядати журнал перевірок.",
       "types": {
         "executeCommand": "запустив команду: {{data}}",
         "botDesiredStateChange": "змінено бажаний стан бота",
         "botRestart": "перезапущено ботів",
+        "pluginRpc": "",
         "unknown": "виконав дію"
       }
     },
     "plugins": {
       "title": "Плагіни",
-      "empty": "Плагіни ще не повідомляють статистику.",
-      "noPermission": "У вас немає дозволу переглядати статистику плагінів.",
       "active": "Активний",
-      "activeBots": "{{count}} активний бот",
-      "uptime": "працює {{time}}"
+      "uptime": "працює {{time}}",
+      "activeBots_one": "",
+      "activeBots_few": "",
+      "activeBots_many": "",
+      "activeBots_other": ""
     },
     "detailed": {
       "title": "Детальна метрика",
       "composition": "Композиція світу"
     },
-    "loadError": "Не вдалося завантажити найновіші дані."
+    "loadError": "Не вдалося завантажити найновіші дані.",
+    "stats": {
+      "connected": "Підключено",
+      "traffic": "",
+      "tick": "",
+      "packets": "",
+      "peak": ""
+    },
+    "fleetTimeline": {
+      "title": "",
+      "connected": "",
+      "now": "",
+      "range": "",
+      "underMinute": "",
+      "segmentLabel": "",
+      "openBot": "",
+      "empty": "",
+      "minutes_one": "",
+      "minutes_few": "",
+      "minutes_many": "",
+      "minutes_other": "",
+      "more_one": "",
+      "more_few": "",
+      "more_many": "",
+      "more_other": ""
+    }
   },
   "proxy": {
     "transport": {
@@ -119,15 +101,55 @@
       "unix": "Unix-сокет"
     },
     "getProxies": "Постачальники проксі",
-    "addProxies": "Додати проксі",
-    "filterPlaceholder": "Фільтрувати проксі...",
+    "addProxies": "",
+    "settingsTitle": "",
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
     "listImportToast": {
-      "loading": "Імпортування проксі...",
-      "success": "Імпортовано {{count}} проксі",
-      "error": "Не вдалося імпортувати проксі",
-      "noProxies": "Немає проксі для імпортування"
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": "",
+      "skipped_one": "",
+      "skipped_few": "",
+      "skipped_many": "",
+      "skipped_other": "",
+      "duplicates_one": "",
+      "duplicates_few": "",
+      "duplicates_many": "",
+      "duplicates_other": ""
     },
     "import": {
+      "review": {
+        "title": "",
+        "description": "",
+        "input": "",
+        "importing": "Імпортування проксі...",
+        "error": {
+          "connection": "",
+          "authentication": "",
+          "permission": "",
+          "unexpected": ""
+        },
+        "accepted_one": "",
+        "accepted_few": "",
+        "accepted_many": "",
+        "accepted_other": "",
+        "alreadyInProject_one": "",
+        "alreadyInProject_few": "",
+        "alreadyInProject_many": "",
+        "alreadyInProject_other": "",
+        "rejected_one": "",
+        "rejected_few": "",
+        "rejected_many": "",
+        "rejected_other": "",
+        "confirm_one": "",
+        "confirm_few": "",
+        "confirm_many": "",
+        "confirm_other": ""
+      },
       "proxyType": "Тип проксі",
       "http": "HTTP",
       "socks4": "SOCKS4",
@@ -140,31 +162,42 @@
     },
     "removeToast": {
       "loading": "Видалення проксі...",
-      "success": "Видалено {{count}} проксі",
-      "error": "Не вдалося видалити проксі"
+      "error": "Не вдалося видалити проксі",
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": ""
     },
     "checkToast": {
       "loading": "Перевірка проксі... {{checked}}/{{total}} (Успішно: {{success}} Не вдалося: {{failed}})",
-      "success": "Видалено {{count}} пошкоджених проксі",
       "error": "Не вдалося перевірити проксі",
-      "successKept": "{{failed}} із {{total}} проксі не пройшли перевірку. Жоден проксі не видалено."
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": "",
+      "successKept_one": "",
+      "successKept_few": "",
+      "successKept_many": "",
+      "successKept_other": ""
     },
     "checkDialog": {
       "title": "Перевірити проксі-сервери",
-      "description": "Ви збираєтеся перевірити проксі: {{count}}.",
       "confirm": "Почати перевірку",
       "removeFailed": "Видаляти проксі, які не пройшли перевірку",
-      "removeFailedHelp": "Проксі може не пройти перевірку через тимчасову проблему з мережею. Зніміть цей прапорець, щоб зберегти всі проксі й лише побачити результат."
+      "removeFailedHelp": "Проксі може не пройти перевірку через тимчасову проблему з мережею. Зніміть цей прапорець, щоб зберегти всі проксі й лише побачити результат.",
+      "description_one": "",
+      "description_few": "",
+      "description_many": "",
+      "description_other": ""
     },
-    "invalidFormat": "Неправильний формат проксі",
     "table": {
       "type": "Тип",
+      "unknownType": "Невідомо",
       "address": "Адреса",
       "username": "Ім'я користувача",
       "password": "Пароль",
       "searchAddresses": "Пошук адрес...",
-      "searchUsernames": "Пошук імен користувачів...",
-      "searchPasswords": "Пошук паролів..."
+      "searchUsernames": "Пошук імен користувачів..."
     },
     "removeSelectedTooltip": "Видалити вибрані проксі",
     "exportSelectedTooltip": "Експортувати вибрані проксі",
@@ -177,9 +210,12 @@
     },
     "postImportCheckDialog": {
       "title": "Перевірити імпортовані проксі?",
-      "description": "Імпортовано проксі: {{count}}. Перевірити їх зараз?",
       "confirm": "Перевірити проксі-сервери",
-      "skip": "Пропустити"
+      "skip": "Пропустити",
+      "description_one": "",
+      "description_few": "",
+      "description_many": "",
+      "description_other": ""
     },
     "export": {
       "format": "Формат експорту",
@@ -190,30 +226,65 @@
       "noProxies": "Немає проксі для експорту"
     },
     "removeDialog": {
+      "description": "Це видалить із цього екземпляра вибрані проксі та їхні облікові дані. Скасувати це неможливо.",
+      "confirm": "Видалити проксі",
       "title_one": "Видалити {{count}} проксі?",
       "title_few": "Видалити {{count}} проксі?",
       "title_many": "Видалити {{count}} проксі?",
-      "title_other": "Видалити {{count}} проксі?",
-      "description": "Це видалить із цього екземпляра вибрані проксі та їхні облікові дані. Скасувати це неможливо.",
+      "title_other": "Видалити {{count}} проксі?"
+    },
+    "removeSingleDialog": {
+      "title": "",
+      "description": "",
       "confirm": "Видалити проксі"
     },
     "showPassword": "Показати пароль",
-    "hidePassword": "Сховати пароль"
+    "hidePassword": "Сховати пароль",
+    "stats": {
+      "total": "Проксі",
+      "withLogin": "",
+      "share": ""
+    }
   },
   "account": {
     "getAccounts": "Постачальники акаунтів",
     "addAccounts": "Додати акаунти",
+    "settingsTitle": "",
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
     "generateAccounts": "Згенерувати акаунти",
-    "filterPlaceholder": "Фільтрувати акаунти...",
     "listImportToast": {
       "loading": "Імпортування акаунтів... {{checked}}/{{total}} (Успішно: {{success}} Не вдалося: {{failed}})",
       "allFailed": "Не вдалося імпортувати жодного акаунта.",
-      "someFailed": "Імпортовано {{count}} акаунтів, не вдалося імпортувати {{failed}} акаунтів",
-      "noneFailed": "Імпортовано {{count}} акаунтів",
+      "cancelled": "",
       "error": "Не вдалося імпортувати акаунти",
-      "noAccounts": "Немає акаунтів для імпортування"
+      "copyCredentials": "",
+      "noAccounts": "Немає акаунтів для імпортування",
+      "errorReason": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": ""
+      },
+      "someFailed_one": "",
+      "someFailed_few": "",
+      "someFailed_many": "",
+      "someFailed_other": "",
+      "noneFailed_one": "",
+      "noneFailed_few": "",
+      "noneFailed_many": "",
+      "noneFailed_other": "",
+      "cancelledSaved_one": "",
+      "cancelledSaved_few": "",
+      "cancelledSaved_many": "",
+      "cancelledSaved_other": "",
+      "errorSaved_one": "",
+      "errorSaved_few": "",
+      "errorSaved_many": "",
+      "errorSaved_other": ""
     },
-    "unknownError": "Невідома помилка",
     "types": {
       "OFFLINE": "Офлайн",
       "MICROSOFT_JAVA_CREDENTIALS": "Java (Облікові дані)",
@@ -228,9 +299,20 @@
     "deviceCodeImportToast": {
       "loading": "Імпорт акаунта...",
       "success": "Акаунт імпортовано",
-      "error": "Не вдалося імпортувати акаунт"
+      "error": "Не вдалося імпортувати акаунт",
+      "saving": "",
+      "saveError": "",
+      "retrySave": ""
     },
     "generate": {
+      "replaceAllDialog": {
+        "description": "",
+        "confirm": "",
+        "title_one": "",
+        "title_few": "",
+        "title_many": "",
+        "title_other": ""
+      },
       "title": "Згенерувати офлайн-акаунти",
       "description": "Згенеруйте офлайн Java-акаунти з власним форматом імені.",
       "amount": "Кількість",
@@ -244,12 +326,19 @@
       "submit": "Згенерувати",
       "generating": "Генерується...",
       "progress": "Генеруємо акаунти... {{checked}}/{{total}} (Успішно: {{success}} Помилки: {{failed}})",
-      "success": "Згенеровано {{count}} акаунт",
       "allFailed": "Не вдалося згенерувати жодного акаунта",
       "allExist": "Усі імена користувачів уже існують. Виберіть «Замінити існуючі», щоб згенерувати їх знову.",
       "error": "Не вдалося згенерувати акаунти",
-      "invalidAmount": "Вкажіть коректну кількість (не менше 1)",
-      "missingPlaceholder": "Формат імені має містити заповнювач %d"
+      "amountOutOfRange": "",
+      "missingNameFormat": "",
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": "",
+      "preview_one": "",
+      "preview_few": "",
+      "preview_many": "",
+      "preview_other": ""
     },
     "import": {
       "javaEdition": "Java Edition",
@@ -263,21 +352,32 @@
       "theAltening": "Токен TheAltening",
       "altProviders": "Альтернативні провайдери",
       "dialog": {
-        "title": "Імпортувати {{type}} акаунти",
-        "description": "Вставте ваші акаунти тут, по одному на рядок"
+        "title": "Імпортувати {{type}} акаунти"
+      },
+      "demo": "",
+      "format": {
+        "offline": "",
+        "microsoftCredentials": "",
+        "refreshToken": "",
+        "cookies": "",
+        "accessToken": "",
+        "theAltening": ""
       }
     },
     "removeToast": {
       "loading": "Видалення акаунтів...",
-      "success": "Видалено {{count}} акаунтів",
-      "error": "Не вдалося видалити акаунти"
+      "error": "Не вдалося видалити акаунти",
+      "success_one": "",
+      "success_few": "",
+      "success_many": "",
+      "success_other": ""
     },
     "table": {
       "type": "Тип",
-      "profileId": "ID профілю",
+      "profileId": "",
       "lastKnownName": "Ім'я користувача",
       "searchProfileIds": "Пошук ID профілю...",
-      "searchLastKnownNames": "Пошук останніх відомих імен...",
+      "searchLastKnownNames": "Пошук імен користувачів...",
       "actions": "Дії"
     },
     "removeSelectedTooltip": "Видалити вибрані акаунти",
@@ -291,9 +391,9 @@
       "title": "Налаштувати {{name}}",
       "description": "Налаштуйте окремі параметри ботів для цього акаунта",
       "openButton": "Налаштувати акаунт",
-      "pageTitle": "Налаштування {{name}} — {{page}}",
       "noSettings": "Немає налаштувань для цієї сторінки",
       "search": "Пошук налаштувань",
+      "pages": "",
       "overrides": "Перевизначення",
       "allSettings": "Всі налаштування",
       "noOverrides": "Цей бот ще не має жодних явних перевизначень.",
@@ -309,14 +409,14 @@
       "resetOverride": "Скинути перевизначення",
       "value": {
         "notSet": "Не задано",
-        "on": "Увімк.",
-        "off": "Вимк.",
-        "empty": "Порожньо",
+        "on": "",
+        "off": "Призупинено",
+        "empty": "",
+        "range": "Діапазон",
         "entries_one": "{{count}} запис",
         "entries_few": "{{count}} записи",
         "entries_many": "{{count}} записів",
-        "entries_other": "{{count}} запису",
-        "range": "Діапазон"
+        "entries_other": "{{count}} Записи"
       },
       "source": {
         "bot": "Перевизначено для бота",
@@ -335,77 +435,66 @@
       "openInBrowser": "Відкрити в браузері",
       "orManually": "Або введіть код вручну",
       "codeLabel": "Ваш код",
-      "urlLabel": "Перейдіть на"
+      "urlLabel": "Перейдіть на",
+      "copyCode": "",
+      "copyUrl": ""
     },
     "metadata": {
       "openButton": "Редагувати метадані",
       "title": "Метадані: {{name}}",
-      "description": "Керуйте постійними метаданими цього облікового запису. Кожен запис має простір імен, ключ та значення у форматі JSON.",
-      "namespacePlaceholder": "Простір імен",
-      "keyPlaceholder": "Ключ",
-      "valuePlaceholder": "Значення (JSON)",
-      "noEntries": "Немає записів метаданих. Додайте один вище.",
-      "loadError": "Не вдалося завантажити метадані",
-      "loadErrorDescription": "",
-      "retryLoad": "Повторити спробу",
-      "addSuccess": "Запис додано",
-      "addError": "Не вдалося додати запис",
-      "updateError": "Не вдалося оновити запис",
-      "deleteSuccess": "Запис видалено",
-      "deleteError": "Не вдалося видалити запис",
-      "duplicateError": "Запис із цим простором і ключем вже існує",
-      "invalidJson": "Неприпустиме значення JSON",
-      "namespaceLabel": "Простір імен",
-      "keyLabel": "Ключ",
-      "valueLabel": "Значення",
-      "addEntryLegend": "Додати запис метаданих",
-      "addEntryButton": "Додати запис",
-      "entryLegend": "Запис метаданих",
-      "removeEntryButton": "Видалити"
+      "description": "Керуйте постійними метаданими цього облікового запису. Кожен запис має простір імен, ключ та значення у форматі JSON."
     },
     "removeDialog": {
+      "description": "Це видалить із цього екземпляра вибрані акаунти, їхні збережені облікові дані та їхніх ботів. Скасувати це неможливо.",
+      "confirm": "Видалити акаунти",
       "title_one": "Видалити {{count}} акаунт?",
       "title_few": "Видалити {{count}} акаунти?",
       "title_many": "Видалити {{count}} акаунтів?",
-      "title_other": "Видалити {{count}} акаунта?",
-      "description": "Це видалить із цього екземпляра вибрані акаунти, їхні збережені облікові дані та їхніх ботів. Скасувати це неможливо.",
-      "confirm": "Видалити акаунти"
+      "title_other": "Видалити {{count}} акаунта?"
+    },
+    "stats": {
+      "total": "Акаунти",
+      "share": "",
+      "connected_one": "",
+      "connected_few": "",
+      "connected_many": "",
+      "connected_other": ""
     }
   },
   "instanceMetadata": {
     "title": "Мета-дані екземпляра",
-    "description": "Керуйте постійними метаданими цього екземпляра. Кожен запис має простір імен, ключ і значення у форматі JSON.",
-    "namespacePlaceholder": "Простір імен",
-    "keyPlaceholder": "Ключ",
-    "valuePlaceholder": "Значення (JSON)",
-    "noEntries": "Немає записів метаданих. Додайте один вище.",
-    "loadError": "Не вдалося завантажити метадані",
-    "addSuccess": "Запис додано",
-    "addError": "Не вдалося додати запис",
-    "updateError": "Не вдалося оновити запис",
-    "deleteSuccess": "Запис видалено",
-    "deleteError": "Не вдалося видалити запис",
-    "duplicateError": "Запис із цим простором і ключем вже існує",
-    "invalidJson": "Неприпустиме значення JSON",
-    "namespaceLabel": "Простір імен",
-    "keyLabel": "Ключ",
+    "description": "Керуйте постійними метаданими цього екземпляра. Кожен запис має простір імен, ключ і значення у форматі JSON."
+  },
+  "metadataEditor": {
+    "namespacePlaceholder": "",
+    "keyPlaceholder": "",
+    "valuePlaceholder": "",
+    "valueRequired": "",
+    "noEntries": "",
+    "loadError": "",
+    "loadErrorDescription": "",
+    "retryLoad": "Повторити спробу",
+    "addSuccess": "",
+    "addError": "",
+    "updateError": "",
+    "deleteSuccess": "",
+    "deleteError": "",
+    "duplicateError": "",
+    "invalidJson": "",
+    "namespaceLabel": "",
+    "keyLabel": "",
     "valueLabel": "Значення",
-    "addEntryLegend": "Додати запис метаданих",
-    "addEntryButton": "Додати запис",
-    "entryLegend": "Запис метаданих",
+    "addEntryLegend": "",
+    "addEntryButton": "",
+    "entryLegend": "",
     "removeEntryButton": "Видалити"
   },
   "bots": {
     "searchPlaceholder": "Пошук ботів...",
-    "onlineCount": "{{online}} підключено / {{total}} усього",
     "noBots": "Ботів не налаштовано. Додайте облікові записи на сторінці налаштувань акаунтів.",
     "noBotsFound": "Жоден бот не відповідає вашому запиту.",
-    "loadingMore": "Завантаження ще...",
     "showingCount": "Показано {{loaded}} із {{total}}",
     "allLoaded": "Усі {{total}} ботів завантажено",
-    "online": "Підключено",
-    "offline": "Відключено",
-    "notJoined": "Не приєднався",
     "connectionPhase": {
       "connecting": "Підключення",
       "connected": "Вхід",
@@ -414,23 +503,16 @@
       "disconnected": "Відключено",
       "ping": "{{ms}} мс"
     },
-    "runtimeState": {
-      "starting": "Запуск",
-      "running": "Працює",
-      "retrying": "Повторна спроба",
-      "stopping": "Зупиняється",
-      "failed": "Помилка",
-      "waiting": "Очікування",
-      "stopped": "Зупинено"
-    },
     "backToBots": "Повернутися до ботів",
+    "demoControls": "",
+    "notConnected": "",
     "tabs": {
       "overview": "Вид бота",
       "inventory": "Інвентар",
       "controls": "Керування",
-      "terminal": "Термінал"
+      "terminal": "Термінал",
+      "label": ""
     },
-    "terminalPanel": {},
     "connectionPanel": {
       "proxy": "Проксі-сервери або Проксі-сервер (залежно від контексту)",
       "direct": "Пряме підключення (без проксі)",
@@ -438,54 +520,64 @@
     },
     "positionPanel": {
       "title": "Позиція та обертання",
-      "position": "Позиція",
-      "rotation": "Обертання",
+      "x": "",
+      "y": "",
+      "z": "",
+      "pitch": "",
+      "yaw": "",
+      "coordinates": "",
       "offline": "Бот відключено. Дані про позицію доступні лише коли бот підключений."
     },
     "chatPanel": {
-      "title": "Чат-повідомлення"
-    },
-    "commandPanel": {
-      "title": "Команди бота",
-      "placeholder": "Надіслати команду цьому боту..."
-    },
-    "povPanel": {
-      "title": "POV бота",
-      "capture": "Захопити",
-      "refresh": "Оновити",
-      "auto": "Авто",
-      "startAutoRefresh": "Запустити автооновлення (інтервал 1 секунда)",
-      "stopAutoRefresh": "Зупинити автооновлення",
-      "clickToCapture": "Натисніть \"Захопити\", щоб відобразити точку зору бота",
-      "offline": "Бот офлайн. Відображення POV доступне тільки коли бот підключений."
+      "title": "Чат-повідомлення",
+      "label": "",
+      "placeholder": "",
+      "send": "",
+      "help": "",
+      "offlineHint": "",
+      "demo": "",
+      "sendError": "",
+      "sendErrorReason": "",
+      "cancelled": "",
+      "sending": "",
+      "sent": ""
     },
     "statsPanel": {
       "health": "Здоровʼя",
+      "healthLabel": "",
+      "healthValue": "",
       "food": "Їжа",
-      "saturation": "Насичення",
+      "foodLabel": "",
+      "foodValue": "",
       "experience": "Досвід",
-      "level": "Рівень",
-      "toNextLevel": "до наступного рівня",
-      "gameMode": "Режим гри",
+      "levelShort": "",
       "survival": "Виживання",
       "creative": "Творчий",
       "adventure": "Пригода",
       "spectator": "Спостерігач",
-      "unknown": "Невідомо",
-      "offline": "Бот відключено. Статистика доступна лише під час підключення бота."
+      "unknown": "Невідомо"
     },
     "inventoryPanel": {
       "title": "Інвентар",
       "actionRejected": "",
-      "hotbar": "Гаряча панель",
-      "main": "Основний інвентар",
-      "items": "предмети",
+      "actionError": "",
+      "output": "",
+      "slotInfo": {
+        "slot": "",
+        "item": "",
+        "region": "",
+        "hotbar": ""
+      },
       "carrying": "Несе",
       "dropOne": "Викинути один",
       "dropAll": "Викинути все",
       "closeContainer": "Закрити",
       "clickHint": "Лівий клік: взяти/поставити | Правий клік: половина/один | Shift+клік: швидке переміщення | Середній клік: вибрати слот швидкого доступу",
       "offline": "Бот відключено. Інвентар доступний лише при підключенні бота.",
+      "waiting": "",
+      "demo": "",
+      "heldSlot": "",
+      "holdSlot": "",
       "buttons": {
         "stonecutterRecipes": "Рецепти",
         "enchantments": "Чари",
@@ -512,12 +604,23 @@
       "creativeCatalogHint": "",
       "creativeTrashHint": "",
       "destroyItem": "Знищити предмет",
-      "clickHints": {
-        "left": "Ліва кнопка: взяти або покласти",
-        "right": "Права кнопка: взяти половину або покласти один",
-        "shift": "Shift+клік: швидко перемістити",
-        "middle": "Середня кнопка: вибрати активним слотом"
-      }
+      "emptySlot": "",
+      "clickMode": {
+        "label": "",
+        "left": "Лівий клік",
+        "right": "Правий клік",
+        "shift": "",
+        "middle": ""
+      },
+      "keyboardHint": "",
+      "stack_one": "",
+      "stack_few": "",
+      "stack_many": "",
+      "stack_other": "",
+      "itemCount_one": "",
+      "itemCount_few": "",
+      "itemCount_many": "",
+      "itemCount_other": ""
     },
     "visualPanel": {
       "title": "Напрямок і світ",
@@ -526,9 +629,23 @@
       "lookingUp": "Дивиться вгору",
       "lookingDown": "Дивиться вниз",
       "lookingStraight": "Дивиться прямо",
+      "directions": {
+        "n": "",
+        "ne": "",
+        "e": "",
+        "se": "",
+        "s": "",
+        "sw": "",
+        "w": "",
+        "nw": ""
+      },
+      "dimensions": {
+        "overworld": "",
+        "the_nether": "",
+        "the_end": ""
+      },
       "worldInfo": "Інформація про світ",
       "dimension": "Вимір",
-      "biome": "Біом",
       "offline": "Бот відключено. Візуальні дані доступні лише при підключенні бота."
     },
     "actionsPanel": {
@@ -537,10 +654,13 @@
       "rightClick": "Правий клік",
       "leftClickDescription": "Атакувати сутність або зламати блок",
       "rightClickDescription": "Використати предмет або взаємодіяти",
+      "clickError": "",
       "offline": "Бот відключено. Дії доступні лише коли бот підключений."
     },
     "movementPanel": {
       "updateServer": "",
+      "movementError": "",
+      "rotationError": "",
       "title": "Управління рухом",
       "movement": "Рух (WASD)",
       "forward": "Рухатися вперед (W)",
@@ -556,12 +676,12 @@
       "lookDown": "Дивитися вниз",
       "lookLeft": "Дивитися ліворуч",
       "lookRight": "Дивитися праворуч",
-      "offline": "Бот відключено. Управління рухом доступно лише коли бот підключений."
+      "offline": "Бот відключено. Управління рухом доступно лише коли бот підключений.",
+      "modifiers": ""
     },
     "dialogPanel": {
       "title": "Діалог сервера",
       "noDialog": "Зараз діалог сервера не відображається.",
-      "dialogType": "Тип",
       "dialogId": "ID діалогу",
       "notice": "Повідомлення",
       "confirmation": "Підтвердження",
@@ -569,12 +689,51 @@
       "serverLinks": "Посилання сервера",
       "dialogList": "Список діалогів",
       "unknownType": "Невідомо",
+      "submitError": "",
       "dismiss": "Закрити",
       "submit": "Відправити",
       "offline": "Бот відключено. Діалоги доступні лише коли бот підключений."
     },
+    "filterLabel": "",
+    "filterAll": "Усе",
+    "noBotsInState": "",
+    "displayState": {
+      "connected": "Підключено",
+      "starting": "Запуск",
+      "retrying": "Повторна спроба",
+      "failed": "Помилка",
+      "stopping": "Зупиняється",
+      "stopped": "Зупинено"
+    },
+    "detailsToggle": "",
+    "profileId": "",
+    "notice": {
+      "starting": "",
+      "stopped": "",
+      "failed": "",
+      "retrying": "",
+      "dialogOpen": {
+        "title": "",
+        "description": "",
+        "action": ""
+      }
+    },
     "pov": {
       "title": "Вид бота",
+      "watch": "",
+      "stopWatching": "",
+      "watchBot": "",
+      "takeControl": "",
+      "release": "",
+      "fullscreen": "",
+      "detach": "",
+      "offline": "",
+      "connecting": "",
+      "reconnecting": "",
+      "idle": "",
+      "watching": "",
+      "controlling": "",
+      "touchHint": "",
       "touchControlling": "Ви керуєте цим ботом. Натисніть «Release control», щоб припинити.",
       "popupBlocked": "Дозвольте спливні вікна, щоб відкріпити вікно виду бота.",
       "windowTitle": "Вид бота SoulFire",
@@ -586,45 +745,84 @@
       "startError": "Не вдалося запустити вид бота.",
       "releaseHint": "Натисніть {{shortcut}}, щоб звільнити клавіатуру й мишу.",
       "captureHint": "Натисніть на вид і дозвольте захоплення клавіатури та миші.",
+      "capturing": "",
+      "captureCooldown": "",
+      "captureTimeout": "",
       "audioWaiting": "Очікування підключення виду бота.",
       "audioWatchFirst": "Почніть спостерігати за ботом, щоб використовувати звук.",
       "audioUpdateServer": "Оновіть сервер, щоб використовувати звук у виді бота.",
       "muteAudio": "Вимкнути звук",
       "unmuteAudio": "Увімкнути звук",
       "audioStarting": "Запуск звуку...",
-      "mute": "Без звуку",
-      "unmute": "Зі звуком",
+      "mute": "Вимкнути звук",
+      "unmute": "Увімкнути звук",
       "audio": "Звук",
       "audioUnavailable": "Звук недоступний",
       "volume": "Гучність виду бота",
-      "reconnect": "Перепідключитися",
+      "reconnect": "",
       "showWindow": "Показати вікно виду бота",
       "attachWindow": "Прикріпити вікно виду бота",
       "touch": {
         "jump": "Стрибок",
-        "sneak": "Скрадатися",
+        "sneak": "Крастися",
         "attack": "Атака",
         "use": "Використати",
         "inventory": "Інвентар",
         "keyboard": "Клавіатура",
         "closeMenu": "Закрити меню"
       },
-      "needsServer": "Для виду бота потрібен підключений сервер SoulFire."
+      "needsServer": "Для виду бота потрібен підключений сервер SoulFire.",
+      "connectTimeout": "",
+      "reconnectFailed": "",
+      "inputUpdateServer": "",
+      "inputUnavailable": "",
+      "decoderUnsupported": "",
+      "videoUnsupportedBrowser": "",
+      "audioUnsupportedBrowser": "",
+      "audioDecodeUnsupported": "",
+      "audioBlocked": "",
+      "audioInvalidFrame": "",
+      "streamMetrics": {
+        "title": "",
+        "waitingForVideo": "",
+        "unknown": "",
+        "fps": "",
+        "video": "",
+        "target": "",
+        "decoder": "",
+        "decoderWaitingForKey": "",
+        "keyframes": ""
+      },
+      "step": {
+        "online": "",
+        "queued": "",
+        "starting": "",
+        "joining": "",
+        "retrying": "",
+        "failed": "",
+        "stopping": "",
+        "stopped": ""
+      }
+    },
+    "detail": {
+      "title": "Деталі бота",
+      "close": "",
+      "open": "",
+      "actions": "Дії",
+      "missing": "",
+      "since": "",
+      "type": "Тип",
+      "ping": "",
+      "health": "Здоровʼя",
+      "food": "Їжа",
+      "position": "",
+      "lastError": "",
+      "activity": ""
     }
   },
   "metrics": {
     "empty": {
       "noData": "Немає даних"
-    },
-    "botsOnline": {
-      "title": "Підключені боти",
-      "online": "Підключено",
-      "total": "Всього"
-    },
-    "packets": {
-      "title": "Пакети / Секунда",
-      "sent": "Відправлено/с",
-      "received": "Отримано/с"
     },
     "bandwidth": {
       "title": "Пропускна здатність",
@@ -636,32 +834,11 @@
       "avg": "Сер. (мс)",
       "max": "Макс. (мс)"
     },
-    "healthFood": {
-      "title": "Здоровʼя / Їжа",
-      "health": "Сер. здоровʼя",
-      "food": "Сер. їжа"
-    },
-    "chunksEntities": {
-      "title": "Чанки / Сутності",
-      "chunks": "Чанки",
-      "entities": "Сутності"
-    },
-    "connections": {
-      "title": "Події зʼєднання",
-      "connections": "Зʼєднання",
-      "disconnections": "Відʼєднання"
-    },
-    "healthDistribution": {
-      "title": "Розподіл здоровʼя",
-      "bots": "Боти"
-    },
     "dimensions": {
-      "title": "Виміри",
-      "bots": "Боти"
+      "title": "Виміри"
     },
     "gameModes": {
-      "title": "Режими гри",
-      "bots": "Боти"
+      "title": "Режими гри"
     },
     "positions": {
       "title": "Позиції бота (XZ)",
@@ -671,10 +848,8 @@
   "scripts": {
     "title": "Візуальні скрипти",
     "description": "Створюйте автоматизаційні скрипти за допомогою візуального редактора на основі вузлів.",
-    "experimentalTitle": "Експериментальна функція",
-    "experimentalWarning": "Ця функція є експериментальною. Майбутні оновлення можуть порушити існуючі скрипти. Використовуйте з обережністю.",
     "createScript": "Створити скрипт",
-    "createScriptTitle": "Створити новий скрипт",
+    "createScriptTitle": "Створити скрипт",
     "createScriptDescription": "Створіть новий візуальний скрипт для цього екземпляра. Скрипти можуть автоматизувати дії бота та реагувати на події.",
     "scriptName": "Назва скрипта",
     "scriptNamePlaceholder": "Введіть назву скрипта...",
@@ -685,11 +860,23 @@
     "createError": "Не вдалося створити скрипт",
     "noScripts": "Скриптів ще немає",
     "noScriptsDescription": "Створіть свій перший скрипт для автоматизації дій бота за допомогою візуального редактора на основі вузлів.",
-    "createFirstScript": "Створити скрипт",
-    "running": "Працює",
+    "running": "",
     "paused": "Призупинено",
-    "nodes": "вузли",
     "noDescription": "Немає опису",
+    "edited": "",
+    "searchPlaceholder": "",
+    "filterLabel": "",
+    "filter": {
+      "all": "Усе",
+      "on": "",
+      "off": "Призупинено"
+    },
+    "sort": {
+      "label": "",
+      "edited": "",
+      "name": "Назва"
+    },
+    "noMatches": "",
     "edit": "Редагувати",
     "pause": "Призупинити",
     "pauseSuccess": "Скрипт призупинено",
@@ -702,18 +889,17 @@
     "deleteError": "Не вдалося видалити скрипт",
     "saveSuccess": "Скрипт успішно збережено",
     "saveError": "Не вдалося зберегти скрипт",
-    "activateSuccess": "Скрипт активовано",
-    "activateError": "Не вдалося активувати скрипт",
-    "deactivateSuccess": "Скрипт деактивовано",
+    "activateSuccess": "Скрипт відновлено",
+    "activateError": "Не вдалося відновити скрипт",
+    "deactivateSuccess": "Скрипт призупинено",
     "untitledScript": "Скрипт без назви",
     "saveFirstBeforeActivating": "Спочатку збережіть скрипт перед активацією",
     "activating": "Активується скрипт...",
-    "activated": "Скрипт активовано",
+    "activated": "Скрипт відновлено",
     "executionCompleted": "Скрипт завершено",
-    "executionCompletedSuccess": "Скрипт успішно завершено",
-    "deactivated": "Скрипт деактивовано",
+    "executionCompletedSuccess": "Скрипт завершено",
+    "deactivated": "Скрипт призупинено",
     "deactivatedByUser": "Скрипт деактивовано користувачем",
-    "executionFailed": "Помилка виконання скрипта",
     "executionError": "Помилка виконання: {{error}}",
     "monitoringError": "",
     "monitoringDisconnected": "",
@@ -740,15 +926,17 @@
         "pauseTooltip": "Призупинити виконання скрипта",
         "unsaved": "Незбережено",
         "unsavedChanges": "Незбережені зміни",
-        "clearCanvas": "Очистити полотно",
-        "zoomIn": "Збільшити",
-        "zoomOut": "Зменшити",
-        "fit": "Підігнати",
         "export": "Експортувати скрипт",
         "import": "Імпортувати скрипт",
         "exportSuccess": "Скрипт успішно експортовано",
         "importSuccess": "Скрипт успішно імпортовано",
-        "importError": "Не вдалося імпортувати скрипт"
+        "importError": "Не вдалося імпортувати скрипт",
+        "resumeBlocked": "",
+        "undo": "",
+        "redo": "",
+        "resumeSaveFirst": "",
+        "resumeNeedsTrigger": "",
+        "scriptName": "Назва скрипта"
       },
       "palette": {
         "title": "Палітра вузлів",
@@ -760,6 +948,12 @@
         "title": "Логи виконання",
         "clearTitle": "Очистити логи",
         "noLogs": "Логів ще немає. Запустіть скрипт, щоб побачити логи виконання.",
+        "levels": {
+          "debug": "",
+          "info": "",
+          "warn": "",
+          "error": "Помилка"
+        },
         "entries_one": "{{count}} запис",
         "entries_few": "{{count}} записи",
         "entries_many": "{{count}} записів",
@@ -775,25 +969,44 @@
         "unmute": "Увімкнути звук",
         "showPreview": "Показати перегляд",
         "hidePreview": "Сховати перегляд",
+        "openGroup": "",
+        "ungroup": "",
         "delete": "Видалити"
+      },
+      "connection": {
+        "self": "",
+        "execution": "",
+        "type": ""
       },
       "node": {
         "expand": "Розгорнути вузол",
         "collapse": "Згорнути вузол",
-        "avgTime": "Середній час виконання: {{avg}} мс (останні запуски: {{count}})",
-        "preview": "Попередній перегляд"
+        "avgTimeBadge": "",
+        "preview": "Попередній перегляд",
+        "muted": "",
+        "avgDuration_one": "",
+        "avgDuration_few": "",
+        "avgDuration_many": "",
+        "avgDuration_other": ""
       },
       "debug": {
         "copyValue": "Копіювати поточне значення",
         "clearHistory": "Очистити історію",
         "current": "Поточне ({{time}}):",
-        "noValue": "Значення ще не отримано"
+        "noValue": "Значення ще не отримано",
+        "input": "",
+        "output": "",
+        "history_one": "",
+        "history_few": "",
+        "history_many": "",
+        "history_other": ""
       },
       "edge": {
         "direction": "Напрямок ребра"
       },
       "note": {
-        "placeholder": "Напишіть нотатку..."
+        "placeholder": "Напишіть нотатку...",
+        "contentLabel": ""
       },
       "complexity": {
         "title": "Оцінка складності скрипта"
@@ -801,6 +1014,7 @@
       "group": {
         "returnToRoot": "Повернутись до кореня (Tab)",
         "root": "Корінь",
+        "defaultLabel": "",
         "exitHint": "Натисніть <key>Tab</key>, щоб вийти",
         "editHint": "Двічі клацніть, щоб редагувати",
         "noInputs": "Входи не визначено",
@@ -811,7 +1025,7 @@
         "searchPlaceholder": "Пошук вузлів...",
         "noResults": "Вузлів не знайдено",
         "noResultsDescription": "Спробуйте інший пошуковий запит.",
-        "navigate": "Навігація",
+        "navigate": "",
         "select": "Enter — вибрати",
         "close": "Esc — закрити"
       },
@@ -860,6 +1074,7 @@
         "mockInputs": "Тестові вхідні дані",
         "valuePlaceholder": "Значення {{type}}",
         "start": "Почати суху перевірку",
+        "button": "Скрипт сухої перевірки",
         "stats_one": "",
         "stats_few": "",
         "stats_many": "",
@@ -891,6 +1106,143 @@
         "empty": "Немає вхідних значень",
         "title": "Множинний вхід: приймає кілька з'єднань",
         "connectTo": "Підключіть значення до {{label}}"
+      },
+      "shortcuts": {
+        "title": "",
+        "description": "",
+        "mouse": {
+          "drag": "",
+          "rightClick": ""
+        },
+        "actions": {
+          "quickAdd": "",
+          "quickAddAtCursor": "",
+          "selectAll": "",
+          "deselectAll": "",
+          "selectLinked": "",
+          "selectUpstream": "",
+          "selectDownstream": "",
+          "selectSimilar": "",
+          "duplicate": "",
+          "copy": "",
+          "paste": "",
+          "delete": "",
+          "rename": "",
+          "mute": "",
+          "collapse": "",
+          "hideSockets": "",
+          "preview": "",
+          "group": "",
+          "ungroup": "",
+          "enterGroup": "",
+          "frame": "",
+          "align": "",
+          "distribute": "",
+          "cutLinks": "",
+          "reroute": "",
+          "undo": "",
+          "redo": ""
+        }
+      },
+      "unsavedDialog": {
+        "title": "",
+        "description": "",
+        "stay": "",
+        "leave": ""
+      },
+      "layoutNodes": {
+        "category": {
+          "name": "",
+          "description": ""
+        },
+        "reroute": {
+          "label": "",
+          "description": ""
+        },
+        "frame": {
+          "label": "",
+          "description": ""
+        },
+        "group": {
+          "label": "",
+          "description": ""
+        },
+        "groupInput": {
+          "label": "",
+          "description": ""
+        },
+        "groupOutput": {
+          "label": "",
+          "description": ""
+        },
+        "debug": {
+          "label": "",
+          "description": ""
+        },
+        "note": {
+          "label": "",
+          "description": ""
+        }
+      }
+    },
+    "lifecycle": {
+      "title": "",
+      "saved": {
+        "term": "",
+        "description": ""
+      },
+      "on": {
+        "term": "",
+        "description": ""
+      },
+      "run": {
+        "term": "",
+        "description": ""
+      },
+      "test": {
+        "term": "Скрипт сухої перевірки",
+        "description": ""
+      }
+    },
+    "firstUse": {
+      "title": "",
+      "description": "",
+      "trigger": "",
+      "browse": "",
+      "template": "",
+      "connectHint": ""
+    },
+    "health": {
+      "title": "",
+      "description": "",
+      "empty": "",
+      "ok": "",
+      "noProblems": "",
+      "errors_one": "",
+      "errors_few": "",
+      "errors_many": "",
+      "errors_other": "",
+      "warnings_one": "",
+      "warnings_few": "",
+      "warnings_many": "",
+      "warnings_other": ""
+    },
+    "templates": {
+      "greet-on-join": {
+        "title": "",
+        "description": ""
+      },
+      "respawn-on-death": {
+        "title": "",
+        "description": ""
+      },
+      "reply-to-chat": {
+        "title": "",
+        "description": ""
+      },
+      "health-report": {
+        "title": "",
+        "description": ""
       }
     },
     "deleteDialog": {
@@ -898,10 +1250,749 @@
       "description": "Це назавжди видалить «{{name}}». Скасувати це неможливо.",
       "descriptionUnnamed": "Це назавжди видалить скрипт. Скасувати це неможливо."
     },
-    "executionStats": "Статистика виконання: виконано вузлів {{executed}}/{{max}}"
+    "executionStats": "Статистика виконання: виконано вузлів {{executed}}/{{max}}",
+    "empty": {
+      "title": "",
+      "description": ""
+    },
+    "nodes_one": "",
+    "nodes_few": "",
+    "nodes_many": "",
+    "nodes_other": ""
   },
   "metadataValidation": {
     "invalidNamespace": "",
     "invalidKey": ""
+  },
+  "providers": {
+    "provider": "",
+    "action": "Дія",
+    "product": "",
+    "protocol": "",
+    "progress": "",
+    "openShop": "",
+    "connectionHelp": "",
+    "openCheckout": "",
+    "createAccount": "",
+    "connectBuy": "",
+    "connectImport": "",
+    "connect": "Підключитися",
+    "back": "Назад",
+    "allProvidersBack": "",
+    "reviewOrder": "",
+    "refresh": "",
+    "done": "",
+    "buyMore": "",
+    "affiliateDisclosure": "",
+    "accountsDescription": "",
+    "proxiesDescription": "",
+    "accountFileImport": "",
+    "proxyFileImport": "",
+    "allProviders": "",
+    "demo": "",
+    "filterLabel": "",
+    "filters": {
+      "all": "Усе",
+      "buy": "",
+      "import": "",
+      "checkout": ""
+    },
+    "capabilityShort": {
+      "buy": "",
+      "import": "",
+      "recover": "",
+      "checkout": ""
+    },
+    "capability": {
+      "buy": "",
+      "import": "",
+      "recover": ""
+    },
+    "inSoulFire": "",
+    "youNeed": "",
+    "requirement": {
+      "apiKey": "",
+      "proxyLogin": "",
+      "accountSign": "",
+      "orderId": "",
+      "subaccountId": "",
+      "balance": ""
+    },
+    "listedOffer": "",
+    "tags": {
+      "residential": "",
+      "datacenter": "",
+      "isp": "",
+      "ipv6": "",
+      "mobile": "",
+      "freeTier": "",
+      "cookieAccounts": "",
+      "fullAccess": "",
+      "instantDelivery": "",
+      "marketplace": ""
+    },
+    "catalog": {
+      "webshare": {
+        "summary": ""
+      },
+      "proxy-seller": {
+        "summary": "",
+        "offer": ""
+      },
+      "proxyscrape": {
+        "summary": ""
+      },
+      "iproyal": {
+        "summary": ""
+      },
+      "decodo": {
+        "summary": ""
+      },
+      "oxylabs": {
+        "summary": ""
+      },
+      "thordata": {
+        "summary": "",
+        "offer": ""
+      },
+      "bright-data": {
+        "summary": ""
+      },
+      "legionproxy": {
+        "summary": ""
+      },
+      "plainproxies": {
+        "summary": ""
+      },
+      "flameproxies": {
+        "summary": ""
+      },
+      "flashproxy": {
+        "summary": ""
+      },
+      "loopway": {
+        "summary": ""
+      },
+      "serpproxies": {
+        "summary": ""
+      },
+      "ravealts": {
+        "summary": "",
+        "offer": ""
+      },
+      "fernan": {
+        "summary": "",
+        "offer": ""
+      },
+      "localts": {
+        "summary": "",
+        "offer": ""
+      },
+      "alts-fast": {
+        "summary": "",
+        "offer": ""
+      },
+      "kynoselling": {
+        "summary": "",
+        "offer": ""
+      },
+      "g2g": {
+        "summary": ""
+      },
+      "shibamc": {
+        "summary": ""
+      },
+      "nicealts": {
+        "summary": ""
+      }
+    },
+    "steps": {
+      "connect": "Підключитися",
+      "choose": "",
+      "review": "",
+      "import": ""
+    },
+    "noAccountTitle": "",
+    "noAccountBody": "",
+    "modeBuy": "",
+    "modeRecover": "",
+    "recentOrders": "",
+    "noRecentOrders": "",
+    "orderId": "",
+    "loadOrder": "",
+    "importFormat": "",
+    "checkDelivery": "",
+    "balance": "",
+    "balanceAfter": "",
+    "total": "Всього",
+    "unitPrice": "",
+    "outOfStock": "",
+    "onCooldown": "",
+    "noProducts": "",
+    "liveCatalog": "",
+    "lowBalanceTitle": "",
+    "lowBalanceBody": "",
+    "addFunds": "",
+    "purchaseComplete": "",
+    "orderLoaded": "",
+    "placedRefresh": "",
+    "uncertainTitle": "",
+    "checkOrders": "",
+    "referralCode": "",
+    "noCode": "Відсутньо",
+    "removeCode": "",
+    "showValue": "",
+    "hideValue": "",
+    "decrease": "",
+    "increase": "",
+    "copyLabel": "",
+    "importExisting": "",
+    "buyWithBalance": "",
+    "direct": "",
+    "backbone": "",
+    "webshareBackboneHint": "",
+    "sharedDatacenter": "",
+    "dedicatedDatacenter": "",
+    "proxyscrapeCredentials": "",
+    "fields": {
+      "apiKey": "",
+      "username": "",
+      "password": "",
+      "resourceId": "",
+      "sign": "",
+      "limit": "",
+      "country": ""
+    },
+    "resourceHelp": {
+      "proxyscrape": "",
+      "iproyal": "",
+      "oxylabs": ""
+    },
+    "scope": {
+      "webshare": "",
+      "proxy-seller": "",
+      "proxyscrape": "",
+      "iproyal": "",
+      "decodo": "",
+      "oxylabs": "",
+      "thordata": ""
+    },
+    "continue": "",
+    "loadProxies": "",
+    "alreadyImported": "",
+    "orderCountry": "",
+    "quantity": "",
+    "coupon": "",
+    "sellerPurchaseHelp": "",
+    "checkPrice": "",
+    "purchase": "",
+    "period": "",
+    "oneMonth": "",
+    "orderCreatedTitle": "",
+    "orderCreated": "",
+    "optionalOrderId": "",
+    "optionalOrderHelp": "",
+    "purchaseUncertain": "",
+    "keyPrivacy": "",
+    "errors": {
+      "network": "",
+      "authentication": "",
+      "rejected": "",
+      "response": "",
+      "empty": "",
+      "limit": "",
+      "priceChanged": "",
+      "save": ""
+    },
+    "proxy": {
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": ""
+      }
+    },
+    "sellerBuy": {
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      }
+    },
+    "localts": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "keyHelp": "",
+      "credits": "",
+      "priceStock": "",
+      "perAccount": "",
+      "discountTier": "",
+      "reviewNote": "",
+      "purchase": "",
+      "purchased": "",
+      "cookieTokens": "",
+      "packagingTitle": "",
+      "packagingBody": "",
+      "refundedTitle": "",
+      "refundedBody": "",
+      "quantityHelp": "",
+      "access": {
+        "fullAccess": "",
+        "nonFullAccess": ""
+      },
+      "orderStatus_one": "",
+      "orderStatus_few": "",
+      "orderStatus_many": "",
+      "orderStatus_other": ""
+    },
+    "fernan": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "keyHelp": "",
+      "perAccount": "",
+      "listedTotal": "",
+      "referralHelp": "",
+      "total": "",
+      "paid": "",
+      "limit_one": "",
+      "limit_few": "",
+      "limit_many": "",
+      "limit_other": "",
+      "purchase_one": "",
+      "purchase_few": "",
+      "purchase_many": "",
+      "purchase_other": "",
+      "delivered_one": "",
+      "delivered_few": "",
+      "delivered_many": "",
+      "delivered_other": ""
+    },
+    "keyPrivacySaved": "",
+    "forgetKey": "",
+    "altsmc": {
+      "description": "",
+      "steps": {
+        "connect": "Підключитися",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "keyHelp": "",
+      "createKey": "",
+      "perAccount": "",
+      "bulkTier": "",
+      "estimate": "",
+      "getQuote": "",
+      "newQuote": "",
+      "discounts": "",
+      "quoteExpired": "",
+      "pay": "",
+      "retryPay": "",
+      "notPlaced": "",
+      "topUp": "",
+      "status": {
+        "processing": "",
+        "completed": "",
+        "partially_refunded": "",
+        "refunded": "",
+        "failed": "Помилка"
+      },
+      "orderPage": "",
+      "processingTitle": "",
+      "orderPlaced": "",
+      "processingBody": "",
+      "processingStopped": "",
+      "refundedTitle": "",
+      "refundedBody": "",
+      "failedTitle": "",
+      "failedBody": "",
+      "secureTitle": "",
+      "secureStep1": "",
+      "secureStep2": "",
+      "secureStep3": "",
+      "secureStep3Manual": "",
+      "openSecure": "",
+      "copyAll": "",
+      "signIn": "",
+      "warrantyUntil": "",
+      "deliveredAccounts": "",
+      "noItems": "",
+      "fields": {
+        "email": "Електронна пошта",
+        "password": "Пароль",
+        "recoveryCode": "",
+        "recoveryEmail": ""
+      },
+      "twoFactor": "",
+      "codeInbox": "",
+      "withRequestId": "",
+      "errors": {
+        "INVALID_INPUT": "",
+        "INVALID_REFERRAL": "",
+        "UNSUPPORTED_FORMAT": "",
+        "QUOTE_EXPIRED": "",
+        "PRICE_CHANGED": "",
+        "OUT_OF_STOCK": "",
+        "INSUFFICIENT_BALANCE": "",
+        "IDEMPOTENCY_CONFLICT": "",
+        "QUANTITY_LIMIT": "",
+        "INVALID_API_KEY": "",
+        "INSUFFICIENT_SCOPE": "",
+        "FORBIDDEN": "",
+        "NOT_FOUND": "",
+        "INTERNAL_ERROR": "",
+        "UNAVAILABLE": "",
+        "other": "",
+        "RATE_LIMITED_one": "",
+        "RATE_LIMITED_few": "",
+        "RATE_LIMITED_many": "",
+        "RATE_LIMITED_other": ""
+      },
+      "quoteHolds_one": "",
+      "quoteHolds_few": "",
+      "quoteHolds_many": "",
+      "quoteHolds_other": "",
+      "orderLine_one": "",
+      "orderLine_few": "",
+      "orderLine_many": "",
+      "orderLine_other": "",
+      "partialBody_one": "",
+      "partialBody_few": "",
+      "partialBody_many": "",
+      "partialBody_other": ""
+    },
+    "nicealts": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": "",
+        "importCookies": ""
+      },
+      "keyHelp": "",
+      "findKey": "",
+      "credits": "",
+      "priceStock": "",
+      "perAccount": "",
+      "groups": {
+        "hypixelUnbanned": "",
+        "donutSmp": "",
+        "banned": ""
+      },
+      "products": {
+        "1": "",
+        "2": "",
+        "3": "",
+        "9": "",
+        "10": "",
+        "11": "",
+        "5": "",
+        "4": "",
+        "6": ""
+      },
+      "cookies": "",
+      "cookieHelp": "",
+      "cookiePending": "",
+      "downloadCookies": "",
+      "reviewNote": "",
+      "purchase": "",
+      "purchased": "",
+      "cooldown": "",
+      "refunded": "",
+      "historyHelp": "",
+      "formatHelp": "",
+      "errors": {
+        "balance": "",
+        "forbidden": "",
+        "outOfStock": "",
+        "rateLimited_one": "",
+        "rateLimited_few": "",
+        "rateLimited_many": "",
+        "rateLimited_other": ""
+      },
+      "delivered_one": "",
+      "delivered_few": "",
+      "delivered_many": "",
+      "delivered_other": ""
+    },
+    "ravealts": {
+      "price": "",
+      "restockSoon": ""
+    },
+    "importAccounts_one": "",
+    "importAccounts_few": "",
+    "importAccounts_many": "",
+    "importAccounts_other": "",
+    "inStock_one": "",
+    "inStock_few": "",
+    "inStock_many": "",
+    "inStock_other": "",
+    "previewMore_one": "",
+    "previewMore_few": "",
+    "previewMore_many": "",
+    "previewMore_other": "",
+    "preview_one": "",
+    "preview_few": "",
+    "preview_many": "",
+    "preview_other": "",
+    "importProxies_one": "",
+    "importProxies_few": "",
+    "importProxies_many": "",
+    "importProxies_other": ""
+  },
+  "fleet": {
+    "headline": {
+      "noneRunning_one": "",
+      "noneRunning_few": "",
+      "noneRunning_many": "",
+      "noneRunning_other": "",
+      "allConnected_one": "",
+      "allConnected_few": "",
+      "allConnected_many": "",
+      "allConnected_other": "",
+      "partial_one": "",
+      "partial_few": "",
+      "partial_many": "",
+      "partial_other": "",
+      "connecting_one": "",
+      "connecting_few": "",
+      "connecting_many": "",
+      "connecting_other": ""
+    },
+    "state": {
+      "connected": "підключено",
+      "starting": "",
+      "retrying": "",
+      "failed": "",
+      "stopping": "",
+      "stopped": ""
+    },
+    "attention": "",
+    "groupTitle": {
+      "failed_one": "",
+      "failed_few": "",
+      "failed_many": "",
+      "failed_other": "",
+      "retrying_one": "",
+      "retrying_few": "",
+      "retrying_many": "",
+      "retrying_other": ""
+    },
+    "kind": {
+      "unreachable": {
+        "title": "",
+        "description": ""
+      },
+      "onlineAuth": {
+        "title": "",
+        "description": ""
+      },
+      "account": {
+        "title": "",
+        "description": ""
+      },
+      "blocked": {
+        "title": "",
+        "description": ""
+      },
+      "throttled": {
+        "title": "",
+        "description": ""
+      },
+      "version": {
+        "title": "",
+        "description": ""
+      },
+      "proxy": {
+        "title": "",
+        "description": ""
+      },
+      "other": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "fix": {
+      "checkServer": "",
+      "slowDown": "",
+      "accounts": "",
+      "proxies": ""
+    },
+    "restartError": "",
+    "startHint": "",
+    "startHintNoPermission": "",
+    "summary": {
+      "connected": "",
+      "noAttention": "",
+      "ping": "",
+      "attention_one": "",
+      "attention_few": "",
+      "attention_many": "",
+      "attention_other": ""
+    },
+    "restartGroup_one": "",
+    "restartGroup_few": "",
+    "restartGroup_many": "",
+    "restartGroup_other": "",
+    "restartRequested_one": "",
+    "restartRequested_few": "",
+    "restartRequested_many": "",
+    "restartRequested_other": "",
+    "namesMore_one": "",
+    "namesMore_few": "",
+    "namesMore_many": "",
+    "namesMore_other": "",
+    "connectingHint_one": "",
+    "connectingHint_few": "",
+    "connectingHint_many": "",
+    "connectingHint_other": ""
+  },
+  "setup": {
+    "title": "",
+    "description": "",
+    "later": "",
+    "optional": "Необовʼязково",
+    "continue": "",
+    "stepDone": "",
+    "noPermission": "",
+    "expert": "",
+    "expertLink": "Відкрити всі налаштування",
+    "server": {
+      "title": "",
+      "description": "",
+      "summary": "",
+      "versionHint": ""
+    },
+    "accounts": {
+      "title": "",
+      "description": "",
+      "summaryEmpty": "",
+      "offline": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "existing": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "provider": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "summary_one": "",
+      "summary_few": "",
+      "summary_many": "",
+      "summary_other": ""
+    },
+    "proxies": {
+      "title": "",
+      "description": "",
+      "summaryNone": "",
+      "skip": "",
+      "add": "",
+      "provider": "",
+      "summary_one": "",
+      "summary_few": "",
+      "summary_many": "",
+      "summary_other": ""
+    },
+    "start": {
+      "title": "",
+      "summary": "",
+      "reviewServer": "",
+      "reviewVersion": "",
+      "reviewAccounts": "Акаунти",
+      "reviewProxies": "Проксі",
+      "defaultAddress": "",
+      "needAccounts": "",
+      "count": "",
+      "help": "",
+      "addAccounts": "",
+      "error": "",
+      "noneStarted": "",
+      "action_one": "Запустити {{count}} бота",
+      "action_few": "Запустити {{count}} боти",
+      "action_many": "Запустити {{count}} ботів",
+      "action_other": "Запустити {{count}} ботів",
+      "countLimit_one": "",
+      "countLimit_few": "",
+      "countLimit_many": "",
+      "countLimit_other": "",
+      "countInvalid_one": "",
+      "countInvalid_few": "",
+      "countInvalid_many": "",
+      "countInvalid_other": "",
+      "useAll_one": "",
+      "useAll_few": "",
+      "useAll_many": "",
+      "useAll_other": ""
+    },
+    "connecting": {
+      "title": "",
+      "description": "",
+      "seeStatus": ""
+    },
+    "connected": {
+      "title": "",
+      "description": "",
+      "open": "",
+      "done": ""
+    },
+    "backToSetup": ""
   }
 }

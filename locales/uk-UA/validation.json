@@ -33,7 +33,12 @@
   "url": "Введіть дійсну URL-адресу.",
   "jwt": "Введіть дійсний токен.",
   "emailTooLong": "Використовуйте не більше ніж 255 символів.",
-  "jarSource": "Виберіть офіційний сервер або власний jar.",
   "generationMode": "Виберіть, що робити з наявними акаунтами.",
-  "userRole": "Виберіть роль."
+  "userRole": "Виберіть роль.",
+  "serverUrl": "",
+  "pattern": "",
+  "minLength_one": "",
+  "minLength_few": "",
+  "minLength_many": "",
+  "minLength_other": ""
 }

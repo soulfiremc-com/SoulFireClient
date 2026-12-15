@@ -1,4 +1,13 @@
 {
+  "connection": {
+    "checking": "",
+    "connection": "",
+    "authentication": "",
+    "permission": "",
+    "unexpected": "",
+    "rateLimited": "",
+    "emailUnexpected": ""
+  },
   "header": {
     "image": {
       "alt": "SoulFire loqosu"
@@ -11,7 +20,8 @@
     "description": "Qoşulmaq istədiyiniz SoulFire serverinin növünü seçin.",
     "integrated": {
       "title": "İnteqrasiyalı server (lokal)",
-      "description": "Bu cihazda SoulFire serveri işə salır. Quraşdırma avtomatikdir. Bu seçim masaüstü və ya Android tətbiqini tələb edir."
+      "description": "Bu cihazda SoulFire serveri işə salır. Quraşdırma avtomatikdir. Bu seçim masaüstü və ya Android tətbiqini tələb edir.",
+      "webDescription": ""
     },
     "dedicated": {
       "title": "Ayrılmış server (uzaq)",
@@ -19,14 +29,24 @@
     },
     "demo": {
       "title": "Demo server",
-      "description": "Demo məlumatları ilə yalnız oxumaq üçün server təmin edir. SoulFire dəyişiklikləri yadda saxlamır."
+      "description": "Demo məlumatları ilə yalnız oxumaq üçün server təmin edir. SoulFire dəyişiklikləri yadda saxlamır.",
+      "linkDescription": ""
+    },
+    "recommended": "",
+    "path": {
+      "label": "",
+      "app": "",
+      "server": "",
+      "minecraft": ""
+    },
+    "saved": {
+      "title": "",
+      "withAddress": ""
     }
   },
   "integrated": {
-    "preparing": "İnteqrasiyalı serverin başlatmasına hazırlıq...",
     "toast": {
       "loading": "İnteqrasiyalı server başladılır...",
-      "success": "Inteqrasiya olunmuş server {{time}} saniyəyə başladıldı",
       "error": "İnteqrasiyalı serveri başlatmaq mümkün olmadı"
     },
     "retry": "Təkrar cəhd et",
@@ -34,49 +54,38 @@
       "button": "Məlumatları sıfırla",
       "loading": "SoulFire məlumatları sıfırlanır...",
       "success": "SoulFire məlumatları uğurla sıfırlandı. Yenidən başlamağa çalışın.",
-      "error": "SoulFire məlumatlarını sıfırlamaq mümkün olmadı"
+      "error": "SoulFire məlumatlarını sıfırlamaq mümkün olmadı",
+      "confirmTitle": "",
+      "confirmDescription": "",
+      "keep": ""
     },
     "description": "İnteqrasiya olunmuş server kompüterinizdə işləyir. Aşağıda Java işə salma arqumentlərini dəyişə bilərsiniz.",
     "form": {
       "jvmArgs": {
         "title": "JVM arqumentləri",
         "description": "SoulFire üçün Java VM arqumentləri. 4 GB RAM istifadə etmək üçün <bold>-Xmx4G</bold> əlavə edin. Standart olaraq mövcud RAM-ın 25%-i istifadə olunur.",
-        "placeholder": "JVM arqumentlərinizi bura yazın"
+        "placeholder": "JVM arqumentlərinizi bura yazın",
+        "reset": ""
       },
       "back": "Geri",
       "start": "Başla",
       "jar": {
         "title": "Server jar faylı",
-        "official": "Rəsmi",
-        "custom": "Fərdi",
         "officialTitle": "Rəsmi SoulFire serveri",
         "customTitle": "Fərdi server jar faylı",
         "officialDescription": "Uyğun SoulFire buraxılışını yükləyir və yoxlayır.",
         "customDescription": "İdxal edilmiş jar faylını işə salır. SoulFire onu yoxlamır və yeniləmir.",
         "import": "Jar idxal et",
+        "remove": "",
         "importSuccess": "{{name}} idxal edildi",
         "importError": "Fərdi SoulFire jar faylını idxal etmək alınmadı",
         "selectCustomFirst": "Başlamazdan əvvəl fərdi jar idxal edin və seçin.",
         "dialog": {
           "filter": "Java arxivi",
           "title": "SoulFire server jar faylını seçin"
-        }
-      }
-    },
-    "mobile": {
-      "description": "İnteqrasiyalı serveri mobil cihazda işlətmək üçün bir neçə əl addımını tamamlamağınız lazımdır.",
-      "form": {
-        "termuxCommand": {
-          "title": "Termux əmri",
-          "description": "<a>Termux tətbiqini</a> quraşdırın. SoulFire serverini quraşdırmaq üçün bu komandadan Termux-da istifadə edin. Token yaratmaq üçün <copy>generate-token api</copy> işlədin. Sonra tokeni aşağıda daxil edin."
         },
-        "token": {
-          "title": "Token",
-          "description": "Yerli serverdə autentifikasiya üçün token.",
-          "placeholder": "Gizli token"
-        },
-        "back": "Geri",
-        "connect": "Qoşul"
+        "removeError": "",
+        "loadError": ""
       }
     },
     "cancel": "Başlatmanı ləğv et",
@@ -85,15 +94,71 @@
     "autoStart": {
       "title": "Növbəti açılışda avtomatik başlat",
       "description": "SoulFire açıldıqda server seçimini keç və bu ayarları istifadə et."
-    }
+    },
+    "softwareRendering": {
+      "title": "",
+      "description": ""
+    },
+    "title": "",
+    "plan": {
+      "prepare": "",
+      "start": "",
+      "connect": ""
+    },
+    "advanced": {
+      "title": "",
+      "description": ""
+    },
+    "progress": {
+      "label": "",
+      "description": "",
+      "prepare": {
+        "title": "",
+        "description": ""
+      },
+      "start": {
+        "title": "",
+        "description": ""
+      },
+      "connect": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "details": "",
+    "changeSettings": "",
+    "useExisting": "",
+    "failure": {
+      "port-in-use": {
+        "title": "",
+        "description": ""
+      },
+      "out-of-memory": {
+        "title": "",
+        "description": ""
+      },
+      "java": {
+        "title": "",
+        "description": ""
+      },
+      "custom-jar": {
+        "title": "",
+        "description": ""
+      },
+      "download": {
+        "title": "",
+        "description": ""
+      },
+      "unknown": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "failedAttempts_one": "",
+    "failedAttempts_other": ""
   },
   "dedicated": {
     "description": "SoulFire serverinin ünvanını və tokenini daxil edin.",
-    "toast": {
-      "loading": "Serverə qoşulur...",
-      "success": "Serverə qoşuldu",
-      "error": "Serverə qoşulmaq mümkün olmadı"
-    },
     "form": {
       "address": {
         "title": "Ünvan",
@@ -118,11 +183,11 @@
   },
   "emailCode": {
     "description": "Hesabınız varsa, <bold>{{email}}</bold> ünvanına kod göndərdik. Aşağıda daxil edin.",
-    "toast": {
-      "loading": "Kod yoxlanılır...",
-      "success": "Daxil olundu",
-      "error": "Kod yanlışdır"
-    },
+    "checking": "",
+    "invalid": "",
+    "expired": "",
+    "resend": "",
+    "resent": "",
     "back": "Geri"
   },
   "footer": {
@@ -130,5 +195,102 @@
     "preview": "Ön izləmə axtarırsınız?",
     "production": "İstehsalat üçün baxırsınız?",
     "helpTranslate": "SoulFire tərcümə et"
+  },
+  "welcome": {
+    "documentTitle": "",
+    "stepCount": "",
+    "continue": "",
+    "back": "Geri",
+    "skip": "",
+    "goal": {
+      "title": "",
+      "description": "",
+      "automate": {
+        "title": "",
+        "description": ""
+      },
+      "test": {
+        "title": "",
+        "description": ""
+      },
+      "build": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "server": {
+      "title": "",
+      "label": "",
+      "placeholder": "",
+      "description": "",
+      "invalid": "",
+      "thisComputer": "",
+      "rules": {
+        "automate": "",
+        "test": ""
+      }
+    },
+    "accounts": {
+      "title": "",
+      "offline": {
+        "title": "",
+        "description": ""
+      },
+      "microsoft": {
+        "title": "",
+        "description": ""
+      },
+      "count": "",
+      "countInvalid": ""
+    },
+    "review": {
+      "title": {
+        "bots": "",
+        "project": "",
+        "build": ""
+      },
+      "buildDescription": "",
+      "goal": "",
+      "server": "",
+      "accounts": "Hesablar",
+      "microsoftAccounts": "",
+      "createProject": "Dublikat",
+      "retry": "Təkrar cəhd et",
+      "openProject": "",
+      "queued": {
+        "title": "SoulFire-in başlamasını gözləyir",
+        "description": ""
+      },
+      "offlineAccounts_one": "",
+      "offlineAccounts_other": "",
+      "startBots_one": "{{count}} botu başladın",
+      "startBots_other": "{{count}} botu başladın"
+    },
+    "setup": {
+      "project": "",
+      "server": "",
+      "error": {
+        "project": "",
+        "server": "",
+        "accounts": "",
+        "bots": "",
+        "description": ""
+      },
+      "accounts_one": "",
+      "accounts_other": "",
+      "bots_one": "",
+      "bots_other": ""
+    },
+    "rail": {
+      "title": "",
+      "description": "",
+      "readyTitle": "",
+      "readyDescription": "",
+      "running": ""
+    },
+    "connect": {
+      "title": "",
+      "description": ""
+    }
   }
 }

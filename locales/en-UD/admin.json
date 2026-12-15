@@ -1,13 +1,12 @@
 {
   "overview": {
-    "welcome": "{{name}} xʞɔɐq ǝɯoɔlǝM",
     "serverMetrics": {
       "sectionTitle": "sɔᴉɹʇǝɯ ɹǝʌɹǝS",
       "summary": {
         "cpu": "",
         "heapUsed": "pǝsn dɐǝH",
         "threads": "s",
-        "botsOnline": "pǝʇɔǝuuoɔ sʇoԐ",
+        "botsOnline": "",
         "uptime": ""
       },
       "cpuUsage": {
@@ -28,34 +27,33 @@
         "used": "pǝs∩",
         "committed": "pǝʇʇᴉɯɯoↃ",
         "max": "xɐW",
-        "total": "lɐʇo┴",
+        "total": "ןɐʇo⊥",
         "daemon": "uoɯǝɐᗡ",
-        "online": "pǝʇɔǝuuoↃ"
-      }
+        "online": "pǝʇɔǝuuoɔ"
+      },
+      "collecting": "",
+      "peak": ""
     },
-    "instancesChart": {
-      "title": "\u00072\u00065\u00076\u00065\u00072\u00073\u00074\u00073 \u00073\u00073\u00074\u00074\u00073\u00074\u00073\u00074\u0006e\u00065\u00073 \u00073\u00069\u00068\u00074\u00074\u00073 \u00065\u00063\u00065\u00072\u00072\u00065\u00076\u00065",
-      "instances": "sǝɔuɐʇsᴉ",
-      "label": {
-        "state": "\u00045\u00074\u00061\u00074\u00073",
-        "active": "\u00065\u00076\u00069\u00074\u00063\u00041",
-        "stopped": "pǝddo┴S",
-        "other": "\u00072\u00065\u00068\u00065\u00072"
-      }
-    },
-    "usersChart": {
-      "title": "\u00072\u00065\u00076\u00065\u00073\u00026 \u00073\u00073\u00074\u00074\u00073 \u00065\u00063\u00065\u00072\u00072\u00065\u00076\u00065",
+    "stats": {
       "users": "\u00073\u00072\u00065\u00073",
-      "label": {
-        "role": "\u00065\u0006c\u0006f\u00072",
-        "user": "ɹǝs∩",
-        "admin": "uᴉɯp∀",
-        "other": "\u00072\u00065\u00068\u00065\u00072"
-      }
+      "projects": "sǝɔuɐʇsᴉ",
+      "admins_one": "",
+      "admins_other": "",
+      "active_one": "",
+      "active_other": ""
+    },
+    "server": {
+      "running": "",
+      "uptime": "",
+      "cores_one": "",
+      "cores_other": ""
     }
   },
   "users": {
-    "filterPlaceholder": "\u0002e\u0002e\u00047\u00065\u00073 \u00072\u00065\u00074\u00069\u0006c\u00046",
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
     "baseUserDialog": {
       "form": {
         "username": {
@@ -80,6 +78,25 @@
         }
       }
     },
+    "addUser": "ɹǝsn pp∀",
+    "actions": {
+      "edit": "ʇᴉpƎ",
+      "editLabel": "",
+      "impersonate": "\u00065\u00074\u00061\u00074\u00063\u00049",
+      "impersonateLabel": ""
+    },
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
+    "stats": {
+      "total": "\u00073\u00072\u00065\u00073",
+      "admins": "",
+      "users": "",
+      "share": "",
+      "recent": "",
+      "recentDetail": ""
+    },
     "addUserDialog": {
       "title": "\u00072\u00065\u00076\u00065\u00073\u00026 \u00077\u00065\u0006e\u00065",
       "description": "\u00072\u00065\u00076\u00065\u00073\u00026 \u00077\u00065\u0006e\u00065 \u00072\u00065\u00076\u00065\u00068\u00064 \u00065\u00063\u00065\u00072\u00072\u00065\u00076\u00065",
@@ -89,7 +106,7 @@
       }
     },
     "updateUserDialog": {
-      "title": "\u00072\u00065\u00076\u00068\u00064 \u00065\u00075\u00064\u00066\u00072\u00075\u00064\u00075",
+      "title": "ɹǝsn ʇᴉpƎ",
       "description": "\u00072\u00065\u00076\u00068\u00064 \u00075\u00064\u00065\u00069\u00073\u00066 \u00065\u00075\u00064\u00066\u00072\u00075\u00064\u00075",
       "form": {
         "cancel": "˥˥ǝɔuɐↃ",
@@ -109,13 +126,22 @@
     },
     "removeToast": {
       "loading": "\u0002e\u0002e\u00072\u00065\u00073\u00072\u00065\u00064 \u00073\u00072\u00065\u00076\u00065\u00073",
-      "success": "pǝʌoɯǝɹ sɹǝs∩",
-      "error": "sɹǝsn ǝʌoɯǝɹ ʇou plnoↃ"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
     },
     "invalidateToast": {
       "loading": "...ʇno sɹǝsn ƃuᴉuƃᴉS",
-      "success": "ʇno pǝuƃᴉs sɹǝs∩",
-      "error": "ʇno sɹǝsn uƃᴉs ʇou plnoↃ"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
+    },
+    "impersonateToast": {
+      "error": ""
     },
     "table": {
       "username": "ǝɯɐuɹǝs∩",
@@ -137,16 +163,16 @@
       "copyUserId": "ᗡI ɹǝsn ʎdoↃ"
     },
     "removeDialog": {
-      "title_one": "¿ɹǝsn {{count}} ǝʌoɯǝᴚ",
-      "title_other": "¿sɹǝsn {{count}} ǝʌoɯǝᴚ",
       "description": ".sᴉɥʇ opun ʇouuɐɔ no⅄ .ssǝɔɔɐ ɹᴉǝɥʇ puɐ sɹǝsn pǝʇɔǝlǝs ǝɥʇ sǝʇǝlǝp ʎlʇuǝuɐɯɹǝd sᴉɥ┴",
-      "confirm": "sɹǝsn ǝʌoɯǝᴚ"
+      "confirm": "sɹǝsn ǝʌoɯǝᴚ",
+      "title_one": "¿ɹǝsn {{count}} ǝʌoɯǝᴚ",
+      "title_other": "¿sɹǝsn {{count}} ǝʌoɯǝᴚ"
     },
     "invalidateDialog": {
-      "title_one": "¿ɹǝsn {{count}} ʇno uƃᴉS",
-      "title_other": "¿sɹǝsn {{count}} ʇno uƃᴉS",
       "description": ".uᴉɐƃɐ uᴉ uƃᴉs ʇsnɯ ʎǝɥ┴ .sɹǝsn pǝʇɔǝlǝs ǝɥʇ ɟo uǝʞoʇ puɐ uoᴉssǝs ʎɹǝʌǝ spuǝ sᴉɥ┴",
-      "confirm": "sɹǝsn ʇno uƃᴉS"
+      "confirm": "sɹǝsn ʇno uƃᴉS",
+      "title_one": "¿ɹǝsn {{count}} ʇno uƃᴉS",
+      "title_other": "¿sɹǝsn {{count}} ʇno uƃᴉS"
     }
   }
 }

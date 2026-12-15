@@ -1,67 +1,20 @@
 {
   "overview": {
     "logsDescription": "Raakatason instanssin tuloste löytyy täältä, kun haluat tarkastella konsolin yksityiskohtia.",
-    "summary": {
-      "accounts": "Tilillä",
-      "proxies": "Välityspalvelimet",
-      "configured": "{{count}} määritetty",
-      "configuredShort": "Määritetty",
-      "currentRate": "Nykyinen nopeus",
-      "imported": "Tuotu"
-    },
-    "readiness": {
-      "title": "Asetukset",
-      "accounts": "Tilillä",
-      "accountsValue": "{{count}} tuotu {{requested}} pyydetylle botti(boteille)",
-      "proxies": "Välityspalvelimet",
-      "proxiesValue": "{{count}} määritetty",
-      "plugins": "Liitännäiset",
-      "pluginsValue": "{{count}} saatavilla"
-    },
-    "activity": {
-      "title": "Toiminta",
-      "tick": "Tick",
-      "health": "Terveys",
-      "world": "Maailma",
-      "worldValue": "{{chunks}} palasta, {{entities}} entityä",
-      "connections": "Yhteydet",
-      "connectionsValue": "+{{connections}} / -{{disconnections}}",
-      "noDataTitle": "Metrikat",
-      "noDataDescription": "Ei vielä ajonaikaisia metriikoita."
-    },
-    "metricsUnavailable": {
-      "title": "Metrikat",
-      "inactive": "Käynnistä botti keräämään reaaliaikaisia mittareita.",
-      "noPermission": "Sinulla ei ole oikeuksia nähdä bottien metriikoita."
-    },
-    "status": {
-      "ready": "Valmis",
-      "attention": "Vaatii huomiota",
-      "configured": "Määritetty",
-      "optional": "Valinnainen",
-      "available": "Saatavilla",
-      "none": "Ei mitään"
-    },
-    "actions": {
-      "manage": "Hallinnoi",
-      "open": "Avaa"
-    },
-    "spotlight": {
-      "noBots": "Botteja ei ole vielä määritetty.",
-      "idle": "Joutilas, odottaa ohjeita.",
-      "level": "Taso {{level}}"
-    },
     "liveFeed": {
       "title": "Live-feed",
       "empty": "Odotetaan instanssiaktiviteettia...",
+      "emptyBot": "",
       "noPermission": "Sinulla ei ole oikeuksia nähdä live-feediä.",
       "lifecycle": {
         "connecting": "yhdistää",
         "connected": "yhdistetty",
         "spawned": "liittyi peliin",
         "died": "kuoli",
+        "diedWithReason": "",
         "respawned": "syntyi uudelleen",
         "disconnected": "yhteys katkaistu",
+        "disconnectedWithReason": "",
         "unknown": "muutti tilaa"
       },
       "pause": "Tauota",
@@ -79,11 +32,12 @@
         "time": "Aika",
         "bot": "Botti",
         "message": "Viesti"
-      }
+      },
+      "botCount_one": "",
+      "botCount_other": ""
     },
     "bots": {
       "title": "Botit",
-      "viewAll": "Näytä kaikki {{total}} bottia",
       "viewAllShort": "Näytä kaikki",
       "detailsFor": "Botin tiedot {{name}}"
     },
@@ -91,27 +45,47 @@
       "title": "Viimeisimmät toiminnot",
       "viewAll": "Näytä historia",
       "empty": "Ei vielä tallennettua toimintaa.",
-      "noPermission": "Sinulla ei ole oikeuksia nähdä audit-lokia.",
       "types": {
         "executeCommand": "ajoi komennon: {{data}}",
         "botDesiredStateChange": "vaihdettiin botin toivottu tila",
         "botRestart": "käynnisti botit uudelleen",
+        "pluginRpc": "",
         "unknown": "suoritti toiminnon"
       }
     },
     "plugins": {
       "title": "Liitännäiset",
-      "empty": "Yksikään liitännäinen ei raportoi tilastoja vielä.",
-      "noPermission": "Sinulla ei ole oikeuksia nähdä liitännäisten tilastoja.",
       "active": "Aktiivinen",
-      "activeBots": "{{count}} aktiivista bottia",
-      "uptime": "ylös {{time}}"
+      "uptime": "ylös {{time}}",
+      "activeBots_one": "",
+      "activeBots_other": ""
     },
     "detailed": {
       "title": "Tarkat metrikat",
       "composition": "Maailman koostumus"
     },
-    "loadError": "Tietojen lataus epäonnistui."
+    "loadError": "Tietojen lataus epäonnistui.",
+    "stats": {
+      "connected": "Yhdistetty",
+      "traffic": "",
+      "tick": "",
+      "packets": "",
+      "peak": ""
+    },
+    "fleetTimeline": {
+      "title": "",
+      "connected": "",
+      "now": "",
+      "range": "",
+      "underMinute": "",
+      "segmentLabel": "",
+      "openBot": "",
+      "empty": "",
+      "minutes_one": "",
+      "minutes_other": "",
+      "more_one": "",
+      "more_other": ""
+    }
   },
   "proxy": {
     "transport": {
@@ -119,15 +93,41 @@
       "unix": "Unix-pistoke"
     },
     "getProxies": "Proxyjen tarjoajat",
-    "addProxies": "Lisää proxyja",
-    "filterPlaceholder": "Suodata proxyt...",
+    "addProxies": "",
+    "settingsTitle": "",
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
     "listImportToast": {
-      "loading": "Tuodaan proxyja...",
-      "success": "{{count}} proxy tuotu",
-      "error": "Proxyjen tuominen epäonnistui",
-      "noProxies": "Ei proxyja tuotavaksi"
+      "success_one": "",
+      "success_other": "",
+      "skipped_one": "",
+      "skipped_other": "",
+      "duplicates_one": "",
+      "duplicates_other": ""
     },
     "import": {
+      "review": {
+        "title": "",
+        "description": "",
+        "input": "",
+        "importing": "Tuodaan proxyja...",
+        "error": {
+          "connection": "",
+          "authentication": "",
+          "permission": "",
+          "unexpected": ""
+        },
+        "accepted_one": "",
+        "accepted_other": "",
+        "alreadyInProject_one": "",
+        "alreadyInProject_other": "",
+        "rejected_one": "",
+        "rejected_other": "",
+        "confirm_one": "",
+        "confirm_other": ""
+      },
       "proxyType": "Proxy-tyyppi",
       "http": "HTTP",
       "socks4": "SOCKS4",
@@ -140,31 +140,34 @@
     },
     "removeToast": {
       "loading": "Poistetaan proxyja...",
-      "success": "{{count}} proxy poistettu",
-      "error": "Proxyjen poistaminen epäonnistui"
+      "error": "Proxyjen poistaminen epäonnistui",
+      "success_one": "",
+      "success_other": ""
     },
     "checkToast": {
       "loading": "Tarkistetaan proxyja... {{checked}}/{{total}} (Onnistui: {{success}} Epäonnistui: {{failed}})",
-      "success": "{{count}} viallista proxyä poistettu",
       "error": "Proxyjen tarkistus epäonnistui",
-      "successKept": "{{failed}}/{{total}} proxya ei läpäissyt tarkistusta. Yhtään proxya ei poistettu."
+      "success_one": "",
+      "success_other": "",
+      "successKept_one": "",
+      "successKept_other": ""
     },
     "checkDialog": {
       "title": "Tarkista välityspalvelimet",
-      "description": "Olet tarkistamassa {{count}} proxya.",
       "confirm": "Aloita tarkistus",
       "removeFailed": "Poista epäonnistuneet proxyt",
-      "removeFailedHelp": "Proxy voi epäonnistua tilapäisen verkko-ongelman vuoksi. Poista tämä valinta, jos haluat säilyttää kaikki proxyt ja nähdä vain tuloksen."
+      "removeFailedHelp": "Proxy voi epäonnistua tilapäisen verkko-ongelman vuoksi. Poista tämä valinta, jos haluat säilyttää kaikki proxyt ja nähdä vain tuloksen.",
+      "description_one": "",
+      "description_other": ""
     },
-    "invalidFormat": "Virheellinen proxyn muoto",
     "table": {
       "type": "Tyyppi",
+      "unknownType": "Tuntematon",
       "address": "Osoite",
       "username": "Käyttäjätunnus",
       "password": "Salasana",
       "searchAddresses": "Etsi osoitteita...",
-      "searchUsernames": "Etsi käyttäjätunnuksia...",
-      "searchPasswords": "Etsi salasanoja..."
+      "searchUsernames": "Etsi käyttäjätunnuksia..."
     },
     "removeSelectedTooltip": "Poista valitut proxyt",
     "exportSelectedTooltip": "Vie valitut proxyt",
@@ -177,9 +180,10 @@
     },
     "postImportCheckDialog": {
       "title": "Tarkista tuodut proxyt?",
-      "description": "Toit {{count}} proxya. Tarkistetaanko ne nyt?",
       "confirm": "Tarkista välityspalvelimet",
-      "skip": "Ohita"
+      "skip": "Ohita",
+      "description_one": "",
+      "description_other": ""
     },
     "export": {
       "format": "Vientimuoto",
@@ -190,28 +194,55 @@
       "noProxies": "Ei proxyja vietäväksi"
     },
     "removeDialog": {
-      "title_one": "Poistetaanko {{count}} proxy?",
-      "title_other": "Poistetaanko {{count}} proxya?",
       "description": "Tämä poistaa valitut proxyt ja niiden tunnistetiedot tästä instanssista. Tätä ei voi kumota.",
-      "confirm": "Poista proxyt"
+      "confirm": "Poista proxyt",
+      "title_one": "Poistetaanko {{count}} proxy?",
+      "title_other": "Poistetaanko {{count}} proxya?"
+    },
+    "removeSingleDialog": {
+      "title": "",
+      "description": "",
+      "confirm": "Poista välityspalvelin"
     },
     "showPassword": "Näytä salasana",
-    "hidePassword": "Piilota salasana"
+    "hidePassword": "Piilota salasana",
+    "stats": {
+      "total": "Välityspalvelimet",
+      "withLogin": "",
+      "share": ""
+    }
   },
   "account": {
     "getAccounts": "Tilien tarjoajat",
     "addAccounts": "Lisää tilejä",
+    "settingsTitle": "",
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
     "generateAccounts": "Luo tilejä",
-    "filterPlaceholder": "Suodata tilejä...",
     "listImportToast": {
       "loading": "Tuodaan tilejä... {{checked}}/{{total}} (Onnistui: {{success}} Epäonnistui: {{failed}})",
       "allFailed": "Tilien tuominen epäonnistui kokonaan.",
-      "someFailed": "Tuotiin {{count}} tiliä, {{failed}} tilin tuominen epäonnistui.",
-      "noneFailed": "{{count}} tiliä tuotu",
+      "cancelled": "",
       "error": "Tilien tuominen epäonnistui",
-      "noAccounts": "Ei tilejä tuotavaksi"
+      "copyCredentials": "",
+      "noAccounts": "Ei tilejä tuotavaksi",
+      "errorReason": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": ""
+      },
+      "someFailed_one": "",
+      "someFailed_other": "",
+      "noneFailed_one": "",
+      "noneFailed_other": "",
+      "cancelledSaved_one": "",
+      "cancelledSaved_other": "",
+      "errorSaved_one": "",
+      "errorSaved_other": ""
     },
-    "unknownError": "Tuntematon virhe",
     "types": {
       "OFFLINE": "Offline",
       "MICROSOFT_JAVA_CREDENTIALS": "Java (Tunnukset)",
@@ -226,9 +257,18 @@
     "deviceCodeImportToast": {
       "loading": "Tiliä tuodaan...",
       "success": "Tili tuotu",
-      "error": "Tilin tuominen epäonnistui"
+      "error": "Tilin tuominen epäonnistui",
+      "saving": "",
+      "saveError": "",
+      "retrySave": ""
     },
     "generate": {
+      "replaceAllDialog": {
+        "description": "",
+        "confirm": "",
+        "title_one": "",
+        "title_other": ""
+      },
       "title": "Luo offline-tilejä",
       "description": "Luo offline-Java-tilejä omavalintaisella nimi­muodolla.",
       "amount": "Määrä",
@@ -242,12 +282,15 @@
       "submit": "Luo",
       "generating": "Luodaan...",
       "progress": "Luodaan tilejä... {{checked}}/{{total}} (Onnistui: {{success}} Epäonnistui: {{failed}})",
-      "success": "{{count}} tiliä luotu",
       "allFailed": "Yhtään tiliä ei voitu luoda",
       "allExist": "Kaikki käyttäjänimet ovat jo olemassa. Valitse ”Korvaa olemassa olevat” luodaksesi ne uudelleen.",
       "error": "Tilien luonti epäonnistui",
-      "invalidAmount": "Syötä kelvollinen määrä (vähintään 1)",
-      "missingPlaceholder": "Nimimuodossa on oltava %d-paikkamerkki"
+      "amountOutOfRange": "",
+      "missingNameFormat": "",
+      "success_one": "",
+      "success_other": "",
+      "preview_one": "",
+      "preview_other": ""
     },
     "import": {
       "javaEdition": "Java Edition",
@@ -257,25 +300,34 @@
       "microsoftDeviceCode": "Microsoft-laitteen koodi",
       "microsoftRefreshToken": "Microsoft-virkistystunnus",
       "microsoftCookies": "Microsoft-evästeet",
-      "microsoftAccessToken": "Microsoft access token",
+      "microsoftAccessToken": "",
       "theAltening": "TheAltening-tunnus",
       "altProviders": "Vaihtoehtoiset tarjoajat",
       "dialog": {
-        "title": "Tuo {{type}} tilejä",
-        "description": "Liitä tilisi tähän, yksi per rivi"
+        "title": "Tuo {{type}} tilejä"
+      },
+      "demo": "",
+      "format": {
+        "offline": "",
+        "microsoftCredentials": "",
+        "refreshToken": "",
+        "cookies": "",
+        "accessToken": "",
+        "theAltening": ""
       }
     },
     "removeToast": {
       "loading": "Poistetaan tilejä...",
-      "success": "{{count}} tiliä poistettu",
-      "error": "Tilien poistaminen epäonnistui"
+      "error": "Tilien poistaminen epäonnistui",
+      "success_one": "",
+      "success_other": ""
     },
     "table": {
       "type": "Tyyppi",
-      "profileId": "Profiilin tunnus",
+      "profileId": "",
       "lastKnownName": "Käyttäjätunnus",
       "searchProfileIds": "Etsi profiilitunnuksia...",
-      "searchLastKnownNames": "Etsi viimeksi tunnettuja nimiä...",
+      "searchLastKnownNames": "Etsi käyttäjätunnuksia...",
       "actions": "Toiminnot"
     },
     "removeSelectedTooltip": "Poista valitut tilit",
@@ -289,9 +341,9 @@
       "title": "Määritä {{name}}",
       "description": "Määritä tämän tilin bottikohtaiset asetukset",
       "openButton": "Määritä tili",
-      "pageTitle": "{{name}} - {{page}} asetukset",
       "noSettings": "Tälle sivulle ei ole asetuksia saatavilla",
       "search": "Hakuasetukset",
+      "pages": "",
       "overrides": "Ohitukset",
       "allSettings": "Kaikki asetukset",
       "noOverrides": "Tällä botilla ei ole vielä yhtään määritettyä ohitusta.",
@@ -307,12 +359,12 @@
       "resetOverride": "Palauta ohitus",
       "value": {
         "notSet": "Ei asetettu",
-        "on": "Päällä",
-        "off": "Pois",
-        "empty": "Tyhjä",
+        "on": "",
+        "off": "Tauotettu",
+        "empty": "",
+        "range": "Väli",
         "entries_one": "{{count}} merkintä",
-        "entries_other": "{{count}} merkintää",
-        "range": "Väli"
+        "entries_other": "{{count}} merkintää"
       },
       "source": {
         "bot": "Botin oma arvo",
@@ -331,75 +383,62 @@
       "openInBrowser": "Avaa selaimessa",
       "orManually": "Tai syötä koodi manuaalisesti",
       "codeLabel": "Koodisi",
-      "urlLabel": "Siirry osoitteeseen"
+      "urlLabel": "Siirry osoitteeseen",
+      "copyCode": "",
+      "copyUrl": ""
     },
     "metadata": {
       "openButton": "Muokkaa metatietoja",
       "title": "Metatiedot: {{name}}",
-      "description": "Hallinnoi tämän tilin pysyviä metatietokirjauksia. Jokaisella merkinnällä on nimiavaruus, avain ja JSON-arvo.",
-      "namespacePlaceholder": "Nimiavaruus",
-      "keyPlaceholder": "Avain",
-      "valuePlaceholder": "Arvo (JSON)",
-      "noEntries": "Ei metatietokirjauksia. Lisää yksi yllä.",
-      "loadError": "Metatietoja ei voitu ladata",
-      "loadErrorDescription": "",
-      "retryLoad": "Yritä uudelleen",
-      "addSuccess": "Merkintä lisätty",
-      "addError": "Kirjauksen lisääminen epäonnistui",
-      "updateError": "Kirjauksen päivittäminen epäonnistui",
-      "deleteSuccess": "Merkintä poistettu",
-      "deleteError": "Merkinnän poistaminen epäonnistui",
-      "duplicateError": "Merkintä tällä nimiavaruudella ja avaimella on jo olemassa",
-      "invalidJson": "Virheellinen JSON-arvo",
-      "namespaceLabel": "Nimiavaruus",
-      "keyLabel": "Avain",
-      "valueLabel": "Arvo",
-      "addEntryLegend": "Lisää metatietomerkintä",
-      "addEntryButton": "Lisää merkintä",
-      "entryLegend": "Metatietomerkintä",
-      "removeEntryButton": "Poista"
+      "description": "Hallinnoi tämän tilin pysyviä metatietokirjauksia. Jokaisella merkinnällä on nimiavaruus, avain ja JSON-arvo."
     },
     "removeDialog": {
-      "title_one": "Poistetaanko {{count}} tili?",
-      "title_other": "Poistetaanko {{count}} tiliä?",
       "description": "Tämä poistaa valitut tilit, niiden tallennetut tunnistetiedot ja niiden botit tästä instanssista. Tätä ei voi kumota.",
-      "confirm": "Poista tilit"
+      "confirm": "Poista tilit",
+      "title_one": "Poistetaanko {{count}} tili?",
+      "title_other": "Poistetaanko {{count}} tiliä?"
+    },
+    "stats": {
+      "total": "Tilillä",
+      "share": "",
+      "connected_one": "",
+      "connected_other": ""
     }
   },
   "instanceMetadata": {
     "title": "Instanssin metatiedot",
-    "description": "Hallinnoi tämän instanssin pysyviä metatietomerkintöjä. Jokaisella merkinnällä on nimiavaruus, avain ja JSON-arvo.",
-    "namespacePlaceholder": "Nimiavaruus",
-    "keyPlaceholder": "Avain",
-    "valuePlaceholder": "Arvo (JSON)",
-    "noEntries": "Ei metatietokirjauksia. Lisää yksi yllä.",
-    "loadError": "Metatietoja ei voitu ladata",
-    "addSuccess": "Merkintä lisätty",
-    "addError": "Kirjauksen lisääminen epäonnistui",
-    "updateError": "Kirjauksen päivittäminen epäonnistui",
-    "deleteSuccess": "Merkintä poistettu",
-    "deleteError": "Merkinnän poistaminen epäonnistui",
-    "duplicateError": "Merkintä tällä nimiavaruudella ja avaimella on jo olemassa",
-    "invalidJson": "Virheellinen JSON-arvo",
-    "namespaceLabel": "Nimiavaruus",
-    "keyLabel": "Avain",
+    "description": "Hallinnoi tämän instanssin pysyviä metatietomerkintöjä. Jokaisella merkinnällä on nimiavaruus, avain ja JSON-arvo."
+  },
+  "metadataEditor": {
+    "namespacePlaceholder": "",
+    "keyPlaceholder": "",
+    "valuePlaceholder": "",
+    "valueRequired": "",
+    "noEntries": "",
+    "loadError": "",
+    "loadErrorDescription": "",
+    "retryLoad": "Yritä uudelleen",
+    "addSuccess": "",
+    "addError": "",
+    "updateError": "",
+    "deleteSuccess": "",
+    "deleteError": "",
+    "duplicateError": "",
+    "invalidJson": "",
+    "namespaceLabel": "",
+    "keyLabel": "",
     "valueLabel": "Arvo",
-    "addEntryLegend": "Lisää metatietomerkintä",
-    "addEntryButton": "Lisää merkintä",
-    "entryLegend": "Metatietomerkintä",
+    "addEntryLegend": "",
+    "addEntryButton": "",
+    "entryLegend": "",
     "removeEntryButton": "Poista"
   },
   "bots": {
     "searchPlaceholder": "Hae botteja...",
-    "onlineCount": "{{online}} yhdistetty / {{total}} yhteensä",
     "noBots": "Ei yhtään bottia asetettu. Lisää tilejä Tiliasetukset-sivulta.",
     "noBotsFound": "Hakusi ei vastannut yhtään bottia.",
-    "loadingMore": "Ladataan lisää...",
     "showingCount": "Näytetään {{loaded}} / {{total}}:sta",
     "allLoaded": "Kaikki {{total}} bottia ladattu",
-    "online": "Yhdistetty",
-    "offline": "Ei yhteyttä",
-    "notJoined": "Ei liittynyt",
     "connectionPhase": {
       "connecting": "Yhdistetään",
       "connected": "Kirjaudutaan",
@@ -408,23 +447,16 @@
       "disconnected": "Ei yhteyttä",
       "ping": "{{ms}} ms"
     },
-    "runtimeState": {
-      "starting": "Käynnistetään",
-      "running": "Käynnissä",
-      "retrying": "Yritetään uudelleen",
-      "stopping": "Pysäytetään",
-      "failed": "Epäonnistui",
-      "waiting": "Odottaa",
-      "stopped": "Pysäytetty"
-    },
     "backToBots": "Takaisin botteihin",
+    "demoControls": "",
+    "notConnected": "",
     "tabs": {
       "overview": "Bottinäkymä",
       "inventory": "Inventaario",
       "controls": "Ohjaimet",
-      "terminal": "Terminaali"
+      "terminal": "Terminaali",
+      "label": ""
     },
-    "terminalPanel": {},
     "connectionPanel": {
       "proxy": "Välityspalvelin​",
       "direct": "Suora (ei välityspalvelinta)",
@@ -432,54 +464,64 @@
     },
     "positionPanel": {
       "title": "Sijainti & kääntö",
-      "position": "Sijainti",
-      "rotation": "Kääntö",
+      "x": "",
+      "y": "",
+      "z": "",
+      "pitch": "",
+      "yaw": "",
+      "coordinates": "",
       "offline": "Botti ei ole yhteydessä. Sijaintitiedot saatavilla vain, kun botti on yhdistetty."
     },
     "chatPanel": {
-      "title": "Viestit chatissa"
-    },
-    "commandPanel": {
-      "title": "Bottikomennot",
-      "placeholder": "Lähetä komento tälle botille..."
-    },
-    "povPanel": {
-      "title": "Botin näkymä",
-      "capture": "Kaappaa",
-      "refresh": "Päivitä",
-      "auto": "Auto",
-      "startAutoRefresh": "Aloita automaattinen päivitys (1 sekunnin välein)",
-      "stopAutoRefresh": "Lopeta automaattinen päivitys",
-      "clickToCapture": "Napsauta Kaappaa nähdäksesi botin näkymän",
-      "offline": "Botti on offline-tilassa. Näkymän renderöinti on käytettävissä vain, kun botti on yhdistettynä."
+      "title": "Viestit chatissa",
+      "label": "",
+      "placeholder": "",
+      "send": "",
+      "help": "",
+      "offlineHint": "",
+      "demo": "",
+      "sendError": "",
+      "sendErrorReason": "",
+      "cancelled": "",
+      "sending": "",
+      "sent": ""
     },
     "statsPanel": {
       "health": "Terveys",
+      "healthLabel": "",
+      "healthValue": "",
       "food": "Ruoka",
-      "saturation": "Kylläisyys",
+      "foodLabel": "",
+      "foodValue": "",
       "experience": "Kokemus",
-      "level": "Taso",
-      "toNextLevel": "seuraavaan tasoon",
-      "gameMode": "Pelitila",
+      "levelShort": "",
       "survival": "Selviytyminen",
       "creative": "Luova",
       "adventure": "Seikkailu",
       "spectator": "Katselija",
-      "unknown": "Tuntematon",
-      "offline": "Botti ei ole yhteydessä. Tilastot ovat saatavilla vain, kun botti on yhdistetty."
+      "unknown": "Tuntematon"
     },
     "inventoryPanel": {
       "title": "Inventaario",
       "actionRejected": "",
-      "hotbar": "Pikavalikko",
-      "main": "Päätavarasto",
-      "items": "esineet",
+      "actionError": "",
+      "output": "",
+      "slotInfo": {
+        "slot": "",
+        "item": "",
+        "region": "",
+        "hotbar": ""
+      },
       "carrying": "Kantamuksissa",
       "dropOne": "Pudota yksi",
       "dropAll": "Pudota kaikki",
       "closeContainer": "Sulje",
       "clickHint": "Vasen klikkaus: nosta/sijoita | Oikea klikkaus: puolet/yksi | Shift+klikkaus: nopea siirto | Keskimmäinen klikkaus: valitse pikanäppäin",
       "offline": "Botti ei ole yhteydessä. Varasto on saatavilla vain, kun botti on yhdistetty.",
+      "waiting": "",
+      "demo": "",
+      "heldSlot": "",
+      "holdSlot": "",
       "buttons": {
         "stonecutterRecipes": "Reseptit",
         "enchantments": "Lumoukset",
@@ -506,12 +548,19 @@
       "creativeCatalogHint": "",
       "creativeTrashHint": "",
       "destroyItem": "Tuhoa esine",
-      "clickHints": {
-        "left": "Vasen painike: poimi tai aseta",
-        "right": "Oikea painike: poimi puolet tai aseta yksi",
-        "shift": "Shift+napsautus: pikasiirto",
-        "middle": "Keskipainike: valitse aktiiviseksi paikaksi"
-      }
+      "emptySlot": "",
+      "clickMode": {
+        "label": "",
+        "left": "Vasen klikkaus",
+        "right": "Oikea klikkaus",
+        "shift": "",
+        "middle": ""
+      },
+      "keyboardHint": "",
+      "stack_one": "",
+      "stack_other": "",
+      "itemCount_one": "",
+      "itemCount_other": ""
     },
     "visualPanel": {
       "title": "Suunta ja maailma",
@@ -520,9 +569,23 @@
       "lookingUp": "Katsoo ylös",
       "lookingDown": "Katsoo alas",
       "lookingStraight": "Katsoo suoraan",
+      "directions": {
+        "n": "",
+        "ne": "",
+        "e": "",
+        "se": "",
+        "s": "",
+        "sw": "",
+        "w": "",
+        "nw": ""
+      },
+      "dimensions": {
+        "overworld": "",
+        "the_nether": "",
+        "the_end": ""
+      },
       "worldInfo": "Maailman tiedot",
       "dimension": "Ulottuvuus",
-      "biome": "Biomi",
       "offline": "Botti ei ole yhteydessä. Näkymätiedot ovat saatavilla vain, kun botti on yhdistetty."
     },
     "actionsPanel": {
@@ -531,10 +594,13 @@
       "rightClick": "Oikea klikkaus",
       "leftClickDescription": "Hyökkää olentoon tai riko lohko",
       "rightClickDescription": "Käytä esinettä tai käytä toimintoa",
+      "clickError": "",
       "offline": "Botti ei ole yhteydessä. Toiminnot ovat käytettävissä vain, kun botti on yhdistetty."
     },
     "movementPanel": {
       "updateServer": "",
+      "movementError": "",
+      "rotationError": "",
       "title": "Liikeohjaus",
       "movement": "Liikkuminen (WASD)",
       "forward": "Liiku eteenpäin (W)",
@@ -550,12 +616,12 @@
       "lookDown": "Katso alas",
       "lookLeft": "Katso vasemmalle",
       "lookRight": "Katso oikealle",
-      "offline": "Botti ei ole yhteydessä. Liikeohjaimet ovat käytettävissä vain, kun botti on yhdistetty."
+      "offline": "Botti ei ole yhteydessä. Liikeohjaimet ovat käytettävissä vain, kun botti on yhdistetty.",
+      "modifiers": ""
     },
     "dialogPanel": {
       "title": "Palvelimen dialogi",
       "noDialog": "Palvelimen dialogia ei näytetä tällä hetkellä.",
-      "dialogType": "Tyyppi",
       "dialogId": "Dialogin tunniste",
       "notice": "Huomautus",
       "confirmation": "Vahvistus",
@@ -563,12 +629,51 @@
       "serverLinks": "Palvelimen linkit",
       "dialogList": "Dialogilista",
       "unknownType": "Tuntematon",
+      "submitError": "",
       "dismiss": "Hylkää",
       "submit": "Lähetä",
       "offline": "Botti ei ole yhteydessä. Dialogit ovat käytettävissä vain, kun botti on yhdistetty."
     },
+    "filterLabel": "",
+    "filterAll": "Kaikki",
+    "noBotsInState": "",
+    "displayState": {
+      "connected": "Yhdistetty",
+      "starting": "Käynnistetään",
+      "retrying": "Yritetään uudelleen",
+      "failed": "Epäonnistui",
+      "stopping": "Pysäytetään",
+      "stopped": "Pysäytetty"
+    },
+    "detailsToggle": "",
+    "profileId": "",
+    "notice": {
+      "starting": "",
+      "stopped": "",
+      "failed": "",
+      "retrying": "",
+      "dialogOpen": {
+        "title": "",
+        "description": "",
+        "action": ""
+      }
+    },
     "pov": {
       "title": "Bottinäkymä",
+      "watch": "",
+      "stopWatching": "",
+      "watchBot": "",
+      "takeControl": "",
+      "release": "",
+      "fullscreen": "",
+      "detach": "",
+      "offline": "",
+      "connecting": "",
+      "reconnecting": "",
+      "idle": "",
+      "watching": "",
+      "controlling": "",
+      "touchHint": "",
       "touchControlling": "Ohjaat tätä bottia. Lopeta valitsemalla ”Release control”.",
       "popupBlocked": "Salli ponnahdusikkunat irrottaaksesi bottinäkymän ikkunan.",
       "windowTitle": "SoulFire-bottinäkymä",
@@ -580,6 +685,9 @@
       "startError": "Bottinäkymää ei voitu käynnistää.",
       "releaseHint": "Vapauta näppäimistö ja hiiri painamalla {{shortcut}}.",
       "captureHint": "Napsauta näkymää ja salli näppäimistön ja hiiren kaappaus.",
+      "capturing": "",
+      "captureCooldown": "",
+      "captureTimeout": "",
       "audioWaiting": "Odotetaan bottinäkymän yhdistämistä.",
       "audioWatchFirst": "Katso bottia käyttääksesi ääntä.",
       "audioUpdateServer": "Päivitä palvelin käyttääksesi bottinäkymän ääntä.",
@@ -591,34 +699,70 @@
       "audio": "Ääni",
       "audioUnavailable": "Ääni ei ole käytettävissä",
       "volume": "Bottinäkymän äänenvoimakkuus",
-      "reconnect": "Yhdistä uudelleen",
+      "reconnect": "",
       "showWindow": "Näytä bottinäkymän ikkuna",
       "attachWindow": "Kiinnitä bottinäkymän ikkuna",
       "touch": {
         "jump": "Hyppää",
-        "sneak": "Hiivi",
+        "sneak": "Kyykisty",
         "attack": "Hyökkää",
         "use": "Käytä",
         "inventory": "Inventaario",
         "keyboard": "Näppäimistö",
         "closeMenu": "Sulje valikko"
       },
-      "needsServer": "Bottinäkymä tarvitsee yhdistetyn SoulFire-palvelimen."
+      "needsServer": "Bottinäkymä tarvitsee yhdistetyn SoulFire-palvelimen.",
+      "connectTimeout": "",
+      "reconnectFailed": "",
+      "inputUpdateServer": "",
+      "inputUnavailable": "",
+      "decoderUnsupported": "",
+      "videoUnsupportedBrowser": "",
+      "audioUnsupportedBrowser": "",
+      "audioDecodeUnsupported": "",
+      "audioBlocked": "",
+      "audioInvalidFrame": "",
+      "streamMetrics": {
+        "title": "",
+        "waitingForVideo": "",
+        "unknown": "",
+        "fps": "",
+        "video": "",
+        "target": "",
+        "decoder": "",
+        "decoderWaitingForKey": "",
+        "keyframes": ""
+      },
+      "step": {
+        "online": "",
+        "queued": "",
+        "starting": "",
+        "joining": "",
+        "retrying": "",
+        "failed": "",
+        "stopping": "",
+        "stopped": ""
+      }
+    },
+    "detail": {
+      "title": "Botin tiedot",
+      "close": "",
+      "open": "",
+      "actions": "Toiminnot",
+      "missing": "",
+      "since": "",
+      "type": "Tyyppi",
+      "ping": "",
+      "health": "Terveys",
+      "food": "Ruoka",
+      "position": "",
+      "lastError": "",
+      "activity": ""
     }
   },
   "metrics": {
     "empty": {
       "noData": "Ei tietoja"
-    },
-    "botsOnline": {
-      "title": "Yhdistetyt botit",
-      "online": "Yhdistetty",
-      "total": "Yhteensä"
-    },
-    "packets": {
-      "title": "Paketit / sekunti",
-      "sent": "Lähetetty/s",
-      "received": "Vastaanotettu/s"
     },
     "bandwidth": {
       "title": "Kaistanleveys",
@@ -630,32 +774,11 @@
       "avg": "Avg (ms)",
       "max": "Max (ms)"
     },
-    "healthFood": {
-      "title": "Terveys / Ruoka",
-      "health": "Keskimääräinen terveys",
-      "food": "Keskimääräinen ruoka"
-    },
-    "chunksEntities": {
-      "title": "Palikat / Entiteetit",
-      "chunks": "Palikat",
-      "entities": "Entiteetit"
-    },
-    "connections": {
-      "title": "Yhteys tapahtumat",
-      "connections": "Yhteydet",
-      "disconnections": "Katkaisut"
-    },
-    "healthDistribution": {
-      "title": "Terveysjakauma",
-      "bots": "Botit"
-    },
     "dimensions": {
-      "title": "Ulottuvuudet",
-      "bots": "Botit"
+      "title": "Ulottuvuudet"
     },
     "gameModes": {
-      "title": "Pelimuodot",
-      "bots": "Botit"
+      "title": "Pelimuodot"
     },
     "positions": {
       "title": "Botin sijainnit (XZ)",
@@ -665,10 +788,8 @@
   "scripts": {
     "title": "Visuaaliset skriptit",
     "description": "Luo automaatioskriptejä visuaalisella solmupohjaisella editorilla.",
-    "experimentalTitle": "Kokeellinen ominaisuus",
-    "experimentalWarning": "Tämä ominaisuus on kokeellinen. Tulevat päivitykset voivat rikkoa olemassa olevia skriptejä. Käytä varoen.",
     "createScript": "Luo skripti",
-    "createScriptTitle": "Luo uusi skripti",
+    "createScriptTitle": "Luo skripti",
     "createScriptDescription": "Luo uusi visuaalinen skripti tälle instanssille. Skriptit voivat automatisoida botin toimintoja ja reagoida tapahtumiin.",
     "scriptName": "Skriptin nimi",
     "scriptNamePlaceholder": "Syötä skriptin nimi...",
@@ -679,11 +800,23 @@
     "createError": "Skriptin luonti epäonnistui",
     "noScripts": "Ei vielä skriptejä",
     "noScriptsDescription": "Luo ensimmäinen skriptisi automatisoidaksesi botin toimintoja visuaalisella solmupohjaisella editorilla.",
-    "createFirstScript": "Luo skripti",
-    "running": "Käynnissä",
+    "running": "",
     "paused": "Tauotettu",
-    "nodes": "solmut",
     "noDescription": "Ei kuvausta",
+    "edited": "",
+    "searchPlaceholder": "",
+    "filterLabel": "",
+    "filter": {
+      "all": "Kaikki",
+      "on": "",
+      "off": "Tauotettu"
+    },
+    "sort": {
+      "label": "",
+      "edited": "",
+      "name": "Nimi"
+    },
+    "noMatches": "",
     "edit": "Muokkaa",
     "pause": "Tauota",
     "pauseSuccess": "Skripti keskeytetty",
@@ -696,18 +829,17 @@
     "deleteError": "Skriptin poisto epäonnistui",
     "saveSuccess": "Skripti tallennettiin onnistuneesti",
     "saveError": "Skriptin tallennus epäonnistui",
-    "activateSuccess": "Skripti aktivoitu",
-    "activateError": "Skriptin aktivointi epäonnistui",
-    "deactivateSuccess": "Skripti deaktivoitu",
+    "activateSuccess": "Skripti jatkettu",
+    "activateError": "Skriptin jatkaminen epäonnistui",
+    "deactivateSuccess": "Skripti keskeytetty",
     "untitledScript": "Nimetön skripti",
     "saveFirstBeforeActivating": "Tallenna skripti ennen aktivointia",
     "activating": "Skripti aktivoidaan...",
-    "activated": "Skripti aktivoitu",
+    "activated": "Skripti jatkettu",
     "executionCompleted": "Skripti suoritettu",
-    "executionCompletedSuccess": "Skripti suoritettu onnistuneesti",
-    "deactivated": "Skripti deaktivoitu",
+    "executionCompletedSuccess": "Skripti suoritettu",
+    "deactivated": "Skripti keskeytetty",
     "deactivatedByUser": "Käyttäjä poisti skriptin käytöstä",
-    "executionFailed": "Skriptin suoritus epäonnistui",
     "executionError": "Suoritusvirhe: {{error}}",
     "monitoringError": "",
     "monitoringDisconnected": "",
@@ -734,15 +866,17 @@
         "pauseTooltip": "Keskeytä skriptin suoritus",
         "unsaved": "Tallentamaton",
         "unsavedChanges": "Tallentamattomat muutokset",
-        "clearCanvas": "Tyhjennä työtila",
-        "zoomIn": "Lähennä",
-        "zoomOut": "Loitonna",
-        "fit": "Sovita",
         "export": "Vie skriptiä",
         "import": "Tuo skripti",
         "exportSuccess": "Skripti viety onnistuneesti",
         "importSuccess": "Skripti tuotu onnistuneesti",
-        "importError": "Skriptin tuonti epäonnistui"
+        "importError": "Skriptin tuonti epäonnistui",
+        "resumeBlocked": "",
+        "undo": "",
+        "redo": "",
+        "resumeSaveFirst": "",
+        "resumeNeedsTrigger": "",
+        "scriptName": "Skriptin nimi"
       },
       "palette": {
         "title": "Solmupaletti",
@@ -754,6 +888,12 @@
         "title": "Suorituksen lokit",
         "clearTitle": "Tyhjennä lokit",
         "noLogs": "Ei vielä lokia. Suorita skripti nähdäksesi suorituksen lokit.",
+        "levels": {
+          "debug": "",
+          "info": "",
+          "warn": "",
+          "error": "Virhe"
+        },
         "entries_one": "{{count}} merkintä",
         "entries_other": "{{count}} merkintää"
       },
@@ -767,25 +907,40 @@
         "unmute": "Poista mykistys",
         "showPreview": "Näytä esikatselu",
         "hidePreview": "Piilota esikatselu",
+        "openGroup": "",
+        "ungroup": "",
         "delete": "Poista"
+      },
+      "connection": {
+        "self": "",
+        "execution": "",
+        "type": ""
       },
       "node": {
         "expand": "Laajenna solmu",
         "collapse": "Supista solmu",
-        "avgTime": "Keskimääräinen suoritusaika: {{avg}} ms (viimeiset {{count}} ajoa)",
-        "preview": "Esikatselu"
+        "avgTimeBadge": "",
+        "preview": "Esikatselu",
+        "muted": "",
+        "avgDuration_one": "",
+        "avgDuration_other": ""
       },
       "debug": {
         "copyValue": "Kopioi nykyinen arvo",
         "clearHistory": "Tyhjennä historia",
         "current": "Nykyinen ({{time}}):",
-        "noValue": "Arvoa ei ole vielä vastaanotettu"
+        "noValue": "Arvoa ei ole vielä vastaanotettu",
+        "input": "",
+        "output": "",
+        "history_one": "",
+        "history_other": ""
       },
       "edge": {
         "direction": "Reunan suunta"
       },
       "note": {
-        "placeholder": "Kirjoita muistiinpano..."
+        "placeholder": "Kirjoita muistiinpano...",
+        "contentLabel": ""
       },
       "complexity": {
         "title": "Skriptin monimutkaisuuspisteet"
@@ -793,6 +948,7 @@
       "group": {
         "returnToRoot": "Palaa juureen (Välilehti)",
         "root": "Juuri",
+        "defaultLabel": "",
         "exitHint": "Poistu painamalla <key>Tab</key>",
         "editHint": "Muokkaa kaksoisnapsauttamalla",
         "noInputs": "Tuloja ei ole määritetty",
@@ -802,8 +958,8 @@
         "menuLabel": "Pikalisäyssolmun valikko",
         "searchPlaceholder": "Etsi solmuja...",
         "noResults": "Solmuja ei löytynyt",
-        "noResultsDescription": "Kokeile toista hakusanaa.",
-        "navigate": "Siirry",
+        "noResultsDescription": "Kokeile toista hakutermia.",
+        "navigate": "",
         "select": "Enter valitsee",
         "close": "Esc sulkee"
       },
@@ -842,6 +998,7 @@
         "mockInputs": "Mallisyötteet",
         "valuePlaceholder": "{{type}} arvo",
         "start": "Aloita testiajo",
+        "button": "Testiajo Skripti",
         "stats_one": "",
         "stats_other": ""
       },
@@ -871,6 +1028,139 @@
         "empty": "Ei saapuvia arvoja",
         "title": "Monitulo: hyväksyy useita yhteyksiä",
         "connectTo": "Yhdistä arvoja kohteeseen {{label}}"
+      },
+      "shortcuts": {
+        "title": "",
+        "description": "",
+        "mouse": {
+          "drag": "",
+          "rightClick": ""
+        },
+        "actions": {
+          "quickAdd": "",
+          "quickAddAtCursor": "",
+          "selectAll": "",
+          "deselectAll": "",
+          "selectLinked": "",
+          "selectUpstream": "",
+          "selectDownstream": "",
+          "selectSimilar": "",
+          "duplicate": "",
+          "copy": "",
+          "paste": "",
+          "delete": "",
+          "rename": "",
+          "mute": "",
+          "collapse": "",
+          "hideSockets": "",
+          "preview": "",
+          "group": "",
+          "ungroup": "",
+          "enterGroup": "",
+          "frame": "",
+          "align": "",
+          "distribute": "",
+          "cutLinks": "",
+          "reroute": "",
+          "undo": "",
+          "redo": ""
+        }
+      },
+      "unsavedDialog": {
+        "title": "",
+        "description": "",
+        "stay": "",
+        "leave": ""
+      },
+      "layoutNodes": {
+        "category": {
+          "name": "",
+          "description": ""
+        },
+        "reroute": {
+          "label": "",
+          "description": ""
+        },
+        "frame": {
+          "label": "",
+          "description": ""
+        },
+        "group": {
+          "label": "",
+          "description": ""
+        },
+        "groupInput": {
+          "label": "",
+          "description": ""
+        },
+        "groupOutput": {
+          "label": "",
+          "description": ""
+        },
+        "debug": {
+          "label": "",
+          "description": ""
+        },
+        "note": {
+          "label": "",
+          "description": ""
+        }
+      }
+    },
+    "lifecycle": {
+      "title": "",
+      "saved": {
+        "term": "",
+        "description": ""
+      },
+      "on": {
+        "term": "",
+        "description": ""
+      },
+      "run": {
+        "term": "",
+        "description": ""
+      },
+      "test": {
+        "term": "Testiajo Skripti",
+        "description": ""
+      }
+    },
+    "firstUse": {
+      "title": "",
+      "description": "",
+      "trigger": "",
+      "browse": "",
+      "template": "",
+      "connectHint": ""
+    },
+    "health": {
+      "title": "",
+      "description": "",
+      "empty": "",
+      "ok": "",
+      "noProblems": "",
+      "errors_one": "",
+      "errors_other": "",
+      "warnings_one": "",
+      "warnings_other": ""
+    },
+    "templates": {
+      "greet-on-join": {
+        "title": "",
+        "description": ""
+      },
+      "respawn-on-death": {
+        "title": "",
+        "description": ""
+      },
+      "reply-to-chat": {
+        "title": "",
+        "description": ""
+      },
+      "health-report": {
+        "title": "",
+        "description": ""
       }
     },
     "deleteDialog": {
@@ -878,10 +1168,683 @@
       "description": "Tämä poistaa kohteen ”{{name}}” pysyvästi. Tätä ei voi kumota.",
       "descriptionUnnamed": "Tämä poistaa skriptin pysyvästi. Tätä ei voi kumota."
     },
-    "executionStats": "Suoritustilastot: {{executed}}/{{max}} solmua suoritettu"
+    "executionStats": "Suoritustilastot: {{executed}}/{{max}} solmua suoritettu",
+    "empty": {
+      "title": "",
+      "description": ""
+    },
+    "nodes_one": "",
+    "nodes_other": ""
   },
   "metadataValidation": {
     "invalidNamespace": "",
     "invalidKey": ""
+  },
+  "providers": {
+    "provider": "",
+    "action": "Toiminto",
+    "product": "",
+    "protocol": "",
+    "progress": "",
+    "openShop": "",
+    "connectionHelp": "",
+    "openCheckout": "",
+    "createAccount": "",
+    "connectBuy": "",
+    "connectImport": "",
+    "connect": "Yhdistä",
+    "back": "Takaisin",
+    "allProvidersBack": "",
+    "reviewOrder": "",
+    "refresh": "",
+    "done": "",
+    "buyMore": "",
+    "affiliateDisclosure": "",
+    "accountsDescription": "",
+    "proxiesDescription": "",
+    "accountFileImport": "",
+    "proxyFileImport": "",
+    "allProviders": "",
+    "demo": "",
+    "filterLabel": "",
+    "filters": {
+      "all": "Kaikki",
+      "buy": "",
+      "import": "",
+      "checkout": ""
+    },
+    "capabilityShort": {
+      "buy": "",
+      "import": "",
+      "recover": "",
+      "checkout": ""
+    },
+    "capability": {
+      "buy": "",
+      "import": "",
+      "recover": ""
+    },
+    "inSoulFire": "",
+    "youNeed": "",
+    "requirement": {
+      "apiKey": "",
+      "proxyLogin": "",
+      "accountSign": "",
+      "orderId": "",
+      "subaccountId": "",
+      "balance": ""
+    },
+    "listedOffer": "",
+    "tags": {
+      "residential": "",
+      "datacenter": "",
+      "isp": "",
+      "ipv6": "",
+      "mobile": "",
+      "freeTier": "",
+      "cookieAccounts": "",
+      "fullAccess": "",
+      "instantDelivery": "",
+      "marketplace": ""
+    },
+    "catalog": {
+      "webshare": {
+        "summary": ""
+      },
+      "proxy-seller": {
+        "summary": "",
+        "offer": ""
+      },
+      "proxyscrape": {
+        "summary": ""
+      },
+      "iproyal": {
+        "summary": ""
+      },
+      "decodo": {
+        "summary": ""
+      },
+      "oxylabs": {
+        "summary": ""
+      },
+      "thordata": {
+        "summary": "",
+        "offer": ""
+      },
+      "bright-data": {
+        "summary": ""
+      },
+      "legionproxy": {
+        "summary": ""
+      },
+      "plainproxies": {
+        "summary": ""
+      },
+      "flameproxies": {
+        "summary": ""
+      },
+      "flashproxy": {
+        "summary": ""
+      },
+      "loopway": {
+        "summary": ""
+      },
+      "serpproxies": {
+        "summary": ""
+      },
+      "ravealts": {
+        "summary": "",
+        "offer": ""
+      },
+      "fernan": {
+        "summary": "",
+        "offer": ""
+      },
+      "localts": {
+        "summary": "",
+        "offer": ""
+      },
+      "alts-fast": {
+        "summary": "",
+        "offer": ""
+      },
+      "kynoselling": {
+        "summary": "",
+        "offer": ""
+      },
+      "g2g": {
+        "summary": ""
+      },
+      "shibamc": {
+        "summary": ""
+      },
+      "nicealts": {
+        "summary": ""
+      }
+    },
+    "steps": {
+      "connect": "Yhdistä",
+      "choose": "",
+      "review": "",
+      "import": ""
+    },
+    "noAccountTitle": "",
+    "noAccountBody": "",
+    "modeBuy": "",
+    "modeRecover": "",
+    "recentOrders": "",
+    "noRecentOrders": "",
+    "orderId": "",
+    "loadOrder": "",
+    "importFormat": "",
+    "checkDelivery": "",
+    "balance": "",
+    "balanceAfter": "",
+    "total": "Yhteensä",
+    "unitPrice": "",
+    "outOfStock": "",
+    "onCooldown": "",
+    "noProducts": "",
+    "liveCatalog": "",
+    "lowBalanceTitle": "",
+    "lowBalanceBody": "",
+    "addFunds": "",
+    "purchaseComplete": "",
+    "orderLoaded": "",
+    "placedRefresh": "",
+    "uncertainTitle": "",
+    "checkOrders": "",
+    "referralCode": "",
+    "noCode": "Ei mitään",
+    "removeCode": "",
+    "showValue": "",
+    "hideValue": "",
+    "decrease": "",
+    "increase": "",
+    "copyLabel": "",
+    "importExisting": "",
+    "buyWithBalance": "",
+    "direct": "",
+    "backbone": "",
+    "webshareBackboneHint": "",
+    "sharedDatacenter": "",
+    "dedicatedDatacenter": "",
+    "proxyscrapeCredentials": "",
+    "fields": {
+      "apiKey": "",
+      "username": "",
+      "password": "",
+      "resourceId": "",
+      "sign": "",
+      "limit": "",
+      "country": ""
+    },
+    "resourceHelp": {
+      "proxyscrape": "",
+      "iproyal": "",
+      "oxylabs": ""
+    },
+    "scope": {
+      "webshare": "",
+      "proxy-seller": "",
+      "proxyscrape": "",
+      "iproyal": "",
+      "decodo": "",
+      "oxylabs": "",
+      "thordata": ""
+    },
+    "continue": "",
+    "loadProxies": "",
+    "alreadyImported": "",
+    "orderCountry": "",
+    "quantity": "",
+    "coupon": "",
+    "sellerPurchaseHelp": "",
+    "checkPrice": "",
+    "purchase": "",
+    "period": "",
+    "oneMonth": "",
+    "orderCreatedTitle": "",
+    "orderCreated": "",
+    "optionalOrderId": "",
+    "optionalOrderHelp": "",
+    "purchaseUncertain": "",
+    "keyPrivacy": "",
+    "errors": {
+      "network": "",
+      "authentication": "",
+      "rejected": "",
+      "response": "",
+      "empty": "",
+      "limit": "",
+      "priceChanged": "",
+      "save": ""
+    },
+    "proxy": {
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": ""
+      }
+    },
+    "sellerBuy": {
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      }
+    },
+    "localts": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "keyHelp": "",
+      "credits": "",
+      "priceStock": "",
+      "perAccount": "",
+      "discountTier": "",
+      "reviewNote": "",
+      "purchase": "",
+      "purchased": "",
+      "cookieTokens": "",
+      "packagingTitle": "",
+      "packagingBody": "",
+      "refundedTitle": "",
+      "refundedBody": "",
+      "quantityHelp": "",
+      "access": {
+        "fullAccess": "",
+        "nonFullAccess": ""
+      },
+      "orderStatus_one": "",
+      "orderStatus_other": ""
+    },
+    "fernan": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "keyHelp": "",
+      "perAccount": "",
+      "listedTotal": "",
+      "referralHelp": "",
+      "total": "",
+      "paid": "",
+      "limit_one": "",
+      "limit_other": "",
+      "purchase_one": "",
+      "purchase_other": "",
+      "delivered_one": "",
+      "delivered_other": ""
+    },
+    "keyPrivacySaved": "",
+    "forgetKey": "",
+    "altsmc": {
+      "description": "",
+      "steps": {
+        "connect": "Yhdistä",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "secure": ""
+      },
+      "keyHelp": "",
+      "createKey": "",
+      "perAccount": "",
+      "bulkTier": "",
+      "estimate": "",
+      "getQuote": "",
+      "newQuote": "",
+      "discounts": "",
+      "quoteExpired": "",
+      "pay": "",
+      "retryPay": "",
+      "notPlaced": "",
+      "topUp": "",
+      "status": {
+        "processing": "",
+        "completed": "",
+        "partially_refunded": "",
+        "refunded": "",
+        "failed": "Epäonnistui"
+      },
+      "orderPage": "",
+      "processingTitle": "",
+      "orderPlaced": "",
+      "processingBody": "",
+      "processingStopped": "",
+      "refundedTitle": "",
+      "refundedBody": "",
+      "failedTitle": "",
+      "failedBody": "",
+      "secureTitle": "",
+      "secureStep1": "",
+      "secureStep2": "",
+      "secureStep3": "",
+      "secureStep3Manual": "",
+      "openSecure": "",
+      "copyAll": "",
+      "signIn": "",
+      "warrantyUntil": "",
+      "deliveredAccounts": "",
+      "noItems": "",
+      "fields": {
+        "email": "Sähköposti",
+        "password": "Salasana",
+        "recoveryCode": "",
+        "recoveryEmail": ""
+      },
+      "twoFactor": "",
+      "codeInbox": "",
+      "withRequestId": "",
+      "errors": {
+        "INVALID_INPUT": "",
+        "INVALID_REFERRAL": "",
+        "UNSUPPORTED_FORMAT": "",
+        "QUOTE_EXPIRED": "",
+        "PRICE_CHANGED": "",
+        "OUT_OF_STOCK": "",
+        "INSUFFICIENT_BALANCE": "",
+        "IDEMPOTENCY_CONFLICT": "",
+        "QUANTITY_LIMIT": "",
+        "INVALID_API_KEY": "",
+        "INSUFFICIENT_SCOPE": "",
+        "FORBIDDEN": "",
+        "NOT_FOUND": "",
+        "INTERNAL_ERROR": "",
+        "UNAVAILABLE": "",
+        "other": "",
+        "RATE_LIMITED_one": "",
+        "RATE_LIMITED_other": ""
+      },
+      "quoteHolds_one": "",
+      "quoteHolds_other": "",
+      "orderLine_one": "",
+      "orderLine_other": "",
+      "partialBody_one": "",
+      "partialBody_other": ""
+    },
+    "nicealts": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": "",
+        "importCookies": ""
+      },
+      "keyHelp": "",
+      "findKey": "",
+      "credits": "",
+      "priceStock": "",
+      "perAccount": "",
+      "groups": {
+        "hypixelUnbanned": "",
+        "donutSmp": "",
+        "banned": ""
+      },
+      "products": {
+        "1": "",
+        "2": "",
+        "3": "",
+        "9": "",
+        "10": "",
+        "11": "",
+        "5": "",
+        "4": "",
+        "6": ""
+      },
+      "cookies": "",
+      "cookieHelp": "",
+      "cookiePending": "",
+      "downloadCookies": "",
+      "reviewNote": "",
+      "purchase": "",
+      "purchased": "",
+      "cooldown": "",
+      "refunded": "",
+      "historyHelp": "",
+      "formatHelp": "",
+      "errors": {
+        "balance": "",
+        "forbidden": "",
+        "outOfStock": "",
+        "rateLimited_one": "",
+        "rateLimited_other": ""
+      },
+      "delivered_one": "",
+      "delivered_other": ""
+    },
+    "ravealts": {
+      "price": "",
+      "restockSoon": ""
+    },
+    "importAccounts_one": "",
+    "importAccounts_other": "",
+    "inStock_one": "",
+    "inStock_other": "",
+    "previewMore_one": "",
+    "previewMore_other": "",
+    "preview_one": "",
+    "preview_other": "",
+    "importProxies_one": "",
+    "importProxies_other": ""
+  },
+  "fleet": {
+    "headline": {
+      "noneRunning_one": "",
+      "noneRunning_other": "",
+      "allConnected_one": "",
+      "allConnected_other": "",
+      "partial_one": "",
+      "partial_other": "",
+      "connecting_one": "",
+      "connecting_other": ""
+    },
+    "state": {
+      "connected": "yhdistetty",
+      "starting": "",
+      "retrying": "",
+      "failed": "",
+      "stopping": "",
+      "stopped": ""
+    },
+    "attention": "",
+    "groupTitle": {
+      "failed_one": "",
+      "failed_other": "",
+      "retrying_one": "",
+      "retrying_other": ""
+    },
+    "kind": {
+      "unreachable": {
+        "title": "",
+        "description": ""
+      },
+      "onlineAuth": {
+        "title": "",
+        "description": ""
+      },
+      "account": {
+        "title": "",
+        "description": ""
+      },
+      "blocked": {
+        "title": "",
+        "description": ""
+      },
+      "throttled": {
+        "title": "",
+        "description": ""
+      },
+      "version": {
+        "title": "",
+        "description": ""
+      },
+      "proxy": {
+        "title": "",
+        "description": ""
+      },
+      "other": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "fix": {
+      "checkServer": "",
+      "slowDown": "",
+      "accounts": "",
+      "proxies": ""
+    },
+    "restartError": "",
+    "startHint": "",
+    "startHintNoPermission": "",
+    "summary": {
+      "connected": "",
+      "noAttention": "",
+      "ping": "",
+      "attention_one": "",
+      "attention_other": ""
+    },
+    "restartGroup_one": "Käynnistä {{count}} botti uudelleen",
+    "restartGroup_other": "Käynnistä {{count}} bottia uudelleen",
+    "restartRequested_one": "",
+    "restartRequested_other": "",
+    "namesMore_one": "",
+    "namesMore_other": "",
+    "connectingHint_one": "",
+    "connectingHint_other": ""
+  },
+  "setup": {
+    "title": "",
+    "description": "",
+    "later": "",
+    "optional": "Valinnainen",
+    "continue": "",
+    "stepDone": "",
+    "noPermission": "",
+    "expert": "",
+    "expertLink": "Avaa kaikki asetukset",
+    "server": {
+      "title": "",
+      "description": "",
+      "summary": "",
+      "versionHint": ""
+    },
+    "accounts": {
+      "title": "",
+      "description": "",
+      "summaryEmpty": "",
+      "offline": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "existing": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "provider": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "summary_one": "",
+      "summary_other": ""
+    },
+    "proxies": {
+      "title": "",
+      "description": "",
+      "summaryNone": "",
+      "skip": "",
+      "add": "",
+      "provider": "",
+      "summary_one": "",
+      "summary_other": ""
+    },
+    "start": {
+      "title": "",
+      "summary": "",
+      "reviewServer": "",
+      "reviewVersion": "",
+      "reviewAccounts": "Tilillä",
+      "reviewProxies": "Välityspalvelimet",
+      "defaultAddress": "",
+      "needAccounts": "",
+      "count": "",
+      "help": "",
+      "addAccounts": "",
+      "error": "",
+      "noneStarted": "",
+      "action_one": "Käynnistä {{count}} botti",
+      "action_other": "Käynnistä {{count}} bottia",
+      "countLimit_one": "",
+      "countLimit_other": "",
+      "countInvalid_one": "",
+      "countInvalid_other": "",
+      "useAll_one": "",
+      "useAll_other": ""
+    },
+    "connecting": {
+      "title": "",
+      "description": "",
+      "seeStatus": ""
+    },
+    "connected": {
+      "title": "",
+      "description": "",
+      "open": "",
+      "done": ""
+    },
+    "backToSetup": ""
   }
 }

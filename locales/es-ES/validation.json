@@ -33,7 +33,10 @@
   "url": "Introduce una URL válida.",
   "jwt": "Introduce un token válido.",
   "emailTooLong": "Usa 255 caracteres como máximo.",
-  "jarSource": "Elige el servidor oficial o un jar personalizado.",
   "generationMode": "Elige cómo tratar las cuentas existentes.",
-  "userRole": "Elige un rol."
+  "userRole": "Elige un rol.",
+  "serverUrl": "",
+  "pattern": "",
+  "minLength_one": "",
+  "minLength_other": ""
 }

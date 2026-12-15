@@ -1,13 +1,12 @@
 {
   "overview": {
-    "welcome": "Välkommen tillbaka, {{name}} 🧙",
     "serverMetrics": {
       "sectionTitle": "Serverstatistik​er​/Mätvärden​",
       "summary": {
         "cpu": "CPU",
         "heapUsed": "Använt heapminne",
         "threads": "Trådar",
-        "botsOnline": "Anslutna bottar",
+        "botsOnline": "",
         "uptime": "Drifttid"
       },
       "cpuUsage": {
@@ -23,39 +22,38 @@
         "title": "Anslutna bottar (alla instanser)"
       },
       "legend": {
-        "process": "Process",
+        "process": "",
         "system": "System",
         "used": "Använt",
         "committed": "Reserverat",
-        "max": "Max",
+        "max": "",
         "total": "Totalt",
-        "daemon": "Daemon",
+        "daemon": "",
         "online": "Ansluten"
-      }
+      },
+      "collecting": "",
+      "peak": ""
     },
-    "instancesChart": {
-      "title": "Totalt antal instanser på den här servern",
-      "instances": "Instanser",
-      "label": {
-        "state": "Status",
-        "active": "Aktiv",
-        "stopped": "Stoppad",
-        "other": "Annat"
-      }
-    },
-    "usersChart": {
-      "title": "Totalt antal användare på den här servern",
+    "stats": {
       "users": "Användare",
-      "label": {
-        "role": "Roll",
-        "user": "Användare",
-        "admin": "Admin",
-        "other": "Annat"
-      }
+      "projects": "Instanser",
+      "admins_one": "",
+      "admins_other": "",
+      "active_one": "",
+      "active_other": ""
+    },
+    "server": {
+      "running": "",
+      "uptime": "",
+      "cores_one": "",
+      "cores_other": ""
     }
   },
   "users": {
-    "filterPlaceholder": "Filtrera användare...",
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
     "baseUserDialog": {
       "form": {
         "username": {
@@ -80,6 +78,25 @@
         }
       }
     },
+    "addUser": "Lägg till användare",
+    "actions": {
+      "edit": "Redigera",
+      "editLabel": "",
+      "impersonate": "Imitera",
+      "impersonateLabel": ""
+    },
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
+    "stats": {
+      "total": "Användare",
+      "admins": "",
+      "users": "",
+      "share": "",
+      "recent": "",
+      "recentDetail": ""
+    },
     "addUserDialog": {
       "title": "Lägg till en ny användare",
       "description": "Lägg till en ny användare på den här servern",
@@ -89,7 +106,7 @@
       }
     },
     "updateUserDialog": {
-      "title": "Uppdatera användare",
+      "title": "Redigera användare",
       "description": "Uppdatera användarens information",
       "form": {
         "cancel": "Avbryt",
@@ -109,13 +126,22 @@
     },
     "removeToast": {
       "loading": "Tar bort användare...",
-      "success": "Användare borttagna",
-      "error": "Misslyckades med att ta bort användare"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
     },
     "invalidateToast": {
       "loading": "Loggar ut användare...",
-      "success": "Användare utloggade",
-      "error": "Misslyckades med att logga ut användare"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
+    },
+    "impersonateToast": {
+      "error": ""
     },
     "table": {
       "username": "Användarnamn",
@@ -137,16 +163,16 @@
       "copyUserId": "Kopiera användar-ID"
     },
     "removeDialog": {
-      "title_one": "Ta bort {{count}} användare?",
-      "title_other": "Ta bort {{count}} användare?",
       "description": "Detta tar permanent bort de valda användarna och deras åtkomst. Det går inte att ångra.",
-      "confirm": "Ta bort användare"
+      "confirm": "Ta bort användare",
+      "title_one": "Ta bort {{count}} användare?",
+      "title_other": "Ta bort {{count}} användare?"
     },
     "invalidateDialog": {
-      "title_one": "Logga ut {{count}} användare?",
-      "title_other": "Logga ut {{count}} användare?",
       "description": "Detta avslutar alla sessioner och token för de valda användarna. De måste logga in igen.",
-      "confirm": "Logga ut användare"
+      "confirm": "Logga ut användare",
+      "title_one": "Logga ut {{count}} användare?",
+      "title_other": "Logga ut {{count}} användare?"
     }
   }
 }

@@ -33,7 +33,12 @@
   "url": "Введите действительный URL.",
   "jwt": "Введите действительный токен.",
   "emailTooLong": "Используйте не более 255 символов.",
-  "jarSource": "Выберите официальный сервер или свой jar.",
   "generationMode": "Выберите, что делать с существующими аккаунтами.",
-  "userRole": "Выберите роль."
+  "userRole": "Выберите роль.",
+  "serverUrl": "",
+  "pattern": "",
+  "minLength_one": "",
+  "minLength_few": "",
+  "minLength_many": "",
+  "minLength_other": ""
 }

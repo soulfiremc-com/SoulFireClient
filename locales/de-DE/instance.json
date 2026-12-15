@@ -1,67 +1,20 @@
 {
   "overview": {
     "logsDescription": "Die Rohdaten der Instanz-Ausgabe sind hier verfügbar, wenn Sie Konsolendetails überprüfen möchten.",
-    "summary": {
-      "accounts": "Konten",
-      "proxies": "Proxys",
-      "configured": "{{count}} konfiguriert",
-      "configuredShort": "Konfiguriert",
-      "currentRate": "Aktuelle Rate",
-      "imported": "Importiert"
-    },
-    "readiness": {
-      "title": "Einrichtung",
-      "accounts": "Konten",
-      "accountsValue": "{{count}} für {{requested}} angeforderte Bots importiert",
-      "proxies": "Proxys",
-      "proxiesValue": "{{count}} konfiguriert",
-      "plugins": "Plugins",
-      "pluginsValue": "{{count}} verfügbar"
-    },
-    "activity": {
-      "title": "Aktivität",
-      "tick": "Tick",
-      "health": "Gesundheit",
-      "world": "Welt",
-      "worldValue": "{{chunks}} Chunks, {{entities}} Entitäten",
-      "connections": "Verbindungen",
-      "connectionsValue": "+{{connections}} / -{{disconnections}}",
-      "noDataTitle": "Metriken",
-      "noDataDescription": "Noch keine Laufzeitmetriken."
-    },
-    "metricsUnavailable": {
-      "title": "Metriken",
-      "inactive": "Starte einen Bot, um Live-Metriken zu sammeln.",
-      "noPermission": "Du hast keine Berechtigung, um die Bot-Metriken anzusehen."
-    },
-    "status": {
-      "ready": "Bereit",
-      "attention": "Benötigt Aufmerksamkeit",
-      "configured": "Konfiguriert",
-      "optional": "Optional",
-      "available": "Verfügbar",
-      "none": "Keine"
-    },
-    "actions": {
-      "manage": "Verwalten",
-      "open": "Öffnen"
-    },
-    "spotlight": {
-      "noBots": "Noch keine Bots konfiguriert.",
-      "idle": "Untätig, wartet auf Anweisungen.",
-      "level": "Lvl {{level}}"
-    },
     "liveFeed": {
       "title": "Live-Feed",
       "empty": "Warte auf Instanz-Aktivität...",
+      "emptyBot": "",
       "noPermission": "Du hast keine Berechtigung, um den Live-Feed anzusehen.",
       "lifecycle": {
         "connecting": "verbindet gerade",
         "connected": "verbunden",
         "spawned": "ist dem Spiel beigetreten",
         "died": "gestorben",
+        "diedWithReason": "",
         "respawned": "respawned",
         "disconnected": "getrennt",
+        "disconnectedWithReason": "",
         "unknown": "Status gewechselt"
       },
       "pause": "Pausieren",
@@ -79,11 +32,12 @@
         "time": "Zeit",
         "bot": "Bot",
         "message": "Nachricht"
-      }
+      },
+      "botCount_one": "",
+      "botCount_other": ""
     },
     "bots": {
       "title": "Bots",
-      "viewAll": "Alle {{total}} Bots anzeigen",
       "viewAllShort": "Alle anzeigen",
       "detailsFor": "Bot-Details für {{name}}"
     },
@@ -91,27 +45,47 @@
       "title": "Letzte Aktionen",
       "viewAll": "Verlauf anzeigen",
       "empty": "Noch keine aufgezeichneten Aktivitäten.",
-      "noPermission": "Du hast keine Berechtigung, das Protokoll einzusehen.",
       "types": {
         "executeCommand": "hat einen Befehl ausgeführt: {{data}}",
         "botDesiredStateChange": "gewünschten Bot-Status geändert",
         "botRestart": "Bots neu gestartet",
+        "pluginRpc": "",
         "unknown": "eine Aktion ausgeführt"
       }
     },
     "plugins": {
       "title": "Plugins",
-      "empty": "Noch keine Plugins melden Statistiken.",
-      "noPermission": "Du hast keine Berechtigung, Plugin-Statistiken einzusehen.",
       "active": "Aktiv",
-      "activeBots": "{{count}} aktive Bots",
-      "uptime": "seit {{time}} aktiv"
+      "uptime": "seit {{time}} aktiv",
+      "activeBots_one": "",
+      "activeBots_other": ""
     },
     "detailed": {
       "title": "Detaillierte Metriken",
       "composition": "Weltzusammensetzung"
     },
-    "loadError": "Die neuesten Daten konnten nicht geladen werden."
+    "loadError": "Die neuesten Daten konnten nicht geladen werden.",
+    "stats": {
+      "connected": "Verbunden",
+      "traffic": "",
+      "tick": "",
+      "packets": "",
+      "peak": ""
+    },
+    "fleetTimeline": {
+      "title": "",
+      "connected": "",
+      "now": "",
+      "range": "",
+      "underMinute": "",
+      "segmentLabel": "",
+      "openBot": "",
+      "empty": "",
+      "minutes_one": "",
+      "minutes_other": "",
+      "more_one": "",
+      "more_other": ""
+    }
   },
   "proxy": {
     "transport": {
@@ -119,15 +93,41 @@
       "unix": "Unix-Socket"
     },
     "getProxies": "Proxy-Anbieter",
-    "addProxies": "Proxies hinzufügen",
-    "filterPlaceholder": "Proxies filtern...",
+    "addProxies": "",
+    "settingsTitle": "",
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
     "listImportToast": {
-      "loading": "Proxies werden importiert...",
-      "success": "Importierte {{count}} Proxies",
-      "error": "Fehler beim Importieren der Proxies",
-      "noProxies": "Keine Proxies zu importieren"
+      "success_one": "",
+      "success_other": "",
+      "skipped_one": "",
+      "skipped_other": "",
+      "duplicates_one": "",
+      "duplicates_other": ""
     },
     "import": {
+      "review": {
+        "title": "",
+        "description": "",
+        "input": "",
+        "importing": "Proxies werden importiert...",
+        "error": {
+          "connection": "",
+          "authentication": "",
+          "permission": "",
+          "unexpected": ""
+        },
+        "accepted_one": "",
+        "accepted_other": "",
+        "alreadyInProject_one": "",
+        "alreadyInProject_other": "",
+        "rejected_one": "",
+        "rejected_other": "",
+        "confirm_one": "",
+        "confirm_other": ""
+      },
       "proxyType": "Proxy Typ",
       "http": "HTTP",
       "socks4": "SOCKS4",
@@ -140,31 +140,34 @@
     },
     "removeToast": {
       "loading": "Entferne Proxies...",
-      "success": "Entfernte {{count}} Proxies",
-      "error": "Fehler beim Entfernen der Proxies"
+      "error": "Fehler beim Entfernen der Proxies",
+      "success_one": "",
+      "success_other": ""
     },
     "checkToast": {
       "loading": "Prüfe Proxies... {{checked}}/{{total}} (Erfolg: {{success}} Fehlgeschlagen: {{failed}})",
-      "success": "Entfernte {{count}} defekte Proxies",
       "error": "Fehler beim Prüfen der Proxies",
-      "successKept": "{{failed}} von {{total}} Proxies haben die Prüfung nicht bestanden. Es wurden keine Proxies entfernt."
+      "success_one": "",
+      "success_other": "",
+      "successKept_one": "",
+      "successKept_other": ""
     },
     "checkDialog": {
       "title": "Proxies überprüfen",
-      "description": "Du bist dabei, {{count}} Proxies zu prüfen.",
       "confirm": "Prüfung starten",
       "removeFailed": "Fehlgeschlagene Proxies entfernen",
-      "removeFailedHelp": "Ein Proxy kann wegen eines vorübergehenden Netzwerkproblems fehlschlagen. Deaktiviere diese Option, um alle Proxies zu behalten und nur das Ergebnis zu sehen."
+      "removeFailedHelp": "Ein Proxy kann wegen eines vorübergehenden Netzwerkproblems fehlschlagen. Deaktiviere diese Option, um alle Proxies zu behalten und nur das Ergebnis zu sehen.",
+      "description_one": "",
+      "description_other": ""
     },
-    "invalidFormat": "Ungültiges Proxy Format",
     "table": {
       "type": "Typ",
+      "unknownType": "Unbekannt",
       "address": "Adresse",
       "username": "Benutzername",
       "password": "Passwort",
       "searchAddresses": "Adressen suchen...",
-      "searchUsernames": "Benutzernamen suchen...",
-      "searchPasswords": "Passwörter suchen..."
+      "searchUsernames": "Benutzernamen suchen..."
     },
     "removeSelectedTooltip": "Ausgewählte Proxies entfernen",
     "exportSelectedTooltip": "Ausgewählte Proxys exportieren",
@@ -177,9 +180,10 @@
     },
     "postImportCheckDialog": {
       "title": "Importierte Proxys überprüfen?",
-      "description": "Du hast {{count}} Proxies importiert. Jetzt prüfen?",
       "confirm": "Proxies überprüfen",
-      "skip": "Überspringen"
+      "skip": "Überspringen",
+      "description_one": "",
+      "description_other": ""
     },
     "export": {
       "format": "Exportformat",
@@ -190,34 +194,61 @@
       "noProxies": "Keine Proxies zum Exportieren"
     },
     "removeDialog": {
-      "title_one": "{{count}} Proxy entfernen?",
-      "title_other": "{{count}} Proxies entfernen?",
       "description": "Dies entfernt die ausgewählten Proxies und ihre Zugangsdaten aus dieser Instanz. Das lässt sich nicht rückgängig machen.",
-      "confirm": "Proxies entfernen"
+      "confirm": "Proxies entfernen",
+      "title_one": "{{count}} Proxy entfernen?",
+      "title_other": "{{count}} Proxies entfernen?"
+    },
+    "removeSingleDialog": {
+      "title": "",
+      "description": "",
+      "confirm": "Proxy löschen"
     },
     "showPassword": "Passwort anzeigen",
-    "hidePassword": "Passwort verbergen"
+    "hidePassword": "Passwort verbergen",
+    "stats": {
+      "total": "Proxys",
+      "withLogin": "",
+      "share": ""
+    }
   },
   "account": {
     "getAccounts": "Kontoanbieter",
     "addAccounts": "Konten hinzufügen",
+    "settingsTitle": "",
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
     "generateAccounts": "Konten generieren",
-    "filterPlaceholder": "Konten filtern...",
     "listImportToast": {
       "loading": "Importiere Konten... {{checked}}/{{total}} (Erfolg: {{success}} Fehlgeschlagen: {{failed}})",
       "allFailed": "Fehler beim Importieren aller Konten",
-      "someFailed": "Importierte {{count}} Konten, Fehler beim Importieren von {{failed}} Konten",
-      "noneFailed": "{{count}} Konten importiert",
+      "cancelled": "",
       "error": "Fehler beim Importieren der Konten",
-      "noAccounts": "Keine Konten zum Importieren"
+      "copyCredentials": "",
+      "noAccounts": "Keine Konten zum Importieren",
+      "errorReason": {
+        "connection": "",
+        "authentication": "",
+        "permission": "",
+        "unexpected": ""
+      },
+      "someFailed_one": "",
+      "someFailed_other": "",
+      "noneFailed_one": "",
+      "noneFailed_other": "",
+      "cancelledSaved_one": "",
+      "cancelledSaved_other": "",
+      "errorSaved_one": "",
+      "errorSaved_other": ""
     },
-    "unknownError": "Unbekannter Fehler",
     "types": {
       "OFFLINE": "Offline",
       "MICROSOFT_JAVA_CREDENTIALS": "Java (Zugangsdaten)",
       "MICROSOFT_JAVA_DEVICE_CODE": "Java (Gerätecode)",
       "MICROSOFT_JAVA_REFRESH_TOKEN": "Java (Refresh-Token)",
-      "MICROSOFT_JAVA_COOKIES": "Java (cookies)",
+      "MICROSOFT_JAVA_COOKIES": "",
       "MICROSOFT_JAVA_ACCESS_TOKEN": "Java (Access-Token)",
       "THE_ALTENING": "Java (TheAltening)",
       "MICROSOFT_BEDROCK_CREDENTIALS": "Bedrock (Zugangsdaten)",
@@ -226,9 +257,18 @@
     "deviceCodeImportToast": {
       "loading": "Konto wird importiert...",
       "success": "Konto importiert",
-      "error": "Fehler beim Importieren des Kontos"
+      "error": "Fehler beim Importieren des Kontos",
+      "saving": "",
+      "saveError": "",
+      "retrySave": ""
     },
     "generate": {
+      "replaceAllDialog": {
+        "description": "",
+        "confirm": "",
+        "title_one": "",
+        "title_other": ""
+      },
       "title": "Offline-Konten generieren",
       "description": "Offline-Java-Konten mit einem benutzerdefinierten Namensformat generieren.",
       "amount": "Anzahl",
@@ -242,12 +282,15 @@
       "submit": "Generieren",
       "generating": "Generiere...",
       "progress": "Konten werden generiert... {{checked}}/{{total}} (Erfolg: {{success}} Fehlgeschlagen: {{failed}})",
-      "success": "{{count}} Konten generiert",
       "allFailed": "Fehler beim Generieren aller Konten",
       "allExist": "Alle Benutzernamen existieren bereits. Wähle „Vorhandene ersetzen“, um sie neu zu generieren.",
       "error": "Fehler beim Generieren der Konten",
-      "invalidAmount": "Bitte geben Sie eine gültige Anzahl ein (mindestens 1)",
-      "missingPlaceholder": "Das Namensformat muss einen %d-Platzhalter enthalten"
+      "amountOutOfRange": "",
+      "missingNameFormat": "",
+      "success_one": "",
+      "success_other": "",
+      "preview_one": "",
+      "preview_other": ""
     },
     "import": {
       "javaEdition": "Java Edition",
@@ -261,21 +304,30 @@
       "theAltening": "TheAltening-Token",
       "altProviders": "Alt-Anbieter",
       "dialog": {
-        "title": "Importiere {{type}} Konten",
-        "description": "Fügen Sie Ihre Konten hier ein, eins pro Zeile"
+        "title": "Importiere {{type}} Konten"
+      },
+      "demo": "",
+      "format": {
+        "offline": "",
+        "microsoftCredentials": "",
+        "refreshToken": "",
+        "cookies": "",
+        "accessToken": "",
+        "theAltening": ""
       }
     },
     "removeToast": {
       "loading": "Konten werden entfernt...",
-      "success": "{{count}} Konten entfernt",
-      "error": "Fehler beim Entfernen der Konten"
+      "error": "Fehler beim Entfernen der Konten",
+      "success_one": "",
+      "success_other": ""
     },
     "table": {
       "type": "Typ",
-      "profileId": "Profil-ID",
+      "profileId": "",
       "lastKnownName": "Benutzername",
       "searchProfileIds": "Profil-IDs suchen...",
-      "searchLastKnownNames": "Letzte bekannte Namen suchen...",
+      "searchLastKnownNames": "Benutzernamen suchen...",
       "actions": "Aktionen"
     },
     "removeSelectedTooltip": "Ausgewählte Konten entfernen",
@@ -289,9 +341,9 @@
       "title": "{{name}} konfigurieren",
       "description": "Pro-Bot-Einstellungen für dieses Konto konfigurieren",
       "openButton": "Konto konfigurieren",
-      "pageTitle": "{{name}} - {{page}} Einstellungen",
       "noSettings": "Für diese Seite sind keine Einstellungen verfügbar",
       "search": "Sucheinstellungen",
+      "pages": "",
       "overrides": "Überschreibungen",
       "allSettings": "Alle Einstellungen",
       "noOverrides": "Dieser Bot hat noch keine expliziten Überschreibungen.",
@@ -307,12 +359,12 @@
       "resetOverride": "Überschreibung zurücksetzen",
       "value": {
         "notSet": "Nicht gesetzt",
-        "on": "An",
-        "off": "Aus",
-        "empty": "Leer",
+        "on": "",
+        "off": "Pausiert",
+        "empty": "",
+        "range": "Bereich",
         "entries_one": "{{count}} Eintrag",
-        "entries_other": "{{count}} Einträge",
-        "range": "Bereich"
+        "entries_other": "{{count}} Einträge"
       },
       "source": {
         "bot": "Bot-Überschreibung",
@@ -331,75 +383,62 @@
       "openInBrowser": "Im Browser öffnen",
       "orManually": "Oder Code manuell eingeben",
       "codeLabel": "Ihr Code",
-      "urlLabel": "Gehe zu"
+      "urlLabel": "Gehe zu",
+      "copyCode": "",
+      "copyUrl": ""
     },
     "metadata": {
       "openButton": "Metadaten bearbeiten",
       "title": "Metadaten: {{name}}",
-      "description": "Verwalten Sie persistente Metadaten-Einträge für dieses Konto. Jeder Eintrag hat einen Namespace, einen Schlüssel und einen JSON-Wert.",
-      "namespacePlaceholder": "Namensraum",
-      "keyPlaceholder": "Schlüssel",
-      "valuePlaceholder": "Wert (JSON)",
-      "noEntries": "Keine Metadaten-Einträge. Fügen Sie oben einen hinzu.",
-      "loadError": "Metadaten konnten nicht geladen werden",
-      "loadErrorDescription": "",
-      "retryLoad": "Erneut versuchen",
-      "addSuccess": "Eintrag hinzugefügt",
-      "addError": "Eintrag konnte nicht hinzugefügt werden",
-      "updateError": "Eintrag konnte nicht aktualisiert werden",
-      "deleteSuccess": "Eintrag gelöscht",
-      "deleteError": "Fehler beim Löschen des Eintrags",
-      "duplicateError": "Ein Eintrag mit diesem Namensraum und Schlüssel existiert bereits",
-      "invalidJson": "Ungültiger JSON-Wert",
-      "namespaceLabel": "Namensraum",
-      "keyLabel": "Schlüssel",
-      "valueLabel": "Wert",
-      "addEntryLegend": "Metadaten-Eintrag hinzufügen",
-      "addEntryButton": "Eintrag hinzufügen",
-      "entryLegend": "Metadaten-Eintrag",
-      "removeEntryButton": "Entfernen"
+      "description": "Verwalten Sie persistente Metadaten-Einträge für dieses Konto. Jeder Eintrag hat einen Namespace, einen Schlüssel und einen JSON-Wert."
     },
     "removeDialog": {
-      "title_one": "{{count}} Konto entfernen?",
-      "title_other": "{{count}} Konten entfernen?",
       "description": "Dies entfernt die ausgewählten Konten, ihre gespeicherten Zugangsdaten und ihre Bots aus dieser Instanz. Das lässt sich nicht rückgängig machen.",
-      "confirm": "Konten entfernen"
+      "confirm": "Konten entfernen",
+      "title_one": "{{count}} Konto entfernen?",
+      "title_other": "{{count}} Konten entfernen?"
+    },
+    "stats": {
+      "total": "Konten",
+      "share": "",
+      "connected_one": "",
+      "connected_other": ""
     }
   },
   "instanceMetadata": {
     "title": "Instanz-Metadaten",
-    "description": "Verwalten Sie persistente Metadaten-Einträge für diese Instanz. Jeder Eintrag hat einen Namespace, einen Schlüssel und einen JSON-Wert.",
-    "namespacePlaceholder": "Namensraum",
-    "keyPlaceholder": "Schlüssel",
-    "valuePlaceholder": "Wert (JSON)",
-    "noEntries": "Keine Metadaten-Einträge. Fügen Sie oben einen hinzu.",
-    "loadError": "Metadaten konnten nicht geladen werden",
-    "addSuccess": "Eintrag hinzugefügt",
-    "addError": "Eintrag konnte nicht hinzugefügt werden",
-    "updateError": "Eintrag konnte nicht aktualisiert werden",
-    "deleteSuccess": "Eintrag gelöscht",
-    "deleteError": "Fehler beim Löschen des Eintrags",
-    "duplicateError": "Ein Eintrag mit diesem Namensraum und Schlüssel existiert bereits",
-    "invalidJson": "Ungültiger JSON-Wert",
-    "namespaceLabel": "Namensraum",
-    "keyLabel": "Schlüssel",
+    "description": "Verwalten Sie persistente Metadaten-Einträge für diese Instanz. Jeder Eintrag hat einen Namespace, einen Schlüssel und einen JSON-Wert."
+  },
+  "metadataEditor": {
+    "namespacePlaceholder": "",
+    "keyPlaceholder": "",
+    "valuePlaceholder": "",
+    "valueRequired": "",
+    "noEntries": "",
+    "loadError": "",
+    "loadErrorDescription": "",
+    "retryLoad": "Erneut versuchen",
+    "addSuccess": "",
+    "addError": "",
+    "updateError": "",
+    "deleteSuccess": "",
+    "deleteError": "",
+    "duplicateError": "",
+    "invalidJson": "",
+    "namespaceLabel": "",
+    "keyLabel": "",
     "valueLabel": "Wert",
-    "addEntryLegend": "Metadaten-Eintrag hinzufügen",
-    "addEntryButton": "Eintrag hinzufügen",
-    "entryLegend": "Metadaten-Eintrag",
+    "addEntryLegend": "",
+    "addEntryButton": "",
+    "entryLegend": "",
     "removeEntryButton": "Entfernen"
   },
   "bots": {
     "searchPlaceholder": "Bots suchen...",
-    "onlineCount": "{{online}} verbunden / {{total}} gesamt",
     "noBots": "Keine Bots konfiguriert. Fügen Sie Konten auf der Seite Kontoeinstellungen hinzu.",
     "noBotsFound": "Keine Bots entsprechen Ihrer Suche.",
-    "loadingMore": "Weitere werden geladen...",
     "showingCount": "{{loaded}} von {{total}} werden angezeigt",
     "allLoaded": "Alle {{total}} Bots geladen",
-    "online": "Verbunden",
-    "offline": "Getrennt",
-    "notJoined": "Nicht beigetreten",
     "connectionPhase": {
       "connecting": "Verbinde",
       "connected": "Anmeldung läuft",
@@ -408,78 +447,81 @@
       "disconnected": "Getrennt",
       "ping": "{{ms}} ms"
     },
-    "runtimeState": {
-      "starting": "Starte",
-      "running": "Läuft",
-      "retrying": "Wiederholen",
-      "stopping": "Stoppt",
-      "failed": "Fehlgeschlagen",
-      "waiting": "Wartend",
-      "stopped": "Gestoppt"
-    },
     "backToBots": "Zurück zu Bots",
+    "demoControls": "",
+    "notConnected": "",
     "tabs": {
       "overview": "Bot-Ansicht",
       "inventory": "Inventar",
       "controls": "Steuerung",
-      "terminal": "Terminal"
+      "terminal": "Terminal",
+      "label": ""
     },
-    "terminalPanel": {},
     "connectionPanel": {
       "proxy": "Proxy",
       "direct": "Direkt (kein Proxy)",
       "unavailable": "Nicht verfügbar"
     },
     "positionPanel": {
-      "title": "Position and rotation",
-      "position": "Position",
-      "rotation": "Rotation",
+      "title": "",
+      "x": "",
+      "y": "",
+      "z": "",
+      "pitch": "",
+      "yaw": "",
+      "coordinates": "",
       "offline": "Der Bot ist getrennt. Positionsdaten sind nur verfügbar, wenn der Bot verbunden ist."
     },
     "chatPanel": {
-      "title": "Chat-Nachrichten"
-    },
-    "commandPanel": {
-      "title": "Bot-Befehle",
-      "placeholder": "Befehl an diesen Bot senden..."
-    },
-    "povPanel": {
-      "title": "Bot-POV",
-      "capture": "Aufzeichnen",
-      "refresh": "Aktualisieren",
-      "auto": "Auto",
-      "startAutoRefresh": "Auto-Refresh starten (1-Sekunden-Intervall)",
-      "stopAutoRefresh": "Auto-Refresh stoppen",
-      "clickToCapture": "Klicken Sie auf Aufzeichnen, um die Ansicht des Bots zu rendern",
-      "offline": "Bot ist offline. Die POV-Ansicht ist nur verfügbar, wenn der Bot verbunden ist."
+      "title": "Chat-Nachrichten",
+      "label": "",
+      "placeholder": "",
+      "send": "",
+      "help": "",
+      "offlineHint": "",
+      "demo": "",
+      "sendError": "",
+      "sendErrorReason": "",
+      "cancelled": "",
+      "sending": "",
+      "sent": ""
     },
     "statsPanel": {
       "health": "Gesundheit",
+      "healthLabel": "",
+      "healthValue": "",
       "food": "Nahrung",
-      "saturation": "Sättigung",
+      "foodLabel": "",
+      "foodValue": "",
       "experience": "Erfahrung",
-      "level": "Stufe",
-      "toNextLevel": "bis zur nächsten Stufe",
-      "gameMode": "Spielmodus",
+      "levelShort": "",
       "survival": "Überleben",
       "creative": "Kreativ",
       "adventure": "Abenteuer",
       "spectator": "Zuschauer",
-      "unknown": "Unbekannt",
-      "offline": "Der Bot ist getrennt. Statistiken sind nur verfügbar, wenn der Bot verbunden ist."
+      "unknown": "Unbekannt"
     },
     "inventoryPanel": {
       "title": "Inventar",
       "actionRejected": "",
-      "hotbar": "Schnellzugriffsleiste",
-      "main": "Hauptinventar",
-      "items": "Gegenstände",
+      "actionError": "",
+      "output": "",
+      "slotInfo": {
+        "slot": "",
+        "item": "",
+        "region": "",
+        "hotbar": ""
+      },
       "carrying": "Trägt",
       "dropOne": "Eins fallen lassen",
       "dropAll": "Alle fallen lassen",
       "closeContainer": "Schließen",
       "clickHint": "Linksklick: aufnehmen/platzieren | Rechtsklick: halb/ein | Shift+Klick: schnell bewegen | Mittelklick: Hotbar-Slot auswählen",
       "offline": "Der Bot ist getrennt. Das Inventar ist nur verfügbar, wenn der Bot verbunden ist.",
+      "waiting": "",
+      "demo": "",
+      "heldSlot": "",
+      "holdSlot": "",
       "buttons": {
         "stonecutterRecipes": "Rezepte",
         "enchantments": "Verzauberungen",
@@ -506,12 +548,19 @@
       "creativeCatalogHint": "",
       "creativeTrashHint": "",
       "destroyItem": "Gegenstand zerstören",
-      "clickHints": {
-        "left": "Linksklick: aufnehmen oder ablegen",
-        "right": "Rechtsklick: Hälfte aufnehmen oder eins ablegen",
-        "shift": "Umschalt+Klick: schnell verschieben",
-        "middle": "Mittelklick: als aktiven Slot wählen"
-      }
+      "emptySlot": "",
+      "clickMode": {
+        "label": "",
+        "left": "Linksklick",
+        "right": "Rechtsklick",
+        "shift": "",
+        "middle": ""
+      },
+      "keyboardHint": "",
+      "stack_one": "",
+      "stack_other": "",
+      "itemCount_one": "",
+      "itemCount_other": ""
     },
     "visualPanel": {
       "title": "Richtung und Welt",
@@ -520,9 +569,23 @@
       "lookingUp": "Schaut nach oben",
       "lookingDown": "Schaut nach unten",
       "lookingStraight": "Schaut geradeaus",
+      "directions": {
+        "n": "",
+        "ne": "",
+        "e": "",
+        "se": "",
+        "s": "",
+        "sw": "",
+        "w": "",
+        "nw": ""
+      },
+      "dimensions": {
+        "overworld": "",
+        "the_nether": "",
+        "the_end": ""
+      },
       "worldInfo": "Weltinfo",
       "dimension": "Dimension",
-      "biome": "Biom",
       "offline": "Der Bot ist getrennt. Visuelle Daten sind nur verfügbar, wenn der Bot verbunden ist."
     },
     "actionsPanel": {
@@ -531,10 +594,13 @@
       "rightClick": "Rechtsklick",
       "leftClickDescription": "Entity angreifen oder Block abbauen",
       "rightClickDescription": "Gegenstand benutzen oder interagieren",
+      "clickError": "",
       "offline": "Der Bot ist getrennt. Aktionen sind nur verfügbar, wenn der Bot verbunden ist."
     },
     "movementPanel": {
       "updateServer": "",
+      "movementError": "",
+      "rotationError": "",
       "title": "Bewegungssteuerung",
       "movement": "Bewegung (WASD)",
       "forward": "Vorwärts bewegen (W)",
@@ -550,12 +616,12 @@
       "lookDown": "Nach unten schauen",
       "lookLeft": "Nach links schauen",
       "lookRight": "Nach rechts schauen",
-      "offline": "Der Bot ist getrennt. Bewegungssteuerung ist nur verfügbar, wenn der Bot verbunden ist."
+      "offline": "Der Bot ist getrennt. Bewegungssteuerung ist nur verfügbar, wenn der Bot verbunden ist.",
+      "modifiers": ""
     },
     "dialogPanel": {
       "title": "Server-Dialog",
       "noDialog": "Es wird derzeit kein Server-Dialog angezeigt.",
-      "dialogType": "Typ",
       "dialogId": "Dialog-ID",
       "notice": "Hinweis",
       "confirmation": "Bestätigung",
@@ -563,12 +629,51 @@
       "serverLinks": "Server-Links",
       "dialogList": "Dialogliste",
       "unknownType": "Unbekannt",
+      "submitError": "",
       "dismiss": "Schließen",
       "submit": "Absenden",
       "offline": "Der Bot ist getrennt. Dialoge sind nur verfügbar, wenn der Bot verbunden ist."
     },
+    "filterLabel": "",
+    "filterAll": "Alle",
+    "noBotsInState": "",
+    "displayState": {
+      "connected": "Verbunden",
+      "starting": "Starte",
+      "retrying": "Wiederholen",
+      "failed": "Fehlgeschlagen",
+      "stopping": "Stoppt",
+      "stopped": "Gestoppt"
+    },
+    "detailsToggle": "",
+    "profileId": "",
+    "notice": {
+      "starting": "",
+      "stopped": "",
+      "failed": "",
+      "retrying": "",
+      "dialogOpen": {
+        "title": "",
+        "description": "",
+        "action": ""
+      }
+    },
     "pov": {
       "title": "Bot-Ansicht",
+      "watch": "",
+      "stopWatching": "",
+      "watchBot": "",
+      "takeControl": "",
+      "release": "",
+      "fullscreen": "",
+      "detach": "",
+      "offline": "",
+      "connecting": "",
+      "reconnecting": "",
+      "idle": "",
+      "watching": "",
+      "controlling": "",
+      "touchHint": "",
       "touchControlling": "Du steuerst diesen Bot. Nutze „Release control“, um aufzuhören.",
       "popupBlocked": "Erlaube Pop-ups, um das Bot-Ansicht-Fenster abzulösen.",
       "windowTitle": "SoulFire Bot-Ansicht",
@@ -580,18 +685,21 @@
       "startError": "Die Bot-Ansicht konnte nicht gestartet werden.",
       "releaseHint": "Drücke {{shortcut}}, um Tastatur und Maus freizugeben.",
       "captureHint": "Klicke auf die Ansicht und erlaube die Tastatur- und Mauserfassung.",
+      "capturing": "",
+      "captureCooldown": "",
+      "captureTimeout": "",
       "audioWaiting": "Warte auf die Verbindung der Bot-Ansicht.",
       "audioWatchFirst": "Beobachte den Bot, um Audio zu nutzen.",
       "audioUpdateServer": "Aktualisiere den Server, um Audio in der Bot-Ansicht zu nutzen.",
       "muteAudio": "Audio stummschalten",
       "unmuteAudio": "Audio einschalten",
       "audioStarting": "Audio wird gestartet...",
-      "mute": "Stumm",
-      "unmute": "Ton an",
-      "audio": "Audio",
+      "mute": "Stummschalten",
+      "unmute": "Stummschaltung aufheben",
+      "audio": "",
       "audioUnavailable": "Audio nicht verfügbar",
       "volume": "Lautstärke der Bot-Ansicht",
-      "reconnect": "Neu verbinden",
+      "reconnect": "",
       "showWindow": "Bot-Ansicht-Fenster anzeigen",
       "attachWindow": "Bot-Ansicht-Fenster andocken",
       "touch": {
@@ -603,22 +711,58 @@
         "keyboard": "Tastatur",
         "closeMenu": "Menü schließen"
       },
-      "needsServer": "Die Bot-Ansicht braucht einen verbundenen SoulFire-Server."
+      "needsServer": "Die Bot-Ansicht braucht einen verbundenen SoulFire-Server.",
+      "connectTimeout": "",
+      "reconnectFailed": "",
+      "inputUpdateServer": "",
+      "inputUnavailable": "",
+      "decoderUnsupported": "",
+      "videoUnsupportedBrowser": "",
+      "audioUnsupportedBrowser": "",
+      "audioDecodeUnsupported": "",
+      "audioBlocked": "",
+      "audioInvalidFrame": "",
+      "streamMetrics": {
+        "title": "",
+        "waitingForVideo": "",
+        "unknown": "",
+        "fps": "",
+        "video": "",
+        "target": "",
+        "decoder": "",
+        "decoderWaitingForKey": "",
+        "keyframes": ""
+      },
+      "step": {
+        "online": "",
+        "queued": "",
+        "starting": "",
+        "joining": "",
+        "retrying": "",
+        "failed": "",
+        "stopping": "",
+        "stopped": ""
+      }
+    },
+    "detail": {
+      "title": "Botdetails",
+      "close": "",
+      "open": "",
+      "actions": "Aktionen",
+      "missing": "",
+      "since": "",
+      "type": "Typ",
+      "ping": "",
+      "health": "Gesundheit",
+      "food": "Nahrung",
+      "position": "",
+      "lastError": "",
+      "activity": ""
     }
   },
   "metrics": {
     "empty": {
       "noData": "Keine Daten"
-    },
-    "botsOnline": {
-      "title": "Verbundene Bots",
-      "online": "Verbunden",
-      "total": "Gesamt"
-    },
-    "packets": {
-      "title": "Pakete / Sekunde",
-      "sent": "Gesendet/s",
-      "received": "Empf./s"
     },
     "bandwidth": {
       "title": "Bandbreite",
@@ -630,32 +774,11 @@
       "avg": "Durchschn. (ms)",
       "max": "Max (ms)"
     },
-    "healthFood": {
-      "title": "Leben / Nahrung",
-      "health": "Durchschn. Leben",
-      "food": "Durchschn. Nahrung"
-    },
-    "chunksEntities": {
-      "title": "Chunks / Entitäten",
-      "chunks": "Chunks",
-      "entities": "Entitäten"
-    },
-    "connections": {
-      "title": "Verbindungsereignisse",
-      "connections": "Verbindungen",
-      "disconnections": "Trennungen"
-    },
-    "healthDistribution": {
-      "title": "Lebenspunkte-Verteilung",
-      "bots": "Bots"
-    },
     "dimensions": {
-      "title": "Dimensionen",
-      "bots": "Bots"
+      "title": "Dimensionen"
     },
     "gameModes": {
-      "title": "Spielmodi",
-      "bots": "Bots"
+      "title": "Spielmodi"
     },
     "positions": {
       "title": "Bot-Positionen (XZ)",
@@ -665,10 +788,8 @@
   "scripts": {
     "title": "Visuelle Skripte",
     "description": "Erstellen Sie Automatisierungsskripte mit einem visuellen, node-basierten Editor.",
-    "experimentalTitle": "Experimentelles Feature",
-    "experimentalWarning": "Diese Funktion ist experimentell. Zukünftige Updates können bestehende Skripte beschädigen. Bitte mit Vorsicht verwenden.",
     "createScript": "Skript erstellen",
-    "createScriptTitle": "Neues Skript erstellen",
+    "createScriptTitle": "Skript erstellen",
     "createScriptDescription": "Erstellen Sie ein neues visuelles Skript für diese Instanz. Skripte können Botaktionen automatisieren und auf Ereignisse reagieren.",
     "scriptName": "Skriptname",
     "scriptNamePlaceholder": "Skriptname eingeben...",
@@ -679,11 +800,23 @@
     "createError": "Fehler beim Erstellen des Skripts",
     "noScripts": "Noch keine Skripte",
     "noScriptsDescription": "Erstellen Sie Ihr erstes Skript zur Automatisierung von Botaktionen mit dem visuellen, node-basierten Editor.",
-    "createFirstScript": "Skript erstellen",
-    "running": "Läuft",
+    "running": "",
     "paused": "Pausiert",
-    "nodes": "Knoten",
     "noDescription": "Keine Beschreibung",
+    "edited": "",
+    "searchPlaceholder": "",
+    "filterLabel": "",
+    "filter": {
+      "all": "Alle",
+      "on": "",
+      "off": "Pausiert"
+    },
+    "sort": {
+      "label": "",
+      "edited": "",
+      "name": "Name"
+    },
+    "noMatches": "",
     "edit": "Bearbeiten",
     "pause": "Pausieren",
     "pauseSuccess": "Skript pausiert",
@@ -696,18 +829,17 @@
     "deleteError": "Fehler beim Löschen des Skripts",
     "saveSuccess": "Skript erfolgreich gespeichert",
     "saveError": "Fehler beim Speichern des Skripts",
-    "activateSuccess": "Skript aktiviert",
-    "activateError": "Aktivierung des Skripts fehlgeschlagen",
-    "deactivateSuccess": "Skript deaktiviert",
+    "activateSuccess": "Skript fortgesetzt",
+    "activateError": "Fehler beim Fortsetzen des Skripts",
+    "deactivateSuccess": "Skript pausiert",
     "untitledScript": "Unbenanntes Skript",
     "saveFirstBeforeActivating": "Skript zuerst speichern, bevor es aktiviert wird",
     "activating": "Skript wird aktiviert...",
-    "activated": "Skript aktiviert",
+    "activated": "Skript fortgesetzt",
     "executionCompleted": "Skript abgeschlossen",
-    "executionCompletedSuccess": "Skript erfolgreich abgeschlossen",
-    "deactivated": "Skript deaktiviert",
+    "executionCompletedSuccess": "Skript abgeschlossen",
+    "deactivated": "Skript pausiert",
     "deactivatedByUser": "Skript wurde vom Benutzer deaktiviert",
-    "executionFailed": "Skriptausführung fehlgeschlagen",
     "executionError": "Ausführungsfehler: {{error}}",
     "monitoringError": "",
     "monitoringDisconnected": "",
@@ -734,15 +866,17 @@
         "pauseTooltip": "Skriptausführung pausieren",
         "unsaved": "Nicht gespeichert",
         "unsavedChanges": "Ungespeicherte Änderungen",
-        "clearCanvas": "Leinwand leeren",
-        "zoomIn": "Vergrößern",
-        "zoomOut": "Verkleinern",
-        "fit": "Anpassen",
         "export": "Script exportieren",
         "import": "Script importieren",
         "exportSuccess": "Script erfolgreich exportiert",
         "importSuccess": "Script erfolgreich importiert",
-        "importError": "Fehler beim Importieren des Scripts"
+        "importError": "Fehler beim Importieren des Scripts",
+        "resumeBlocked": "",
+        "undo": "",
+        "redo": "",
+        "resumeSaveFirst": "",
+        "resumeNeedsTrigger": "",
+        "scriptName": "Skriptname"
       },
       "palette": {
         "title": "Knotenpalette",
@@ -754,6 +888,12 @@
         "title": "Ausführungsprotokolle",
         "clearTitle": "Protokolle löschen",
         "noLogs": "Noch keine Protokolle. Führen Sie das Skript aus, um Ausführungsprotokolle zu sehen.",
+        "levels": {
+          "debug": "",
+          "info": "",
+          "warn": "",
+          "error": "Fehler"
+        },
         "entries_one": "{{count}} Eintrag",
         "entries_other": "{{count}} Einträge"
       },
@@ -767,25 +907,40 @@
         "unmute": "Stummschaltung aufheben",
         "showPreview": "Vorschau anzeigen",
         "hidePreview": "Vorschau ausblenden",
+        "openGroup": "",
+        "ungroup": "",
         "delete": "Löschen"
+      },
+      "connection": {
+        "self": "",
+        "execution": "",
+        "type": ""
       },
       "node": {
         "expand": "Knoten erweitern",
         "collapse": "Knoten reduzieren",
-        "avgTime": "Durchschnittliche Ausführungszeit: {{avg}} ms (letzte {{count}} Läufe)",
-        "preview": "Vorschau"
+        "avgTimeBadge": "",
+        "preview": "Vorschau",
+        "muted": "",
+        "avgDuration_one": "",
+        "avgDuration_other": ""
       },
       "debug": {
         "copyValue": "Aktuellen Wert kopieren",
         "clearHistory": "Verlauf löschen",
         "current": "Aktuell ({{time}}):",
-        "noValue": "Noch kein Wert empfangen"
+        "noValue": "Noch kein Wert empfangen",
+        "input": "",
+        "output": "",
+        "history_one": "",
+        "history_other": ""
       },
       "edge": {
         "direction": "Kantenrichtung"
       },
       "note": {
-        "placeholder": "Notiz schreiben..."
+        "placeholder": "Notiz schreiben...",
+        "contentLabel": ""
       },
       "complexity": {
         "title": "Skript-Komplexitätswert"
@@ -793,6 +948,7 @@
       "group": {
         "returnToRoot": "Zur Wurzel zurückkehren (Tab)",
         "root": "Wurzel",
+        "defaultLabel": "",
         "exitHint": "Drücke <key>Tab</key> zum Verlassen",
         "editHint": "Doppelklick zum Bearbeiten",
         "noInputs": "Keine Eingänge definiert",
@@ -802,8 +958,8 @@
         "menuLabel": "Schnell hinzufügen - Knotenmenü",
         "searchPlaceholder": "Knoten suchen...",
         "noResults": "Keine Knoten gefunden",
-        "noResultsDescription": "Versuche einen anderen Suchbegriff.",
-        "navigate": "Navigieren",
+        "noResultsDescription": "Versuche es mit einem anderen Suchbegriff.",
+        "navigate": "",
         "select": "Enter zum Auswählen",
         "close": "Esc zum Schließen"
       },
@@ -842,6 +998,7 @@
         "mockInputs": "Simulierte Eingaben",
         "valuePlaceholder": "{{type}} Wert",
         "start": "Probelauf starten",
+        "button": "Probelauf-Skript",
         "stats_one": "",
         "stats_other": ""
       },
@@ -871,6 +1028,139 @@
         "empty": "Keine eingehenden Werte",
         "title": "Mehrfacheingang: akzeptiert mehrere Verbindungen",
         "connectTo": "Verbinde Werte mit {{label}}"
+      },
+      "shortcuts": {
+        "title": "",
+        "description": "",
+        "mouse": {
+          "drag": "",
+          "rightClick": ""
+        },
+        "actions": {
+          "quickAdd": "",
+          "quickAddAtCursor": "",
+          "selectAll": "",
+          "deselectAll": "",
+          "selectLinked": "",
+          "selectUpstream": "",
+          "selectDownstream": "",
+          "selectSimilar": "",
+          "duplicate": "",
+          "copy": "",
+          "paste": "",
+          "delete": "",
+          "rename": "",
+          "mute": "",
+          "collapse": "",
+          "hideSockets": "",
+          "preview": "",
+          "group": "",
+          "ungroup": "",
+          "enterGroup": "",
+          "frame": "",
+          "align": "",
+          "distribute": "",
+          "cutLinks": "",
+          "reroute": "",
+          "undo": "",
+          "redo": ""
+        }
+      },
+      "unsavedDialog": {
+        "title": "",
+        "description": "",
+        "stay": "",
+        "leave": ""
+      },
+      "layoutNodes": {
+        "category": {
+          "name": "",
+          "description": ""
+        },
+        "reroute": {
+          "label": "",
+          "description": ""
+        },
+        "frame": {
+          "label": "",
+          "description": ""
+        },
+        "group": {
+          "label": "",
+          "description": ""
+        },
+        "groupInput": {
+          "label": "",
+          "description": ""
+        },
+        "groupOutput": {
+          "label": "",
+          "description": ""
+        },
+        "debug": {
+          "label": "",
+          "description": ""
+        },
+        "note": {
+          "label": "",
+          "description": ""
+        }
+      }
+    },
+    "lifecycle": {
+      "title": "",
+      "saved": {
+        "term": "",
+        "description": ""
+      },
+      "on": {
+        "term": "",
+        "description": ""
+      },
+      "run": {
+        "term": "",
+        "description": ""
+      },
+      "test": {
+        "term": "Probelauf-Skript",
+        "description": ""
+      }
+    },
+    "firstUse": {
+      "title": "",
+      "description": "",
+      "trigger": "",
+      "browse": "",
+      "template": "",
+      "connectHint": ""
+    },
+    "health": {
+      "title": "",
+      "description": "",
+      "empty": "",
+      "ok": "",
+      "noProblems": "",
+      "errors_one": "",
+      "errors_other": "",
+      "warnings_one": "",
+      "warnings_other": ""
+    },
+    "templates": {
+      "greet-on-join": {
+        "title": "",
+        "description": ""
+      },
+      "respawn-on-death": {
+        "title": "",
+        "description": ""
+      },
+      "reply-to-chat": {
+        "title": "",
+        "description": ""
+      },
+      "health-report": {
+        "title": "",
+        "description": ""
       }
     },
     "deleteDialog": {
@@ -878,17 +1168,124 @@
       "description": "Dies löscht „{{name}}“ dauerhaft. Das lässt sich nicht rückgängig machen.",
       "descriptionUnnamed": "Dies löscht das Skript dauerhaft. Das lässt sich nicht rückgängig machen."
     },
-    "executionStats": "Ausführungsstatistik: {{executed}}/{{max}} Knoten ausgeführt"
+    "executionStats": "Ausführungsstatistik: {{executed}}/{{max}} Knoten ausgeführt",
+    "empty": {
+      "title": "",
+      "description": ""
+    },
+    "nodes_one": "",
+    "nodes_other": ""
   },
   "metadataValidation": {
     "invalidNamespace": "",
     "invalidKey": ""
   },
   "providers": {
+    "provider": "",
+    "action": "Aktion",
+    "product": "",
+    "protocol": "",
+    "progress": "",
+    "openShop": "",
+    "connectionHelp": "",
+    "openCheckout": "",
+    "createAccount": "",
+    "connectBuy": "",
+    "connectImport": "",
+    "connect": "Verbinden",
+    "back": "Zurück",
+    "allProvidersBack": "",
+    "reviewOrder": "",
+    "refresh": "",
+    "done": "",
+    "buyMore": "",
+    "affiliateDisclosure": "",
+    "accountsDescription": "",
+    "proxiesDescription": "",
+    "accountFileImport": "",
+    "proxyFileImport": "",
+    "allProviders": "",
+    "demo": "",
+    "filterLabel": "",
+    "filters": {
+      "all": "Alle",
+      "buy": "",
+      "import": "",
+      "checkout": ""
+    },
+    "capabilityShort": {
+      "buy": "",
+      "import": "",
+      "recover": "",
+      "checkout": ""
+    },
+    "capability": {
+      "buy": "",
+      "import": "",
+      "recover": ""
+    },
+    "inSoulFire": "",
+    "youNeed": "",
+    "requirement": {
+      "apiKey": "",
+      "proxyLogin": "",
+      "accountSign": "",
+      "orderId": "",
+      "subaccountId": "",
+      "balance": ""
+    },
+    "listedOffer": "",
     "tags": {
+      "residential": "",
+      "datacenter": "",
+      "isp": "",
+      "ipv6": "",
+      "mobile": "",
+      "freeTier": "",
+      "cookieAccounts": "",
+      "fullAccess": "",
+      "instantDelivery": "",
       "marketplace": "Marktplatz"
     },
     "catalog": {
+      "webshare": {
+        "summary": ""
+      },
+      "proxy-seller": {
+        "summary": "",
+        "offer": ""
+      },
+      "proxyscrape": {
+        "summary": ""
+      },
+      "iproyal": {
+        "summary": ""
+      },
+      "decodo": {
+        "summary": ""
+      },
+      "oxylabs": {
+        "summary": ""
+      },
+      "thordata": {
+        "summary": "",
+        "offer": ""
+      },
+      "bright-data": {
+        "summary": ""
+      },
+      "legionproxy": {
+        "summary": ""
+      },
+      "plainproxies": {
+        "summary": ""
+      },
+      "flameproxies": {
+        "summary": ""
+      },
+      "flashproxy": {
+        "summary": ""
+      },
       "loopway": {
         "summary": "Residential-, Mobile-, statische ISP-, Rechenzentrums- und IPv6-Proxys, mit kostenloser Testphase."
       },
@@ -896,10 +1293,24 @@
         "summary": "Residential-, Mobile-, statische ISP-, Rechenzentrums- und IPv6-Proxys, mit kostenlosen Testproxys."
       },
       "ravealts": {
-        "summary": "Cookie-Konten und Konten mit Vollzugriff, mit Credits auf der Ravealts-Website gekauft."
+        "summary": "Cookie-Konten und Konten mit Vollzugriff, mit Credits auf der Ravealts-Website gekauft.",
+        "offer": ""
+      },
+      "fernan": {
+        "summary": "",
+        "offer": ""
+      },
+      "localts": {
+        "summary": "",
+        "offer": ""
       },
       "alts-fast": {
-        "summary": "Konten mit Vollzugriff, vor der Lieferung geprüft, mit 7 Tagen Ersatzgarantie."
+        "summary": "Konten mit Vollzugriff, vor der Lieferung geprüft, mit 7 Tagen Ersatzgarantie.",
+        "offer": ""
+      },
+      "kynoselling": {
+        "summary": "",
+        "offer": ""
       },
       "g2g": {
         "summary": "Marktplatz mit Java- und Bedrock-Konten mit Vollzugriff von vielen Verkäufern. GamerProtect schützt berechtigte Konten 14 Tage lang."
@@ -911,54 +1322,227 @@
         "summary": "Token- und Cookie-Konten für Hypixel und DonutSMP, einzeln mit deinen Nicealts-Credits gekauft."
       }
     },
+    "steps": {
+      "connect": "Verbinden",
+      "choose": "",
+      "review": "",
+      "import": ""
+    },
+    "noAccountTitle": "",
+    "noAccountBody": "",
+    "modeBuy": "",
+    "modeRecover": "",
+    "recentOrders": "",
+    "noRecentOrders": "",
+    "orderId": "",
+    "loadOrder": "",
+    "importFormat": "",
+    "checkDelivery": "",
+    "balance": "",
+    "balanceAfter": "",
+    "total": "Gesamt",
+    "unitPrice": "",
+    "outOfStock": "",
+    "onCooldown": "",
+    "noProducts": "",
+    "liveCatalog": "",
+    "lowBalanceTitle": "",
+    "lowBalanceBody": "",
+    "addFunds": "",
+    "purchaseComplete": "",
+    "orderLoaded": "",
+    "placedRefresh": "",
+    "uncertainTitle": "",
+    "checkOrders": "",
+    "referralCode": "",
+    "noCode": "Keine",
+    "removeCode": "",
+    "showValue": "",
+    "hideValue": "",
+    "decrease": "",
+    "increase": "",
+    "copyLabel": "",
+    "importExisting": "",
+    "buyWithBalance": "",
+    "direct": "",
+    "backbone": "",
     "webshareBackboneHint": "Webshare hat die direkte Proxyliste abgelehnt. Residential-Tarife funktionieren nur mit „Residential backbone“. Wähle es unter „Product“ aus und lade die Proxys erneut.",
-    "localts": {
-      "stageHelp": {
-        "connect": "Dein API-Schlüssel lädt deine Credits, die Produkte und deine letzten Bestellungen."
+    "sharedDatacenter": "",
+    "dedicatedDatacenter": "",
+    "proxyscrapeCredentials": "",
+    "fields": {
+      "apiKey": "",
+      "username": "",
+      "password": "",
+      "resourceId": "",
+      "sign": "",
+      "limit": "",
+      "country": ""
+    },
+    "resourceHelp": {
+      "proxyscrape": "",
+      "iproyal": "",
+      "oxylabs": ""
+    },
+    "scope": {
+      "webshare": "",
+      "proxy-seller": "",
+      "proxyscrape": "",
+      "iproyal": "",
+      "decodo": "",
+      "oxylabs": "",
+      "thordata": ""
+    },
+    "continue": "",
+    "loadProxies": "",
+    "alreadyImported": "",
+    "orderCountry": "",
+    "quantity": "",
+    "coupon": "",
+    "sellerPurchaseHelp": "",
+    "checkPrice": "",
+    "purchase": "",
+    "period": "",
+    "oneMonth": "",
+    "orderCreatedTitle": "",
+    "orderCreated": "",
+    "optionalOrderId": "",
+    "optionalOrderHelp": "",
+    "purchaseUncertain": "",
+    "keyPrivacy": "",
+    "errors": {
+      "network": "",
+      "authentication": "",
+      "rejected": "",
+      "response": "",
+      "empty": "",
+      "limit": "",
+      "priceChanged": "",
+      "save": ""
+    },
+    "proxy": {
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": ""
       },
-      "access": {
-        "fullAccess": "Vollzugriff",
-        "nonFullAccess": "Kein Vollzugriff"
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": ""
       }
     },
+    "sellerBuy": {
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      }
+    },
+    "localts": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "Dein API-Schlüssel lädt deine Credits, die Produkte und deine letzten Bestellungen.",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "keyHelp": "",
+      "credits": "",
+      "priceStock": "",
+      "perAccount": "",
+      "discountTier": "",
+      "reviewNote": "",
+      "purchase": "",
+      "purchased": "",
+      "cookieTokens": "",
+      "packagingTitle": "",
+      "packagingBody": "",
+      "refundedTitle": "",
+      "refundedBody": "",
+      "quantityHelp": "",
+      "access": {
+        "fullAccess": "",
+        "nonFullAccess": "Kein Vollzugriff"
+      },
+      "orderStatus_one": "",
+      "orderStatus_other": ""
+    },
+    "fernan": {
+      "description": "",
+      "stage": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "stageHelp": {
+        "connect": "",
+        "choose": "",
+        "review": "",
+        "import": ""
+      },
+      "keyHelp": "",
+      "perAccount": "",
+      "listedTotal": "",
+      "referralHelp": "",
+      "total": "",
+      "paid": "",
+      "limit_one": "",
+      "limit_other": "",
+      "purchase_one": "",
+      "purchase_other": "",
+      "delivered_one": "",
+      "delivered_other": ""
+    },
+    "keyPrivacySaved": "",
     "forgetKey": "Gespeicherten Schlüssel vergessen",
     "altsmc": {
       "description": "Kaufe Konten mit Vollzugriff mit deinem AltsMC-Guthaben oder lade eine frühere Bestellung erneut.",
       "steps": {
         "connect": "Verbinden",
-        "choose": "Auswählen",
-        "review": "Prüfen",
+        "choose": "",
+        "review": "",
         "secure": "Absichern"
       },
       "stage": {
         "connect": "AltsMC verbinden",
-        "choose": "Konten auswählen",
-        "review": "Bestellung prüfen",
+        "choose": "",
+        "review": "",
         "secure": "Konten absichern"
       },
       "stageHelp": {
         "connect": "Dein API-Schlüssel lädt dein Guthaben, die Produkte und deine letzten Bestellungen.",
-        "choose": "Wähle ein Produkt oder lade eine frühere Bestellung erneut.",
-        "review": "Erst nach deiner Bestätigung wird etwas abgebucht.",
+        "choose": "",
+        "review": "",
         "secure": "AltsMC liefert Wiederherstellungscodes, keine fertigen Anmeldedaten. Sichere jedes Konto ab, bevor du dich anmeldest."
       },
       "keyHelp": "Erstelle in deinem AltsMC-Profil unter API keys einen Schlüssel. Gib ihm die Scopes account, catalog, quotes, orders und delivery.",
       "createKey": "API-Schlüssel erstellen",
-      "perAccount": "{{price}} pro Stück",
+      "perAccount": "",
       "bulkTier": "{{price}} pro Stück ab {{quantity}}",
       "estimate": "Etwa {{total}}. Im nächsten Schritt siehst du den genauen Preis.",
       "getQuote": "Genauen Preis abrufen",
       "newQuote": "Neuen Preis abrufen",
       "discounts": "Rabatte",
-      "quoteHolds_one": "Dieser Preis gilt noch {{count}} Sekunde.",
-      "quoteHolds_other": "Dieser Preis gilt noch {{count}} Sekunden.",
       "quoteExpired": "Dieser Preis ist wahrscheinlich abgelaufen. AltsMC prüft ihn bei der Zahlung, oder du rufst einen neuen Preis ab.",
       "pay": "{{total}} bezahlen",
       "retryPay": "Zahlung von {{total}} wiederholen",
       "notPlaced": "AltsMC hat für diese Zahlung keine Bestellung. Eine Wiederholung sendet dieselbe Anfrage, daher kann AltsMC dir nicht doppelt etwas abbuchen.",
       "topUp": "Guthaben aufladen",
-      "orderLine_one": "{{product}}, {{count}} Konto",
-      "orderLine_other": "{{product}}, {{count}} Konten",
       "status": {
         "processing": "In Bearbeitung",
         "completed": "Abgeschlossen",
@@ -971,12 +1555,10 @@
       "orderPlaced": "Bestellung aufgegeben. AltsMC liefert sie",
       "processingBody": "Das dauert meist nur wenige Sekunden. SoulFire prüft automatisch erneut.",
       "processingStopped": "Die Lieferung dauert länger als üblich. Prüfe die Lieferung gleich noch einmal.",
-      "refundedTitle": "Diese Bestellung wurde erstattet",
+      "refundedTitle": "",
       "refundedBody": "AltsMC hat den vollen Betrag deinem Guthaben gutgeschrieben. Es gibt keine Konten zum Absichern.",
       "failedTitle": "Diese Bestellung ist fehlgeschlagen",
       "failedBody": "AltsMC hat dir nichts abgebucht oder den vollen Betrag deinem Guthaben gutgeschrieben.",
-      "partialBody_one": "AltsMC konnte {{count}} Konto nicht liefern und hat {{amount}} deinem Guthaben gutgeschrieben.",
-      "partialBody_other": "AltsMC konnte {{count}} Konten nicht liefern und hat {{amount}} deinem Guthaben gutgeschrieben.",
       "secureTitle": "Bevor du dich anmeldest",
       "secureStep1": "Öffne die Absicherungsseite von AltsMC. Gib die E-Mail-Adresse des Kontos und seinen Wiederherstellungscode ein.",
       "secureStep2": "Folge den Schritten, um dein eigenes Passwort und deine Sicherheitsinformationen festzulegen.",
@@ -1013,34 +1595,40 @@
         "NOT_FOUND": "AltsMC konnte diese Bestellung oder dieses Produkt nicht finden.",
         "INTERNAL_ERROR": "Bei AltsMC ist ein interner Fehler aufgetreten. Versuche es gleich noch einmal.",
         "UNAVAILABLE": "AltsMC ist gerade nicht erreichbar. Versuche es gleich noch einmal.",
+        "other": "AltsMC hat die Anfrage abgelehnt ({{code}}).",
         "RATE_LIMITED_one": "Zu viele Anfragen an AltsMC. Warte {{count}} Sekunde und versuche es dann erneut.",
-        "RATE_LIMITED_other": "Zu viele Anfragen an AltsMC. Warte {{count}} Sekunden und versuche es dann erneut.",
-        "other": "AltsMC hat die Anfrage abgelehnt ({{code}})."
-      }
+        "RATE_LIMITED_other": "Zu viele Anfragen an AltsMC. Warte {{count}} Sekunden und versuche es dann erneut."
+      },
+      "quoteHolds_one": "Dieser Preis gilt noch {{count}} Sekunde.",
+      "quoteHolds_other": "Dieser Preis gilt noch {{count}} Sekunden.",
+      "orderLine_one": "{{product}}, {{count}} Konto",
+      "orderLine_other": "{{product}}, {{count}} Konten",
+      "partialBody_one": "AltsMC konnte {{count}} Konto nicht liefern und hat {{amount}} deinem Guthaben gutgeschrieben.",
+      "partialBody_other": "AltsMC konnte {{count}} Konten nicht liefern und hat {{amount}} deinem Guthaben gutgeschrieben."
     },
     "nicealts": {
       "description": "Kaufe Konten mit Nicealts-Credits oder importiere einen kürzlichen Kauf.",
       "stage": {
         "connect": "Nicealts verbinden",
         "choose": "Konto auswählen",
-        "review": "Bestellung prüfen",
+        "review": "",
         "import": "Konto importieren"
       },
       "stageHelp": {
         "connect": "Dein API-Schlüssel lädt deine Credits und deine letzten Käufe.",
         "choose": "Wähle ein Produkt oder lade einen deiner 5 letzten Käufe erneut.",
-        "review": "Erst nach deiner Bestätigung wird etwas abgebucht.",
-        "import": "Wähle, wie SoulFire sich bei diesen Konten anmelden soll.",
+        "review": "",
+        "import": "",
         "importCookies": "SoulFire meldet sich bei diesen Konten mit ihren Microsoft-Cookies an."
       },
       "keyHelp": "Deinen API-Schlüssel findest du auf nicealts.com unter Settings, dann API.",
       "findKey": "Wo du den Schlüssel findest",
-      "credits": "{{balance}} Credits",
-      "priceStock": "{{price}} Credits, {{stock}} auf Lager",
-      "perAccount": "{{price}} Credits pro Stück",
+      "credits": "",
+      "priceStock": "",
+      "perAccount": "",
       "groups": {
         "hypixelUnbanned": "Hypixel nicht gebannt",
-        "donutSmp": "DonutSMP",
+        "donutSmp": "",
         "banned": "Hypixel gebannt"
       },
       "products": {
@@ -1050,22 +1638,20 @@
         "9": "Cookies, nicht gebannt",
         "10": "Cookies, nicht gebannt, Level 8+",
         "11": "Cookies, nicht gebannt, mit Rang",
-        "5": "DonutSMP",
+        "5": "",
         "4": "DonutSMP-Cookies",
         "6": "Gebannt"
       },
-      "cookies": "Cookies",
+      "cookies": "",
       "cookieHelp": "Nicealts liefert Cookie-Produkte als ZIP-Datei. SoulFire lädt sie herunter und importiert jede Cookie-Datei darin.",
       "cookiePending": "Nicealts liefert {{product}} als ZIP-Datei. Lade sie herunter, um die Konten zu importieren.",
       "downloadCookies": "Cookies herunterladen",
       "reviewNote": "Nicealts verkauft ein Konto pro Kauf und erlaubt einen Kauf pro Minute. SoulFire prüft Preis, Bestand und deine Credits erneut, bevor etwas abgebucht wird.",
-      "purchase": "{{total}} Credits bezahlen",
+      "purchase": "",
       "purchased": "Nicealts hat dein Konto geliefert.",
       "cooldown": "Kauf abgeschlossen. Nicealts erlaubt den nächsten Kauf in einer Minute.",
       "refunded": "Erstattet",
       "historyHelp": "Nicealts zeigt deine 5 letzten Käufe. Erstattete Käufe können nicht importiert werden.",
-      "delivered_one": "{{count}} Konto geliefert ({{product}}).",
-      "delivered_other": "{{count}} Konten geliefert ({{product}}).",
       "formatHelp": "Nicealts dokumentiert sein Lieferformat nicht. Token-Lieferungen werden automatisch als Zugriffstokens ausgewählt.",
       "errors": {
         "balance": "Deine Nicealts-Credits reichen für dieses Konto nicht. Lade Credits auf und versuche es dann erneut.",
@@ -1073,11 +1659,192 @@
         "outOfStock": "Dieses Produkt ist nicht auf Lager. Aktualisiere und wähle erneut.",
         "rateLimited_one": "Nicealts begrenzt die Anfragen. Warte {{count}} Sekunde und versuche es dann erneut.",
         "rateLimited_other": "Nicealts begrenzt die Anfragen. Warte {{count}} Sekunden und versuche es dann erneut."
-      }
+      },
+      "delivered_one": "{{count}} Konto geliefert ({{product}}).",
+      "delivered_other": "{{count}} Konten geliefert ({{product}})."
     },
     "ravealts": {
       "price": "{{price}} Credits",
       "restockSoon": "Bald wieder verfügbar"
-    }
+    },
+    "importAccounts_one": "",
+    "importAccounts_other": "",
+    "inStock_one": "",
+    "inStock_other": "",
+    "previewMore_one": "",
+    "previewMore_other": "",
+    "preview_one": "",
+    "preview_other": "",
+    "importProxies_one": "",
+    "importProxies_other": ""
+  },
+  "fleet": {
+    "headline": {
+      "noneRunning_one": "",
+      "noneRunning_other": "",
+      "allConnected_one": "",
+      "allConnected_other": "",
+      "partial_one": "",
+      "partial_other": "",
+      "connecting_one": "",
+      "connecting_other": ""
+    },
+    "state": {
+      "connected": "verbunden",
+      "starting": "",
+      "retrying": "",
+      "failed": "",
+      "stopping": "",
+      "stopped": ""
+    },
+    "attention": "",
+    "groupTitle": {
+      "failed_one": "",
+      "failed_other": "",
+      "retrying_one": "",
+      "retrying_other": ""
+    },
+    "kind": {
+      "unreachable": {
+        "title": "",
+        "description": ""
+      },
+      "onlineAuth": {
+        "title": "",
+        "description": ""
+      },
+      "account": {
+        "title": "",
+        "description": ""
+      },
+      "blocked": {
+        "title": "",
+        "description": ""
+      },
+      "throttled": {
+        "title": "",
+        "description": ""
+      },
+      "version": {
+        "title": "",
+        "description": ""
+      },
+      "proxy": {
+        "title": "",
+        "description": ""
+      },
+      "other": {
+        "title": "",
+        "description": ""
+      }
+    },
+    "fix": {
+      "checkServer": "",
+      "slowDown": "",
+      "accounts": "",
+      "proxies": ""
+    },
+    "restartError": "",
+    "startHint": "",
+    "startHintNoPermission": "",
+    "summary": {
+      "connected": "",
+      "noAttention": "",
+      "ping": "",
+      "attention_one": "",
+      "attention_other": ""
+    },
+    "restartGroup_one": "Starte {{count}} Bot neu",
+    "restartGroup_other": "Starte {{count}} Bots neu",
+    "restartRequested_one": "",
+    "restartRequested_other": "",
+    "namesMore_one": "",
+    "namesMore_other": "",
+    "connectingHint_one": "",
+    "connectingHint_other": ""
+  },
+  "setup": {
+    "title": "",
+    "description": "",
+    "later": "",
+    "optional": "Optional",
+    "continue": "",
+    "stepDone": "",
+    "noPermission": "",
+    "expert": "",
+    "expertLink": "Alle Einstellungen öffnen",
+    "server": {
+      "title": "",
+      "description": "",
+      "summary": "",
+      "versionHint": ""
+    },
+    "accounts": {
+      "title": "",
+      "description": "",
+      "summaryEmpty": "",
+      "offline": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "existing": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "provider": {
+        "title": "",
+        "description": "",
+        "action": ""
+      },
+      "summary_one": "",
+      "summary_other": ""
+    },
+    "proxies": {
+      "title": "",
+      "description": "",
+      "summaryNone": "",
+      "skip": "",
+      "add": "",
+      "provider": "",
+      "summary_one": "",
+      "summary_other": ""
+    },
+    "start": {
+      "title": "",
+      "summary": "",
+      "reviewServer": "",
+      "reviewVersion": "",
+      "reviewAccounts": "Konten",
+      "reviewProxies": "Proxys",
+      "defaultAddress": "",
+      "needAccounts": "",
+      "count": "",
+      "help": "",
+      "addAccounts": "",
+      "error": "",
+      "noneStarted": "",
+      "action_one": "{{count}} Bot starten",
+      "action_other": "{{count}} Bots starten",
+      "countLimit_one": "",
+      "countLimit_other": "",
+      "countInvalid_one": "",
+      "countInvalid_other": "",
+      "useAll_one": "",
+      "useAll_other": ""
+    },
+    "connecting": {
+      "title": "",
+      "description": "",
+      "seeStatus": ""
+    },
+    "connected": {
+      "title": "",
+      "description": "",
+      "open": "",
+      "done": ""
+    },
+    "backToSetup": ""
   }
 }

@@ -1,13 +1,12 @@
 {
   "overview": {
-    "welcome": "Willkommen zurück, {{name}} 🧙",
     "serverMetrics": {
       "sectionTitle": "Servermetriken",
       "summary": {
         "cpu": "CPU",
         "heapUsed": "Heap verwendet",
         "threads": "Threads",
-        "botsOnline": "Verbundene Bots",
+        "botsOnline": "",
         "uptime": "Betriebszeit"
       },
       "cpuUsage": {
@@ -29,33 +28,32 @@
         "committed": "Reserviert",
         "max": "Max.",
         "total": "Gesamt",
-        "daemon": "Daemon",
+        "daemon": "",
         "online": "Verbunden"
-      }
+      },
+      "collecting": "",
+      "peak": ""
     },
-    "instancesChart": {
-      "title": "Gesamte Instanzen auf diesem Server",
-      "instances": "Instanzen",
-      "label": {
-        "state": "Zustand",
-        "active": "Aktiv",
-        "stopped": "Gestoppt",
-        "other": "Andere"
-      }
-    },
-    "usersChart": {
-      "title": "Gesamte Nutzer auf diesem Server",
+    "stats": {
       "users": "Nutzer",
-      "label": {
-        "role": "Rolle",
-        "user": "Nutzer",
-        "admin": "Admin",
-        "other": "Andere"
-      }
+      "projects": "Instanzen",
+      "admins_one": "",
+      "admins_other": "",
+      "active_one": "",
+      "active_other": ""
+    },
+    "server": {
+      "running": "",
+      "uptime": "",
+      "cores_one": "",
+      "cores_other": ""
     }
   },
   "users": {
-    "filterPlaceholder": "Benutzer filtern...",
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
     "baseUserDialog": {
       "form": {
         "username": {
@@ -80,6 +78,25 @@
         }
       }
     },
+    "addUser": "Benutzer hinzufügen",
+    "actions": {
+      "edit": "Bearbeiten",
+      "editLabel": "",
+      "impersonate": "Sich als Benutzer ausgeben",
+      "impersonateLabel": ""
+    },
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
+    "stats": {
+      "total": "Nutzer",
+      "admins": "",
+      "users": "",
+      "share": "",
+      "recent": "",
+      "recentDetail": ""
+    },
     "addUserDialog": {
       "title": "Neuen Benutzer hinzufügen",
       "description": "Einen neuen Benutzer zu diesem Server hinzufügen",
@@ -89,7 +106,7 @@
       }
     },
     "updateUserDialog": {
-      "title": "Benutzer aktualisieren",
+      "title": "Benutzer bearbeiten",
       "description": "Informationen des Benutzers aktualisieren",
       "form": {
         "cancel": "Abbrechen",
@@ -109,13 +126,22 @@
     },
     "removeToast": {
       "loading": "Benutzer werden entfernt...",
-      "success": "Benutzer entfernt",
-      "error": "Fehler beim Entfernen der Benutzer"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
     },
     "invalidateToast": {
       "loading": "Benutzer werden abgemeldet...",
-      "success": "Benutzer abgemeldet",
-      "error": "Fehler beim Abmelden der Benutzer"
+      "partial": "",
+      "success_one": "",
+      "success_other": "",
+      "error_one": "",
+      "error_other": ""
+    },
+    "impersonateToast": {
+      "error": ""
     },
     "table": {
       "username": "Benutzername",
@@ -137,16 +163,16 @@
       "copyUserId": "Benutzer-ID kopieren"
     },
     "removeDialog": {
-      "title_one": "{{count}} Benutzer entfernen?",
-      "title_other": "{{count}} Benutzer entfernen?",
       "description": "Dies löscht die ausgewählten Benutzer und ihren Zugriff dauerhaft. Das lässt sich nicht rückgängig machen.",
-      "confirm": "Benutzer entfernen"
+      "confirm": "Benutzer entfernen",
+      "title_one": "{{count}} Benutzer entfernen?",
+      "title_other": "{{count}} Benutzer entfernen?"
     },
     "invalidateDialog": {
-      "title_one": "{{count}} Benutzer abmelden?",
-      "title_other": "{{count}} Benutzer abmelden?",
       "description": "Dies beendet alle Sitzungen und Tokens der ausgewählten Benutzer. Sie müssen sich erneut anmelden.",
-      "confirm": "Benutzer abmelden"
+      "confirm": "Benutzer abmelden",
+      "title_one": "{{count}} Benutzer abmelden?",
+      "title_other": "{{count}} Benutzer abmelden?"
     }
   }
 }

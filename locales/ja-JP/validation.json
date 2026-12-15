@@ -33,7 +33,9 @@
   "url": "有効な URL を入力してください。",
   "jwt": "有効なトークンを入力してください。",
   "emailTooLong": "255 文字以内で入力してください。",
-  "jarSource": "公式サーバーかカスタム jar を選択してください。",
   "generationMode": "既存のアカウントの扱い方を選択してください。",
-  "userRole": "ロールを選択してください。"
+  "userRole": "ロールを選択してください。",
+  "serverUrl": "",
+  "pattern": "",
+  "minLength_other": ""
 }

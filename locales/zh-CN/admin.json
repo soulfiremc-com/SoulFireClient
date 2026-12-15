@@ -1,13 +1,12 @@
 {
   "overview": {
-    "welcome": "欢迎回来, {{name}} 🧙",
     "serverMetrics": {
       "sectionTitle": "服务器指标",
       "summary": {
         "cpu": "CPU",
         "heapUsed": "已用堆内存",
         "threads": "线程数",
-        "botsOnline": "已连接的机器人",
+        "botsOnline": "",
         "uptime": "运行时间"
       },
       "cpuUsage": {
@@ -31,31 +30,27 @@
         "total": "总计",
         "daemon": "守护线程",
         "online": "已连接"
-      }
+      },
+      "collecting": "",
+      "peak": ""
     },
-    "instancesChart": {
-      "title": "服务器上的实例总数",
-      "instances": "实例",
-      "label": {
-        "state": "状态",
-        "active": "活跃",
-        "stopped": "已停止",
-        "other": "其他"
-      }
-    },
-    "usersChart": {
-      "title": "服务器上的用户总数",
+    "stats": {
       "users": "用户",
-      "label": {
-        "role": "用户类型",
-        "user": "用户",
-        "admin": "管理员",
-        "other": "其他"
-      }
+      "projects": "实例",
+      "admins_other": "",
+      "active_other": ""
+    },
+    "server": {
+      "running": "",
+      "uptime": "",
+      "cores_other": ""
     }
   },
   "users": {
-    "filterPlaceholder": "过滤用户...",
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
     "baseUserDialog": {
       "form": {
         "username": {
@@ -80,6 +75,25 @@
         }
       }
     },
+    "addUser": "添加用户",
+    "actions": {
+      "edit": "编辑",
+      "editLabel": "",
+      "impersonate": "模拟登录",
+      "impersonateLabel": ""
+    },
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
+    "stats": {
+      "total": "用户",
+      "admins": "",
+      "users": "",
+      "share": "",
+      "recent": "",
+      "recentDetail": ""
+    },
     "addUserDialog": {
       "title": "添加新用户",
       "description": "将新用户添加到此服务器",
@@ -89,7 +103,7 @@
       }
     },
     "updateUserDialog": {
-      "title": "更新用户",
+      "title": "编辑用户",
       "description": "更新该用户的信息",
       "form": {
         "cancel": "取消",
@@ -109,13 +123,18 @@
     },
     "removeToast": {
       "loading": "正在删除用户...",
-      "success": "已删除用户",
-      "error": "删除用户失败"
+      "partial": "",
+      "success_other": "",
+      "error_other": ""
     },
     "invalidateToast": {
       "loading": "正在注销用户...",
-      "success": "用户已注销",
-      "error": "注销用户失败"
+      "partial": "",
+      "success_other": "",
+      "error_other": ""
+    },
+    "impersonateToast": {
+      "error": ""
     },
     "table": {
       "username": "用户名",
@@ -137,14 +156,14 @@
       "copyUserId": "复制用户ID"
     },
     "removeDialog": {
-      "title_other": "移除 {{count}} 位用户？",
       "description": "这会永久删除所选用户及其访问权限。此操作无法撤销。",
-      "confirm": "移除用户"
+      "confirm": "移除用户",
+      "title_other": "移除 {{count}} 位用户？"
     },
     "invalidateDialog": {
-      "title_other": "让 {{count}} 位用户退出登录？",
       "description": "这会结束所选用户的所有会话和令牌。他们需要重新登录。",
-      "confirm": "让用户退出登录"
+      "confirm": "让用户退出登录",
+      "title_other": "让 {{count}} 位用户退出登录？"
     }
   }
 }

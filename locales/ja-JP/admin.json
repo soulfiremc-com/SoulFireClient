@@ -1,13 +1,12 @@
 {
   "overview": {
-    "welcome": "おかえりなさい、{{name}} 🧙",
     "serverMetrics": {
       "sectionTitle": "サーバーメトリクス",
       "summary": {
         "cpu": "CPU",
         "heapUsed": "ヒープ使用量",
         "threads": "スレッド",
-        "botsOnline": "接続中のボット",
+        "botsOnline": "",
         "uptime": "稼働時間"
       },
       "cpuUsage": {
@@ -31,31 +30,27 @@
         "total": "合計",
         "daemon": "デーモン",
         "online": "接続済み"
-      }
+      },
+      "collecting": "",
+      "peak": ""
     },
-    "instancesChart": {
-      "title": "このサーバー上の合計インスタンス数",
-      "instances": "インスタンス",
-      "label": {
-        "state": "状態",
-        "active": "稼働中",
-        "stopped": "停止済み",
-        "other": "その他"
-      }
-    },
-    "usersChart": {
-      "title": "このサーバー上の合計ユーザー数",
+    "stats": {
       "users": "ユーザー",
-      "label": {
-        "role": "役割",
-        "user": "ユーザー",
-        "admin": "管理者",
-        "other": "その他"
-      }
+      "projects": "インスタンス",
+      "admins_other": "",
+      "active_other": ""
+    },
+    "server": {
+      "running": "",
+      "uptime": "",
+      "cores_other": ""
     }
   },
   "users": {
-    "filterPlaceholder": "ユーザーを検索...",
+    "noPermission": {
+      "title": "",
+      "description": ""
+    },
     "baseUserDialog": {
       "form": {
         "username": {
@@ -80,6 +75,25 @@
         }
       }
     },
+    "addUser": "ユーザー追加",
+    "actions": {
+      "edit": "編集",
+      "editLabel": "",
+      "impersonate": "なりすます",
+      "impersonateLabel": ""
+    },
+    "emptyState": {
+      "title": "",
+      "description": ""
+    },
+    "stats": {
+      "total": "ユーザー",
+      "admins": "",
+      "users": "",
+      "share": "",
+      "recent": "",
+      "recentDetail": ""
+    },
     "addUserDialog": {
       "title": "新しいユーザーを追加",
       "description": "このサーバーに新しいユーザーを追加します",
@@ -89,7 +103,7 @@
       }
     },
     "updateUserDialog": {
-      "title": "ユーザー情報の更新",
+      "title": "ユーザーを編集する",
       "description": "ユーザーの情報を更新します",
       "form": {
         "cancel": "キャンセル",
@@ -109,13 +123,18 @@
     },
     "removeToast": {
       "loading": "ユーザーを削除中...",
-      "success": "ユーザーを削除しました",
-      "error": "ユーザーの削除に失敗しました"
+      "partial": "",
+      "success_other": "",
+      "error_other": ""
     },
     "invalidateToast": {
       "loading": "ユーザーをログアウト中...",
-      "success": "ユーザーがログアウトしました",
-      "error": "ユーザーのログアウトに失敗しました"
+      "partial": "",
+      "success_other": "",
+      "error_other": ""
+    },
+    "impersonateToast": {
+      "error": ""
     },
     "table": {
       "username": "ユーザー名",
@@ -137,14 +156,14 @@
       "copyUserId": "ユーザーIDをコピー"
     },
     "removeDialog": {
-      "title_other": "{{count}} 人のユーザーを削除しますか？",
       "description": "選択したユーザーとそのアクセス権を完全に削除します。この操作は元に戻せません。",
-      "confirm": "ユーザーを削除"
+      "confirm": "ユーザーを削除",
+      "title_other": "{{count}} 人のユーザーを削除しますか？"
     },
     "invalidateDialog": {
-      "title_other": "{{count}} 人のユーザーをサインアウトしますか？",
       "description": "選択したユーザーのすべてのセッションとトークンを終了します。ユーザーは再度サインインする必要があります。",
-      "confirm": "ユーザーをサインアウト"
+      "confirm": "ユーザーをサインアウト",
+      "title_other": "{{count}} 人のユーザーをサインアウトしますか？"
     }
   }
 }
