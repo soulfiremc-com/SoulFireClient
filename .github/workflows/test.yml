@@ -51,9 +51,9 @@ jobs:
       - name: Test Crowdin upload preparation
         run: node --test scripts/prepare-crowdin-upload.test.ts
 
+      # Deploy Web uploads the source maps of the same commit, so this build
+      # skips the upload.
       - name: Run web build
-        env:
-          POSTHOG_PERSONAL_API_KEY: ${{ github.event_name == 'push' && secrets.POSTHOG_PERSONAL_API_KEY || '' }}
         run: bun run build:web
 
       - name: Build Storybook
@@ -69,4 +69,5 @@ jobs:
           # Reclaim removed iframe heaps between files on the CI browser worker.
           # https://github.com/vitest-dev/vitest/pull/10912
           VITEST_CHROMIUM_GC_DISK_THRESHOLD_GB: 1024
-        run: bun run test:storybook
+        # Two workers overlap one file's page load with another file's tests.
+        run: bun run test:storybook --maxWorkers=2
