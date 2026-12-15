@@ -21,7 +21,11 @@ import { type PovSession, startPovSession } from "@/lib/pov-session";
 import { PovStreamFeedbackTracker } from "@/lib/pov-stream-feedback";
 import type { PovStreamMetrics } from "@/lib/pov-stream-metrics";
 import { PovVideoDecoder } from "@/lib/pov-video-decoder";
-import { readTransport, povInputUrl } from "@/lib/web-rpc";
+import {
+  readPacedPresentation,
+  readTransport,
+  povInputUrl,
+} from "@/lib/web-rpc";
 import { isCaptured, type PovPlayerStore } from "@/stores/pov-player-store";
 import type { PovAudio } from "./use-pov-audio";
 
@@ -112,6 +116,7 @@ export function usePovStream({
         reason instanceof ConnectError ? reason.rawMessage : reason.message,
       );
       actions.disconnected();
+      presenterRef.current?.reset();
       release();
       sessionRef.current?.stop();
       muteAudio();
@@ -167,7 +172,8 @@ export function usePovStream({
       (id) => {
         frameWindow.cancelAnimationFrame(id);
       },
-      localStorage.getItem("soulfire.pov.presentation") === "paced",
+      Result.getOrElse(readPacedPresentation(), () => false),
+      failed,
     );
     presenterRef.current = presenter;
     const start = Result.try(() => {

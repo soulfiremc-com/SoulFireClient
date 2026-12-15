@@ -1,3 +1,4 @@
+import { consumePovFrame } from "./pov-frame";
 import { Result, Cause, Effect } from "effect";
 import { t } from "i18next";
 import type { PovFrame } from "@/generated/soulfire/pov_pb";
@@ -200,18 +201,19 @@ export class PovVideoDecoder {
   private createDecoder(config: VideoDecoderConfig, generation: number) {
     this.decoder = new VideoDecoder({
       output: (frame) => {
-        // oxlint-disable-next-line effect-native/no-try -- Release the video frame synchronously even if the rendering callback throws.
-        try {
-          if (this.closed || generation !== this.generation) return;
-          const metadata = this.metadata.get(frame.timestamp);
-          this.metadata.delete(frame.timestamp);
-          if (metadata) {
-            this.failures = 0;
-            this.output(frame, metadata);
-          }
-        } finally {
-          frame.close();
-        }
+        consumePovFrame(
+          frame,
+          () => {
+            if (this.closed || generation !== this.generation) return;
+            const metadata = this.metadata.get(frame.timestamp);
+            this.metadata.delete(frame.timestamp);
+            if (metadata) {
+              this.failures = 0;
+              this.output(frame, metadata);
+            }
+          },
+          this.error,
+        );
       },
       error: (error) => {
         if (generation === this.generation) this.recover(error);

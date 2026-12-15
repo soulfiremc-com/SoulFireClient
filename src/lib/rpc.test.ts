@@ -8,7 +8,7 @@ import {
   createRouterTransport,
   type CallOptions,
 } from "@connectrpc/connect";
-import { Deferred, Effect, Fiber, Stream } from "effect";
+import { Deferred, Effect, Fiber, Stream, Record as Rec } from "effect";
 import { LogsService } from "@/generated/soulfire/logs_pb";
 import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { createRpcClient, rpc, rpcStream, withSignal } from "./rpc";
@@ -407,29 +407,31 @@ test("signal composition preserves call options and cancellation from either own
 
 test("mixed services keep browser methods and omit unsupported upload streams", () => {
   const descriptor = LogsService.method.getPrevious;
+  const upload = {
+    ...descriptor,
+    name: "Upload",
+    localName: "upload",
+    methodKind: "client_streaming" as const,
+  };
+  const chat = {
+    ...descriptor,
+    name: "Chat",
+    localName: "chat",
+    methodKind: "bidi_streaming" as const,
+  };
   const mixed = {
     ...LogsService,
-    methods: [
-      ...LogsService.methods,
-      {
-        ...descriptor,
-        name: "Upload",
-        localName: "upload",
-        methodKind: "client_streaming" as const,
-      },
-      {
-        ...descriptor,
-        name: "Chat",
-        localName: "chat",
-        methodKind: "bidi_streaming" as const,
-      },
-    ],
+    method: { ...LogsService.method, upload, chat },
+    methods: [...LogsService.methods, upload, chat],
   };
   const client = createRpcClient(
     mixed,
     createRouterTransport(() => {}),
   );
   assert.equal(typeof client.getPrevious, "function");
-  assert.equal("upload" in client, false);
-  assert.equal("chat" in client, false);
+  const methods: Record<keyof typeof client, true> = {
+    getPrevious: true,
+    subscribe: true,
+  };
+  assert.deepEqual(Rec.keys(client).toSorted(), Rec.keys(methods).toSorted());
 });

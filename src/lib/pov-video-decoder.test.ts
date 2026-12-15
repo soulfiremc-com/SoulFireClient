@@ -85,6 +85,11 @@ effectTest(
           requestedKeys++;
         },
         (error) => {
+          assert.equal(
+            closedFrames,
+            4,
+            "Release the frame before error handling",
+          );
           errors.push(error);
         },
       );
@@ -198,11 +203,11 @@ effectTest(
       assert.equal(decoder.stats.pending, 1);
 
       denyOutput = true;
-      assert.throws(
-        () => {
-          reconnected.callbacks.output(frame(1));
-        },
-        { name: "SecurityError" },
+      assert.equal(errors.length, 0);
+      reconnected.callbacks.output(frame(1));
+      assert.deepEqual(
+        errors.map((error) => error.name),
+        ["SecurityError"],
       );
       assert.equal(
         closedFrames,
@@ -210,6 +215,5 @@ effectTest(
         "Close the decoded frame on output failure",
       );
       assert.equal(decoder.stats.pending, 0);
-      assert.deepEqual(errors, []);
     }),
 );

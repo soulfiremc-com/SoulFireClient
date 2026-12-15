@@ -58,6 +58,8 @@ void mock.module("@/lib/posthog.ts", () => ({
 const { subscribeToQuerySession } = await import("./query-session.ts");
 const {
   currentTransport,
+  readAuthentication,
+  readPacedPresentation,
   fromSignedInServer,
   disconnectSession,
   isAuthenticated,
@@ -206,6 +208,9 @@ effectTest(
         storage.getItem = original;
       });
       storage.getItem = blockedStorage.getItem;
+      expect(Result.isFailure(readAuthentication())).toBe(true);
+      expect(isAuthenticated()).toBe(false);
+      expect(Result.isFailure(readPacedPresentation())).toBe(true);
       const failure = yield* Effect.flip(currentTransport);
       expect(failure._tag).toBe("ServerTransportError");
       expect(failure.message).toBe("Access blocked");

@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
 import { createRpcClient } from "@/lib/rpc";
 import { runAppPromise } from "@/lib/runtime.ts";
 import { runQueryEffect } from "@/lib/effect-query.ts";
@@ -38,13 +38,17 @@ import {
   currentTransport,
   fromSignedInServer,
   isAuthenticated,
+  readAuthentication,
   disconnectSession,
   isImpersonating,
 } from "@/lib/web-rpc.ts";
 
 export const Route = createFileRoute("/_dashboard")({
   beforeLoad: (props) => {
-    if (isAuthenticated()) {
+    const auth = readAuthentication();
+    if (Result.isFailure(auth))
+      return Effect.fail(auth.failure).pipe(runAppPromise);
+    if (auth.success) {
       const instanceListQueryOptions = queryOptions({
         queryKey: ["instance-list"],
         queryFn: ({ signal }) =>

@@ -10,10 +10,13 @@ test("paced presentation keeps only the newest frame and closes replaced frames"
   let closes = 0;
   let clones = 0;
   let draws = 0;
+  const failures: Error[] = [];
+  let denyCloning = false;
   let denyDrawing = false;
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
   const frame = {
     clone() {
+      if (denyCloning) denyBrowserAccess();
       clones++;
       return {
         close() {
@@ -36,6 +39,10 @@ test("paced presentation keeps only the newest frame and closes replaced frames"
       scheduled = undefined;
     },
     true,
+    (error) => {
+      assert.equal(closes, 4);
+      failures.push(error);
+    },
   );
   presenter.present(frame, create(PovFrameSchema, { sequence: 1n }));
   presenter.present(frame, create(PovFrameSchema, { sequence: 2n }));
@@ -48,12 +55,31 @@ test("paced presentation keeps only the newest frame and closes replaced frames"
   presenter.present(frame, create(PovFrameSchema));
   presenter.reset();
   assert.equal(closes, 3);
-  assert.equal(scheduled, undefined);
+  assert.equal(typeof scheduled, "undefined");
 
   denyDrawing = true;
   presenter.present(frame, create(PovFrameSchema));
-  assert.throws(() => scheduled?.(0), { name: "SecurityError" });
+  scheduled?.(0);
+  assert.deepEqual(
+    failures.map((error) => error.name),
+    ["SecurityError"],
+  );
   assert.equal(closes, 4, "Close the queued clone even if drawing fails");
   presenter.reset();
   assert.equal(closes, 4, "Reset must not close the failed frame twice");
+
+  presenter.present(frame, create(PovFrameSchema));
+  denyCloning = true;
+  assert.throws(
+    () => {
+      presenter.present(frame, create(PovFrameSchema));
+    },
+    { name: "SecurityError" },
+  );
+  presenter.reset();
+  assert.equal(
+    closes,
+    5,
+    "A failed replacement leaves one owned frame for teardown",
+  );
 });

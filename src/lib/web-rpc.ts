@@ -54,7 +54,7 @@ function updateAuthentication(update: () => void) {
   }
 }
 
-export const isAuthenticated = () => {
+function sessionIsAuthenticated() {
   if (isDemo()) return true;
 
   return (
@@ -62,7 +62,7 @@ export const isAuthenticated = () => {
     localStorage.getItem(LOCAL_STORAGE_SERVER_ADDRESS_KEY) !== null &&
     localStorage.getItem(LOCAL_STORAGE_SERVER_TOKEN_KEY) !== null
   );
-};
+}
 
 export const setAuthentication = (
   type: SFServerType,
@@ -191,18 +191,34 @@ export class ServerTransportError extends TaggedFailure<
   message: Schema.String,
 }) {}
 
-// Demo sessions use null. Missing credentials must never select demo data.
-export function readTransport(): Result.Result<
-  Transport | null,
-  ServerTransportError
-> {
-  const result = Result.try({
-    try: sessionConnection,
+function readSession<A>(read: () => A) {
+  return Result.try({
+    try: read,
     catch: (cause) =>
       ServerTransportError.make({
         message: cause instanceof Error ? cause.message : String(cause),
       }),
   });
+}
+
+export const readAuthentication = () => readSession(sessionIsAuthenticated);
+
+// Synchronous UI snapshots must never grant access if storage is unavailable.
+export const isAuthenticated = () =>
+  Result.getOrElse(readAuthentication(), () => false);
+
+export function readPacedPresentation() {
+  return readSession(
+    () => localStorage.getItem("soulfire.pov.presentation") === "paced",
+  );
+}
+
+// Demo sessions use null. Missing credentials must never select demo data.
+export function readTransport(): Result.Result<
+  Transport | null,
+  ServerTransportError
+> {
+  const result = readSession(sessionConnection);
   if (Result.isFailure(result)) return Result.fail(result.failure);
   return result.success === undefined
     ? Result.fail(
