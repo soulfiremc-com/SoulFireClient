@@ -115,7 +115,7 @@ export function IntegratedMenu({
             setFailedAttempts(Num.increment);
             setIntegratedState("error");
             // Read the newest output, so the failure category sees the crash.
-            void tracker.fail(fetchIntegratedDiagnostics(queryClient));
+            tracker.fail(fetchIntegratedDiagnostics(queryClient));
           },
         },
       });

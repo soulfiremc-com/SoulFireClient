@@ -1,3 +1,5 @@
+import { Effect } from "effect";
+import { forkApp } from "@/lib/runtime.ts";
 import type { DesktopIntegratedServerDiagnostics } from "@/lib/desktop-api";
 import {
   diagnoseLauncherFailure,
@@ -118,24 +120,35 @@ export function createLocalServerStartTracker({
     },
     /**
      * Ends the attempt at once, so a quick retry counts as a new attempt, and
-     * reports it when the newest server output has arrived.
+     * reports it when the newest server output has arrived. Startup error
+     * callbacks call this outside any Effect, so the report runs on its own
+     * fiber, which this returns.
      */
-    // oxlint-disable-next-line effecttsgo/async-function -- Startup onError callbacks call this outside any Effect runtime. It ends the attempt at once and reports after the diagnostics query's Promise settles.
-    fail: async (
-      diagnostics?: Diagnostics | Promise<Diagnostics | undefined>,
-    ) => {
+    fail: (diagnostics?: Diagnostics | Promise<Diagnostics | undefined>) => {
       const attempt = take();
-      if (!attempt) return;
+      if (!attempt) return forkApp(Effect.void);
       failedInARow += 1;
       const properties = base(attempt);
-      const latest = await diagnostics;
-      capture("local_server_start_failed", {
-        ...properties,
-        ...timing(latest),
-        stage: getLauncherStartupStage(latest),
-        failure_kind: diagnoseLauncherFailure(latest),
-        ...(latest?.exitCode == null ? {} : { exit_code: latest.exitCode }),
-      });
+      return forkApp(
+        (diagnostics instanceof Promise
+          ? Effect.promise(() => diagnostics)
+          : Effect.succeed(diagnostics)
+        ).pipe(
+          Effect.flatMap((latest) =>
+            Effect.sync(() => {
+              capture("local_server_start_failed", {
+                ...properties,
+                ...timing(latest),
+                stage: getLauncherStartupStage(latest),
+                failure_kind: diagnoseLauncherFailure(latest),
+                ...(latest?.exitCode == null
+                  ? {}
+                  : { exit_code: latest.exitCode }),
+              });
+            }),
+          ),
+        ),
+      );
     },
     /** The user pressed Cancel. */
     cancel: (diagnostics?: Diagnostics) => {

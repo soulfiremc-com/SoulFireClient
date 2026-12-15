@@ -142,7 +142,7 @@ function WelcomePage() {
           },
           onError: () => {
             setFailed(true);
-            void localServerStartTracker.fail(
+            localServerStartTracker.fail(
               fetchIntegratedDiagnostics(queryClient),
             );
           },

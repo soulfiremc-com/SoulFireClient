@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { Effect } from "effect";
+import { Effect, Fiber } from "effect";
 import type { DesktopIntegratedServerLog } from "@/lib/desktop-api";
 import {
   createLocalServerStartTracker,
@@ -81,7 +81,7 @@ effectTest(
       const { tracker, events, advance } = setup();
       tracker.begin("manual", context);
       advance(4000);
-      yield* Effect.promise(() =>
+      yield* Fiber.join(
         tracker.fail(
           diagnostics({
             processStartedAt: 2000,
@@ -116,11 +116,9 @@ effectTest(
     Effect.gen(function* () {
       const { tracker, events } = setup();
       tracker.begin("manual", context);
-      yield* Effect.promise(() =>
-        tracker.fail(diagnostics({ error: "fetch failed" })),
-      );
+      yield* Fiber.join(tracker.fail(diagnostics({ error: "fetch failed" })));
       tracker.begin("retry", context);
-      yield* Effect.promise(() => tracker.fail(diagnostics()));
+      yield* Fiber.join(tracker.fail(diagnostics()));
       tracker.begin("retry", context);
       tracker.succeed();
       tracker.begin("auto", context);
@@ -148,7 +146,7 @@ effectTest("only the first ending of an attempt is reported", () =>
     tracker.cancel(diagnostics({ status: "preparing" }));
     // The page unloads after a cancel, and a late failure callback can arrive.
     tracker.abandon();
-    yield* Effect.promise(() => tracker.fail());
+    yield* Fiber.join(tracker.fail());
 
     expect(tracker.running).toBe(false);
     expect(events.map(([event]) => event)).toEqual([
@@ -184,7 +182,7 @@ effectTest("a retry during a slow failure report starts a new attempt", () =>
     const failure = tracker.fail(report.promise);
     tracker.begin("retry", context);
     report.resolve(diagnostics());
-    yield* Effect.promise(() => failure);
+    yield* Fiber.join(failure);
 
     expect(tracker.running).toBe(true);
     expect(
