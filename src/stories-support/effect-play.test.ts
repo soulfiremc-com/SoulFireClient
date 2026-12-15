@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { expect } from "bun:test";
 import { Cause, Effect, Exit } from "effect";
 import { effectTest } from "@/tests/effect-test";
@@ -20,8 +21,7 @@ effectTest(
       const rejected = new Error("element not found");
       const throwing = yield* Effect.exit(
         perform(() => {
-          // oxlint-disable-next-line effect-native/no-throw -- This test checks a synchronous assertion separately from a rejected Promise.
-          throw thrown;
+          assert.equal("hidden", "visible", thrown);
         }),
       );
       const rejecting = yield* Effect.exit(

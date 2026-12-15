@@ -21,7 +21,7 @@ import { type PovSession, startPovSession } from "@/lib/pov-session";
 import { PovStreamFeedbackTracker } from "@/lib/pov-stream-feedback";
 import type { PovStreamMetrics } from "@/lib/pov-stream-metrics";
 import { PovVideoDecoder } from "@/lib/pov-video-decoder";
-import { createTransport, povInputUrl } from "@/lib/web-rpc";
+import { readTransport, povInputUrl } from "@/lib/web-rpc";
 import { isCaptured, type PovPlayerStore } from "@/stores/pov-player-store";
 import type { PovAudio } from "./use-pov-audio";
 
@@ -188,7 +188,12 @@ export function usePovStream({
         const activeDecoder = decoder;
         metrics.watchDecoder(() => activeDecoder.stats);
       }
-      const transport = createTransport();
+      const connection = readTransport();
+      if (Result.isFailure(connection)) {
+        actions.setError(connection.failure.message);
+        return;
+      }
+      const transport = connection.success;
       if (!transport) {
         actions.setError(tRef.current("instance:bots.pov.needsServer"));
         return;

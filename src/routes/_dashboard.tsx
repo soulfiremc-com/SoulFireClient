@@ -35,7 +35,7 @@ import { useAnalyticsConsent } from "@/hooks/use-analytics-consent";
 import { useSupportReminderUsage } from "@/hooks/use-support-reminder-usage";
 import { subscribeToQuerySession } from "@/lib/query-session.ts";
 import {
-  createTransport,
+  currentTransport,
   fromSignedInServer,
   isAuthenticated,
   disconnectSession,
@@ -107,19 +107,22 @@ export const Route = createFileRoute("/_dashboard")({
       ),
     );
   },
-  loader: (props) => {
-    // Demo mode has no server to read from.
-    const transport = createTransport();
-    if (transport !== null) {
-      void props.context.queryClient.prefetchQuery(
-        props.context.instanceListQueryOptions,
-      );
-      void props.context.queryClient.prefetchQuery(
-        props.context.clientDataQueryOptions,
-      );
-    }
-    return { transport };
-  },
+  loader: (props) =>
+    currentTransport.pipe(
+      Effect.map((transport) => {
+        // Demo mode has no server to read from.
+        if (transport !== null) {
+          void props.context.queryClient.prefetchQuery(
+            props.context.instanceListQueryOptions,
+          );
+          void props.context.queryClient.prefetchQuery(
+            props.context.clientDataQueryOptions,
+          );
+        }
+        return { transport };
+      }),
+      runAppPromise,
+    ),
   component: DashboardLayout,
   // Ensure we show the pending component when needed
   wrapInSuspense: true,

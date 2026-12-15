@@ -7,7 +7,6 @@ import type {
   MessageShape,
 } from "@bufbuild/protobuf";
 import {
-  Code,
   ConnectError,
   createClient,
   makeAnyClient,
@@ -20,10 +19,13 @@ import { Cause, Effect, Stream } from "effect";
 // https://github.com/soulfiremc-com/SoulFire/blob/53aa92514f4174fdee4861c6bfd2059dca0148d1/sdk/typescript/src/transport.ts
 
 export type RpcClient<S extends DescService> = {
-  [K in keyof S["method"]]: S["method"][K] extends DescMethodUnary<
-    infer I,
-    infer O
-  >
+  [
+    K in keyof S["method"] as S["method"][K] extends
+      | DescMethodUnary
+      | DescMethodServerStreaming
+      ? K
+      : never
+  ]: S["method"][K] extends DescMethodUnary<infer I, infer O>
     ? (
         request: MessageInitShape<I>,
         options?: CallOptions,
@@ -66,11 +68,8 @@ export function createRpcClient<S extends DescService>(
           call(request, withSignal(options, signal)),
         );
     }
-    // oxlint-disable-next-line effect-native/no-throw -- Connect constructs the client synchronously and rejects unsupported method types here.
-    throw new ConnectError(
-      `Unsupported browser RPC method: ${operation}`,
-      Code.Unimplemented,
-    );
+    // Connect skips client and bidirectional streams on browser transports.
+    return null;
   }) as RpcClient<S>;
 }
 

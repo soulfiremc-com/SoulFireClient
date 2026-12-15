@@ -1,3 +1,4 @@
+import { blockedStorage } from "@/tests/blocked-storage";
 import { onTestFinished, afterAll, expect, mock, test } from "bun:test";
 
 import { Effect, Record as Rec, Result } from "effect";
@@ -56,7 +57,8 @@ void mock.module("@/lib/posthog.ts", () => ({
 
 const { subscribeToQuerySession } = await import("./query-session.ts");
 const {
-  createTransport,
+  currentTransport,
+  fromSignedInServer,
   disconnectSession,
   isAuthenticated,
   povInputUrl,
@@ -136,21 +138,32 @@ effectTest("disconnecting reports no error when the local server stops", () =>
   }),
 );
 
-test("polling reuses the session transport until the credentials change", () => {
-  setAuthentication("dedicated", "https://example.com", "session-token");
-  const first = createTransport();
-  expect(createTransport()).toBe(first);
+effectTest(
+  "polling reuses the session transport until the credentials change",
+  () =>
+    Effect.gen(function* () {
+      setAuthentication("dedicated", "https://example.com", "session-token");
+      const first = yield* currentTransport;
+      const polled = yield* currentTransport;
+      expect(polled).toBe(first);
 
-  startImpersonation("impersonation-token");
-  const impersonated = createTransport();
-  expect(impersonated).not.toBe(first);
-  expect(createTransport()).toBe(impersonated);
+      startImpersonation("impersonation-token");
+      const impersonated = yield* currentTransport;
+      expect(impersonated).not.toBe(first);
+      const sameSession = yield* currentTransport;
+      expect(sameSession).toBe(impersonated);
 
-  stopImpersonation();
-  setAuthentication("dedicated", "https://other.example.com", "session-token");
-  expect(createTransport()).not.toBe(first);
-  logOut();
-});
+      stopImpersonation();
+      setAuthentication(
+        "dedicated",
+        "https://other.example.com",
+        "session-token",
+      );
+      const newServer = yield* currentTransport;
+      expect(newServer).not.toBe(first);
+      logOut();
+    }),
+);
 
 test("session subscribers see sign-out only after the credentials are gone", () => {
   setAuthentication("dedicated", "https://example.com", "session-token");
@@ -167,9 +180,37 @@ test("session subscribers see sign-out only after the credentials are gone", () 
   logOut();
 
   expect(seen).toEqual([true, false]);
-  // The dashboard unmounts on this signal, so nothing can still build a transport.
-  expect(() => createTransport()).toThrow();
 });
+
+effectTest(
+  "missing credentials fail before selecting a server or demo data",
+  () =>
+    Effect.gen(function* () {
+      logOut();
+      const error = yield* Effect.flip(
+        fromSignedInServer(
+          () => Effect.succeed("server"),
+          () => "demo",
+        ),
+      );
+      expect(error._tag).toBe("ServerTransportError");
+    }),
+);
+
+effectTest(
+  "blocked credential storage fails through the transport error channel",
+  () =>
+    Effect.gen(function* () {
+      const original = storage.getItem.bind(storage);
+      onTestFinished(() => {
+        storage.getItem = original;
+      });
+      storage.getItem = blockedStorage.getItem;
+      const failure = yield* Effect.flip(currentTransport);
+      expect(failure._tag).toBe("ServerTransportError");
+      expect(failure.message).toBe("Access blocked");
+    }),
+);
 
 test("POV input requires a valid server address and preserves the server path", () => {
   const prior = storage.getItem("server-address");

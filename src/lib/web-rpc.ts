@@ -1,6 +1,7 @@
 import type { Interceptor, Transport } from "@connectrpc/connect";
 import { createGrpcWebTransport } from "@connectrpc/connect-web";
-import { Console, Effect, Result } from "effect";
+import { TaggedError as TaggedFailure } from "effect/Schema";
+import { Console, Effect, Result, Schema } from "effect";
 import { desktop, isDesktopApp } from "@/lib/desktop.ts";
 import { type ExternalCallError, externalCall } from "@/lib/external-call.ts";
 import i18n from "@/lib/i18n.ts";
@@ -148,7 +149,7 @@ export const isImpersonating = () =>
  * on every fetch, so the transport is reused until the address or the token
  * changes.
  */
-export const createTransport = (): Transport | null => {
+function sessionConnection(): Transport | null | undefined {
   if (isDemo()) {
     return null;
   }
@@ -157,8 +158,7 @@ export const createTransport = (): Transport | null => {
   const sessionToken = localStorage.getItem(LOCAL_STORAGE_SERVER_TOKEN_KEY);
 
   if (!address || !sessionToken) {
-    // oxlint-disable-next-line effect-native/no-throw -- The synchronous transport factory cannot return an authenticated connection without credentials.
-    throw new Error(i18n.t("common:error.noAddressOrToken"));
+    return undefined;
   }
 
   const token =
@@ -182,7 +182,40 @@ export const createTransport = (): Transport | null => {
   });
   sessionTransport = { address, token, transport };
   return transport;
-};
+}
+
+export class ServerTransportError extends TaggedFailure<
+  ServerTransportError,
+  { readonly brand: unique symbol }
+>()("ServerTransportError", {
+  message: Schema.String,
+}) {}
+
+// Demo sessions use null. Missing credentials must never select demo data.
+export function readTransport(): Result.Result<
+  Transport | null,
+  ServerTransportError
+> {
+  const result = Result.try({
+    try: sessionConnection,
+    catch: (cause) =>
+      ServerTransportError.make({
+        message: cause instanceof Error ? cause.message : String(cause),
+      }),
+  });
+  if (Result.isFailure(result)) return Result.fail(result.failure);
+  return result.success === undefined
+    ? Result.fail(
+        ServerTransportError.make({
+          message: i18n.t("common:error.noAddressOrToken"),
+        }),
+      )
+    : Result.succeed(result.success);
+}
+
+export const currentTransport = Effect.suspend(() =>
+  Effect.fromResult(readTransport()),
+);
 
 /**
  * Sends a request through the transport of the signed-in session. Demo mode
@@ -191,11 +224,10 @@ export const createTransport = (): Transport | null => {
 export function fromSignedInServer<A, E>(
   request: (transport: Transport) => Effect.Effect<A, E>,
   demo: () => A,
-): Effect.Effect<A, E> {
-  return Effect.suspend(() => {
-    const transport = createTransport();
-    return transport === null ? Effect.sync(demo) : request(transport);
-  });
+): Effect.Effect<A, E | ServerTransportError> {
+  return Effect.flatMap(currentTransport, (transport) =>
+    transport === null ? Effect.sync(demo) : request(transport),
+  );
 }
 
 export const createAddressOnlyTransport = (address: string): Transport =>

@@ -1,3 +1,5 @@
+import { Effect } from "effect";
+import { runAppPromise } from "@/lib/runtime";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { ArrowLeftIcon, RefreshCwIcon } from "lucide-react";
@@ -21,25 +23,29 @@ import { useStoredSidebarOpen } from "@/hooks/use-stored-sidebar-open.ts";
 import { instanceInfoQueryOptions as instanceInfoQueryOptionsFor } from "@/lib/instance-info-query.ts";
 import { instanceMetricsQueryOptions } from "@/lib/metrics-query.ts";
 import { isResourceUnavailable } from "@/lib/resource-errors";
-import { createTransport } from "@/lib/web-rpc.ts";
+import { currentTransport } from "@/lib/web-rpc.ts";
 
 export const Route = createFileRoute("/_dashboard/instance/$instance")({
-  beforeLoad: (props) => {
-    const { instance } = props.params;
-    const transport = createTransport();
-    const instanceInfoQueryOptions = instanceInfoQueryOptionsFor(
-      transport,
-      instance,
-    );
-    const metricsQueryOptions = instanceMetricsQueryOptions(
-      transport,
-      instance,
-    );
-    return {
-      instanceInfoQueryOptions,
-      metricsQueryOptions,
-    };
-  },
+  beforeLoad: (props) =>
+    currentTransport.pipe(
+      Effect.map((transport) => {
+        const { instance } = props.params;
+
+        const instanceInfoQueryOptions = instanceInfoQueryOptionsFor(
+          transport,
+          instance,
+        );
+        const metricsQueryOptions = instanceMetricsQueryOptions(
+          transport,
+          instance,
+        );
+        return {
+          instanceInfoQueryOptions,
+          metricsQueryOptions,
+        };
+      }),
+      runAppPromise,
+    ),
   loader: (props) => {
     void props.context.queryClient.prefetchQuery(
       props.context.instanceInfoQueryOptions,

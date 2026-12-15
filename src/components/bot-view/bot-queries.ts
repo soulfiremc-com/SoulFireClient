@@ -16,7 +16,10 @@ import { isBotNotReadyError, withoutLiveState } from "@/lib/bot-availability";
 import { toastError as sharedToastError } from "@/lib/error-toast.ts";
 import { createRpcClient } from "@/lib/rpc";
 import { runQueryEffect } from "@/lib/effect-query.ts";
-import { fromSignedInServer } from "@/lib/web-rpc.ts";
+import {
+  fromSignedInServer,
+  type ServerTransportError,
+} from "@/lib/web-rpc.ts";
 
 /**
  * Runs a bot query on the signed-in server, or returns the demo value in demo
@@ -26,7 +29,7 @@ function botQuery<A>(
   request: (transport: Transport) => Effect.Effect<A, ConnectError>,
   demo: () => A,
   notReady: () => A,
-): Effect.Effect<A, ConnectError> {
+): Effect.Effect<A, ConnectError | ServerTransportError> {
   return fromSignedInServer(request, demo).pipe(
     Effect.catchIf(isBotNotReadyError, () => Effect.sync(notReady)),
   );

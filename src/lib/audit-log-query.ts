@@ -8,7 +8,7 @@ import {
 import { queryKeys } from "@/lib/query-keys.ts";
 import { createRpcClient } from "@/lib/rpc";
 import { runQueryEffect } from "@/lib/effect-query.ts";
-import { createTransport } from "@/lib/web-rpc.ts";
+import { currentTransport } from "@/lib/web-rpc.ts";
 
 /// Shared query options for the audit log of an instance. The audit log page
 /// and the overview read the same cache entry. Demo mode returns demo entries.
@@ -17,15 +17,14 @@ export function instanceAuditLogQueryOptions(instanceId: string) {
     queryKey: queryKeys.instanceAuditLog(instanceId),
     queryFn: ({ signal }): Promise<InstanceAuditLogResponse> =>
       runQueryEffect(
-        Effect.suspend(() => {
-          const transport = createTransport();
-          return transport === null
+        Effect.flatMap(currentTransport, (transport) =>
+          transport === null
             ? Clock.currentTimeMillis.pipe(Effect.map(demoAuditLog))
             : createRpcClient(InstanceService, transport).getAuditLog(
                 { id: instanceId },
                 { signal },
-              );
-        }),
+              ),
+        ),
         signal,
       ),
   });

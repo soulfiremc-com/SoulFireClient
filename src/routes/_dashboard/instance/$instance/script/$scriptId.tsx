@@ -101,7 +101,7 @@ import {
   makeScriptValidationAtom,
 } from "@/lib/script-editor-atoms";
 import { scriptLogLevel, scriptLogsAtom } from "@/lib/script-logs";
-import { createTransport } from "@/lib/web-rpc.ts";
+import { currentTransport } from "@/lib/web-rpc.ts";
 import { getQuerySessionId } from "@/lib/query-session.ts";
 import { getScriptEditorRouteSession } from "@/stores/script-editor-route-session";
 import type { ValidationDiagnostic } from "@/stores/script-editor-derived";
@@ -163,22 +163,25 @@ export const Route = createFileRoute(
   loader: (props) =>
     props.params.scriptId === "new"
       ? null
-      : runAppPromise(
-          externalCall(() =>
-            props.context.queryClient.ensureQueryData(
-              scriptQueryOptions(
-                createTransport(),
-                props.params.instance,
-                props.params.scriptId,
+      : currentTransport.pipe(
+          Effect.flatMap((transport) =>
+            externalCall(() =>
+              props.context.queryClient.ensureQueryData(
+                scriptQueryOptions(
+                  transport,
+                  props.params.instance,
+                  props.params.scriptId,
+                ),
               ),
+            ).pipe(
+              Effect.mapBoth({
+                onSuccess: (script) => script?.name ?? null,
+                onFailure: (failure) =>
+                  failure.cause instanceof Error ? failure.cause : failure,
+              }),
             ),
-          ).pipe(
-            Effect.mapBoth({
-              onSuccess: (script) => script?.name ?? null,
-              onFailure: (failure) =>
-                failure.cause instanceof Error ? failure.cause : failure,
-            }),
           ),
+          runAppPromise,
         ),
   component: ScriptEditorPage,
 });

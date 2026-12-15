@@ -404,3 +404,32 @@ test("signal composition preserves call options and cancellation from either own
     true,
   );
 });
+
+test("mixed services keep browser methods and omit unsupported upload streams", () => {
+  const descriptor = LogsService.method.getPrevious;
+  const mixed = {
+    ...LogsService,
+    methods: [
+      ...LogsService.methods,
+      {
+        ...descriptor,
+        name: "Upload",
+        localName: "upload",
+        methodKind: "client_streaming" as const,
+      },
+      {
+        ...descriptor,
+        name: "Chat",
+        localName: "chat",
+        methodKind: "bidi_streaming" as const,
+      },
+    ],
+  };
+  const client = createRpcClient(
+    mixed,
+    createRouterTransport(() => {}),
+  );
+  assert.equal(typeof client.getPrevious, "function");
+  assert.equal("upload" in client, false);
+  assert.equal("chat" in client, false);
+});

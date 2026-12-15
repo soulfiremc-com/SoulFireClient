@@ -1,6 +1,7 @@
+import { runAppPromise } from "@/lib/runtime";
 import { createRpcClient } from "@/lib/rpc";
 import { runQueryEffect } from "@/lib/effect-query.ts";
-import { DateTime } from "effect";
+import { DateTime, Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 
@@ -18,7 +19,7 @@ import { queryKeys } from "@/lib/query-keys.ts";
 import { staticRouteChrome } from "@/lib/route-title.ts";
 import { serverMetricsQueryOptions } from "@/lib/server-metrics-query.ts";
 import { serverInfoQueryOptions } from "@/lib/server-info-query.ts";
-import { createTransport, fromSignedInServer } from "@/lib/web-rpc.ts";
+import { currentTransport, fromSignedInServer } from "@/lib/web-rpc.ts";
 
 const demoUsers = () => {
   const createdAt = DateTime.makeUnsafe("2025-01-01T00:00:00Z").pipe(
@@ -40,32 +41,36 @@ const demoUsers = () => {
 };
 
 export const Route = createFileRoute("/_dashboard/user/admin")({
-  beforeLoad: () => {
-    const serverInfoOptions = serverInfoQueryOptions(createTransport());
-    const usersQueryOptions = queryOptions({
-      queryKey: queryKeys.users(),
-      queryFn: ({ signal }): Promise<UserListResponse> =>
-        runQueryEffect(
-          fromSignedInServer(
-            (transport) =>
-              createRpcClient(UserService, transport).listUsers({}),
-            demoUsers,
-          ),
-          signal,
-        ),
-      // Users change rarely, and this page's own edits refetch the list.
-      refetchInterval: 30_000,
-    });
-    const serverMetricsOptions = serverMetricsQueryOptions(createTransport());
-    return {
-      serverInfoQueryOptions: serverInfoOptions,
-      usersQueryOptions,
-      serverMetricsOptions,
-      ...staticRouteChrome(() => i18n.t("common:breadcrumbs.admin"), {
-        kind: "dynamic",
-        name: "chart-area",
+  beforeLoad: () =>
+    runAppPromise(
+      Effect.gen(function* () {
+        const transport = yield* currentTransport;
+        const serverInfoOptions = serverInfoQueryOptions(transport);
+        const usersQueryOptions = queryOptions({
+          queryKey: queryKeys.users(),
+          queryFn: ({ signal }): Promise<UserListResponse> =>
+            runQueryEffect(
+              fromSignedInServer(
+                (session) =>
+                  createRpcClient(UserService, session).listUsers({}),
+                demoUsers,
+              ),
+              signal,
+            ),
+          // Users change rarely, and this page's own edits refetch the list.
+          refetchInterval: 30_000,
+        });
+        const serverMetricsOptions = serverMetricsQueryOptions(transport);
+        return {
+          serverInfoQueryOptions: serverInfoOptions,
+          usersQueryOptions,
+          serverMetricsOptions,
+          ...staticRouteChrome(() => i18n.t("common:breadcrumbs.admin"), {
+            kind: "dynamic",
+            name: "chart-area",
+          }),
+        };
       }),
-    };
-  },
+    ),
   // Each child route prefetches only the queries it reads.
 });
