@@ -1,4 +1,4 @@
-import { expect, mock } from "bun:test";
+import { beforeEach, expect, mock } from "bun:test";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { QueryClient } from "@tanstack/react-query";
 import { Deferred, Effect, Exit } from "effect";
@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { DemoReadOnlyError } from "@/lib/instance-mutations.ts";
 import type { SettingTarget } from "@/lib/operation-scope.ts";
 import { effectTest } from "@/tests/effect-test";
+import { clearToasts } from "@/tests/toasts";
 
 // i18n.ts needs Vite build-time globals. This matches the mocks in the other
 // atom tests, because bun keeps module mocks for the whole process.
@@ -27,6 +28,8 @@ const { settingWriteStatus } =
   await import("@/hooks/use-setting-value-mutation.ts");
 
 const settle = Effect.sleep("10 millis");
+
+beforeEach(clearToasts);
 
 const settled = <A, E>(
   registry: AtomRegistry.AtomRegistry,

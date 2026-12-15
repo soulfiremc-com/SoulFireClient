@@ -1,4 +1,4 @@
-import { expect, mock, spyOn } from "bun:test";
+import { beforeEach, expect, mock, spyOn } from "bun:test";
 import { create } from "@bufbuild/protobuf";
 import { createRouterTransport, type Transport } from "@connectrpc/connect";
 import { QueryClient } from "@tanstack/react-query";
@@ -12,6 +12,7 @@ import {
 } from "@/generated/soulfire/instance_pb";
 import { effectTest } from "@/tests/effect-test";
 import { deferred } from "@/tests/deferred";
+import { clearToasts } from "@/tests/toasts";
 
 // i18n.ts and posthog.ts need Vite build-time globals. This matches the mocks
 // in web-rpc.test.ts, because bun keeps module mocks for the whole process.
@@ -30,6 +31,8 @@ const { deleteInstanceAtom, instanceFriendlyNameAtom, readProfileAtom } =
   await import("./instance-action-atoms.ts");
 
 const settle = Effect.sleep("10 millis");
+
+beforeEach(clearToasts);
 
 function makeRegistry(transport: Transport | null) {
   return AtomRegistry.make({
@@ -105,7 +108,9 @@ effectTest("a project deletion in the demo fails with the demo notice", () =>
     const exit = yield* settled(registry, atom);
 
     expect(Exit.isFailure(exit)).toBe(true);
-    expect(toast.getToasts().at(-1)?.id).toBe("demo-read-only");
+    expect(toast.getToasts().map((shown) => shown.id)).toEqual([
+      "demo-read-only",
+    ]);
   }),
 );
 

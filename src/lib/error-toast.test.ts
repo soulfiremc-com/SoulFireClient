@@ -5,25 +5,8 @@ import { init } from "i18next";
 import { Effect } from "effect";
 import { toast } from "sonner";
 import { DemoReadOnlyError } from "@/lib/instance-mutations.ts";
+import { clearToasts } from "@/tests/toasts.ts";
 import { describeError, toastMutation } from "./error-toast.ts";
-
-// Sonner announces dismissals on the next frame.
-if (!("requestAnimationFrame" in globalThis)) {
-  Object.assign(globalThis, {
-    requestAnimationFrame: (callback: FrameRequestCallback) => {
-      Effect.runFork(
-        Effect.yieldNow.pipe(
-          Effect.andThen(
-            Effect.sync(() => {
-              callback(performance.now());
-            }),
-          ),
-        ),
-      );
-      return 0;
-    },
-  });
-}
 
 function shownToasts() {
   return toast.getToasts().flatMap((item) => ("dismiss" in item ? [] : [item]));
@@ -79,6 +62,7 @@ async function settle(promise: Promise<unknown>) {
 }
 
 test("a rejected demo write closes the loading toast without an error", async () => {
+  clearToasts();
   const promise = Promise.reject(DemoReadOnlyError.make({}));
   await settle(toastMutation(promise, messages));
   const shown = new Set(shownToasts().map((item) => item.title));
@@ -87,6 +71,7 @@ test("a rejected demo write closes the loading toast without an error", async ()
 });
 
 test("a failed write replaces the loading toast with the reason", async () => {
+  clearToasts();
   const promise = Promise.reject(
     new ConnectError("socket hang up", Code.Unavailable),
   );
