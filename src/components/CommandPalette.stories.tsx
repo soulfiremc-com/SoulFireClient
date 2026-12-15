@@ -74,7 +74,7 @@ import { serverInfoQueryOptions } from "@/lib/server-info-query";
 import { PAGE_HIDDEN_SETTINGS } from "@/lib/settings-discovery";
 import { parseSettingFocusSearch } from "@/lib/settings-focus";
 import type { InstanceInfoQueryData } from "@/lib/types";
-import { assertDefined } from "@/lib/assert-defined";
+import { assert } from "chai";
 import { appRuntime, ServerTransport } from "@/lib/atom-runtime";
 import { runStoryEffect } from "@/stories-support/run-story-effect";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
@@ -200,22 +200,18 @@ const projectDefinitions = [
     type: { case: "int", value: { uiName: "Import concurrency", def: 4 } },
   }),
 ];
+const serverField = demoServerSettingsDefinitions.find(
+  (definition) => definition.id?.namespace === "server",
+);
+assert.exists(serverField, "Missing demo server setting");
+assert.exists(serverField.id, "Missing demo server setting ID");
+const serverSettingLabel =
+  serverField.type.case === "string" ? serverField.type.value.uiName : "";
 const serverPage = create(SettingsPageSchema, {
   id: "server",
   pageName: "Server settings",
-  entries: demoServerSettingsDefinitions
-    .filter((definition) => definition.id?.namespace === "server")
-    .slice(0, 1)
-    .map((definition) =>
-      assertDefined(definition.id, "Expected definition.id to exist"),
-    ),
+  entries: [serverField.id],
 });
-const serverField = assertDefined(
-  demoServerSettingsDefinitions.find(
-    (definition) => definition.id?.key === serverPage.entries[0]?.key,
-  ),
-  "Expected demoServerSettingsDefinitions.find((definition) => defini... to exist",
-);
 const grant = (permissions: InstancePermission[]) =>
   permissions.map((instancePermission) => ({
     instancePermission,
@@ -954,10 +950,10 @@ export const SidebarShortcutWaitsForOpenMenu: Story = {
   play: storyPlay(function* ({ canvasElement, userEvent }) {
     const canvas = within(canvasElement);
     yield* perform(() => canvas.findByText("Project overview"));
-    const sidebar = assertDefined(
-      canvasElement.querySelector<HTMLElement>('[data-slot="sidebar"]'),
-      "Expected the sidebar to render",
+    const sidebar = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="sidebar"]',
     );
+    assert.exists(sidebar, "Expected the sidebar to render");
     yield* perform(() =>
       expect(sidebar).toHaveAttribute("data-state", "collapsed"),
     );
@@ -1402,10 +1398,8 @@ export const PermissionRevokedDuringConfirmation: Story = {
         name: "Stop 3 bots in Mine site?",
       }),
     );
-    assertDefined(
-      activeQueryClient,
-      "Expected activeQueryClient to exist",
-    ).setQueryData<InstanceInfoQueryData>(
+    assert.exists(activeQueryClient, "Expected activeQueryClient to exist");
+    activeQueryClient.setQueryData<InstanceInfoQueryData>(
       ["instance-info", "mine"],
       (project) =>
         project
@@ -1636,10 +1630,8 @@ export const FailedIndexRefreshDropsCachedResults: Story = {
       menu.findByRole("option", { name: /Read Timeout.*Mine site/u }),
     );
     // A denied refresh retains old cache data, but must remove its results.
-    const queryClient = assertDefined(
-      activeQueryClient,
-      "Expected activeQueryClient to exist",
-    );
+    const queryClient = activeQueryClient;
+    assert.exists(queryClient, "Expected activeQueryClient to exist");
     yield* perform(() =>
       queryClient.fetchQuery({
         queryKey: ["instance-info", "mine"],
@@ -1685,7 +1677,7 @@ export const ServerSettingsWithPermission: Story = {
         within(filters).getByRole("button", { name: "Settings" }),
       ),
     );
-    const label = getSettingLabelText();
+    const label = serverSettingLabel;
     yield* perform(() =>
       context.userEvent.type(
         menu.getByRole("combobox", { name: "Command menu" }),
@@ -1711,11 +1703,6 @@ export const ServerSettingsWithPermission: Story = {
     yield* perform(() => expect(loadProjectInfo).toHaveBeenCalledWith("mine"));
   }),
 };
-
-function getSettingLabelText() {
-  const type = serverField.type;
-  return type.case === "string" ? type.value.uiName : "";
-}
 
 export const ExplicitProjectScope: Story = {
   play: storyPlay(function* (context) {
@@ -1803,12 +1790,13 @@ export const IndexFailureAndRetry: Story = {
   args: { projectFailure: true },
   play: storyPlay(function* (context) {
     const { menu, input } = yield* searchGlobally(context, "read timeout");
-    const status = assertDefined(
-      (yield* perform(() =>
-        menu.findByText(
-          "1 project could not be searched. Results are incomplete.",
-        ),
-      )).closest<HTMLElement>("output"),
+    const status = (yield* perform(() =>
+      menu.findByText(
+        "1 project could not be searched. Results are incomplete.",
+      ),
+    )).closest<HTMLElement>("output");
+    assert.exists(
+      status,
       "Expected (await menu.findByText(1 project could not be searched. R... to exist",
     );
     yield* perform(() =>
@@ -1862,10 +1850,8 @@ export const HeaderSearchOnNarrowScreen: Story = {
     const trigger = canvas.getByRole("button", {
       name: /^Search (Ctrl\+|⌘)K$/u,
     });
-    const header = assertDefined(
-      trigger.closest("header"),
-      "Expected trigger.closest(header) to exist",
-    );
+    const header = trigger.closest("header");
+    assert.exists(header, "Expected trigger.closest(header) to exist");
     yield* perform(() => expect(trigger).toBeVisible());
     yield* perform(() =>
       expect(trigger.getBoundingClientRect().right).toBeLessThanOrEqual(

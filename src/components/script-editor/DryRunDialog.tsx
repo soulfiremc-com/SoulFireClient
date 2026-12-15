@@ -1,3 +1,7 @@
+import {
+  ScriptEditorBoundary,
+  type ScriptEditorBindings,
+} from "@/components/script-editor/script-editor-bindings";
 import { useAtomAction } from "@/hooks/use-atom-action";
 import { forkApp } from "@/lib/runtime";
 import { createRpcClient } from "@/lib/rpc";
@@ -21,7 +25,6 @@ import { use, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TransportContext } from "@/components/providers/transport-context";
 import { getNodeDefinition } from "@/components/script-editor/nodes/types";
-import { useScriptEditor } from "@/components/script-editor/script-editor-context";
 import { sameNodeLabels } from "@/components/script-editor/node-label";
 import { Button } from "@/components/ui/button";
 import {
@@ -122,8 +125,14 @@ const makeDryRunAtom = () =>
     }),
   );
 
-export function DryRunDialog({ instanceId }: { instanceId: string }) {
-  const editor = useScriptEditor();
+export function DryRunDialog(props: { instanceId: string }) {
+  return <ScriptEditorBoundary view={DryRunDialogView} props={props} />;
+}
+
+function DryRunDialogView({
+  editor,
+  props: { instanceId },
+}: ScriptEditorBindings<{ instanceId: string }>) {
   const transport = use(TransportContext);
   const { t } = useTranslation("instance");
   const id = useId();

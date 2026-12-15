@@ -1,4 +1,14 @@
 {
+  "providerUnavailable": {
+    "editor": "Script editor session is missing",
+    "nodeTypes": "Script node definitions are unavailable",
+    "account": "Account actions are unavailable",
+    "create": "Project creation is unavailable",
+    "cookies": "Cookie preferences are unavailable",
+    "about": "The About dialog is unavailable",
+    "theme": "Terminal theme is unavailable",
+    "settings": "Settings registry is unavailable"
+  },
   "locale": "Locale",
   "close": "Close",
   "cancel": "Cancel",

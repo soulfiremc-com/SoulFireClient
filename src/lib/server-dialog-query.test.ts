@@ -7,7 +7,6 @@ import {
   ServerDialogSchema,
 } from "@/generated/soulfire/bot_pb";
 import { applyServerDialogRefresh } from "./server-dialog-query";
-import { assertDefined } from "@/lib/assert-defined";
 import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { deferred } from "@/tests/deferred";
 
@@ -18,9 +17,10 @@ const dialog = () =>
   create(BotGetDialogResponseSchema, {
     dialog: create(ServerDialogSchema, { screenId: `screen-${++screens}` }),
   });
-const screenIdOf = (response: ReturnType<typeof dialog>) =>
-  assertDefined(response.dialog, "Expected the response to have a dialog")
-    .screenId;
+const screenIdOf = (response: ReturnType<typeof dialog>) => {
+  assert.ok(response.dialog != null, "Expected the response to have a dialog");
+  return response.dialog.screenId;
+};
 
 /** A query client that the test scope clears when the test ends. */
 const makeQueryClient = Effect.acquireRelease(

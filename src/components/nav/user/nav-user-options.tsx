@@ -1,3 +1,4 @@
+import { ProviderUnavailable } from "@/components/providers/provider-unavailable";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, type LinkProps, useRouteContext } from "@tanstack/react-router";
 import { Grid2x2Icon, PlusIcon, SettingsIcon, ZapIcon } from "lucide-react";
@@ -29,12 +30,14 @@ function CreateInstanceAction() {
     select: (context) => context.clientDataQueryOptions,
   });
   const { data: clientInfo } = useSuspenseQuery(clientDataQueryOptions);
-  const { openCreateInstance } = useCreateInstanceContext();
+  const createDialog = useCreateInstanceContext();
 
   if (!hasGlobalPermission(clientInfo, GlobalPermission.CREATE_INSTANCE)) {
     return null;
   }
 
+  if (!createDialog) return <ProviderUnavailable name="create" />;
+  const { openCreateInstance } = createDialog;
   return (
     <SidebarMenuAction
       onClick={openCreateInstance}

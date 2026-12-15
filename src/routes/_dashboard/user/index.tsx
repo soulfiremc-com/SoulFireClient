@@ -1,3 +1,4 @@
+import { ProviderUnavailable } from "@/components/providers/provider-unavailable";
 import { runAppPromise } from "@/lib/runtime";
 import { useAtomAction } from "@/hooks/use-atom-action";
 import { toFormSchema } from "@/lib/form-validation";
@@ -378,7 +379,7 @@ function CreateProjectAction() {
     Route.useRouteContext();
   const { data: clientInfo } = useSuspenseQuery(clientDataQueryOptions);
   const { data: instanceList } = useSuspenseQuery(instanceListQueryOptions);
-  const { openCreateInstance } = useCreateInstanceContext();
+  const createDialog = useCreateInstanceContext();
   // The empty page shows its own create button in the middle.
   if (
     instanceList.instances.length === 0 ||
@@ -386,6 +387,8 @@ function CreateProjectAction() {
   ) {
     return null;
   }
+  if (!createDialog) return <ProviderUnavailable name="create" />;
+  const { openCreateInstance } = createDialog;
   return (
     <Button size="sm" onClick={openCreateInstance}>
       <PlusIcon data-icon="inline-start" />
@@ -429,7 +432,7 @@ function Content() {
     useState<InstanceListResponse_Instance | null>(null);
   const [deleteTarget, setDeleteTarget] =
     useState<InstanceListResponse_Instance | null>(null);
-  const { openCreateInstance } = useCreateInstanceContext();
+  const createDialog = useCreateInstanceContext();
 
   const setBotState = useAtomSet(instanceListBotStateAtom);
   const duplicateInstance = useAtomAction(duplicateInstanceAtom);
@@ -567,12 +570,14 @@ function Content() {
     );
   };
 
-  const createButton = canCreateInstance ? (
-    <Button onClick={openCreateInstance}>
+  const createButton = !canCreateInstance ? null : !createDialog ? (
+    <ProviderUnavailable name="create" />
+  ) : (
+    <Button onClick={createDialog.openCreateInstance}>
       <PlusIcon data-icon="inline-start" />
       {t("instanceSidebar.createInstance")}
     </Button>
-  ) : null;
+  );
 
   return (
     <>

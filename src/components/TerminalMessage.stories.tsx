@@ -19,7 +19,7 @@ import {
   type TerminalLogContent,
 } from "@/lib/terminal-interactions";
 import { TerminalMessage } from "./terminal-message";
-import { assertDefined } from "@/lib/assert-defined";
+import { assert } from "chai";
 import { Effect } from "effect";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 import { runStoryEffect } from "@/stories-support/run-story-effect";
@@ -211,8 +211,9 @@ export const UntrustedText: Story = {
     },
   },
   play: storyPlay(function* ({ canvas, canvasElement }) {
-    const message = assertDefined(
-      canvasElement.querySelector("[data-log-message]"),
+    const message = canvasElement.querySelector("[data-log-message]");
+    assert.exists(
+      message,
       "Expected canvasElement.querySelector([data-log-message]) to exist",
     );
     yield* perform(() =>
@@ -291,8 +292,11 @@ export const WrappedUnicode: Story = {
     },
   },
   play: storyPlay(function* ({ canvasElement, userEvent }) {
-    const text = assertDefined(
-      canvasElement.querySelector<HTMLElement>("[data-log-message] [tabindex]"),
+    const text = canvasElement.querySelector<HTMLElement>(
+      "[data-log-message] [tabindex]",
+    );
+    assert.exists(
+      text,
       "Expected canvasElement.querySelector<HTMLElement>([data-log-messag... to exist",
     );
     text.focus();
@@ -330,10 +334,11 @@ export const WrappedAction: Story = {
     },
   },
   play: storyPlay(function* ({ canvasElement, userEvent }) {
-    const text = assertDefined(
-      canvasElement.querySelector<HTMLElement>(
-        "[data-log-message] [data-slot=tooltip-trigger]",
-      ),
+    const text = canvasElement.querySelector<HTMLElement>(
+      "[data-log-message] [data-slot=tooltip-trigger]",
+    );
+    assert.exists(
+      text,
       "Expected canvasElement.querySelector<HTMLElement>([data-log-messag... to exist",
     );
     yield* perform(() =>

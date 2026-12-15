@@ -1,6 +1,5 @@
-import { assertDefined } from "@/lib/assert-defined";
 import type { NodeTypes } from "@xyflow/react";
-import { createContext, useContext } from "react";
+import { createContext } from "react";
 import type { CategoryInfo, NodeDefinition } from "./nodes/types";
 
 export interface NodeTypesContextValue {
@@ -30,14 +29,3 @@ export interface NodeTypesContextValue {
 export const NodeTypesContext = createContext<NodeTypesContextValue | null>(
   null,
 );
-
-/**
- * Hook to access node type definitions.
- * Must be used within a NodeTypesProvider.
- */
-export function useNodeTypes(): NodeTypesContextValue {
-  return assertDefined(
-    useContext(NodeTypesContext),
-    "useNodeTypes must be used within a NodeTypesProvider",
-  );
-}

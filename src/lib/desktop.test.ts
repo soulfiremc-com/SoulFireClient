@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
 import { describe, expect, test } from "bun:test";
-import { Cause, Effect } from "effect";
+import { Effect } from "effect";
 import { desktop, formatShortcutForPlatform } from "@/lib/desktop";
 import { effectTest } from "@/tests/effect-test";
 
@@ -64,20 +65,21 @@ describe("desktop bridge calls", () => {
     "reject instead of throwing when the desktop runtime is missing",
     () =>
       Effect.gen(function* () {
-        let call: Promise<string> = Promise.resolve("");
-        expect(() => {
-          call = desktop.fs.readTextFile("settings.json");
-        }).not.toThrow();
-        const error = yield* Effect.promise(() => call).pipe(
-          Effect.sandbox,
-          Effect.flip,
-          Effect.map(Cause.squash),
-        );
-        expect(error).toBeInstanceOf(Error);
-        expect(error).toHaveProperty(
-          "message",
-          "Electron desktop runtime is not available",
-        );
+        for (const invoke of [
+          () => desktop.fs.readTextFile("settings.json"),
+          () => desktop.cast.getState(),
+          () => desktop.window.close(),
+          () => desktop.pov.setCaptured(false),
+        ]) {
+          const call = invoke();
+          expect(call).toBeInstanceOf(Promise);
+          yield* Effect.promise(() =>
+            assert.rejects(call, {
+              name: "Error",
+              message: "Electron desktop runtime is not available",
+            }),
+          );
+        }
       }),
   );
 });

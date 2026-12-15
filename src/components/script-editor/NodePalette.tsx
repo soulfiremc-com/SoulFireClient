@@ -1,3 +1,7 @@
+import {
+  NodeTypesBoundary,
+  type NodeTypesBindings,
+} from "@/components/script-editor/script-editor-bindings";
 import { ChevronDownIcon, GripVerticalIcon, SearchIcon } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -21,7 +25,6 @@ import {
 } from "@/components/ui/input-group.tsx";
 import { ScrollArea } from "@/components/ui/scroll-area.tsx";
 import { cn } from "@/lib/utils.tsx";
-import { useNodeTypes } from "./node-types-context";
 import type { CategoryInfo, NodeDefinition } from "./nodes/types.ts";
 
 import { Record as Rec } from "effect";
@@ -243,17 +246,20 @@ function CategorySection({
   );
 }
 
-export function NodePalette({
-  onNodeDrop,
-  onNodeAdd,
-  className,
-}: NodePaletteProps) {
+export function NodePalette(props: NodePaletteProps) {
+  return <NodeTypesBoundary view={NodePaletteView} props={props} />;
+}
+
+function NodePaletteView({
+  nodeRegistry,
+  props: { onNodeDrop, onNodeAdd, className },
+}: NodeTypesBindings<NodePaletteProps>) {
   const { t } = useTranslation("instance");
   const {
     categories,
     getNodesByCategory,
     getCategoryInfo: getContextCategoryInfo,
-  } = useNodeTypes();
+  } = nodeRegistry;
   const [searchQuery, setSearchQuery] = useState("");
 
   const filteredNodesByCategory = useMemo(() => {

@@ -1,3 +1,4 @@
+import { Result } from "effect";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EdgeType } from "@/generated/soulfire/script_pb";
@@ -518,7 +519,9 @@ test("instantiating creates new IDs and keeps the wiring", () => {
   const template = SCRIPT_TEMPLATES[0];
   assert.ok(template);
   let next = 0;
-  const graph = instantiateScriptTemplate(template, () => `id-${next++}`);
+  const result = instantiateScriptTemplate(template, () => `id-${next++}`);
+  assert.ok(Result.isSuccess(result));
+  const graph = result.success;
   assert.equal(new Set(graph.nodes.map((n) => n.id)).size, graph.nodes.length);
   assert.equal(graph.edges[0]?.source, graph.nodes[0]?.id);
   assert.equal(graph.edges[0]?.target, graph.nodes[1]?.id);
@@ -527,8 +530,32 @@ test("instantiating creates new IDs and keeps the wiring", () => {
 test("proto output keeps edge kinds and default values", () => {
   const template = SCRIPT_TEMPLATES[0];
   assert.ok(template);
-  const proto = scriptTemplateToProto(template);
+  const result = scriptTemplateToProto(template);
+  assert.ok(Result.isSuccess(result));
+  const proto = result.success;
   assert.equal(proto.edges[0]?.edgeType, EdgeType.EXECUTION);
   assert.equal(proto.edges[2]?.edgeType, EdgeType.DATA);
   assert.equal(proto.nodes[2]?.data["message"]?.kind.value, "Hello!");
+});
+
+test("template validation rejects ambiguous IDs and dangling edges before serialization", () => {
+  const template = SCRIPT_TEMPLATES[0];
+  assert.ok(template);
+  const first = template.nodes[0];
+  const edge = template.edges[0];
+  assert.ok(first && edge);
+  const duplicate = scriptTemplateToProto({
+    ...template,
+    nodes: [...template.nodes, first],
+  });
+  assert.ok(Result.isFailure(duplicate));
+  assert.equal(duplicate.failure, `Duplicate template node ${first.id}`);
+  for (const key of ["from", "to"] as const) {
+    const invalid = scriptTemplateToProto({
+      ...template,
+      edges: [...template.edges, { ...edge, [key]: "unknown" }],
+    });
+    assert.ok(Result.isFailure(invalid));
+    assert.equal(invalid.failure, "Missing template node unknown");
+  }
 });

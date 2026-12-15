@@ -1,3 +1,7 @@
+import {
+  ScriptCanvasBoundary,
+  type ScriptCanvasBindings,
+} from "@/components/script-editor/script-editor-bindings";
 import { Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import {
@@ -25,7 +29,6 @@ import {
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { useScriptEditor } from "@/components/script-editor/script-editor-context";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { ButtonGroup } from "@/components/ui/button-group.tsx";
@@ -53,7 +56,6 @@ import { cn } from "@/lib/utils.tsx";
 import { ComplexityScore } from "./ComplexityScore";
 import { DryRunDialog } from "./DryRunDialog";
 import { KeyboardShortcutsHelp } from "./KeyboardShortcutsHelp";
-import { useNodeTypes } from "./node-types-context";
 import { QuotasDialog } from "./QuotasDialog";
 import { ScriptDiffDialog } from "./ScriptDiffDialog";
 
@@ -103,16 +105,23 @@ interface ScriptToolbarProps {
   className?: string;
 }
 
-export function ScriptToolbar({
-  instanceId,
-  onSave,
-  onStart,
-  onStop,
-  isSaving = false,
-  isControlling = false,
-  className,
-}: ScriptToolbarProps) {
-  const editor = useScriptEditor();
+export function ScriptToolbar(props: ScriptToolbarProps) {
+  return <ScriptCanvasBoundary view={ScriptToolbarView} props={props} />;
+}
+
+function ScriptToolbarView({
+  editor,
+  nodeRegistry,
+  props: {
+    instanceId,
+    onSave,
+    onStart,
+    onStop,
+    isSaving = false,
+    isControlling = false,
+    className,
+  },
+}: ScriptCanvasBindings<ScriptToolbarProps>) {
   const { t } = useTranslation("instance");
   const isMobile = useIsMobile();
   const scriptName = useSelector(editor.document, (state) => state.scriptName);
@@ -124,7 +133,7 @@ export function ScriptToolbar({
     editor.document,
     (state) => state.scriptId !== null,
   );
-  const { getDefinition } = useNodeTypes();
+  const { getDefinition } = nodeRegistry;
   const hasTrigger = useSelector(editor.document, (state) =>
     state.nodes.some((node) => getDefinition(node.type ?? "")?.isTrigger),
   );

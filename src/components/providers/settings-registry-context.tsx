@@ -1,5 +1,4 @@
-import { assertDefined } from "@/lib/assert-defined";
-import { createContext, useContext, useMemo } from "react";
+import { createContext } from "react";
 import type {
   SettingsDefinition,
   SettingsEntryIdentifier,
@@ -19,31 +18,6 @@ export interface SettingsRegistry {
 export const SettingsRegistryContext = createContext<SettingsRegistry | null>(
   null,
 );
-
-export function useSettingsRegistry(): SettingsRegistry {
-  return assertDefined(
-    useContext(SettingsRegistryContext),
-    "useSettingsRegistry must be used within a SettingsRegistryProvider",
-  );
-}
-
-export function useSettingsDefinition(
-  id: SettingsEntryIdentifier | undefined,
-): SettingsDefinition | undefined {
-  const registry = useSettingsRegistry();
-  return useMemo(() => registry.getDefinition(id), [registry, id]);
-}
-
-export function useSettingsDefinitionByKey(
-  namespace: string,
-  key: string,
-): SettingsDefinition | undefined {
-  const registry = useSettingsRegistry();
-  return useMemo(
-    () => registry.getDefinitionByKey(namespace, key),
-    [registry, namespace, key],
-  );
-}
 
 export function createSettingsRegistry(
   definitions: SettingsDefinition[],

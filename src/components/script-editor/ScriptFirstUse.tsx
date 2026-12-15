@@ -1,9 +1,12 @@
+import {
+  ScriptCanvasBoundary,
+  type ScriptCanvasBindings,
+} from "@/components/script-editor/script-editor-bindings";
 import { useSelector } from "@tanstack/react-store";
 import { Panel, useReactFlow, useReactFlowStoreApi } from "@xyflow/react";
 import { MousePointerClickIcon, SearchIcon, ZapIcon } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useScriptEditor } from "@/components/script-editor/script-editor-context";
 import { Button } from "@/components/ui/button.tsx";
 import { Kbd } from "@/components/ui/kbd.tsx";
 import {
@@ -12,10 +15,10 @@ import {
   SCRIPT_TEMPLATES,
   type ScriptTemplate,
 } from "@/lib/script-templates.ts";
-import { useNodeTypes } from "./node-types-context";
 import { ScriptTemplatePicker } from "./ScriptTemplatePicker";
 
-import { Record as Rec } from "effect";
+import { Record as Rec, Result } from "effect";
+import { toast } from "sonner";
 
 const STARTER_TRIGGERS = [
   "trigger.on_join",
@@ -26,14 +29,17 @@ const STARTER_TRIGGERS = [
 
 /** Guides an empty canvas, then the first connection. */
 export function ScriptFirstUse() {
+  return <ScriptCanvasBoundary view={ScriptFirstUseView} props={{}} />;
+}
+
+function ScriptFirstUseView({ editor, nodeRegistry }: ScriptCanvasBindings) {
   const { t } = useTranslation("instance");
-  const editor = useScriptEditor();
   const reactFlow = useReactFlow();
   const { optionsStore } = useReactFlowStoreApi();
   const nodeCount = useSelector(editor.document, (state) => state.nodes.length);
   const edgeCount = useSelector(editor.document, (state) => state.edges.length);
   const scriptName = useSelector(editor.document, (state) => state.scriptName);
-  const { definitions } = useNodeTypes();
+  const { definitions } = nodeRegistry;
   const templates = useMemo(() => {
     const contracts = Rec.values(definitions);
     return SCRIPT_TEMPLATES.filter((template) =>
@@ -55,8 +61,13 @@ export function ScriptFirstUse() {
 
   if (nodeCount === 0) {
     const applyTemplate = (template: ScriptTemplate) => {
+      const graph = instantiateScriptTemplate(template);
+      if (Result.isFailure(graph)) {
+        toast.error(t("scripts.createError"), { description: graph.failure });
+        return;
+      }
       editor.actions.loadScriptData({
-        ...instantiateScriptTemplate(template),
+        ...graph.success,
         name: scriptName,
         quotas: editor.document.get().quotas,
       });

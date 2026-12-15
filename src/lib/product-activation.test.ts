@@ -15,7 +15,6 @@ import {
   createProductActivationTracker,
   watchProductActivation,
 } from "./product-activation";
-import { assertDefined } from "@/lib/assert-defined";
 
 const spawned = {
   isOnline: true,
@@ -128,12 +127,20 @@ test("root activation is independent per installation and ignores legacy dedupli
       return true;
     },
   });
-  const first = assertDefined(
-    getAnalyticsIdentity("00000000-0000-4000-8000-000000000001", root),
+  const first = getAnalyticsIdentity(
+    "00000000-0000-4000-8000-000000000001",
+    root,
+  );
+  assert.ok(
+    first != null,
     "Expected getAnalyticsIdentity(00000000-0000-4000-8000-000000000001... to exist",
   );
-  const second = assertDefined(
-    getAnalyticsIdentity("00000000-0000-4000-8000-000000000002", root),
+  const second = getAnalyticsIdentity(
+    "00000000-0000-4000-8000-000000000002",
+    root,
+  );
+  assert.ok(
+    second != null,
     "Expected getAnalyticsIdentity(00000000-0000-4000-8000-000000000002... to exist",
   );
   assert.equal(tracker.observe(first, [spawned]), true);

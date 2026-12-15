@@ -15,7 +15,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { assertDefined } from "@/lib/assert-defined";
+import { assert } from "chai";
 import { Effect } from "effect";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 import { runStoryEffect } from "@/stories-support/run-story-effect";
@@ -76,8 +76,9 @@ export const PopoverFitsSmallScreen: Story = {
         exact: true,
       }),
     );
-    const popup = assertDefined(
-      title.closest<HTMLElement>('[data-slot="popover-content"]'),
+    const popup = title.closest<HTMLElement>('[data-slot="popover-content"]');
+    assert.exists(
+      popup,
       "Expected title.closest<HTMLElement>([data-slot=popover-content]) to exist",
     );
     yield* perform(() =>

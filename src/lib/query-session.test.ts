@@ -5,7 +5,6 @@ import {
   resetQuerySession,
   synchronizeQuerySession,
 } from "./query-session.ts";
-import { assertDefined } from "@/lib/assert-defined";
 
 import { Cause, Effect, Fiber, Record as Rec } from "effect";
 import { pending } from "@/tests/deferred";
@@ -126,10 +125,8 @@ effectTest(
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
       storageEvent(null, {} as Storage);
       assert.equal(client.getQueryData(["retained"]), 3);
-      const key = assertDefined(
-        storage.key(0),
-        "Expected storage.key(0) to exist",
-      );
+      const key = storage.key(0);
+      assert.ok(key != null, "Expected storage.key(0) to exist");
       // Another tab signs in with a new session.
       storage.setItem(key, "another-session");
       storageEvent(key);

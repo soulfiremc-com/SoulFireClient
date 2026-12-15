@@ -4,7 +4,6 @@ import { Result, Effect, Schema } from "effect";
 import { stringifyJson } from "@/lib/json";
 import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { ProxyProto_Type } from "@/generated/soulfire/common_pb";
-import { assertDefined } from "@/lib/assert-defined";
 import {
   ProviderApiError,
   withProviderFetch,
@@ -253,10 +252,10 @@ effectTest(
         assert.ok(entry);
         assert.equal(entry.address, `inet://[2001:db8::1]:${expectedPort}`);
         assert.equal(entry.password, "secret:@");
+        const request = requests[0];
+        assert.ok(request != null, "No provider request");
         assert.equal(
-          new URL(
-            assertDefined(requests[0], "No provider request").url,
-          ).searchParams.get("orderId"),
+          new URL(request.url).searchParams.get("orderId"),
           "order-123",
         );
       }
@@ -279,16 +278,11 @@ effectTest(
       );
       assert.equal(result.length, 2);
       assert.equal(result[0]?.type, ProxyProto_Type.SOCKS5);
+      const request = requests[0];
+      assert.ok(request != null, "No provider request");
+      assert.equal(new URL(request.url).searchParams.get("protocol"), "socks");
       assert.equal(
-        new URL(
-          assertDefined(requests[0], "No provider request").url,
-        ).searchParams.get("protocol"),
-        "socks",
-      );
-      assert.equal(
-        new URL(
-          assertDefined(requests[0], "No provider request").url,
-        ).searchParams.get("format"),
+        new URL(request.url).searchParams.get("format"),
         "credentials",
       );
       assert.equal(requests[0]?.headers?.["api-token"], "secret-key");
@@ -339,12 +333,9 @@ effectTest(
       );
       assert.equal(result[0]?.type, ProxyProto_Type.HTTP);
       assert.equal(result[0].address, "inet://gate.decodo.com:10000");
-      assert.equal(
-        new URL(
-          assertDefined(requests[0], "No provider request").url,
-        ).searchParams.get("country"),
-        "de",
-      );
+      const request = requests[0];
+      assert.ok(request != null, "No provider request");
+      assert.equal(new URL(request.url).searchParams.get("country"), "de");
       yield* expectReason(
         loadProviderProxies("decodo", values),
         fetcher,
@@ -483,9 +474,9 @@ effectTest(
       assert.equal(id, "order-456");
       assert.equal(requests.length, 3);
       for (const request of requests) {
-        const body = yield* decodeOrderBody(
-          assertDefined(request.body, "No request body"),
-        );
+        const requestBody = request.body;
+        assert.ok(requestBody != null, "No request body");
+        const body = yield* decodeOrderBody(requestBody);
         assert.equal(body.coupon, "SOULFIREMC");
         assert.equal(body.paymentId, "balance");
         assert.equal(body.quantity, 5);
@@ -505,9 +496,9 @@ effectTest(
         quoteSellerOrder(values.apiKey, { ...order, coupon: "" }),
         fetcher,
       );
-      const body = yield* decodeOrderBody(
-        assertDefined(requests[0]?.body, "No request body"),
-      );
+      const requestBody = requests[0]?.body;
+      assert.ok(requestBody != null, "No request body");
+      const body = yield* decodeOrderBody(requestBody);
       assert.equal(body.coupon, "");
       assert.ok(
         requests.every((request) => request.url.endsWith("/order/calc")),

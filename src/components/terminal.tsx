@@ -1,3 +1,4 @@
+import { ProviderUnavailable } from "@/components/providers/provider-unavailable";
 import { flavorEntries, flavors } from "@catppuccin/palette";
 import { WTerm } from "@wterm/dom";
 import { ArrowDownIcon } from "lucide-react";
@@ -756,6 +757,7 @@ export function TerminalComponent({
     />
   );
 
+  if (!terminalTheme) return <ProviderUnavailable name="theme" />;
   return (
     <TerminalView
       entries={shown}

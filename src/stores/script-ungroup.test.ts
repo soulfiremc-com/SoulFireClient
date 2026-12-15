@@ -5,7 +5,6 @@ import { effectTest } from "@/tests/effect-test";
 import { type Edge, type Node, NodeChangeset } from "@xyflow/react";
 import { parseScriptFile, serializeScriptFile } from "@/lib/script-file";
 import { createScriptEditorSession } from "./script-editor-store";
-import { assertDefined } from "@/lib/assert-defined";
 
 function node(id: string, type: string, parentGroupId?: string): Node {
   return { id, type, position: { x: 0, y: 0 }, data: { parentGroupId } };
@@ -58,8 +57,11 @@ test("grouping and ungrouping restores node positions and graph connections", ()
     ),
   );
   editor.actions.createGroupFromSelection();
-  const group = assertDefined(
-    editor.document.get().nodes.find((n) => n.type === "layout.group"),
+  const group = editor.document
+    .get()
+    .nodes.find((n) => n.type === "layout.group");
+  assert.ok(
+    group != null,
     "Expected editor.document .get() .nodes.find((n) => n.type === layo... to exist",
   );
   editor.actions.setSelectedNode(group.id);

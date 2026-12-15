@@ -1,5 +1,5 @@
 /// <reference types="bun" />
-import { assertDefined } from "../../src/lib/assert-defined";
+import assert from "node:assert/strict";
 import { expect } from "bun:test";
 import { EventEmitter } from "node:events";
 import {
@@ -159,10 +159,8 @@ effectTest(
       });
       expect(reply.requestId).toBe("ping");
       yield* f.dispose;
-      const client = assertDefined(
-        f.clients[0],
-        "The transport did not open a client",
-      );
+      const client = f.clients[0];
+      assert.ok(client != null, "The transport did not open a client");
       expect(client.closed).toBe(1);
       expect(() =>
         client.emit("error", new Error("late socket error")),

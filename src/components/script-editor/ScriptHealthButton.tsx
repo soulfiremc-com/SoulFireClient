@@ -1,3 +1,7 @@
+import {
+  ScriptEditorBoundary,
+  type ScriptEditorBindings,
+} from "@/components/script-editor/script-editor-bindings";
 import { useSelector } from "@tanstack/react-store";
 import { useReactFlow } from "@xyflow/react";
 import {
@@ -8,7 +12,6 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useScriptEditor } from "@/components/script-editor/script-editor-context";
 import { Button } from "@/components/ui/button.tsx";
 import {
   Item,
@@ -28,8 +31,11 @@ import {
 
 /** Summarizes server validation and jumps to the node with the problem. */
 export function ScriptHealthButton() {
+  return <ScriptEditorBoundary view={ScriptHealthButtonView} props={{}} />;
+}
+
+function ScriptHealthButtonView({ editor }: ScriptEditorBindings) {
   const { t } = useTranslation("instance");
-  const editor = useScriptEditor();
   const reactFlow = useReactFlow();
   const [open, setOpen] = useState(false);
   const nodeCount = useSelector(editor.document, (state) => state.nodes.length);

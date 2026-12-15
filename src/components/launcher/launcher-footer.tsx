@@ -1,3 +1,4 @@
+import { ProviderUnavailable } from "@/components/providers/provider-unavailable";
 import { HeartHandshakeIcon } from "lucide-react";
 import { use } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -93,7 +94,10 @@ function OtherEnvironmentLink() {
 
 export function LauncherFooter() {
   const { t } = useTranslation("login");
-  const { openCookiePreferences } = useCookieConsentContext();
+  const preferences = useCookieConsentContext();
+  if (!preferences) return <ProviderUnavailable name="cookies" />;
+  const { openCookiePreferences } = preferences;
+
   return (
     <footer className="flex flex-col items-center gap-2 text-center text-xs text-balance text-muted-foreground">
       <p>

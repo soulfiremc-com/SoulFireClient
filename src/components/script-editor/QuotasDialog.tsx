@@ -1,8 +1,11 @@
+import {
+  ScriptEditorBoundary,
+  type ScriptEditorBindings,
+} from "@/components/script-editor/script-editor-bindings";
 import { useSelector } from "@tanstack/react-store";
 import { Settings2 } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useScriptEditor } from "@/components/script-editor/script-editor-context";
 import { Button } from "@/components/ui/button";
 import {
   Credenza,
@@ -60,7 +63,10 @@ const quotaFields = [
  * Empty fields use server defaults.
  */
 export function QuotasDialog() {
-  const editor = useScriptEditor();
+  return <ScriptEditorBoundary view={QuotasDialogView} props={{}} />;
+}
+
+function QuotasDialogView({ editor }: ScriptEditorBindings) {
   const { t } = useTranslation("instance");
   const quotas = useSelector(editor.document, (s) => s.quotas);
   const setQuotas = editor.actions.setQuotas;

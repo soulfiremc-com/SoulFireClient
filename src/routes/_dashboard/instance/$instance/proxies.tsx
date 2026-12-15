@@ -1,3 +1,4 @@
+import { Result } from "effect";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -902,6 +903,10 @@ function Content() {
     removeFailedProxies,
   );
 
+  const settingsPage = requireField(
+    instanceInfo.instanceSettings.find((s) => s.id === "proxy"),
+    "the proxy settings page",
+  );
   return (
     <div className="container flex size-full grow flex-col gap-8">
       <div className="flex flex-col gap-4">
@@ -937,18 +942,19 @@ function Content() {
         <h2 id="proxy-settings-heading" className="text-lg font-semibold">
           {t("proxy.settingsTitle")}
         </h2>
-        <InstanceSettingsPageComponent
-          data={requireField(
-            instanceInfo.instanceSettings.find((s) => s.id === "proxy"),
-            "the proxy settings page",
-          )}
-          disabledIds={PAGE_HIDDEN_SETTINGS["proxy"]}
-          focusSetting={
-            focusNamespace && focusKey
-              ? { namespace: focusNamespace, key: focusKey }
-              : undefined
-          }
-        />
+        {Result.isFailure(settingsPage) ? (
+          <span role="alert">{settingsPage.failure}</span>
+        ) : (
+          <InstanceSettingsPageComponent
+            data={settingsPage.success}
+            disabledIds={PAGE_HIDDEN_SETTINGS["proxy"]}
+            focusSetting={
+              focusNamespace && focusKey
+                ? { namespace: focusNamespace, key: focusKey }
+                : undefined
+            }
+          />
+        )}{" "}
       </section>
       {contextMenu && (
         <ContextMenuPortal

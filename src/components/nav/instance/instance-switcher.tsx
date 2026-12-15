@@ -1,3 +1,4 @@
+import { ProviderUnavailable } from "@/components/providers/provider-unavailable";
 import { forkApp } from "@/lib/runtime";
 import { useAtomAction } from "@/hooks/use-atom-action";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
@@ -527,12 +528,14 @@ function CreateInstanceButton() {
     select: (context) => context.clientDataQueryOptions,
   });
   const { data: clientInfo } = useSuspenseQuery(clientDataQueryOptions);
-  const { openCreateInstance } = useCreateInstanceContext();
+  const createDialog = useCreateInstanceContext();
 
   if (!hasGlobalPermission(clientInfo, GlobalPermission.CREATE_INSTANCE)) {
     return null;
   }
 
+  if (!createDialog) return <ProviderUnavailable name="create" />;
+  const { openCreateInstance } = createDialog;
   return (
     <DropdownMenuItem onClick={openCreateInstance}>
       <PlusIcon className="size-4" />

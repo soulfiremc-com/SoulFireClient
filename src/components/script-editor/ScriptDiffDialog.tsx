@@ -1,8 +1,11 @@
+import {
+  ScriptEditorBoundary,
+  type ScriptEditorBindings,
+} from "@/components/script-editor/script-editor-bindings";
 import { useSelector } from "@tanstack/react-store";
 import { FileDiff } from "lucide-react";
 import { useDeferredValue, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useScriptEditor } from "@/components/script-editor/script-editor-context";
 import { Button } from "@/components/ui/button";
 import {
   Credenza,
@@ -85,7 +88,10 @@ function computeDiff(
 }
 
 export function ScriptDiffDialog() {
-  const editor = useScriptEditor();
+  return <ScriptEditorBoundary view={ScriptDiffDialogView} props={{}} />;
+}
+
+function ScriptDiffDialogView({ editor }: ScriptEditorBindings) {
   const { t } = useTranslation("instance");
   const isDirty = useSelector(editor.document, (s) => s.isDirty);
   // The change count can lag behind a drag, so React may skip frames of it.

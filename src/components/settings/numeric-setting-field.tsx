@@ -1,3 +1,4 @@
+import { Result } from "effect";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NumericFormat } from "react-number-format";
@@ -136,6 +137,10 @@ export function MinMaxSettingField(props: {
   const startEdit = () => {
     editor.startEdit(props.value);
   };
+  const min = requireField(props.setting.minEntry, "minEntry");
+  if (Result.isFailure(min)) return <span role="alert">{min.failure}</span>;
+  const max = requireField(props.setting.maxEntry, "maxEntry");
+  if (Result.isFailure(max)) return <span role="alert">{max.failure}</span>;
   return (
     <FieldSet className="min-w-0 gap-4">
       <FieldLegend className="sr-only">
@@ -147,7 +152,7 @@ export function MinMaxSettingField(props: {
         <NumericSettingField
           variant="paired"
           setting={props.setting}
-          entry={requireField(props.setting.minEntry, "minEntry")}
+          entry={min.success}
           value={props.value.min}
           onFocus={startEdit}
           changeCallback={(value) =>
@@ -156,7 +161,7 @@ export function MinMaxSettingField(props: {
         />
         <NumericSettingField
           setting={props.setting}
-          entry={requireField(props.setting.maxEntry, "maxEntry")}
+          entry={max.success}
           variant="paired"
           value={props.value.max}
           onFocus={startEdit}

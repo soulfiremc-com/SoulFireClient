@@ -14,7 +14,6 @@ import {
   parseTerminalText,
   type TerminalInteraction,
 } from "./terminal-interactions";
-import { assertDefined } from "@/lib/assert-defined";
 import { stringifyJson } from "@/lib/json";
 import { effectTest } from "@/tests/effect-test";
 
@@ -63,15 +62,12 @@ effectTest(
       }
       output.sync([line("2")]);
       assert.equal(output.interactions.size, 1);
-      assert.deepEqual(
-        output.interactions.get(
-          assertDefined(
-            bridge.getCell(0, 0).linkUri,
-            "Expected bridge.getCell(0, 0).linkUri to exist",
-          ),
-        ),
-        metadata,
+      const linkUri = bridge.getCell(0, 0).linkUri;
+      assert.ok(
+        linkUri != null,
+        "Expected bridge.getCell(0, 0).linkUri to exist",
       );
+      assert.deepEqual(output.interactions.get(linkUri), metadata);
       // Plain fallback rendering must not expose control strings or actions.
       assert.equal(
         formatTerminalLine(line("2")),

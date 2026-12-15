@@ -1,3 +1,7 @@
+import {
+  ScriptCanvasBoundary,
+  type ScriptCanvasBindings,
+} from "@/components/script-editor/script-editor-bindings";
 import { useSelector } from "@tanstack/react-store";
 import {
   ArrowDownIcon,
@@ -16,7 +20,6 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { useScriptEditor } from "@/components/script-editor/script-editor-context";
 import { isGroupInterfaceNode } from "@/lib/script-subgraph";
 import {
   Empty,
@@ -28,7 +31,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useDelayedCall } from "@/hooks/use-delayed-call.ts";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import { useNodeTypes } from "./node-types-context";
 import { canConvertType } from "./edges/connection-validation";
 import {
   getPortTypeFromDefinition,
@@ -61,13 +63,21 @@ function findMatchingPort(
  * QuickAddMenu - Blender-style quick add menu (Shift+A)
  * A searchable, categorized menu for adding nodes at the cursor position.
  */
-export function QuickAddMenu({
-  onClosed,
-}: {
+export function QuickAddMenu(props: {
   /** Gets focus back when the closed menu took it along. */
   onClosed?: () => void;
 }) {
-  const editor = useScriptEditor();
+  return <ScriptCanvasBoundary view={QuickAddMenuView} props={props} />;
+}
+
+function QuickAddMenuView({
+  editor,
+  nodeRegistry,
+  props: { onClosed },
+}: ScriptCanvasBindings<{
+  /** Gets focus back when the closed menu took it along. */
+  onClosed?: () => void;
+}>) {
   const { t } = useTranslation("instance");
   const inputRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -84,7 +94,7 @@ export function QuickAddMenu({
   const addNode = editor.actions.addNode;
 
   const { definitions, categories, getCategoryInfo, createNodeData } =
-    useNodeTypes();
+    nodeRegistry;
 
   // Layout nodes such as reroutes keep their resolved type in their data.
   // Read the graph on demand so the closed menu ignores node moves.

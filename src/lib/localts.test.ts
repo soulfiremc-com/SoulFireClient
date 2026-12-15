@@ -23,7 +23,6 @@ import {
   validateProviderRequest,
   type ProviderRequest,
 } from "./provider-request-policy.ts";
-import { assertDefined } from "@/lib/assert-defined";
 import { stringifyJson } from "@/lib/json";
 import { untilAborted } from "@/tests/deferred";
 
@@ -272,7 +271,8 @@ effectTest(
             requests.push(request);
             if (!request.url.endsWith("/products"))
               return Effect.die(ProviderApiError.new("authentication"));
-            const aborted = assertDefined(signal, "Expected signal to exist");
+            const aborted = signal;
+            assert.ok(aborted != null, "Expected signal to exist");
             aborted.addEventListener(
               "abort",
               () => {

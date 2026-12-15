@@ -24,7 +24,7 @@ import type { SettingWriteError } from "@/components/setting-atoms";
 import { DemoReadOnlyError } from "@/lib/instance-mutations";
 import type { BaseSettings } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { assertDefined } from "@/lib/assert-defined";
+import { assert } from "chai";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
 const STORY_LIST_KEY = "story-list";
@@ -96,8 +96,9 @@ function SettingsFormExample({
     () => createSettingsRegistry(definitions),
     [definitions],
   );
-  const demoPage = assertDefined(
-    demoInstanceSettings.find((entry) => entry.id === pageId),
+  const demoPage = demoInstanceSettings.find((entry) => entry.id === pageId);
+  assert.exists(
+    demoPage,
     "Expected demoInstanceSettings.find((entry) => entry.id === pageId) to exist",
   );
   const page = stringList
@@ -194,12 +195,11 @@ export const Pathfinding: Story = {
         false,
       ),
     );
-    const row = assertDefined(
-      toggle.closest('[data-slot="field"]')?.parentElement,
-      "Expected the setting field to have a row",
-    );
-    const changedDot = assertDefined(
-      row.querySelector('[data-slot="setting-changed-dot"]'),
+    const row = toggle.closest('[data-slot="field"]')?.parentElement;
+    assert.exists(row, "Expected the setting field to have a row");
+    const changedDot = row.querySelector('[data-slot="setting-changed-dot"]');
+    assert.exists(
+      changedDot,
       "Expected the setting label to have a changed marker",
     );
     yield* perform(() => expect(changedDot).toBeVisible());
@@ -224,10 +224,8 @@ export const AI: Story = {
   args: { pageId: "ai" },
   play: storyPlay(function* ({ canvas, userEvent }) {
     const key = canvas.getByLabelText("API Key");
-    const row = assertDefined(
-      key.closest('[data-slot="field"]')?.parentElement,
-      "Expected the setting field to have a row",
-    );
+    const row = key.closest('[data-slot="field"]')?.parentElement;
+    assert.exists(row, "Expected the setting field to have a row");
     // An empty password default must not leave a blank status row behind.
     yield* perform(() =>
       expect(row.querySelector('[data-slot="setting-status"]')).toBeNull(),

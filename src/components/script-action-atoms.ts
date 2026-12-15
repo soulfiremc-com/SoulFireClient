@@ -1,6 +1,6 @@
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import type { QueryClient } from "@tanstack/react-query";
-import { Console, Effect, Schema } from "effect";
+import { Console, Effect, Result, Schema } from "effect";
 import { Atom, AtomRegistry } from "effect/reactivity";
 import { toast } from "sonner";
 import { ScriptService } from "@/generated/soulfire/script_pb";
@@ -93,17 +93,20 @@ export const createScriptFromTemplateAtom = Atom.family((instanceId: string) =>
           onCreated,
         }: ScriptCreation & { readonly template: ScriptTemplate }) {
           const client = yield* scriptClient;
+          const graph = scriptTemplateToProto(template);
+          if (Result.isFailure(graph))
+            return yield* ScriptActionError.make({ message: graph.failure });
           const response = yield* client.createScript({
             instanceId,
             name: i18n.t(`instance:scripts.templates.${template.id}.title`),
             description: i18n.t(
               `instance:scripts.templates.${template.id}.description`,
             ),
-            ...scriptTemplateToProto(template),
+            ...graph.success,
             paused: true,
           });
           yield* reportCreated("template");
-          yield* Effect.sync(() => {
+          return yield* Effect.sync(() => {
             onCreated(response.script?.id);
           });
         },

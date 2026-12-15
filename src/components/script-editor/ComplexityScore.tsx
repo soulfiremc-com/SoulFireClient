@@ -1,3 +1,7 @@
+import {
+  ScriptEditorBoundary,
+  type ScriptEditorBindings,
+} from "@/components/script-editor/script-editor-bindings";
 import { useSelector } from "@tanstack/react-store";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -5,7 +9,6 @@ import {
   getNodeDefinition,
   StandardPorts,
 } from "@/components/script-editor/nodes/types";
-import { useScriptEditor } from "@/components/script-editor/script-editor-context";
 
 import { Record as Rec } from "effect";
 /**
@@ -13,7 +16,10 @@ import { Record as Rec } from "effect";
  * Score: nodeCount * 1 + edgeCount * 0.5 + loopNodes * 3 + maxFanOut * 2
  */
 export function ComplexityScore() {
-  const editor = useScriptEditor();
+  return <ScriptEditorBoundary view={ComplexityScoreView} props={{}} />;
+}
+
+function ComplexityScoreView({ editor }: ScriptEditorBindings) {
   const { t } = useTranslation("instance");
   const { nodes, edges } = useSelector(editor.validationGraph);
 

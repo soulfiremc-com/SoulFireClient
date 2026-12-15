@@ -6,7 +6,6 @@ import { AtomRegistry } from "effect/reactivity";
 import type { LogEntry } from "@/components/script-editor/types";
 import { LogsService } from "@/generated/soulfire/logs_pb";
 import { mergeExecutionLogs, scriptLogsAtom } from "./script-logs";
-import { assertDefined } from "@/lib/assert-defined";
 import { deferred } from "@/tests/deferred";
 import { effectTest } from "@/tests/effect-test";
 
@@ -202,8 +201,9 @@ effectTest(
           orElse: () => Effect.die(new Error("Log snapshot did not arrive")),
         }),
       );
-      const trusted = assertDefined(
-        logs.find((log) => log.id === "trusted"),
+      const trusted = logs.find((log) => log.id === "trusted");
+      assert.ok(
+        trusted != null,
         "Expected logs.find((log) => log.id === trusted) to exist",
       );
       assert.equal(trusted.personal, true);
@@ -214,33 +214,26 @@ effectTest(
         "fixture-token",
       );
       for (const id of ["raw-personal", "nonpersonal"]) {
-        const log = assertDefined(
-          logs.find((candidate) => candidate.id === id),
+        const log = logs.find((candidate) => candidate.id === id);
+        assert.ok(
+          log != null,
           "Expected logs.find((candidate) => candidate.id === id) to exist",
         );
         assert.equal(log.message, "Copy token");
         assert.ok(parseTerminalText(log).every((span) => !span.interaction));
       }
-      assert.equal(
-        assertDefined(
-          logs.find((log) => log.id === "nonpersonal"),
-          "Expected logs.find((log) => log.id === nonpersonal) to exist",
-        ).personal,
-        false,
+      const nonpersonal = logs.find((log) => log.id === "nonpersonal");
+      assert.ok(
+        nonpersonal != null,
+        "Expected logs.find((log) => log.id === nonpersonal) to exist",
       );
-      assert.equal(
-        assertDefined(
-          logs.find((log) => log.id === "nonpersonal"),
-          "Expected logs.find((log) => log.id === nonpersonal) to exist",
-        ).terminalInteractions,
-        true,
+      assert.equal(nonpersonal.personal, false);
+      assert.equal(nonpersonal.terminalInteractions, true);
+      const legacy = logs.find((log) => log.id === "legacy");
+      assert.ok(
+        legacy != null,
+        "Expected logs.find((log) => log.id === legacy) to exist",
       );
-      assert.equal(
-        assertDefined(
-          logs.find((log) => log.id === "legacy"),
-          "Expected logs.find((log) => log.id === legacy) to exist",
-        ).message,
-        "Legacy",
-      );
+      assert.equal(legacy.message, "Legacy");
     }),
 );

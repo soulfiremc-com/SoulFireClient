@@ -9,7 +9,6 @@ import {
   type ProviderRequest,
   validateProviderRequest,
 } from "./provider-request-policy.ts";
-import { assertDefined } from "@/lib/assert-defined";
 import { deferred, untilAborted } from "@/tests/deferred";
 
 const request: ProviderRequest = {
@@ -168,10 +167,8 @@ effectTest(
       const fetcher: typeof fetch = (_url, options) =>
         runTestPromise(
           Effect.suspend(() => {
-            const signal = assertDefined(
-              options?.signal,
-              "Expected the request to have a signal",
-            );
+            const signal = options?.signal;
+            assert.ok(signal != null, "Expected the request to have a signal");
             requestSignal = signal;
             ready.resolve();
             return Effect.promise(() => untilAborted(signal)).pipe(
@@ -200,10 +197,8 @@ effectTest("caller cancellation aborts a provider HTTP request", () => {
     const fetcher: typeof fetch = (_url, options) =>
       runTestPromise(
         Effect.suspend(() => {
-          const signal = assertDefined(
-            options?.signal,
-            "Expected the request to have a signal",
-          );
+          const signal = options?.signal;
+          assert.ok(signal != null, "Expected the request to have a signal");
           requestSignal = signal;
           ready.resolve();
           return Effect.promise(() => untilAborted(signal)).pipe(

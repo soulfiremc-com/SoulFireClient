@@ -1,3 +1,4 @@
+import { ProviderUnavailable } from "@/components/providers/provider-unavailable";
 import { forkApp } from "@/lib/runtime";
 import { externalCall } from "@/lib/external-call";
 import { Effect } from "effect";
@@ -161,14 +162,19 @@ export function NavAccount() {
   const { t, i18n } = useTranslation("common");
   const navigate = useNavigate();
   const terminalTheme = useTerminalThemeContext();
-  const { openAbout } = useAboutContext();
-  const { openCookiePreferences } = useCookieConsentContext();
+  const aboutDialog = useAboutContext();
+  const preferences = useCookieConsentContext();
   const systemInfo = use(SystemInfoContext);
   const { theme, setTheme } = useTheme();
   const { isMobile } = useSidebar();
 
   const disconnect = useDisconnectSession();
   const openFolder = useAtomSet(openDesktopFolderAtom);
+  if (!preferences) return <ProviderUnavailable name="cookies" />;
+  const { openCookiePreferences } = preferences;
+  if (!aboutDialog) return <ProviderUnavailable name="about" />;
+  const { openAbout } = aboutDialog;
+  if (!terminalTheme) return <ProviderUnavailable name="theme" />;
 
   return (
     <SidebarMenu>

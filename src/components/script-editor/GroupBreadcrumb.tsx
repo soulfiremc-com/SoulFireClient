@@ -1,7 +1,10 @@
+import {
+  ScriptEditorBoundary,
+  type ScriptEditorBindings,
+} from "@/components/script-editor/script-editor-bindings";
 import { useSelector } from "@tanstack/react-store";
 import { ChevronRight, Home } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
-import { useScriptEditor } from "@/components/script-editor/script-editor-context";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
 import { nodeDataString } from "@/lib/script-node-data";
@@ -12,7 +15,10 @@ import { sameNodeLabels } from "./node-label";
  * Shows the path of nested groups when editing inside a group node.
  */
 export function GroupBreadcrumb() {
-  const editor = useScriptEditor();
+  return <ScriptEditorBoundary view={GroupBreadcrumbView} props={{}} />;
+}
+
+function GroupBreadcrumbView({ editor }: ScriptEditorBindings) {
   const { t } = useTranslation("instance");
   const nodes = useSelector(editor.document, (s) => s.nodes, {
     compare: sameNodeLabels,

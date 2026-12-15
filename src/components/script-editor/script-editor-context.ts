@@ -1,5 +1,4 @@
-import { assertDefined } from "@/lib/assert-defined";
-import { type Context, createContext, use } from "react";
+import { type Context, createContext } from "react";
 import type { ScriptEditorSession } from "@/stores/script-editor-store";
 
 type ScriptEditorContextValue = Context<ScriptEditorSession | null>;
@@ -12,10 +11,3 @@ export const ScriptEditorContext: ScriptEditorContextValue =
   createContext<ScriptEditorSession | null>(null);
 // oxlint-disable-next-line typescript/no-unsafe-member-access -- Vite types hot module data as any
 if (import.meta.hot) import.meta.hot.data.context = ScriptEditorContext;
-
-export function useScriptEditor() {
-  return assertDefined(
-    use(ScriptEditorContext),
-    "Script editor session is missing",
-  );
-}

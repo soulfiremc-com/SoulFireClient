@@ -1,3 +1,7 @@
+import {
+  ScriptEditorBoundary,
+  type ScriptEditorBindings,
+} from "@/components/script-editor/script-editor-bindings";
 import { useAtomSet } from "@effect/atom-react";
 import { useSelector } from "@tanstack/react-store";
 import { formatDistanceToNow } from "date-fns";
@@ -5,7 +9,6 @@ import { type NodeProps, Position } from "@xyflow/react";
 import { Bug, Copy, Trash2 } from "lucide-react";
 import { memo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { useScriptEditor } from "@/components/script-editor/script-editor-context";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -119,8 +122,14 @@ function CurrentValueTime({ date }: { date: Date }) {
  * DebugNode - A viewer/debug node for inspecting values during execution.
  * Shows live values flowing through the script with history.
  */
-function DebugNodeComponent({ id, data, selected }: DebugNodeProps) {
-  const editor = useScriptEditor();
+function DebugNodeComponent(props: DebugNodeProps) {
+  return <ScriptEditorBoundary view={DebugNodeComponentView} props={props} />;
+}
+
+function DebugNodeComponentView({
+  editor,
+  props: { id, data, selected },
+}: ScriptEditorBindings<DebugNodeProps>) {
   const { t } = useTranslation("instance");
   const resolvedType = data.resolvedType ?? "any";
   const color = getPortColor(resolvedType);

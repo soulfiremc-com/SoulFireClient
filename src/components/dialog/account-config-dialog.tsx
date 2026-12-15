@@ -1,3 +1,4 @@
+import { Result } from "effect";
 import type { TFunction } from "i18next";
 import type { JsonValue } from "@bufbuild/protobuf";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
@@ -89,21 +90,15 @@ const EMPTY_SETTINGS: BaseSettings = { settings: {} };
 
 function getBotSettingsPages(
   instanceSettings: SettingsPage[],
-  settingsDefinitions: SettingsDefinition[],
+  settingsDefinitions: ReadonlyMap<string, SettingsDefinition>,
   plugins: ServerPlugin[],
 ): BotSettingsPage[] {
-  const perBotDefinitionIds = new Set(
-    settingsDefinitions
-      .filter((def) => def.scope === SettingsPageEntryScopeType.BOT)
-      .map((def) =>
-        getSettingIdentifierKey(requireField(def.id, "a setting ID")),
-      ),
-  );
-
   return instanceSettings
     .map((page) => {
-      const filteredEntries = page.entries.filter((entry) =>
-        perBotDefinitionIds.has(getSettingIdentifierKey(entry)),
+      const filteredEntries = page.entries.filter(
+        (entry) =>
+          settingsDefinitions.get(getSettingIdentifierKey(entry))?.scope ===
+          SettingsPageEntryScopeType.BOT,
       );
 
       const plugin = page.owningPluginId
@@ -559,16 +554,28 @@ function DialogContentInner({
   });
   const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
 
+  const settingsDefinitionsById = useMemo(() => {
+    const byId = new Map<string, SettingsDefinition>();
+    for (const definition of instanceInfo.settingsDefinitions) {
+      const id = requireField(definition.id, "a setting ID");
+      if (Result.isFailure(id)) return Result.fail(id.failure);
+      byId.set(getSettingIdentifierKey(id.success), definition);
+    }
+    return Result.succeed(byId);
+  }, [instanceInfo.settingsDefinitions]);
+
   const botSettingsPages = useMemo(
     () =>
-      getBotSettingsPages(
-        instanceInfo.instanceSettings,
-        instanceInfo.settingsDefinitions,
-        instanceInfo.plugins,
-      ),
+      Result.isFailure(settingsDefinitionsById)
+        ? []
+        : getBotSettingsPages(
+            instanceInfo.instanceSettings,
+            settingsDefinitionsById.success,
+            instanceInfo.plugins,
+          ),
     [
       instanceInfo.instanceSettings,
-      instanceInfo.settingsDefinitions,
+      settingsDefinitionsById,
       instanceInfo.plugins,
     ],
   );
@@ -578,65 +585,59 @@ function DialogContentInner({
     [account],
   );
 
-  const settingsDefinitionsById = useMemo(
-    () =>
-      new Map(
-        instanceInfo.settingsDefinitions.map((definition) => [
-          getSettingIdentifierKey(requireField(definition.id, "a setting ID")),
-          definition,
-        ]),
-      ),
-    [instanceInfo.settingsDefinitions],
-  );
-
   const resolvedSettings = useMemo(
     () =>
-      botSettingsPages.flatMap((page) =>
-        page.entries.flatMap((identifier) => {
-          const definition = settingsDefinitionsById.get(
-            getSettingIdentifierKey(identifier),
-          );
-          if (!definition) {
-            return [];
-          }
+      Result.isFailure(settingsDefinitionsById)
+        ? []
+        : botSettingsPages.flatMap((page) =>
+            page.entries.flatMap((identifier) => {
+              const definition = settingsDefinitionsById.success.get(
+                getSettingIdentifierKey(identifier),
+              );
+              if (!definition) {
+                return [];
+              }
 
-          const botValue = getDirectSettingValue(botSettingsConfig, identifier);
-          const instanceValue = getDirectSettingValue(
-            instanceInfo.profile,
-            identifier,
-          );
-          const inheritedValue = getSettingValue(
-            instanceInfo.profile,
-            definition,
-          );
-          const defaultValue = getSettingValue(EMPTY_SETTINGS, definition);
-          const source =
-            botValue !== undefined
-              ? "bot"
-              : instanceValue !== undefined
-                ? "instance"
-                : "default";
+              const botValue = getDirectSettingValue(
+                botSettingsConfig,
+                identifier,
+              );
+              const instanceValue = getDirectSettingValue(
+                instanceInfo.profile,
+                identifier,
+              );
+              const inheritedValue = getSettingValue(
+                instanceInfo.profile,
+                definition,
+              );
+              const defaultValue = getSettingValue(EMPTY_SETTINGS, definition);
+              const source =
+                botValue !== undefined
+                  ? "bot"
+                  : instanceValue !== undefined
+                    ? "instance"
+                    : "default";
 
-          return [
-            {
-              botValue,
-              defaultValue,
-              definition,
-              effectiveValue:
-                botValue !== undefined ? botValue : inheritedValue,
-              identifier,
-              inheritedSource:
-                instanceValue !== undefined ? "instance" : "default",
-              inheritedValue,
-              matchesInherited:
-                botValue !== undefined &&
-                areJsonValuesEqual(botValue, inheritedValue),
-              page,
-              source,
-            } satisfies ResolvedBotSetting,
-          ];
-        }),
-      ),
+              return [
+                {
+                  botValue,
+                  defaultValue,
+                  definition,
+                  effectiveValue:
+                    botValue !== undefined ? botValue : inheritedValue,
+                  identifier,
+                  inheritedSource:
+                    instanceValue !== undefined ? "instance" : "default",
+                  inheritedValue,
+                  matchesInherited:
+                    botValue !== undefined &&
+                    areJsonValuesEqual(botValue, inheritedValue),
+                  page,
+                  source,
+                } satisfies ResolvedBotSetting,
+              ];
+            }),
+          ),
     [
       botSettingsConfig,
       botSettingsPages,
@@ -689,7 +690,7 @@ function DialogContentInner({
   }, [botSettingsPages, selectedPage, setSelectedPage]);
 
   useEffect(() => {
-    if (view !== "all") {
+    if (view !== "all" || Result.isFailure(settingsDefinitionsById)) {
       return;
     }
 
@@ -705,8 +706,16 @@ function DialogContentInner({
     ) {
       setSelectedPage(firstPage.id);
     }
-  }, [filteredPages, selectedPage, setSelectedPage, view]);
+  }, [
+    filteredPages,
+    selectedPage,
+    setSelectedPage,
+    settingsDefinitionsById,
+    view,
+  ]);
 
+  if (Result.isFailure(settingsDefinitionsById))
+    return <span role="alert">{settingsDefinitionsById.failure}</span>;
   const currentPage = filteredPages.find((page) => page.id === selectedPage);
   const currentPageMeta = botSettingsPages.find(
     (page) => page.id === currentPage?.id,

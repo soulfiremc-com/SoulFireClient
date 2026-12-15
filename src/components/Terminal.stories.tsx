@@ -4,7 +4,7 @@ import { expect, fn, waitFor, within } from "storybook/test";
 import { Button } from "@/components/ui/button";
 import { toTerminalLine } from "@/stores/terminal-log-store";
 import { TerminalView } from "./terminal";
-import { assertDefined } from "@/lib/assert-defined";
+import { assert } from "chai";
 import { Effect } from "effect";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 import { runStoryEffect } from "@/stories-support/run-story-effect";
@@ -123,8 +123,11 @@ type Story = StoryObj<typeof meta>;
 
 export const ScrollAndReconcile: Story = {
   play: storyPlay(function* ({ canvas, canvasElement, userEvent }) {
-    const host = assertDefined(
-      canvasElement.querySelector<HTMLElement>("[data-terminal-viewport]"),
+    const host = canvasElement.querySelector<HTMLElement>(
+      "[data-terminal-viewport]",
+    );
+    assert.exists(
+      host,
       "Expected canvasElement.querySelector<HTMLElement>([data-terminal-v... to exist",
     );
     // Allow the terminal's WASM core to initialize alongside other stories.
@@ -191,8 +194,11 @@ export const ScrollAndReconcile: Story = {
 
 export const JumpToLatest: Story = {
   play: storyPlay(function* ({ canvas, canvasElement, userEvent }) {
-    const host = assertDefined(
-      canvasElement.querySelector<HTMLElement>("[data-terminal-viewport]"),
+    const host = canvasElement.querySelector<HTMLElement>(
+      "[data-terminal-viewport]",
+    );
+    assert.exists(
+      host,
       "Expected canvasElement.querySelector<HTMLElement>([data-terminal-v... to exist",
     );
     yield* perform(() =>
@@ -263,17 +269,18 @@ export const JumpToLatest: Story = {
 export const SelectAndCopy: Story = {
   play: storyPlay(function* ({ canvasElement, userEvent }) {
     const page = within(document.body);
-    const host = assertDefined(
-      canvasElement.querySelector<HTMLElement>("[data-terminal-viewport]"),
+    const host = canvasElement.querySelector<HTMLElement>(
+      "[data-terminal-viewport]",
+    );
+    assert.exists(
+      host,
       "Expected canvasElement.querySelector<HTMLElement>([data-terminal-v... to exist",
     );
     yield* perform(() =>
       waitFor(() => expect(host).toHaveTextContent("Last log")),
     );
-    const input = assertDefined(
-      host.querySelector("textarea"),
-      "Expected host.querySelector(textarea) to exist",
-    );
+    const input = host.querySelector("textarea");
+    assert.exists(input, "Expected host.querySelector(textarea) to exist");
     yield* perform(() => expect(input).toHaveAttribute("readonly"));
     yield* perform(() => expect(input).not.toHaveFocus());
     // Focus the terminal by clicking it, as a reader does.
@@ -310,8 +317,9 @@ export const SelectAndCopy: Story = {
     );
     yield* perform(() => userEvent.click(host));
     const lastLog = within(host).getByText("Last log");
-    const selection = assertDefined(
-      host.ownerDocument.getSelection(),
+    const selection = host.ownerDocument.getSelection();
+    assert.exists(
+      selection,
       "Expected host.ownerDocument.getSelection() to exist",
     );
     const range = host.ownerDocument.createRange();

@@ -1,3 +1,4 @@
+import { ProviderUnavailable } from "@/components/providers/provider-unavailable";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useLocation, useRouteContext } from "@tanstack/react-router";
 import {
@@ -20,8 +21,6 @@ import { useCommandPalette } from "@/components/command-palette-context.ts";
 import {
   createSettingsRegistry,
   SettingsRegistryContext,
-  useSettingsDefinition,
-  useSettingsDefinitionByKey,
 } from "@/components/providers/settings-registry-context.tsx";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
 import { SettingStatusRow } from "@/components/settings/setting-status-row.tsx";
@@ -187,7 +186,9 @@ function SettingFieldById(
   },
 ) {
   const { settingId, ...rest } = props;
-  const definition = useSettingsDefinition(settingId);
+  const registry = use(SettingsRegistryContext);
+  if (!registry) return <ProviderUnavailable name="settings" />;
+  const definition = registry.getDefinition(settingId);
   return (
     <SettingField
       {...rest}
@@ -205,7 +206,9 @@ function SettingFieldById(
 function SettingFieldByKey(
   props: SettingFieldProps & { namespace: string; settingKey: string },
 ) {
-  const definition = useSettingsDefinitionByKey(
+  const registry = use(SettingsRegistryContext);
+  if (!registry) return <ProviderUnavailable name="settings" />;
+  const definition = registry.getDefinitionByKey(
     props.namespace,
     props.settingKey,
   );

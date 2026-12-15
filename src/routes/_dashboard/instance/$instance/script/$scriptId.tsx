@@ -1,3 +1,9 @@
+import {
+  ScriptEditorBoundary,
+  type ScriptEditorBindings,
+  ScriptCanvasBoundary,
+  type ScriptCanvasBindings,
+} from "@/components/script-editor/script-editor-bindings";
 import { externalCall } from "@/lib/external-call";
 import { runAppPromise, forkApp } from "@/lib/runtime";
 import { useAtomAction } from "@/hooks/use-atom-action";
@@ -36,11 +42,9 @@ import { toast } from "sonner";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
 import { NodePalette } from "@/components/script-editor/NodePalette.tsx";
 import { NodeTypesProvider } from "@/components/script-editor/NodeTypesContext.tsx";
-import { useNodeTypes } from "@/components/script-editor/node-types-context.ts";
 import { ScriptEditor } from "@/components/script-editor/ScriptEditor.tsx";
 import { readDrawnEdgeShapes } from "@/components/script-editor/drawn-edge-shapes";
 import { ScriptEditorProvider } from "@/components/script-editor/ScriptEditorProvider";
-import { useScriptEditor } from "@/components/script-editor/script-editor-context";
 import { ScriptExecutionLogs } from "@/components/script-editor/ScriptExecutionLogs.tsx";
 import { ScriptToolbar } from "@/components/script-editor/ScriptToolbar.tsx";
 import type { LogEntry } from "@/components/script-editor/types.ts";
@@ -253,7 +257,10 @@ function ScriptEditorPage() {
 
 /** Asks before leaving the editor with changes that are not saved. */
 function UnsavedChangesGuard() {
-  const editor = useScriptEditor();
+  return <ScriptEditorBoundary view={UnsavedChangesGuardView} props={{}} />;
+}
+
+function UnsavedChangesGuardView({ editor }: ScriptEditorBindings) {
   const { t } = useTranslation("instance");
   const isDirty = useSelector(editor.document, (state) => state.isDirty);
   const blocker = useBlocker({
@@ -302,7 +309,13 @@ function UnsavedChangesGuard() {
 }
 
 function ScriptEditorContent() {
-  const editor = useScriptEditor();
+  return <ScriptCanvasBoundary view={ScriptEditorContentView} props={{}} />;
+}
+
+function ScriptEditorContentView({
+  editor,
+  nodeRegistry,
+}: ScriptCanvasBindings) {
   const { t: tInstance } = useTranslation("instance");
   const { instance: instanceId, scriptId } = Route.useParams();
   const { instanceInfoQueryOptions } = Route.useRouteContext();
@@ -310,7 +323,7 @@ function ScriptEditorContent() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const transport = use(TransportContext);
-  const { getDefinition } = useNodeTypes();
+  const { getDefinition } = nodeRegistry;
 
   const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
   const canViewLogs = hasInstancePermission(

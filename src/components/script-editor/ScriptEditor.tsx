@@ -1,3 +1,7 @@
+import {
+  ScriptCanvasBoundary,
+  type ScriptCanvasBindings,
+} from "@/components/script-editor/script-editor-bindings";
 import { forkApp } from "@/lib/runtime";
 import { Effect } from "effect";
 import { useSelector } from "@tanstack/react-store";
@@ -23,7 +27,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ContextMenuPortal } from "@/components/context-menu-portal.tsx";
-import { useScriptEditor } from "@/components/script-editor/script-editor-context";
 import { useContextMenu } from "@/hooks/use-context-menu.ts";
 import { useDelayedCall } from "@/hooks/use-delayed-call.ts";
 import { Atom } from "effect/reactivity";
@@ -39,7 +42,6 @@ import { edgeTypes } from "./edges/edge-types";
 import { GroupBreadcrumb } from "./GroupBreadcrumb";
 import { NodeContextMenu } from "./NodeContextMenu";
 import { NodeEditingProvider } from "./NodeEditingContext";
-import { useNodeTypes } from "./node-types-context";
 import { getNodeDefinition } from "./nodes/types";
 import { type CanvasShortcutId, matchCanvasShortcut } from "./canvas-shortcuts";
 import { readDrawnEdgeShapes } from "./drawn-edge-shapes";
@@ -91,7 +93,10 @@ function canvasColorMode(resolvedTheme: string | undefined): ColorMode {
 }
 
 export function ScriptEditor() {
-  const editor = useScriptEditor();
+  return <ScriptCanvasBoundary view={ScriptEditorView} props={{}} />;
+}
+
+function ScriptEditorView({ editor, nodeRegistry }: ScriptCanvasBindings) {
   const { t } = useTranslation("instance");
   const { resolvedTheme, forcedTheme } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -111,7 +116,7 @@ export function ScriptEditor() {
     menuRef: nodeMenuRef,
   } = useContextMenu<string>();
   const [renamingNodeId, setRenamingNodeId] = useState<string | null>(null);
-  const { nodeTypes } = useNodeTypes();
+  const { nodeTypes } = nodeRegistry;
 
   const onNodesChange = editor.actions.onNodesChange;
   const onEdgesChange = editor.actions.onEdgesChange;

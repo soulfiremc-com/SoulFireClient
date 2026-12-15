@@ -1,3 +1,7 @@
+import {
+  ScriptEditorBoundary,
+  type ScriptEditorBindings,
+} from "@/components/script-editor/script-editor-bindings";
 import { useSelector } from "@tanstack/react-store";
 import {
   type Edge,
@@ -13,7 +17,6 @@ import {
 } from "lucide-react";
 import { memo, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useScriptEditor } from "@/components/script-editor/script-editor-context";
 import {
   Popover,
   PopoverContent,
@@ -236,8 +239,14 @@ const NODE_BADGE_CLASS =
  * Error and warning counts for one node. Hover, focus, or tap shows the
  * messages, so touch screens can read them too.
  */
-function ValidationBadges({ nodeId }: { nodeId: string }) {
-  const editor = useScriptEditor();
+function ValidationBadges(props: { nodeId: string }) {
+  return <ScriptEditorBoundary view={ValidationBadgesView} props={props} />;
+}
+
+function ValidationBadgesView({
+  editor,
+  props: { nodeId },
+}: ScriptEditorBindings<{ nodeId: string }>) {
   const { t } = useTranslation("instance");
   const diagnostics = useSelector(
     editor.validation,
@@ -313,8 +322,14 @@ function ValidationBadges({ nodeId }: { nodeId: string }) {
 }
 
 /** Average run time for one node. Hover, focus, or tap shows the details. */
-function ExecutionTimeBadge({ nodeId }: { nodeId: string }) {
-  const editor = useScriptEditor();
+function ExecutionTimeBadge(props: { nodeId: string }) {
+  return <ScriptEditorBoundary view={ExecutionTimeBadgeView} props={props} />;
+}
+
+function ExecutionTimeBadgeView({
+  editor,
+  props: { nodeId },
+}: ScriptEditorBindings<{ nodeId: string }>) {
   const { t } = useTranslation("instance");
   const times = useSelector(editor.execution, (s) =>
     s.nodeExecutionTimes.get(nodeId),
@@ -371,16 +386,22 @@ const EMPTY_EDGES: Edge[] = [];
 // Get port label from server-provided definition
 const getPortLabel = (port: PortDefinition): string => port.label;
 
-function BaseNodeComponent({
-  id,
-  data,
-  definition,
-  selected,
-  edges = EMPTY_EDGES,
-  onDataChange,
-  typeBindings,
-}: BaseNodeProps) {
-  const editor = useScriptEditor();
+function BaseNodeComponent(props: BaseNodeProps) {
+  return <ScriptEditorBoundary view={BaseNodeComponentView} props={props} />;
+}
+
+function BaseNodeComponentView({
+  editor,
+  props: {
+    id,
+    data,
+    definition,
+    selected,
+    edges = EMPTY_EDGES,
+    onDataChange,
+    typeBindings,
+  },
+}: ScriptEditorBindings<BaseNodeProps>) {
   const { t } = useTranslation("instance");
   const { inputs, outputs, label, color, supportsMuting } = definition;
   const reorderMultiInputEdges = editor.actions.reorderMultiInputEdges;

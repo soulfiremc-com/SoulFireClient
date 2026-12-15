@@ -1,4 +1,5 @@
-import { assertDefined } from "@/lib/assert-defined";
+import { ProviderUnavailable } from "@/components/providers/provider-unavailable";
+import { Result } from "effect";
 import { useAtomSet } from "@effect/atom-react";
 import {
   useQuery,
@@ -108,11 +109,8 @@ const AccountDialogsContext = createContext<{
 
 function ActionsCell({ account }: { account: ProfileAccount }) {
   const { t } = useTranslation("instance");
-  const dialogs = assertDefined(
-    use(AccountDialogsContext),
-    "ActionsCell must render inside AccountDialogsContext",
-  );
-
+  const dialogs = use(AccountDialogsContext);
+  if (!dialogs) return <ProviderUnavailable name="account" />;
   return (
     <div className="flex items-center">
       <Tooltip>
@@ -432,6 +430,10 @@ function Content() {
     [],
   );
 
+  const settingsPage = requireField(
+    instanceInfo.instanceSettings.find((s) => s.id === "account"),
+    "the account settings page",
+  );
   return (
     <div className="container flex size-full grow flex-col gap-8">
       <AccountDialogsContext value={accountDialogs}>
@@ -468,18 +470,19 @@ function Content() {
         <h2 id="account-settings-heading" className="text-lg font-semibold">
           {t("account.settingsTitle")}
         </h2>
-        <InstanceSettingsPageComponent
-          data={requireField(
-            instanceInfo.instanceSettings.find((s) => s.id === "account"),
-            "the account settings page",
-          )}
-          disabledIds={PAGE_HIDDEN_SETTINGS["account"]}
-          focusSetting={
-            focusNamespace && focusKey
-              ? { namespace: focusNamespace, key: focusKey }
-              : undefined
-          }
-        />
+        {Result.isFailure(settingsPage) ? (
+          <span role="alert">{settingsPage.failure}</span>
+        ) : (
+          <InstanceSettingsPageComponent
+            data={settingsPage.success}
+            disabledIds={PAGE_HIDDEN_SETTINGS["account"]}
+            focusSetting={
+              focusNamespace && focusKey
+                ? { namespace: focusNamespace, key: focusKey }
+                : undefined
+            }
+          />
+        )}{" "}
       </section>
       {contextMenu && (
         <ContextMenuPortal

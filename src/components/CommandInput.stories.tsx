@@ -14,7 +14,7 @@ import { getCommandTokenRange } from "@/lib/command-token";
 import { toTerminalLine } from "@/stores/terminal-log-store";
 import CommandInput from "./command-input";
 import { TerminalView } from "./terminal";
-import { assertDefined } from "@/lib/assert-defined";
+import { assert } from "chai";
 import { useRepeatingCall } from "@/hooks/use-repeating-call.ts";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
@@ -208,8 +208,9 @@ export const DraftSurvivesLogs: Story = {
     yield* perform(() =>
       canvas.findByRole("option", { name: "Hello A greeting" }),
     );
-    const popup = assertDefined(
-      canvas.getByRole("listbox").parentElement,
+    const popup = canvas.getByRole("listbox").parentElement;
+    assert.exists(
+      popup,
       "Expected canvas.getByRole(listbox).parentElement to exist",
     );
     yield* perform(() => expect(popup.dataset["side"]).toBe("top"));
@@ -231,14 +232,12 @@ export const DraftSurvivesLogs: Story = {
     yield* perform(() => userEvent.keyboard("{Control>}c{/Control}"));
     yield* perform(() => expect(input).toHaveValue("say Hello friend"));
     input.setSelectionRange(input.value.length, input.value.length);
-    yield* perform(() =>
-      userEvent.click(
-        assertDefined(
-          canvasElement.querySelector("[data-terminal-viewport]"),
-          "Expected canvasElement.querySelector([data-terminal-viewport]) to exist",
-        ),
-      ),
+    const viewport = canvasElement.querySelector("[data-terminal-viewport]");
+    assert.exists(
+      viewport,
+      "Expected canvasElement.querySelector([data-terminal-viewport]) to exist",
     );
+    yield* perform(() => userEvent.click(viewport));
     yield* perform(() => expect(input).toHaveFocus());
   }),
 };
@@ -297,14 +296,12 @@ export const EmptyPromptKeepsOutputVisible: Story = {
     const canvas = within(canvasElement);
     const input = canvas.getByRole("combobox", { name: "Command" });
     yield* perform(() => userEvent.click(input));
-    yield* perform(() =>
-      userEvent.click(
-        assertDefined(
-          canvasElement.querySelector("[data-terminal-viewport]"),
-          "Expected canvasElement.querySelector([data-terminal-viewport]) to exist",
-        ),
-      ),
+    const viewport = canvasElement.querySelector("[data-terminal-viewport]");
+    assert.exists(
+      viewport,
+      "Expected canvasElement.querySelector([data-terminal-viewport]) to exist",
     );
+    yield* perform(() => userEvent.click(viewport));
     yield* perform(() => expect(input).toHaveFocus());
     yield* Effect.sleep("200 millis");
     yield* perform(() =>

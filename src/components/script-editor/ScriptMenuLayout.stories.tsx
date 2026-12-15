@@ -17,7 +17,7 @@ import { NodeTypesProvider } from "./NodeTypesContext";
 import { QuickAddMenu } from "./QuickAddMenu";
 import { ScriptEditorProvider } from "./ScriptEditorProvider";
 import { initNodeDefinitions, protoNodeTypeToLocal } from "./nodes/types";
-import { assertDefined } from "@/lib/assert-defined";
+import { assert } from "chai";
 import { Effect } from "effect";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 import { runStoryEffect } from "@/stories-support/run-story-effect";
@@ -157,8 +157,9 @@ export const QuickAddRevealsKeyboardSelection: Story = {
     const row = within(menu).getByRole("button", {
       name: "Test node 24",
     });
-    const viewport = assertDefined(
-      menu.querySelector('[data-slot="scroll-area-viewport"]'),
+    const viewport = menu.querySelector('[data-slot="scroll-area-viewport"]');
+    assert.exists(
+      viewport,
       "Expected menu.querySelector([data-slot=scroll-area-viewport]) to exist",
     );
     yield* perform(() =>
@@ -210,8 +211,11 @@ export const QuickAddFitsSmallScreen: Story = {
         "Test node",
       ),
     );
-    const viewport = assertDefined(
-      menu.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]'),
+    const viewport = menu.querySelector<HTMLElement>(
+      '[data-slot="scroll-area-viewport"]',
+    );
+    assert.exists(
+      viewport,
       "Expected menu.querySelector<HTMLElement>([data-slot=scroll-area-vi... to exist",
     );
     yield* perform(() =>
@@ -270,8 +274,9 @@ export const DryRunOptionsHaveInset: Story = {
         name: "First trigger",
       }),
     );
-    const popup = assertDefined(
-      first.closest('[data-slot="select-content"]'),
+    const popup = first.closest('[data-slot="select-content"]');
+    assert.exists(
+      popup,
       "Expected first.closest([data-slot=select-content]) to exist",
     );
     yield* perform(() =>

@@ -1,4 +1,3 @@
-import { assertDefined } from "@/lib/assert-defined";
 import { Result } from "effect";
 import type {
   CastDevice,
@@ -31,13 +30,6 @@ function getDesktopRuntime(): SoulFireDesktopApi | null {
   return globalThis.soulfireElectron ?? null;
 }
 
-function requireDesktopRuntime(): SoulFireDesktopApi {
-  return assertDefined(
-    getDesktopRuntime(),
-    "Electron desktop runtime is not available",
-  );
-}
-
 /**
  * Calls the desktop bridge. A missing bridge rejects the returned Promise
  * instead of throwing, like a failed bridge call.
@@ -45,8 +37,13 @@ function requireDesktopRuntime(): SoulFireDesktopApi {
 function callDesktop<A>(
   call: (runtime: SoulFireDesktopApi) => Promise<A>,
 ): Promise<A> {
+  const runtime = getDesktopRuntime();
+  if (runtime === null)
+    return Promise.reject(
+      new Error("Electron desktop runtime is not available"),
+    );
   const attempt = Result.try({
-    try: () => call(requireDesktopRuntime()),
+    try: () => call(runtime),
     catch: (cause) =>
       cause instanceof Error ? cause : new Error(String(cause)),
   });
@@ -72,13 +69,15 @@ function secretsBridge(): SoulFireDesktopApi["secrets"] | undefined {
 
 function windowApi(target?: "pov") {
   return {
-    close: () => requireDesktopRuntime().window.close(target),
-    isMaximized: () => requireDesktopRuntime().window.isMaximized(target),
-    maximize: () => requireDesktopRuntime().window.maximize(target),
-    minimize: () => requireDesktopRuntime().window.minimize(target),
-    unmaximize: () => requireDesktopRuntime().window.unmaximize(target),
+    close: () => callDesktop((runtime) => runtime.window.close(target)),
+    isMaximized: () =>
+      callDesktop((runtime) => runtime.window.isMaximized(target)),
+    maximize: () => callDesktop((runtime) => runtime.window.maximize(target)),
+    minimize: () => callDesktop((runtime) => runtime.window.minimize(target)),
+    unmaximize: () =>
+      callDesktop((runtime) => runtime.window.unmaximize(target)),
     onResized: (callback: () => void) =>
-      requireDesktopRuntime().window.onResized(callback, target),
+      callDesktop((runtime) => runtime.window.onResized(callback, target)),
   };
 }
 
@@ -86,16 +85,16 @@ export const desktop = {
   providers: {
     request: (
       ...args: Parameters<SoulFireDesktopApi["providers"]["request"]>
-    ) => requireDesktopRuntime().providers.request(...args),
+    ) => callDesktop((runtime) => runtime.providers.request(...args)),
   },
   secrets: secretsBridge,
   pov: {
     onReleased: (callback: (target?: "pov") => void) =>
-      requireDesktopRuntime().pov.onReleased(callback),
+      callDesktop((runtime) => runtime.pov.onReleased(callback)),
     setCaptured: (captured: boolean, target?: "pov") =>
-      requireDesktopRuntime().pov.setCaptured(captured, target),
+      callDesktop((runtime) => runtime.pov.setCaptured(captured, target)),
     onEscape: (callback: (event: DesktopPovEscape) => void) =>
-      requireDesktopRuntime().pov.onEscape(callback),
+      callDesktop((runtime) => runtime.pov.onEscape(callback)),
   },
   available(): boolean {
     return getDesktopRuntime() !== null;
@@ -122,15 +121,15 @@ export const desktop = {
   },
   cast: {
     connect: (device: CastDevice, source: CastSource, relaunch = false) =>
-      requireDesktopRuntime().cast.connect(device, source, relaunch),
-    discover: () => requireDesktopRuntime().cast.discover(),
-    getState: () => requireDesktopRuntime().cast.getState(),
-    stop: (id: string) => requireDesktopRuntime().cast.stop(id),
-    stopAll: () => requireDesktopRuntime().cast.stopAll(),
+      callDesktop((runtime) => runtime.cast.connect(device, source, relaunch)),
+    discover: () => callDesktop((runtime) => runtime.cast.discover()),
+    getState: () => callDesktop((runtime) => runtime.cast.getState()),
+    stop: (id: string) => callDesktop((runtime) => runtime.cast.stop(id)),
+    stopAll: () => callDesktop((runtime) => runtime.cast.stopAll()),
     setSettings: (settings: DisplaySettings) =>
-      requireDesktopRuntime().cast.setSettings(settings),
+      callDesktop((runtime) => runtime.cast.setSettings(settings)),
     onState: (callback: (state: CastState) => void) =>
-      requireDesktopRuntime().cast.onState(callback),
+      callDesktop((runtime) => runtime.cast.onState(callback)),
   },
   dialog: {
     open: (options: DesktopOpenDialogOptions) =>

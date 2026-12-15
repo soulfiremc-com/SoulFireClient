@@ -7,7 +7,7 @@ import {
   PovInputRequestSchema,
   PovService,
 } from "@/generated/soulfire/pov_pb";
-import { assertDefined } from "@/lib/assert-defined";
+import assert from "node:assert/strict";
 import { Effect, Stream } from "effect";
 import { startPovSession } from "./pov-session";
 import { untilAborted } from "@/tests/deferred";
@@ -177,7 +177,8 @@ effectTest(
     Effect.gen(function* () {
       const state = fixture("frame");
       yield* settle;
-      const first = assertDefined(Socket.instances[0], "No first socket");
+      const first = Socket.instances[0];
+      assert.ok(first != null, "No first socket");
       first.open();
       first.close();
       yield* settle;
@@ -202,7 +203,9 @@ effectTest(
     Effect.gen(function* () {
       const state = fixture("frame");
       yield* settle;
-      assertDefined(Socket.instances[0], "No socket").close();
+      const socket = Socket.instances[0];
+      assert.ok(socket != null, "No socket");
+      socket.close();
       yield* settle;
       jest.advanceTimersByTime(60_000);
       yield* settle;
@@ -218,7 +221,8 @@ effectTest(
     Effect.gen(function* () {
       const state = fixture("frame");
       yield* settle;
-      const first = assertDefined(Socket.instances[0], "No first socket");
+      const first = Socket.instances[0];
+      assert.ok(first != null, "No first socket");
       first.open();
       first.close();
       yield* settle;
@@ -231,7 +235,9 @@ effectTest(
         yield* settle;
         expect(state.calls()).toBe(index + 2);
         // Each new stream sends a frame, but its input socket fails.
-        assertDefined(Socket.instances[index + 1], "No socket").close();
+        const socket = Socket.instances[index + 1];
+        assert.ok(socket != null, "No socket");
+        socket.close();
         yield* settle;
       }
       expect(state.errors).toHaveLength(1);
@@ -246,7 +252,8 @@ effectTest("input is sent in one batch shortly after it is queued", () =>
   Effect.gen(function* () {
     const state = fixture("frame");
     yield* settle;
-    const socket = assertDefined(Socket.instances[0], "No socket");
+    const socket = Socket.instances[0];
+    assert.ok(socket != null, "No socket");
     socket.open();
     state.session.capture(true);
     const sent = socket.sent.length;
@@ -269,10 +276,9 @@ effectTest("input is sent in one batch shortly after it is queued", () =>
     jest.advanceTimersByTime(1);
     yield* settle;
     expect(socket.sent).toHaveLength(sent + 1);
-    const request = fromBinary(
-      PovInputRequestSchema,
-      assertDefined(socket.sent.at(-1), "No input"),
-    );
+    const input = socket.sent.at(-1);
+    assert.ok(input != null, "No input");
+    const request = fromBinary(PovInputRequestSchema, input);
     expect(request.events.map((event) => event.code)).toEqual([87, 65]);
   }),
 );
@@ -327,16 +333,19 @@ effectTest(
     Effect.gen(function* () {
       const state = fixture("frame");
       yield* settle;
-      const first = assertDefined(Socket.instances[0], "No first socket");
+      const first = Socket.instances[0];
+      assert.ok(first != null, "No first socket");
       first.open();
       state.session.requestKeyFrame();
-      const staleClose = assertDefined(first.onclose, "No close handler");
-      const staleOpen = assertDefined(first.onopen, "No open handler");
-      const firstInput = fromBinary(
-        PovInputRequestSchema,
-        assertDefined(first.sent[0], "No first input"),
-      );
-      assertDefined(first.onmessage, "No message handler")({ data: "9999" });
+      const staleClose = first.onclose;
+      assert.ok(staleClose != null, "No close handler");
+      const staleOpen = first.onopen;
+      assert.ok(staleOpen != null, "No open handler");
+      const firstFrame = first.sent[0];
+      assert.ok(firstFrame != null, "No first input");
+      const firstInput = fromBinary(PovInputRequestSchema, firstFrame);
+      assert.ok(first.onmessage != null, "No message handler");
+      first.onmessage({ data: "9999" });
       const sentBeforeReconnect = first.sent.length;
       staleOpen();
       state.session.requestKeyFrame();
@@ -347,13 +356,13 @@ effectTest(
       jest.advanceTimersByTime(500);
       yield* settle;
       expect(state.calls()).toBe(2);
-      const second = assertDefined(Socket.instances[1], "No second socket");
+      const second = Socket.instances[1];
+      assert.ok(second != null, "No second socket");
       second.open();
       state.session.requestKeyFrame();
-      const secondInput = fromBinary(
-        PovInputRequestSchema,
-        assertDefined(second.sent[0], "No second input"),
-      );
+      const secondFrame = second.sent[0];
+      assert.ok(secondFrame != null, "No second input");
+      const secondInput = fromBinary(PovInputRequestSchema, secondFrame);
       expect(secondInput.sessionId).not.toBe(firstInput.sessionId);
       expect(secondInput.sequence).toBe(1n);
       expect(secondInput.captured).toBe(false);

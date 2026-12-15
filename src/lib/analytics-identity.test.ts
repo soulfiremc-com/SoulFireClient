@@ -9,7 +9,6 @@ import {
   resetLegacyAnalyticsIdentity,
   syncAnalyticsIdentity,
 } from "./analytics-identity";
-import { assertDefined } from "@/lib/assert-defined";
 
 const root = "00000000-0000-0000-0000-000000000000";
 const firstInstallation = "00000000-0000-4000-8000-000000000001";
@@ -60,13 +59,12 @@ test("SDK initialization resets legacy identities and their contaminated device 
     });
     assert.deepEqual(posthog.calls, [["reset", true]]);
   }
-  for (const id of [
-    undefined,
-    assertDefined(
-      getAnalyticsIdentity(firstInstallation, root),
-      "Expected getAnalyticsIdentity(firstInstallation, root) to exist",
-    ),
-  ]) {
+  const identity = getAnalyticsIdentity(firstInstallation, root);
+  assert.ok(
+    identity != null,
+    "Expected getAnalyticsIdentity(firstInstallation, root) to exist",
+  );
+  for (const id of [undefined, identity]) {
     const posthog = client(id);
     resetLegacyAnalyticsIdentity(posthog, () => {
       posthog.reset(true);
@@ -77,8 +75,9 @@ test("SDK initialization resets legacy identities and their contaminated device 
 
 test("migration resets before identifying and does not reset the same user again", () => {
   const posthog = client(root);
-  const identity = assertDefined(
-    getAnalyticsIdentity(firstInstallation, root),
+  const identity = getAnalyticsIdentity(firstInstallation, root);
+  assert.ok(
+    identity != null,
     "Expected getAnalyticsIdentity(firstInstallation, root) to exist",
   );
   const properties = { installation_id: firstInstallation };
@@ -96,16 +95,19 @@ test("migration resets before identifying and does not reset the same user again
 });
 
 test("switching installations or users resets before the next identity", () => {
-  const first = assertDefined(
-    getAnalyticsIdentity(firstInstallation, root),
+  const first = getAnalyticsIdentity(firstInstallation, root);
+  assert.ok(
+    first != null,
     "Expected getAnalyticsIdentity(firstInstallation, root) to exist",
   );
-  const second = assertDefined(
-    getAnalyticsIdentity(secondInstallation, root),
+  const second = getAnalyticsIdentity(secondInstallation, root);
+  assert.ok(
+    second != null,
     "Expected getAnalyticsIdentity(secondInstallation, root) to exist",
   );
-  const other = assertDefined(
-    getAnalyticsIdentity(secondInstallation, otherUser),
+  const other = getAnalyticsIdentity(secondInstallation, otherUser);
+  assert.ok(
+    other != null,
     "Expected getAnalyticsIdentity(secondInstallation, otherUser) to exist",
   );
   const posthog = client(first);
@@ -124,12 +126,12 @@ test("switching installations or users resets before the next identity", () => {
 });
 
 test("older servers, demo, and impersonation clear identified state without reidentifying", () => {
-  const posthog = client(
-    assertDefined(
-      getAnalyticsIdentity(firstInstallation, root),
-      "Expected getAnalyticsIdentity(firstInstallation, root) to exist",
-    ),
+  const identity = getAnalyticsIdentity(firstInstallation, root);
+  assert.ok(
+    identity != null,
+    "Expected getAnalyticsIdentity(firstInstallation, root) to exist",
   );
+  const posthog = client(identity);
   syncAnalyticsIdentity(posthog, null, {}, () => {
     posthog.reset(true);
   });

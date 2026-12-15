@@ -24,7 +24,7 @@ import { ScriptEditor } from "./ScriptEditor";
 import { ScriptEditorProvider } from "./ScriptEditorProvider";
 import { initNodeDefinitions, protoNodeTypeToLocal } from "./nodes/types";
 import "@/components/script-editor/react-flow.css";
-import { assertDefined } from "@/lib/assert-defined";
+import { assert } from "chai";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 import { runStoryEffect } from "@/stories-support/run-story-effect";
 
@@ -105,12 +105,14 @@ function ScriptCanvasExample() {
 }
 
 function handle(nodeId: string, handleId: string) {
-  return assertDefined(
-    document.querySelector<HTMLElement>(
-      `.react-flow__node[data-id="${nodeId}"] .react-flow__handle[data-handleid="${handleId}"]`,
-    ),
+  const element = document.querySelector<HTMLElement>(
+    `.react-flow__node[data-id="${nodeId}"] .react-flow__handle[data-handleid="${handleId}"]`,
+  );
+  assert.exists(
+    element,
     "Expected document.querySelector<HTMLElement>(.react-flow__node[dat... to exist",
   );
+  return element;
 }
 
 function center(element: Element) {
@@ -338,8 +340,9 @@ const touchWire = Effect.fn("touchWire")(function* (
   };
   const start = point(from);
   const end = point(to);
-  const startTarget = assertDefined(
-    document.elementFromPoint(start.clientX, start.clientY),
+  const startTarget = document.elementFromPoint(start.clientX, start.clientY);
+  assert.exists(
+    startTarget,
     "Expected document.elementFromPoint(start.clientX, start.clientY) to exist",
   );
   const touch = (at: { clientX: number; clientY: number }) =>

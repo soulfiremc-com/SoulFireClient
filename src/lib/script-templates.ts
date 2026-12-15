@@ -1,6 +1,6 @@
 import type { Edge, Node } from "@xyflow/react";
 import { SecureRandom } from "effect/crypto";
-import { assertDefined } from "@/lib/assert-defined";
+import { Result } from "effect";
 import { edgesToProto, nodesToProto } from "@/lib/script-service";
 
 export type ScriptTemplateId =
@@ -184,33 +184,48 @@ export function isTemplateSupported(
 export function instantiateScriptTemplate(
   template: ScriptTemplate,
   createId: () => string = () => SecureRandom.uuidV4Unsafe(),
-): { nodes: Node[]; edges: Edge[] } {
-  const ids = new Map(template.nodes.map((node) => [node.id, createId()]));
-  const newId = (id: string) =>
-    assertDefined(ids.get(id), `Missing template node ${id}`);
-  return {
-    nodes: template.nodes.map((node) => ({
-      id: newId(node.id),
+): Result.Result<{ nodes: Node[]; edges: Edge[] }, string> {
+  const ids = new Map<string, string>();
+  const nodes: Node[] = [];
+  for (const node of template.nodes) {
+    if (ids.has(node.id))
+      return Result.fail(`Duplicate template node ${node.id}`);
+    const id = createId();
+    ids.set(node.id, id);
+    nodes.push({
+      id,
       type: node.type,
       position: { x: node.x, y: node.y },
       data: { ...node.data },
-    })),
-    edges: template.edges.map((edge) => ({
+    });
+  }
+  const edges: Edge[] = [];
+  for (const edge of template.edges) {
+    const source = ids.get(edge.from);
+    if (source === undefined)
+      return Result.fail(`Missing template node ${edge.from}`);
+    const target = ids.get(edge.to);
+    if (target === undefined)
+      return Result.fail(`Missing template node ${edge.to}`);
+    edges.push({
       id: createId(),
-      source: newId(edge.from),
+      source,
       sourceHandle: edge.fromPort,
-      target: newId(edge.to),
+      target,
       targetHandle: edge.toPort,
       type: edge.kind,
       data: { edgeType: edge.kind },
-    })),
-  };
+    });
+  }
+  return Result.succeed({ nodes, edges });
 }
 
 export function scriptTemplateToProto(template: ScriptTemplate) {
-  const graph = instantiateScriptTemplate(template);
-  return {
-    nodes: nodesToProto(graph.nodes),
-    edges: edgesToProto(graph.edges),
-  };
+  return Result.map(
+    instantiateScriptTemplate(template),
+    ({ nodes, edges }) => ({
+      nodes: nodesToProto(nodes),
+      edges: edgesToProto(edges),
+    }),
+  );
 }

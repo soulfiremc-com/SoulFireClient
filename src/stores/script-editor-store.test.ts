@@ -12,7 +12,6 @@ import { parseScriptFile, serializeScriptFile } from "@/lib/script-file";
 import { GROUP_INTERFACE_NODE_WIDTH } from "@/lib/script-node-layout";
 import { createScriptEditorSession } from "./script-editor-store";
 import { nodeDataString } from "@/lib/script-node-data";
-import { assertDefined } from "@/lib/assert-defined";
 
 test("identified completions retain overlapping invocations and return to older running nodes", () => {
   const editor = createScriptEditorSession();
@@ -772,16 +771,19 @@ test("new group interfaces sit outside all selected content bounds", () => {
     );
     editor.actions.createGroupFromSelection();
     const nodes = editor.document.get().nodes;
-    const group = assertDefined(
-      nodes.find((n) => n.type === "layout.group"),
+    const group = nodes.find((n) => n.type === "layout.group");
+    assert.ok(
+      group != null,
       "Expected nodes.find((n) => n.type === layout.group) to exist",
     );
-    const input = assertDefined(
-      nodes.find((n) => n.type === "layout.group_input"),
+    const input = nodes.find((n) => n.type === "layout.group_input");
+    assert.ok(
+      input != null,
       "Expected nodes.find((n) => n.type === layout.group_input) to exist",
     );
-    const output = assertDefined(
-      nodes.find((n) => n.type === "layout.group_output"),
+    const output = nodes.find((n) => n.type === "layout.group_output");
+    assert.ok(
+      output != null,
       "Expected nodes.find((n) => n.type === layout.group_output) to exist",
     );
     assert.ok(
@@ -851,10 +853,11 @@ effectTest(
               grouped.nodes.some((node) => node.id === edge.target),
           ),
         );
-        const group = assertDefined(
-          grouped.nodes.find(
-            (node) => node.type === "layout.group" && !oldIds.has(node.id),
-          ),
+        const group = grouped.nodes.find(
+          (node) => node.type === "layout.group" && !oldIds.has(node.id),
+        );
+        assert.ok(
+          group != null,
           "Expected grouped.nodes.find((node) => node.type === layout.group &... to exist",
         );
         assert.ok(
@@ -877,8 +880,9 @@ effectTest(
           { type: "select", id: selectedGroup, selected: true },
         ]),
       );
-      const copied = assertDefined(
-        editor.actions.getSelectedForClipboard(),
+      const copied = editor.actions.getSelectedForClipboard();
+      assert.ok(
+        copied != null,
         "Expected editor.actions.getSelectedForClipboard() to exist",
       );
       assert.equal(copied.nodes.length, 9);

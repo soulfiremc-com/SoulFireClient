@@ -1,5 +1,5 @@
 /// <reference types="bun" />
-import { assertDefined } from "../../src/lib/assert-defined";
+import assert from "node:assert/strict";
 import { expect } from "bun:test";
 import {
   DEFAULT_SETTINGS,
@@ -207,13 +207,16 @@ const fixture = Effect.fn(function* (
     clock,
     channels,
     browses,
-    channel: (index: number) =>
-      assertDefined(channels[index], `Channel ${index} was not opened`),
-    device: (index: number) =>
-      assertDefined(
-        manager.getState().devices[index],
-        `Device ${index} is not tracked`,
-      ),
+    channel: (index: number) => {
+      const channel = channels[index];
+      assert.ok(channel != null, `Channel ${index} was not opened`);
+      return channel;
+    },
+    device: (index: number) => {
+      const tracked = manager.getState().devices[index];
+      assert.ok(tracked != null, `Device ${index} is not tracked`);
+      return tracked;
+    },
     states,
     frame,
     feedsClosed: () => feedsClosed,

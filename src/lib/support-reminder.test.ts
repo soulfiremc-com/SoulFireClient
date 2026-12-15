@@ -8,7 +8,6 @@ import {
   SUPPORT_REMINDER_KEY,
   watchSupportReminderBots,
 } from "./support-reminder";
-import { assertDefined } from "@/lib/assert-defined";
 import { parseJson } from "@/lib/json";
 import { Option } from "effect";
 
@@ -104,25 +103,22 @@ test("eligibility survives reloads and does not store user or bot identifiers", 
     month: "2-digit",
     day: "2-digit",
   });
-  assert.deepEqual(
-    Option.getOrThrow(
-      parseJson(
-        assertDefined(
-          f.storage.getItem(SUPPORT_REMINDER_KEY),
-          "Expected f.storage.getItem(SUPPORT_REMINDER_KEY) to exist",
-        ),
-      ),
-    ),
-    {
-      firstUsedAt: FIRST_USE,
-      activeDays: [0, 1, 14].map((offset) =>
-        localDate.format(FIRST_USE + offset * DAY),
-      ),
-      hasSpawnedBot: true,
-      lastShownAt: null,
-      disabled: null,
-    },
+  const saved = f.storage.getItem(SUPPORT_REMINDER_KEY);
+  assert.ok(
+    saved != null,
+    "Expected f.storage.getItem(SUPPORT_REMINDER_KEY) to exist",
   );
+  const parsed = parseJson(saved);
+  assert.ok(Option.isSome(parsed));
+  assert.deepEqual(parsed.value, {
+    firstUsedAt: FIRST_USE,
+    activeDays: [0, 1, 14].map((offset) =>
+      localDate.format(FIRST_USE + offset * DAY),
+    ),
+    hasSpawnedBot: true,
+    lastShownAt: null,
+    disabled: null,
+  });
 });
 
 test("an impression starts the six-month cooldown even if the user ignores it", () => {

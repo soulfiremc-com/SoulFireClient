@@ -1,6 +1,5 @@
 import type { Edge, Node, XYPosition } from "@xyflow/react";
 import { SecureRandom } from "effect/crypto";
-import { assertDefined } from "@/lib/assert-defined";
 import { nodeDataString } from "@/lib/script-node-data";
 
 const GROUP_INTERFACE_TYPES = new Set([
@@ -79,35 +78,40 @@ export function cloneSubgraph(
   groupId: string | null,
   offset: XYPosition,
 ) {
-  const ids = new Map(
-    graph.nodes.map((node) => [node.id, SecureRandom.uuidV4Unsafe()]),
-  );
-  // Every node gets a copy ID above, and edges are filtered to copied nodes.
-  const copyId = (id: string) =>
-    assertDefined(ids.get(id), `Missing copy ID for node ${id}`);
+  const copies = graph.nodes.map((node) => ({
+    node,
+    id: SecureRandom.uuidV4Unsafe(),
+  }));
+  const ids = new Map(copies.map(({ node, id }) => [node.id, id]));
+  const nodes: Node[] = [];
+  for (const { node, id } of copies) {
+    const parent = ids.get(nodeDataString(node.data, "parentGroupId") ?? "");
+    nodes.push({
+      ...node,
+      id,
+      // Each group has its own canvas. Only roots move in the target canvas.
+      position: parent
+        ? { ...node.position }
+        : { x: node.position.x + offset.x, y: node.position.y + offset.y },
+      data: withParentGroup(node.data, parent ?? groupId),
+      selected: !parent,
+    });
+  }
   return {
-    nodes: graph.nodes.map((node): Node => {
-      const parent = ids.get(nodeDataString(node.data, "parentGroupId") ?? "");
-      return {
-        ...node,
-        id: copyId(node.id),
-        // Each group has its own canvas. Only roots move in the target canvas.
-        position: parent
-          ? { ...node.position }
-          : { x: node.position.x + offset.x, y: node.position.y + offset.y },
-        data: withParentGroup(node.data, parent ?? groupId),
-        selected: !parent,
-      };
+    nodes,
+    edges: graph.edges.flatMap((edge): Edge[] => {
+      const source = ids.get(edge.source);
+      const target = ids.get(edge.target);
+      if (source === undefined || target === undefined) return [];
+      return [
+        {
+          ...edge,
+          id: SecureRandom.uuidV4Unsafe(),
+          source,
+          target,
+          selected: false,
+        },
+      ];
     }),
-    edges: graph.edges
-      .filter((edge) => ids.has(edge.source) && ids.has(edge.target))
-      // oxlint-disable-next-line oxc/no-map-spread -- the copies must not change the edges of the source graph
-      .map((edge): Edge => ({
-        ...edge,
-        id: SecureRandom.uuidV4Unsafe(),
-        source: copyId(edge.source),
-        target: copyId(edge.target),
-        selected: false,
-      })),
   };
 }

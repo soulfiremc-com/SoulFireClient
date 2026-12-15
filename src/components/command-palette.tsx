@@ -1,3 +1,4 @@
+import { ProviderUnavailable } from "@/components/providers/provider-unavailable";
 import { Option, Effect, Number as Num } from "effect";
 import { RegistryContext, useAtomSet } from "@effect/atom-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -378,8 +379,8 @@ function CommandPaletteContent({
   const startOperation = useAtomSet(paletteOperationAtom);
   const runAction = useAtomSet(paletteActionAtom);
   const { setTheme } = useTheme();
-  const { openAbout } = useAboutContext();
-  const { openCreateInstance } = useCreateInstanceContext();
+  const aboutDialog = useAboutContext();
+  const createDialog = useCreateInstanceContext();
   const { clientDataQueryOptions, instanceListQueryOptions } = useRouteContext({
     from: "/_dashboard",
   });
@@ -748,6 +749,10 @@ function CommandPaletteContent({
     };
   });
 
+  if (!createDialog) return <ProviderUnavailable name="create" />;
+  const { openCreateInstance } = createDialog;
+  if (!aboutDialog) return <ProviderUnavailable name="about" />;
+  const { openAbout } = aboutDialog;
   const runOperation = (command: PaletteCommand) => {
     const operation = command.operation;
     if (!operation) return;

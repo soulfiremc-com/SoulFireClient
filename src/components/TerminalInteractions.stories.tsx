@@ -16,7 +16,7 @@ import {
 import { toTerminalLine } from "@/stores/terminal-log-store";
 import CommandInput from "./command-input";
 import { TerminalView } from "./terminal";
-import { assertDefined } from "@/lib/assert-defined";
+import { assert } from "chai";
 import { Effect } from "effect";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 import { runStoryEffect } from "@/stories-support/run-story-effect";
@@ -278,8 +278,11 @@ export const PointerActionsAndSelection: Story = {
     const run = yield* perform(() =>
       canvas.findByRole("button", { name: /Run help/u }),
     );
-    const host = assertDefined(
-      canvasElement.querySelector<HTMLElement>("[data-terminal-viewport]"),
+    const host = canvasElement.querySelector<HTMLElement>(
+      "[data-terminal-viewport]",
+    );
+    assert.exists(
+      host,
       "Expected canvasElement.querySelector<HTMLElement>([data-terminal-v... to exist",
     );
     const rect = run.getBoundingClientRect();
@@ -305,10 +308,11 @@ export const PointerActionsAndSelection: Story = {
       waitFor(() => expect(commands).toHaveBeenCalledTimes(1)),
     );
     // Selecting log text must prevent command activation, even over the same span.
-    const text = assertDefined(
-      Array.from(host.querySelectorAll(".term-row")).find((row) =>
-        row.textContent.startsWith("Run help"),
-      ),
+    const text = Array.from(host.querySelectorAll(".term-row")).find((row) =>
+      row.textContent.startsWith("Run help"),
+    );
+    assert.exists(
+      text,
       "Expected Array.from(host.querySelectorAll(.term-row)).find((row) =... to exist",
     );
     const range = document.createRange();
@@ -354,8 +358,11 @@ export const ReadOnlyTerminal: Story = {
 export const HistoryWrapAndResize: Story = {
   args: { history: true },
   play: storyPlay(function* ({ canvas, canvasElement, userEvent }) {
-    const host = assertDefined(
-      canvasElement.querySelector<HTMLElement>("[data-terminal-viewport]"),
+    const host = canvasElement.querySelector<HTMLElement>(
+      "[data-terminal-viewport]",
+    );
+    assert.exists(
+      host,
       "Expected canvasElement.querySelector<HTMLElement>([data-terminal-v... to exist",
     );
     yield* perform(() =>
@@ -454,8 +461,11 @@ export const SuggestionsFromBlurredDraft: Story = {
     yield* perform(() => userEvent.type(input, "older draft"));
     input.setSelectionRange(1, 1);
     suggest.focus();
-    const host = assertDefined(
-      canvasElement.querySelector<HTMLElement>("[data-terminal-viewport]"),
+    const host = canvasElement.querySelector<HTMLElement>(
+      "[data-terminal-viewport]",
+    );
+    assert.exists(
+      host,
       "Expected canvasElement.querySelector<HTMLElement>([data-terminal-v... to exist",
     );
     const rect = suggest.getBoundingClientRect();
