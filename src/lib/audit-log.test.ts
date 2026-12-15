@@ -16,6 +16,8 @@ import {
   parseLocalDay,
   relativeDay,
 } from "./audit-log.ts";
+import { stringifyJson } from "./json.ts";
+import { localDate } from "@/tests/local-date";
 
 function entry(
   id: string,
@@ -34,10 +36,10 @@ function entry(
 
 test("groups entries by local day, newest first", () => {
   const days = groupAuditLogByDay([
-    entry("a", new Date(2026, 10, 27, 9, 0)),
-    entry("b", new Date(2026, 10, 29, 8, 0)),
-    entry("c", new Date(2026, 10, 29, 23, 59)),
-    entry("d", new Date(2026, 10, 29, 0, 0)),
+    entry("a", localDate(2026, 11, 27, 9, 0)),
+    entry("b", localDate(2026, 11, 29, 8, 0)),
+    entry("c", localDate(2026, 11, 29, 23, 59)),
+    entry("d", localDate(2026, 11, 29, 0, 0)),
   ]);
 
   assert.deepEqual(
@@ -47,25 +49,25 @@ test("groups entries by local day, newest first", () => {
       ["2026-11-27", ["a"]],
     ],
   );
-  assert.equal(days[0]?.date.getTime(), new Date(2026, 10, 29).getTime());
+  assert.equal(days[0]?.date.getTime(), localDate(2026, 11, 29).getTime());
 });
 
 test("names today and yesterday relative to now", () => {
-  const now = new Date(2026, 10, 29, 0, 30);
-  assert.equal(relativeDay(new Date(2026, 10, 29), now), "today");
-  assert.equal(relativeDay(new Date(2026, 10, 28), now), "yesterday");
-  assert.equal(relativeDay(new Date(2026, 10, 27), now), "other");
+  const now = localDate(2026, 11, 29, 0, 30);
+  assert.equal(relativeDay(localDate(2026, 11, 29), now), "today");
+  assert.equal(relativeDay(localDate(2026, 11, 28), now), "yesterday");
+  assert.equal(relativeDay(localDate(2026, 11, 27), now), "other");
   // Across a month boundary.
   assert.equal(
-    relativeDay(new Date(2026, 10, 30), new Date(2026, 11, 1, 12)),
+    relativeDay(localDate(2026, 11, 30), localDate(2026, 12, 1, 12)),
     "yesterday",
   );
 });
 
 test("filters by username or email, ignoring case", () => {
   const entries = [
-    entry("a", new Date(2026, 10, 29), { user: "Root" }),
-    entry("b", new Date(2026, 10, 29), { user: "steve" }),
+    entry("a", localDate(2026, 11, 29), { user: "Root" }),
+    entry("b", localDate(2026, 11, 29), { user: "steve" }),
   ];
   const all = { from: null, to: null };
 
@@ -90,28 +92,28 @@ test("filters by username or email, ignoring case", () => {
 
 test("time range includes both whole days, in either order", () => {
   const entries = [
-    entry("before", new Date(2026, 10, 26, 23, 59)),
-    entry("start", new Date(2026, 10, 27, 0, 0)),
-    entry("end", new Date(2026, 10, 28, 23, 59)),
-    entry("after", new Date(2026, 10, 29, 0, 0)),
+    entry("before", localDate(2026, 11, 26, 23, 59)),
+    entry("start", localDate(2026, 11, 27, 0, 0)),
+    entry("end", localDate(2026, 11, 28, 23, 59)),
+    entry("after", localDate(2026, 11, 29, 0, 0)),
   ];
   const ids = (from: Date, to: Date) =>
     filterAuditLogByUserAndTime(entries, { user: "", from, to }).map(
       (item) => item.id,
     );
 
-  assert.deepEqual(ids(new Date(2026, 10, 27), new Date(2026, 10, 28)), [
+  assert.deepEqual(ids(localDate(2026, 11, 27), localDate(2026, 11, 28)), [
     "start",
     "end",
   ]);
-  assert.deepEqual(ids(new Date(2026, 10, 28), new Date(2026, 10, 27)), [
+  assert.deepEqual(ids(localDate(2026, 11, 28), localDate(2026, 11, 27)), [
     "start",
     "end",
   ]);
   assert.deepEqual(
     filterAuditLogByUserAndTime(entries, {
       user: "",
-      from: new Date(2026, 10, 28),
+      from: localDate(2026, 11, 28),
       to: null,
     }).map((item) => item.id),
     ["end", "after"],
@@ -119,7 +121,7 @@ test("time range includes both whole days, in either order", () => {
 });
 
 test("filters and counts by type", () => {
-  const day = new Date(2026, 10, 29);
+  const day = localDate(2026, 11, 29);
   const entries = [
     entry("a", day, { type: Type.EXECUTE_COMMAND }),
     entry("b", day, { type: Type.BOT_RESTART }),
@@ -147,7 +149,7 @@ test("reads the server's data formats", () => {
   assert.deepEqual(
     parseAuditLogDetails({
       type: Type.BOT_DESIRED_STATE_CHANGE,
-      data: JSON.stringify({
+      data: stringifyJson({
         state: "BOT_DESIRED_STATE_STOPPED",
         count: 120,
         botIds: ["x", "y"],
@@ -165,7 +167,7 @@ test("reads the server's data formats", () => {
   assert.deepEqual(
     parseAuditLogDetails({
       type: Type.PLUGIN_RPC,
-      data: JSON.stringify({
+      data: stringifyJson({
         pluginId: "chat-logger",
         service: "a.B",
         method: "Get",
@@ -193,8 +195,8 @@ test("reads the server's data formats", () => {
 
 test("reads and writes URL days in local time", () => {
   const day = parseLocalDay("2026-03-09");
-  assert.equal(day?.getTime(), new Date(2026, 2, 9).getTime());
-  assert.equal(formatLocalDay(new Date(2026, 2, 9, 23, 30)), "2026-03-09");
+  assert.equal(day?.getTime(), localDate(2026, 3, 9).getTime());
+  assert.equal(formatLocalDay(localDate(2026, 3, 9, 23, 30)), "2026-03-09");
   assert.equal(parseLocalDay("2026-02-30"), null);
   assert.equal(parseLocalDay("yesterday"), null);
 });

@@ -5,6 +5,7 @@ import { storeReactivityBindings } from "@tanstack/table-core/store-reactivity-b
 import { calendarDateRangeFilter } from "./calendar-date-range-filter";
 import { dataTableFeatures } from "./data-table-features";
 import { getTableColumnFilters } from "./data-table-state";
+import { dateAt, invalidDate, localDate } from "@/tests/local-date";
 
 const features = tableFeatures({
   ...dataTableFeatures,
@@ -38,12 +39,12 @@ function filteredIds(dates: Date[], range: (number | undefined)[] | string) {
 }
 
 test("calendar ranges include both full boundary days", () => {
-  const before = new Date(2026, 9, 23, 23, 59, 59, 999);
-  const start = new Date(2026, 9, 24);
-  const end = new Date(2026, 9, 25);
-  const morning = new Date(2026, 9, 25, 8);
-  const last = new Date(2026, 9, 25, 23, 59, 59, 999);
-  const after = new Date(2026, 9, 26);
+  const before = localDate(2026, 10, 23, 23, 59, 59, 999);
+  const start = localDate(2026, 10, 24);
+  const end = localDate(2026, 10, 25);
+  const morning = localDate(2026, 10, 25, 8);
+  const last = localDate(2026, 10, 25, 23, 59, 59, 999);
+  const after = localDate(2026, 10, 26);
   const dates = [before, start, morning, last, after];
   const expected = [start, morning, last].map((date) => date.getTime());
   assert.deepEqual(
@@ -58,14 +59,14 @@ test("calendar ranges include both full boundary days", () => {
 
 test("same-day ranges follow the local calendar across daylight saving changes", () => {
   for (const [month, day] of [
-    [2, 29],
-    [9, 25],
-    [10, 1],
+    [3, 29],
+    [10, 25],
+    [11, 1],
   ] as const) {
-    const first = new Date(2026, month, day);
-    const last = new Date(2026, month, day, 23, 59, 59, 999);
-    const before = new Date(first.getTime() - 1);
-    const after = new Date(2026, month, day + 1);
+    const first = localDate(2026, month, day);
+    const last = localDate(2026, month, day, 23, 59, 59, 999);
+    const before = dateAt(first.getTime() - 1);
+    const after = localDate(2026, month, day + 1);
     assert.deepEqual(
       filteredIds(
         [before, first, last, after],
@@ -77,9 +78,9 @@ test("same-day ranges follow the local calendar across daylight saving changes",
 });
 
 test("partial and reversed ranges keep calendar-day semantics", () => {
-  const first = new Date(2026, 9, 24, 12);
-  const last = new Date(2026, 9, 25, 12);
-  const next = new Date(2026, 9, 26);
+  const first = localDate(2026, 10, 24, 12);
+  const last = localDate(2026, 10, 25, 12);
+  const next = localDate(2026, 10, 26);
   const dates = [first, last, next];
   assert.deepEqual(filteredIds(dates, `,${last.getTime()}`), [
     first.getTime(),
@@ -96,9 +97,8 @@ test("partial and reversed ranges keep calendar-day semantics", () => {
 });
 
 test("invalid row dates do not match open-ended calendar ranges", () => {
-  const valid = new Date(2026, 9, 25, 12);
-  assert.deepEqual(
-    filteredIds([new Date(Number.NaN), valid], `,${valid.getTime()}`),
-    [valid.getTime()],
-  );
+  const valid = localDate(2026, 10, 25, 12);
+  assert.deepEqual(filteredIds([invalidDate(), valid], `,${valid.getTime()}`), [
+    valid.getTime(),
+  ]);
 });
