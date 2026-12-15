@@ -3,7 +3,7 @@ import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
 import { Effect, Fiber } from "effect";
 import { ScriptService } from "@/generated/soulfire/script_pb";
 import { getScriptEditorRouteSession } from "@/stores/script-editor-route-session";
-import { effectTest } from "@/tests/effect-test";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { saveScript } from "./save-script";
 import { deferred } from "@/tests/deferred";
 
@@ -80,18 +80,21 @@ effectTest(
       let updates = 0;
       const transport = createRouterTransport((router) => {
         router.service(ScriptService, {
-          async createScript(request) {
-            creates++;
-            requestReceived.resolve();
-            await acknowledgement.promise;
-            return {
-              script: {
-                id: "created-id",
-                name: request.name,
-                nodes: request.nodes,
-              },
-            };
-          },
+          createScript: (request) =>
+            Effect.sync(() => {
+              creates++;
+              requestReceived.resolve();
+            }).pipe(
+              Effect.andThen(acknowledgement.await),
+              Effect.as({
+                script: {
+                  id: "created-id",
+                  name: request.name,
+                  nodes: request.nodes,
+                },
+              }),
+              runTestPromise,
+            ),
           updateScript(request) {
             updates++;
             assert.equal(request.scriptId, "created-id");

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect } from "effect";
-import { effectTest } from "@/tests/effect-test";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 import {
   forgetApiKey,
   getSavedApiKey,
@@ -54,17 +54,27 @@ function useSecrets(secrets: object) {
 /** A desktop bridge with a keyring, or with none when `keyring` is null. */
 function useDesktop(keyring: Map<string, string> | null) {
   return useSecrets({
-    get: async (name: string) => keyring?.get(name) ?? null,
-    set: async (name: string, value: string) => {
-      if (keyring === null) return false;
-      keyring.set(name, value);
-      return true;
-    },
-    delete: async (name: string) => {
-      keyring?.delete(name);
-    },
+    get: (name: string) =>
+      runTestPromise(Effect.sync(() => keyring?.get(name) ?? null)),
+    set: (name: string, value: string) =>
+      runTestPromise(
+        Effect.sync(() => {
+          if (keyring === null) return false;
+          keyring.set(name, value);
+          return true;
+        }),
+      ),
+    delete: (name: string) =>
+      runTestPromise(
+        Effect.sync(() => {
+          keyring?.delete(name);
+        }),
+      ),
   });
 }
+
+/** A keyring call that fails because the keyring is locked. */
+const locked = () => runTestPromise(Effect.die(new Error("Keyring locked")));
 
 type Provider = Parameters<typeof getSavedApiKey>[0];
 
@@ -176,17 +186,7 @@ effectTest("a desktop without a keyring keeps keys in localStorage", () =>
 effectTest("a failing keyring falls back to localStorage", () =>
   Effect.gen(function* () {
     const storage = memoryStorage();
-    yield* useSecrets({
-      get: async () => {
-        throw new Error("Keyring locked");
-      },
-      set: async () => {
-        throw new Error("Keyring locked");
-      },
-      delete: async () => {
-        throw new Error("Keyring locked");
-      },
-    });
+    yield* useSecrets({ get: locked, set: locked, delete: locked });
     yield* useStorage(storage);
     yield* expectSave("fernan", "fernan-key", true);
     assert.equal(storage.getItem("fernan-api-key"), "fernan-key");

@@ -10,9 +10,15 @@ import {
 } from "@connectrpc/connect";
 import { Deferred, Effect, Fiber, Stream } from "effect";
 import { LogsService } from "@/generated/soulfire/logs_pb";
-import { effectTest } from "@/tests/effect-test";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 import { createRpcClient, rpc, rpcStream, withSignal } from "./rpc";
 import { untilAborted } from "@/tests/deferred";
+
+const done = { done: true, value: undefined } as const;
+
+/** Waits until the signal aborts, as a pending read does. */
+const whenAborted = (signal: AbortSignal) =>
+  Effect.promise(() => untilAborted(signal));
 
 effectTest(
   "generated unary clients preserve payloads, metadata, deadlines, and context",
@@ -104,13 +110,21 @@ effectTest(
       const signals: AbortSignal[] = [];
       const transport = createRouterTransport((router) => {
         router.service(LogsService, {
-          async *subscribe(_, context) {
-            signals.push(context.signal);
-            yield {
-              message: { id: String(signals.length), message: "Started" },
-            };
-            await untilAborted(context.signal);
-          },
+          subscribe: (_, context) =>
+            Stream.suspend(() => {
+              signals.push(context.signal);
+              return Stream.make({
+                message: { id: String(signals.length), message: "Started" },
+              });
+            }).pipe(
+              Stream.concat(
+                whenAborted(context.signal).pipe(
+                  Stream.fromEffect,
+                  Stream.drain,
+                ),
+              ),
+              Stream.toAsyncIterable,
+            ),
         });
       });
       const stream = createRpcClient(LogsService, transport).subscribe({});
@@ -134,11 +148,13 @@ effectTest("caller cancellation stops a pending generated stream read", () =>
           signal = context.signal;
           return {
             [Symbol.asyncIterator]: () => ({
-              next: async () => {
-                Deferred.doneUnsafe(started, Effect.undefined);
-                await untilAborted(context.signal);
-                return { done: true, value: undefined };
-              },
+              next: () =>
+                started.pipe(
+                  Deferred.succeed(undefined),
+                  Effect.andThen(whenAborted(context.signal)),
+                  Effect.as(done),
+                  runTestPromise,
+                ),
             }),
           };
         },
@@ -161,7 +177,9 @@ effectTest("caller cancellation stops a pending generated stream read", () =>
 effectTest("unary calls are lazy and run afresh on each execution", () =>
   Effect.gen(function* () {
     let calls = 0;
-    const request = rpc("Test.Get", async () => ++calls);
+    const request = rpc("Test.Get", () =>
+      runTestPromise(Effect.sync(() => ++calls)),
+    );
     assert.equal(calls, 0);
     const first = yield* request;
     const second = yield* request;
@@ -177,9 +195,9 @@ effectTest(
       const error = new ConnectError("Expired token", Code.Unauthenticated, {
         "x-request-id": "request-1",
       });
-      const result = yield* rpc("Test.Get", async () => {
-        throw error;
-      }).pipe(Effect.result);
+      const result = yield* rpc("Test.Get", () =>
+        runTestPromise(Effect.fail(error)),
+      ).pipe(Effect.result);
       assert.equal(result._tag, "Failure");
       assert.equal(result.failure, error);
     }),
@@ -216,14 +234,14 @@ effectTest(
       let closed = 0;
       const stream = rpcStream("Test.Watch", (signal) => {
         signals.push(signal);
-        return (async function* () {
-          try {
-            yield 1;
-            yield 2;
-          } finally {
-            closed++;
-          }
-        })();
+        return Stream.make(1, 2).pipe(
+          Stream.ensuring(
+            Effect.sync(() => {
+              closed++;
+            }),
+          ),
+          Stream.toAsyncIterable,
+        );
       });
       assert.equal(signals.length, 0);
       const first = yield* stream.pipe(Stream.take(1), Stream.runCollect);
@@ -245,22 +263,29 @@ effectTest(
       const events: string[] = [];
       const stream = rpcStream<number>("Test.Watch", (signal) => ({
         [Symbol.asyncIterator]: () => ({
-          next: async (): Promise<IteratorResult<number>> => {
-            signal.addEventListener(
-              "abort",
-              () => {
-                events.push("abort");
-              },
-              { once: true },
-            );
-            Deferred.doneUnsafe(started, Effect.undefined);
-            await untilAborted(signal);
-            return { done: true, value: undefined };
-          },
-          return: async () => {
-            events.push("return");
-            return { done: true, value: undefined };
-          },
+          next: (): Promise<IteratorResult<number>> =>
+            runTestPromise(
+              Effect.sync(() => {
+                signal.addEventListener(
+                  "abort",
+                  () => {
+                    events.push("abort");
+                  },
+                  { once: true },
+                );
+              }).pipe(
+                Effect.andThen(Deferred.succeed(started, undefined)),
+                Effect.andThen(whenAborted(signal)),
+                Effect.as(done),
+              ),
+            ),
+          return: () =>
+            runTestPromise(
+              Effect.sync(() => {
+                events.push("return");
+                return done;
+              }),
+            ),
         }),
       }));
       const fiber = yield* stream.pipe(Stream.runDrain, Effect.forkChild);
@@ -298,13 +323,15 @@ effectTest(
           signal = subscriptionSignal;
           return {
             [Symbol.asyncIterator]: () => ({
-              next: async () => {
-                throw error;
-              },
-              return: async () => {
-                returned = true;
-                throw new Error("Cleanup failed");
-              },
+              next: () => runTestPromise(Effect.fail(error)),
+              return: () =>
+                runTestPromise(
+                  Effect.sync(() => {
+                    returned = true;
+                  }).pipe(
+                    Effect.andThen(Effect.die(new Error("Cleanup failed"))),
+                  ),
+                ),
             }),
           };
         },
@@ -325,7 +352,10 @@ effectTest(
         signal = subscriptionSignal;
         return {
           [Symbol.asyncIterator]: () => ({
-            next: async () => ({ done: false, value: 1 }),
+            next: () =>
+              runTestPromise(
+                Effect.succeed({ done: false, value: 1 } as const),
+              ),
           }),
         };
       }).pipe(Stream.take(1), Stream.runDrain);

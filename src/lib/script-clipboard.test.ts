@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { stringifyJson } from "./json";
 import { handleNativePaste } from "./script-clipboard";
 
 const graph = {
@@ -26,11 +27,11 @@ const paste = (text: string) => {
   return { data, consumed };
 };
 const encoded = (data: unknown) =>
-  `SOULFIRE_SCRIPT_CLIPBOARD:${JSON.stringify(data)}`;
+  `SOULFIRE_SCRIPT_CLIPBOARD:${stringifyJson(data)}`;
 
 test("clipboard reads validate both supplied text and the stored fallback", () => {
   const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
-  let stored = JSON.stringify(graph);
+  let stored = stringifyJson(graph);
   Object.defineProperty(globalThis, "localStorage", {
     configurable: true,
     value: { getItem: () => stored },
@@ -49,7 +50,7 @@ test("clipboard reads validate both supplied text and the stored fallback", () =
       assert.deepEqual(paste(text), { data: null, consumed: false });
     }
     assert.deepEqual(paste(""), { data: graph, consumed: true });
-    stored = JSON.stringify(invalid);
+    stored = stringifyJson(invalid);
     assert.deepEqual(paste(""), { data: null, consumed: false });
   } finally {
     if (previous) Object.defineProperty(globalThis, "localStorage", previous);
