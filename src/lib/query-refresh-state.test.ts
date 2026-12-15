@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { hasFailedRefresh, hasLostConnection } from "./query-refresh-state.ts";
+import { deferred } from "@/tests/deferred";
 
 test("cached refresh failures remain visible until successful recovery", async () => {
   const client = new QueryClient();
@@ -38,22 +39,16 @@ test("cached refresh failures remain visible until successful recovery", async (
 
 test("an in-progress automatic retry still marks cached data as outdated", async () => {
   const client = new QueryClient();
-  let retryStarted!: () => void;
-  const retried = new Promise<void>((resolve) => {
-    retryStarted = resolve;
-  });
-  let recover!: (value: number) => void;
-  const recovery = new Promise<number>((resolve) => {
-    recover = resolve;
-  });
+  const retried = deferred();
+  const recovery = deferred<number>();
   let attempts = 0;
   // oxlint-disable-next-line tanstack-query/exhaustive-deps -- The test changes the response for the same cache entry to exercise refresh state.
   const options = {
     queryKey: ["fleet"],
     queryFn: async () => {
       if (++attempts === 1) throw new Error("Unavailable");
-      retryStarted();
-      return recovery;
+      retried.resolve();
+      return recovery.promise;
     },
     retry: 1,
     retryDelay: 0,
@@ -64,15 +59,15 @@ test("an in-progress automatic retry still marks cached data as outdated", async
   const stop = observer.subscribe(() => {});
   try {
     const refresh = observer.refetch();
-    await retried;
+    await retried.promise;
     const query = observer.getCurrentQuery();
     assert.equal(query.state.fetchStatus, "fetching");
     assert.equal(hasFailedRefresh(query), true);
-    recover(2);
+    recovery.resolve(2);
     await refresh;
     assert.equal(hasFailedRefresh(query), false);
   } finally {
-    recover(2);
+    recovery.resolve(2);
     stop();
     client.clear();
   }

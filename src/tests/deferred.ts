@@ -1,0 +1,40 @@
+import { Deferred, Effect, Exit } from "effect";
+
+/**
+ * A Deferred that test fixtures can also hand out as a Promise, for code that
+ * expects one, such as Connect handlers, query functions and desktop bridges.
+ * The test settles it with `resolve` or `reject`.
+ */
+export function deferred<A = void, E extends Error = Error>() {
+  const self = Deferred.makeUnsafe<A, E>();
+  const wait = Deferred.await(self);
+  return {
+    /** Waits in an Effect test body. */
+    await: wait,
+    /** Settles when the Deferred does. A rejection carries the original error. */
+    promise: wait.pipe(Effect.runPromise),
+    resolve: (value: A) => {
+      Deferred.doneUnsafe(self, Exit.succeed(value));
+    },
+    reject: (error: E) => {
+      Deferred.doneUnsafe(self, Exit.fail(error));
+    },
+  };
+}
+
+/** Resolves when the signal aborts, such as when a client cancels a stream. */
+export const untilAborted = (signal: AbortSignal) =>
+  Effect.callback<undefined>((resume) => {
+    const onAbort = () => {
+      resume(Effect.undefined);
+    };
+    if (signal.aborted) onAbort();
+    else signal.addEventListener("abort", onAbort, { once: true });
+    return Effect.sync(() => {
+      signal.removeEventListener("abort", onAbort);
+    });
+  }).pipe(Effect.runPromise);
+
+/** A Promise that never settles, such as a request that hangs. */
+export const pending = <A = never>(): Promise<A> =>
+  Effect.runPromise(Effect.never);

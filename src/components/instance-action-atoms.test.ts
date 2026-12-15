@@ -11,6 +11,7 @@ import {
   InstanceUpdateMetaResponseSchema,
 } from "@/generated/soulfire/instance_pb";
 import { effectTest } from "@/tests/effect-test";
+import { deferred } from "@/tests/deferred";
 
 // i18n.ts and posthog.ts need Vite build-time globals. This matches the mocks
 // in web-rpc.test.ts, because bun keeps module mocks for the whole process.
@@ -58,14 +59,11 @@ effectTest(
   "a project deletion finishes and refreshes the list after its dialog unmounts",
   () =>
     Effect.gen(function* () {
-      let resolveDelete!: () => void;
-      const deleted = new Promise<void>((resolve) => {
-        resolveDelete = resolve;
-      });
+      const deleted = deferred();
       const transport = createRouterTransport((router) => {
         router.service(InstanceService, {
           deleteInstance: async () => {
-            await deleted;
+            await deleted.promise;
             return create(InstanceDeleteResponseSchema);
           },
         });
@@ -85,7 +83,7 @@ effectTest(
       });
       unmount();
       yield* settle;
-      resolveDelete();
+      deleted.resolve();
       yield* settle;
 
       expect(AsyncResult.isSuccess(registry.get(atom))).toBe(true);
@@ -116,15 +114,14 @@ effectTest(
   () =>
     Effect.gen(function* () {
       const order: string[] = [];
+      const firstHeld = deferred();
       const transport = createRouterTransport((router) => {
         router.service(InstanceService, {
           updateInstanceMeta: async (request) => {
             const name =
               request.meta.case === "friendlyName" ? request.meta.value : "";
             order.push(`start ${name}`);
-            await new Promise((resolve) => {
-              setTimeout(resolve, 10);
-            });
+            if (name === "First") await firstHeld.promise;
             order.push(`end ${name}`);
             return create(InstanceUpdateMetaResponseSchema);
           },
@@ -145,6 +142,9 @@ effectTest(
       });
       registry.set(atom, { ...update, friendlyName: "Second", current: "Old" });
       yield* settle;
+      // The second rename waits while the first one is still running.
+      expect(order).toEqual(["start First"]);
+      firstHeld.resolve();
       yield* settle;
       yield* settle;
 

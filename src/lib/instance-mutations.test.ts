@@ -25,6 +25,7 @@ import {
   updateBotConfigEntry,
 } from "./instance-mutations.ts";
 import { effectTest } from "@/tests/effect-test";
+import { deferred } from "@/tests/deferred";
 
 const instanceId = "instance";
 const infoKey = ["instance-info", instanceId];
@@ -94,16 +95,13 @@ effectTest(
     Effect.gen(function* () {
       const client = yield* queryClient;
       client.setQueryData(infoKey, cachedInfo());
-      let releasePoll!: () => void;
-      const pollGate = new Promise<void>((resolve) => {
-        releasePoll = resolve;
-      });
+      const pollGate = deferred();
       // The poll read the server before the write, so it returns the old name.
       const poll = client
         .fetchQuery({
           queryKey: infoKey,
           queryFn: async () => {
-            await pollGate;
+            await pollGate.promise;
             return cachedInfo("Before");
           },
         })
@@ -117,7 +115,7 @@ effectTest(
         infoKey,
         listKey,
       );
-      releasePoll();
+      pollGate.resolve();
       yield* Effect.promise(() => poll);
 
       assert.equal(

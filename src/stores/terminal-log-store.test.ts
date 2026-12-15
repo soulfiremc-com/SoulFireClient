@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 import { jest } from "bun:test";
+import { setImmediate as nextTurn } from "node:timers/promises";
 import { create } from "@bufbuild/protobuf";
 import {
   Code,
@@ -21,6 +22,7 @@ import {
   toTerminalLine,
 } from "./terminal-log-store";
 import { advance } from "@/tests/fake-time";
+import { deferred, pending, untilAborted } from "@/tests/deferred";
 
 // Fake time keeps the flush, reconnect and retry delays exact on a slow runner.
 beforeEach(() => {
@@ -137,16 +139,8 @@ test("views of one connection and scope share a stream that stops with the last 
       async *subscribe(_, context) {
         subscriptions++;
         yield { message: message(2) };
-        await new Promise<void>((resolve) => {
-          context.signal.addEventListener(
-            "abort",
-            () => {
-              cancellations++;
-              resolve();
-            },
-            { once: true },
-          );
-        });
+        await untilAborted(context.signal);
+        cancellations++;
       },
     });
   });
@@ -177,15 +171,7 @@ test("closed views keep cached logs for five minutes", async () => {
       getPrevious: () => ({ messages: [message(1)] }),
       // oxlint-disable-next-line require-yield -- history is enough for this test
       async *subscribe(_, context) {
-        await new Promise<void>((resolve) => {
-          context.signal.addEventListener(
-            "abort",
-            () => {
-              resolve();
-            },
-            { once: true },
-          );
-        });
+        await untilAborted(context.signal);
       },
     });
   });
@@ -196,9 +182,7 @@ test("closed views keep cached logs for five minutes", async () => {
   // Let the registry remove the session and start the idle timer.
   for (let step = 0; step < 3; step++) {
     jest.advanceTimersByTime(0);
-    await new Promise<void>((resolve) => {
-      setImmediate(resolve);
-    });
+    await nextTurn();
   }
   // Reading the logs would restart the idle timer, so look at the cache.
   const cached = () => view.registry.getNodes().has(view.atoms.state);
@@ -210,29 +194,16 @@ test("closed views keep cached logs for five minutes", async () => {
 });
 
 test("batches stream updates and rejects history that completes after disposal", async () => {
-  let finishHistory: (() => void) | undefined;
-  const historyReady = new Promise<void>((resolve) => {
-    finishHistory = resolve;
-  });
+  const historyReady = deferred();
   const transport = createRouterTransport((router) => {
     router.service(LogsService, {
       async getPrevious() {
-        await historyReady;
+        await historyReady.promise;
         return { messages: [message(0)] };
       },
       async *subscribe(_, context) {
         for (let id = 1; id <= 10; id++) yield { message: message(id) };
-        await new Promise<void>((resolve) => {
-          context.signal.addEventListener(
-            "abort",
-            () => {
-              resolve();
-            },
-            {
-              once: true,
-            },
-          );
-        });
+        await untilAborted(context.signal);
       },
     });
   });
@@ -247,45 +218,32 @@ test("batches stream updates and rejects history that completes after disposal",
     assert.equal(view.state().entries.length, 10);
     view.close();
     await advance(10);
-    finishHistory?.();
+    historyReady.resolve();
     await advance(10);
     assert.equal(view.state().historyLoaded, false);
     assert.equal(view.state().entries.length, 10);
   } finally {
     view.close();
-    finishHistory?.();
+    historyReady.resolve();
     unsubscribe();
   }
 });
 
 test("restarted sessions reject an older snapshot that ignored cancellation", async () => {
-  let finishOld!: () => void;
-  const oldGate = new Promise<void>((resolve) => {
-    finishOld = resolve;
-  });
+  const oldGate = deferred();
   let requests = 0;
   const transport = createRouterTransport((router) => {
     router.service(LogsService, {
       async getPrevious() {
         if (++requests === 1) {
-          await oldGate;
+          await oldGate.promise;
           return { messages: [message(0)] };
         }
         return { messages: [message(20)] };
       },
       async *subscribe(_, context) {
         yield { message: message(10) };
-        await new Promise<void>((resolve) => {
-          context.signal.addEventListener(
-            "abort",
-            () => {
-              resolve();
-            },
-            {
-              once: true,
-            },
-          );
-        });
+        await untilAborted(context.signal);
       },
     });
   });
@@ -296,12 +254,12 @@ test("restarted sessions reject an older snapshot that ignored cancellation", as
   const view = open(transport, scope(), old.registry);
   try {
     await advance(90);
-    finishOld();
+    oldGate.resolve();
     await advance(10);
     assert.deepEqual(view.ids(), [10, 20]);
     assert.equal(view.state().historyLoaded, true);
   } finally {
-    finishOld();
+    oldGate.resolve();
     view.close();
   }
 });
@@ -362,10 +320,7 @@ test("logs in the same millisecond use their numeric sequence for ordering", () 
 test("reconnecting catches up retained history without duplicating live entries", async () => {
   let subscriptions = 0;
   let history = [message(1)];
-  let endFirst!: () => void;
-  const firstEnded = new Promise<void>((resolve) => {
-    endFirst = resolve;
-  });
+  const firstEnded = deferred();
   let started = false;
   const transport = createRouterTransport((router) => {
     router.service(LogsService, {
@@ -373,23 +328,13 @@ test("reconnecting catches up retained history without duplicating live entries"
       async *subscribe(_, context) {
         if (++subscriptions === 1) {
           yield { message: message(1) };
-          await firstEnded;
+          await firstEnded.promise;
           return;
         }
         history = [message(1), message(2), message(3)];
         yield { message: message(3) };
         started = true;
-        await new Promise<void>((resolve) => {
-          context.signal.addEventListener(
-            "abort",
-            () => {
-              resolve();
-            },
-            {
-              once: true,
-            },
-          );
-        });
+        await untilAborted(context.signal);
       },
     });
   });
@@ -397,26 +342,20 @@ test("reconnecting catches up retained history without duplicating live entries"
   try {
     await advance(90);
     history = [message(1), message(2)];
-    endFirst();
+    firstEnded.resolve();
     await advance(2500, () => started);
     assert.ok(started, "Log subscription did not reconnect");
     await advance(90);
     assert.deepEqual(view.ids(), [1, 2, 3]);
   } finally {
-    endFirst();
+    firstEnded.resolve();
     view.close();
   }
 });
 
 test("the first live response queues catch-up behind an in-flight snapshot", async () => {
-  let finishSnapshot!: () => void;
-  const snapshotGate = new Promise<void>((resolve) => {
-    finishSnapshot = resolve;
-  });
-  let snapshotStarted!: () => void;
-  const snapshotReady = new Promise<void>((resolve) => {
-    snapshotStarted = resolve;
-  });
+  const snapshotGate = deferred();
+  const snapshotReady = deferred();
   let requests = 0;
   let active = 0;
   let peak = 0;
@@ -426,8 +365,8 @@ test("the first live response queues catch-up behind an in-flight snapshot", asy
         peak = Math.max(peak, ++active);
         const initial = ++requests === 1;
         if (initial) {
-          snapshotStarted();
-          await snapshotGate;
+          snapshotReady.resolve();
+          await snapshotGate.promise;
         }
         active--;
         return {
@@ -437,19 +376,9 @@ test("the first live response queues catch-up behind an in-flight snapshot", asy
         };
       },
       async *subscribe(_, context) {
-        await snapshotReady;
+        await snapshotReady.promise;
         yield { message: message(3) };
-        await new Promise<void>((resolve) => {
-          context.signal.addEventListener(
-            "abort",
-            () => {
-              resolve();
-            },
-            {
-              once: true,
-            },
-          );
-        });
+        await untilAborted(context.signal);
       },
     });
   });
@@ -457,13 +386,13 @@ test("the first live response queues catch-up behind an in-flight snapshot", asy
   try {
     await advance(90);
     assert.deepEqual(view.ids(), [3]);
-    finishSnapshot();
+    snapshotGate.resolve();
     await advance(90);
     assert.deepEqual(view.ids(), [1, 2, 3]);
     assert.equal(peak, 1);
     assert.equal(requests, 2);
   } finally {
-    finishSnapshot();
+    snapshotGate.resolve();
     view.close();
   }
 });
@@ -477,15 +406,7 @@ test("releasing one scope stops its own stream and leaves other scopes open", as
         const key = request.scope?.scope.case ?? "";
         streams.add(key);
         yield { message: message(1) };
-        await new Promise<void>((resolve) => {
-          context.signal.addEventListener(
-            "abort",
-            () => {
-              resolve();
-            },
-            { once: true },
-          );
-        });
+        await untilAborted(context.signal);
         streams.delete(key);
       },
     });
@@ -527,15 +448,7 @@ test("repeated message text from different sources stays visible", async () => {
       }),
       async *subscribe(_, context) {
         yield { message: connected(4, "D") };
-        await new Promise<void>((resolve) => {
-          context.signal.addEventListener(
-            "abort",
-            () => {
-              resolve();
-            },
-            { once: true },
-          );
-        });
+        await untilAborted(context.signal);
       },
     });
   });
@@ -601,9 +514,7 @@ test("a refused scope drops the logs it cached while access was allowed", async 
       // oxlint-disable-next-line require-yield -- the stream only reports refusal
       async *subscribe() {
         if (!allowed) throw new ConnectError("denied", Code.PermissionDenied);
-        await new Promise<void>((resolve) => {
-          setTimeout(resolve, 10_000);
-        });
+        await pending();
       },
     });
   });

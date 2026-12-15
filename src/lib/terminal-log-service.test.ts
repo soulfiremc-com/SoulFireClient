@@ -10,6 +10,7 @@ import {
 } from "@/generated/soulfire/logs_pb";
 import { effectTest } from "@/tests/effect-test";
 import { TerminalLogs, terminalLogsLayer } from "./terminal-log-service";
+import { untilAborted } from "@/tests/deferred";
 
 const scope = create(LogScopeSchema, { scope: { case: "global", value: {} } });
 
@@ -38,17 +39,7 @@ effectTest(
             yield {
               message: create(LogStringSchema, { id: "1", message: "Started" }),
             };
-            await new Promise<void>((resolve) => {
-              context.signal.addEventListener(
-                "abort",
-                () => {
-                  resolve();
-                },
-                {
-                  once: true,
-                },
-              );
-            });
+            await untilAborted(context.signal);
           },
         });
       });

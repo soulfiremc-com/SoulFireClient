@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 import { jest } from "bun:test";
+import { setImmediate as nextTurn } from "node:timers/promises";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
 import { AtomRegistry } from "effect/reactivity";
 import { InstanceLiveService } from "@/generated/soulfire/instance_live_pb";
 import { liveFeedAtom } from "./live-feed-atom.ts";
+import { untilAborted } from "@/tests/deferred";
 
 function chat(botName: string, text: string) {
   return {
@@ -17,9 +19,7 @@ function chat(botName: string, text: string) {
 async function advance(ms: number) {
   for (let elapsed = 0; elapsed < ms; elapsed += 50) {
     jest.advanceTimersByTime(50);
-    await new Promise<void>((resolve) => {
-      setImmediate(resolve);
-    });
+    await nextTurn();
   }
 }
 
@@ -62,16 +62,8 @@ test("the feed reconnects 3 seconds after an error and 1 second after the stream
         if (opened.length === 1) throw new ConnectError("", Code.Unavailable);
         yield chat("bot", `line ${opened.length}`);
         if (opened.length === 2) return;
-        await new Promise<void>((resolve) => {
-          context.signal.addEventListener(
-            "abort",
-            () => {
-              open = false;
-              resolve();
-            },
-            { once: true },
-          );
-        });
+        await untilAborted(context.signal);
+        open = false;
       },
     });
   });
@@ -108,15 +100,7 @@ test("a bot feed shows only that bot and renders a burst of events once", async 
     router.service(InstanceLiveService, {
       async *watchInstanceEvents(_request, context) {
         for (const bot of ["a", "b", "a"]) yield chat(bot, `from ${bot}`);
-        await new Promise<void>((resolve) => {
-          context.signal.addEventListener(
-            "abort",
-            () => {
-              resolve();
-            },
-            { once: true },
-          );
-        });
+        await untilAborted(context.signal);
       },
     });
   });

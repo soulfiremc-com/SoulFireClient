@@ -5,6 +5,7 @@ import { effectTest } from "@/tests/effect-test";
 import { ProxyCheckResponseSchema } from "@/generated/soulfire/proxy-check_pb";
 import { checkProxies } from "./proxy-check";
 import { rpcStream } from "./rpc";
+import { deferred, untilAborted } from "@/tests/deferred";
 
 const failed = (address: string) =>
   create(ProxyCheckResponseSchema, {
@@ -50,19 +51,14 @@ effectTest(
 async function* untilCancelled(signal: AbortSignal) {
   yield failed("host:1");
   // The server keeps checking until the client cancels.
-  await new Promise((resolve) => {
-    signal.addEventListener("abort", resolve, { once: true });
-  });
+  await untilAborted(signal);
   yield end();
 }
 
 effectTest("cancellation does not remove partially checked proxies", () =>
   Effect.gen(function* () {
     let removals = 0;
-    let checked!: () => void;
-    const progressed = new Promise<void>((resolve) => {
-      checked = resolve;
-    });
+    const progressed = deferred();
     const fiber = yield* Effect.forkChild(
       checkProxies(
         rpcStream("Test.Check", (signal) => untilCancelled(signal)),
@@ -70,11 +66,11 @@ effectTest("cancellation does not remove partially checked proxies", () =>
           removals++;
         },
         () => {
-          checked();
+          progressed.resolve();
         },
       ),
     );
-    yield* Effect.promise(() => progressed);
+    yield* Effect.promise(() => progressed.promise);
     yield* Fiber.interrupt(fiber);
     const exit = yield* Fiber.await(fiber);
     assert.equal(Exit.hasInterrupts(exit), true);

@@ -18,6 +18,7 @@ import {
 } from "@/generated/soulfire/bot_pb";
 import { botStatusWatchAtom } from "./watch-bot-statuses.ts";
 import { advance } from "@/tests/fake-time";
+import { deferred, untilAborted } from "@/tests/deferred";
 
 const instanceId = "instance";
 
@@ -101,19 +102,7 @@ test("a transient failure reconnects and teardown cancels the live stream", asyn
               },
             },
           };
-          await new Promise<void>((resolve) => {
-            if (context.signal.aborted) resolve();
-            else
-              context.signal.addEventListener(
-                "abort",
-                () => {
-                  resolve();
-                },
-                {
-                  once: true,
-                },
-              );
-          });
+          await untilAborted(context.signal);
         } finally {
           ended = true;
         }
@@ -188,25 +177,14 @@ test("status updates refresh the bot list, and only new bots refresh instance in
     create(BotListResponseSchema, { bots: [{ profileId: "known" }] }),
   );
   cache.setQueryData(infoKey, { id: instanceId });
-  let releaseJoin: (() => void) | undefined;
-  const joinReleased = new Promise<void>((resolve) => {
-    releaseJoin = resolve;
-  });
+  const joinReleased = deferred();
   const transport = createRouterTransport((router) => {
     router.service(BotService, {
       async *watchBotStatuses(_request, context) {
         yield update("known");
-        await joinReleased;
+        await joinReleased.promise;
         yield update("joined");
-        await new Promise<void>((resolve) => {
-          context.signal.addEventListener(
-            "abort",
-            () => {
-              resolve();
-            },
-            { once: true },
-          );
-        });
+        await untilAborted(context.signal);
       },
     });
   });
@@ -215,7 +193,7 @@ test("status updates refresh the bot list, and only new bots refresh instance in
     await advance(400);
     assert.equal(cache.getQueryState(botKey)?.isInvalidated, true);
     assert.equal(cache.getQueryState(infoKey)?.isInvalidated, false);
-    releaseJoin?.();
+    joinReleased.resolve();
     await advance(400);
     assert.equal(cache.getQueryState(infoKey)?.isInvalidated, true);
   } finally {
@@ -237,19 +215,7 @@ test("cleanup cancels a pending fleet refresh as well as the live stream", async
         try {
           yield { event: { case: "removedBotId", value: "bot" } };
           updated = true;
-          await new Promise<void>((resolve) => {
-            if (context.signal.aborted) resolve();
-            else
-              context.signal.addEventListener(
-                "abort",
-                () => {
-                  resolve();
-                },
-                {
-                  once: true,
-                },
-              );
-          });
+          await untilAborted(context.signal);
         } finally {
           ended = true;
         }
@@ -311,15 +277,7 @@ test("reconnects back off from one second and reset after a status event", async
           return;
         }
         if (attempts.length < 5) throw new ConnectError("", Code.Unavailable);
-        await new Promise<void>((resolve) => {
-          context.signal.addEventListener(
-            "abort",
-            () => {
-              resolve();
-            },
-            { once: true },
-          );
-        });
+        await untilAborted(context.signal);
       },
     });
   });
