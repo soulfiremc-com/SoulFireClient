@@ -68,10 +68,6 @@ export function DataTablePagination<TData extends RowData>({
             {t("dataTable.rowsSelected", {
               selected: table.getFilteredSelectedRowModel().rows.length,
               count: table.getFilteredRowModel().rows.length,
-              // Older translations use {{amount}} and {{total}}. Keep them
-              // until Crowdin translates the plural forms.
-              amount: table.getFilteredSelectedRowModel().rows.length,
-              total: table.getFilteredRowModel().rows.length,
             })}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 sm:justify-end lg:gap-x-8">
