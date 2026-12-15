@@ -1125,14 +1125,6 @@
         "effecttsgo/node-builtin-import": "off"
       }
     },
-    // Promise-based tests wait on the real event loop and pass the environment to child processes.
-    {
-      "files": ["**/*.test.ts"],
-      "rules": {
-        "effecttsgo/global-timers": "off",
-        "effecttsgo/process-env": "off"
-      }
-    },
     // Vite reads build settings from the environment.
     {
       "files": ["vite.config.ts"],
