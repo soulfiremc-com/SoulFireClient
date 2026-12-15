@@ -1134,6 +1134,14 @@
     },
     {
       "files": ["src/components/ui/**"],
+      // These files come from the shadcn/ui and DiceUI registries. They define
+      // the component styles that the shadcn rules and the Tailwind class rules
+      // protect in the rest of the app: variants, arbitrary values, raw colors
+      // and inline styles belong here. They also keep the registry's class
+      // strings, so registry updates still apply as a diff. The other rules
+      // below are off for the same reason: the registry code uses these React,
+      // accessibility and TypeScript patterns. The important modifier and
+      // unsafe type assertions are still errors here.
       "rules": {
         "unicorn/prefer-global-this": "off",
         "shadcn/no-unknown-classes": "off",
@@ -1144,11 +1152,9 @@
         "shadcn/no-inline-styles": "off",
         "better-tailwindcss/no-conflicting-classes": "off",
         "better-tailwindcss/no-duplicate-classes": "off",
-        "better-tailwindcss/no-restricted-classes": "off",
         "better-tailwindcss/no-deprecated-classes": "off",
         "better-tailwindcss/enforce-canonical-classes": "off",
         "eslint/no-shadow": "off",
-        "typescript/no-unsafe-type-assertion": "off",
         "react/memo-dependencies": "off",
         "react-hooks/exhaustive-deps": "off",
         "jsx-a11y/prefer-tag-over-role": "off",

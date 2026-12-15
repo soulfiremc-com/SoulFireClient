@@ -75,19 +75,19 @@ const ITEM_NAME = "SortableItem";
 const ITEM_HANDLE_NAME = "SortableItemHandle";
 const OVERLAY_NAME = "SortableOverlay";
 
-interface SortableRootContextValue<T> {
+interface SortableRootContextValue {
   id: string;
   items: UniqueIdentifier[];
   modifiers: NonNullable<DndContextProps["modifiers"]>;
-  strategy: NonNullable<SortableContextProps["strategy"]>;
+  /** Undefined for a mixed layout, where dnd-kit uses its default strategy. */
+  strategy: SortableContextProps["strategy"];
   activeId: UniqueIdentifier | null;
   setActiveId: (id: UniqueIdentifier | null) => void;
-  getItemValue: (item: T) => UniqueIdentifier;
   flatCursor: boolean;
 }
 
 const SortableRootContext =
-  React.createContext<SortableRootContextValue<unknown> | null>(null);
+  React.createContext<SortableRootContextValue | null>(null);
 
 function useSortableContext(consumerName: string) {
   const context = React.useContext(SortableRootContext);
@@ -166,14 +166,11 @@ function Sortable<T>(props: SortableProps<T>) {
 
   const getItemValue = React.useCallback(
     (item: T): UniqueIdentifier => {
-      if (typeof item === "object" && !getItemValueProp) {
-        throw new Error(
-          "`getItemValue` is required when using array of objects",
-        );
-      }
-      return getItemValueProp
-        ? getItemValueProp(item)
-        : (item as UniqueIdentifier);
+      if (getItemValueProp) return getItemValueProp(item);
+      if (typeof item === "string" || typeof item === "number") return item;
+      throw new Error(
+        "`getItemValue` is required unless the items are strings or numbers",
+      );
     },
     [getItemValueProp],
   );
@@ -276,7 +273,7 @@ function Sortable<T>(props: SortableProps<T>) {
     [orientation],
   );
 
-  const contextValue = React.useMemo(
+  const contextValue = React.useMemo<SortableRootContextValue>(
     () => ({
       id,
       items,
@@ -284,7 +281,6 @@ function Sortable<T>(props: SortableProps<T>) {
       strategy: strategy ?? config.strategy,
       activeId,
       setActiveId,
-      getItemValue,
       flatCursor,
     }),
     [
@@ -295,14 +291,13 @@ function Sortable<T>(props: SortableProps<T>) {
       config.modifiers,
       config.strategy,
       activeId,
-      getItemValue,
       flatCursor,
     ],
   );
 
   return (
     <SortableRootContext.Provider
-      value={contextValue as SortableRootContextValue<unknown>}
+      value={contextValue}
     >
       <DndContext
         collisionDetection={collisionDetection ?? config.collisionDetection}
@@ -355,11 +350,12 @@ function SortableContent(props: SortableContentProps) {
     ),
   });
 
+  const strategy = strategyProp ?? context.strategy;
   return (
     <SortableContentContext.Provider value>
       <SortableContext
         items={context.items}
-        strategy={strategyProp ?? context.strategy}
+        {...(strategy === undefined ? {} : { strategy })}
       >
         {content}
       </SortableContext>

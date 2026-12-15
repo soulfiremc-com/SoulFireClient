@@ -40,6 +40,15 @@ interface StoreState {
   generationKey: string;
 }
 
+const storeStateKeyMap: { [K in keyof StoreState]: K } = {
+  dataUrl: "dataUrl",
+  svgString: "svgString",
+  isGenerating: "isGenerating",
+  error: "error",
+  generationKey: "generationKey",
+};
+const storeStateKeys = Rec.values(storeStateKeyMap);
+
 interface Store {
   subscribe: (callback: () => void) => () => void;
   getState: () => StoreState;
@@ -140,7 +149,7 @@ function QRCode(props: QRCodeProps) {
       setStates: (updates) => {
         let hasChanged = false;
 
-        for (const key of Rec.keys<string, unknown>(updates) as (keyof StoreState)[]) {
+        for (const key of storeStateKeys) {
           const value = updates[key];
           if (value !== undefined && !Object.is(stateRef.current[key], value)) {
             Object.assign(stateRef.current, { [key]: value });

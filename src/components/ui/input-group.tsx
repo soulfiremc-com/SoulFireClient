@@ -65,7 +65,8 @@ function InputGroupAddon({
         className,
       )}
       onClick={(e) => {
-        if ((e.target as HTMLElement).closest("button")) {
+        // The target may be an icon inside a button, so check any element.
+        if (e.target instanceof Element && e.target.closest("button")) {
           return;
         }
         e.currentTarget.parentElement?.querySelector("input")?.focus();
