@@ -5,6 +5,7 @@ import { delimiter, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { Config, Effect, Schema, Record as Rec } from "effect";
+import { effectTest } from "../src/tests/effect-test.ts";
 
 // Counts the exceptions to the shadcn lint rules. Each count may only go down.
 // When you remove an exception, lower its baseline here in the same change.
@@ -56,31 +57,35 @@ const configSchema = Schema.Struct({
   }).pipe(Schema.Array, Schema.optional),
 });
 type OxlintConfig = typeof configSchema.Type;
-const decodeConfig = Schema.decodeUnknownSync(configSchema);
-const decodeRuleSetting = Schema.decodeUnknownSync(ruleSettingSchema);
+const decodeConfig = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(configSchema),
+);
+const decodeRuleSetting = Schema.decodeUnknownEffect(ruleSettingSchema);
+const noOptions: RuleOptions = {};
 
 const project = fileURLToPath(new URL("../", import.meta.url));
 // Oxlint runs with the project's tools first on the inherited PATH.
 const inheritedPath = Config.String("PATH").pipe(Config.withDefault(""));
 
-function resolvedConfig(): OxlintConfig {
+const resolvedConfig = Effect.gen(function* () {
+  const inherited = yield* inheritedPath;
   const result = spawnSync("oxlint", ["--print-config"], {
     cwd: project,
     encoding: "utf8",
     env: {
       ...process.env,
-      PATH: `${join(project, "node_modules/.bin")}${delimiter}${Effect.runSync(inheritedPath)}`,
+      PATH: `${join(project, "node_modules/.bin")}${delimiter}${inherited}`,
     },
   });
   assert.equal(result.status, 0, result.stderr);
-  return decodeConfig(JSON.parse(result.stdout));
-}
+  return yield* decodeConfig(result.stdout);
+});
 
-function optionsOf(value: unknown): RuleOptions {
-  if (value === undefined) return {};
-  const setting = decodeRuleSetting(value);
-  return typeof setting === "string" ? {} : (setting[1] ?? {});
-}
+const optionsOf = Effect.fn("optionsOf")(function* (value: unknown) {
+  if (value === undefined) return noOptions;
+  const setting = yield* decodeRuleSetting(value);
+  return typeof setting === "string" ? noOptions : (setting[1] ?? noOptions);
+});
 
 // The shadcn rules cannot see classes inside CSS `@apply`, so count those here.
 const palette =
@@ -121,7 +126,7 @@ function readCss(directory: string): string[] {
   });
 }
 
-function measure(config: OxlintConfig): typeof baseline {
+const measure = Effect.fn("measure")(function* (config: OxlintConfig) {
   const overrides = (config.overrides ?? []).map((override) => ({
     files: override.files,
     shadcnRules: Rec.toEntries(override.rules ?? {}).filter(([name]) =>
@@ -129,20 +134,30 @@ function measure(config: OxlintConfig): typeof baseline {
     ),
   }));
   const relaxing = overrides.filter((o) => o.shadcnRules.length > 0);
-  const inlineStyleLists = [
-    optionsOf(config.rules["shadcn/no-inline-styles"]),
-    ...relaxing.flatMap((o) =>
-      o.shadcnRules
-        .filter(([name]) => name === "shadcn/no-inline-styles")
-        .map(([, setting]) => optionsOf(setting)),
-    ),
-  ];
-  const contracts =
-    optionsOf(config.rules["shadcn/no-restyle"]).contracts ?? [];
+  const inlineStyleLists = yield* Effect.forEach(
+    [
+      config.rules["shadcn/no-inline-styles"],
+      ...relaxing.flatMap((o) =>
+        o.shadcnRules
+          .filter(([name]) => name === "shadcn/no-inline-styles")
+          .map(([, setting]) => setting),
+      ),
+    ],
+    optionsOf,
+    { concurrency: 1 },
+  );
+  const restyle = yield* optionsOf(config.rules["shadcn/no-restyle"]);
+  const arbitraryValues = yield* optionsOf(
+    config.rules["shadcn/no-arbitrary-values"],
+  );
+  const unknownClasses = yield* optionsOf(
+    config.rules["shadcn/no-unknown-classes"],
+  );
+  const contracts = restyle.contracts ?? [];
   const contractEntries = contracts.flatMap((c) =>
     (c.allow ?? []).filter((entry) => entry !== "layout"),
   );
-  return {
+  const measured: typeof baseline = {
     shadcnOverrideFiles: new Set(relaxing.flatMap((o) => o.files)).size,
     shadcnOverrideRules: relaxing.reduce(
       (sum, o) => sum + o.shadcnRules.length,
@@ -157,41 +172,53 @@ function measure(config: OxlintConfig): typeof baseline {
     restyleContractCategories: contractEntries.filter((entry) =>
       categories.has(entry),
     ).length,
-    arbitraryValueAllowEntries: (
-      optionsOf(config.rules["shadcn/no-arbitrary-values"]).allow ?? []
-    ).filter((entry) => entry !== "layout").length,
-    unknownClassAllowEntries:
-      optionsOf(config.rules["shadcn/no-unknown-classes"]).allow?.length ?? 0,
+    arbitraryValueAllowEntries: (arbitraryValues.allow ?? []).filter(
+      (entry) => entry !== "layout",
+    ).length,
+    unknownClassAllowEntries: unknownClasses.allow?.length ?? 0,
     ...measureApply(readCss(join(project, "src")).join("\n")),
   };
-}
-
-test("shadcn lint exceptions do not grow", () => {
-  const actual = measure(resolvedConfig());
-  const changes = Rec.toEntries(baseline).flatMap(([key, expected]) => {
-    const value = Rec.toEntries(actual).find(([name]) => name === key)?.[1];
-    if (value === undefined) return [`${key} has no measurement.`];
-    if (value > expected) {
-      return [
-        `${key} grew from ${expected} to ${value}. Fix the code instead.`,
-      ];
-    }
-    if (value < expected) {
-      return [`${key} fell to ${value}. Lower its baseline from ${expected}.`];
-    }
-    return [];
-  });
-  assert.deepEqual(changes, []);
+  return measured;
 });
 
-test("every restyle contract rejects arbitrary variants", () => {
-  const options = optionsOf(resolvedConfig().rules["shadcn/no-restyle"]);
-  assert.deepEqual(options.deny, requiredDeny);
-  const ownDeny = (options.contracts ?? [])
-    .filter((c) => c.deny !== undefined)
-    .map((c) => c.pattern);
-  assert.deepEqual(ownDeny, [], "These contracts replace the shared deny list");
-});
+effectTest("shadcn lint exceptions do not grow", () =>
+  Effect.gen(function* () {
+    const config = yield* resolvedConfig;
+    const actual = yield* measure(config);
+    const changes = Rec.toEntries(baseline).flatMap(([key, expected]) => {
+      const value = Rec.toEntries(actual).find(([name]) => name === key)?.[1];
+      if (value === undefined) return [`${key} has no measurement.`];
+      if (value > expected) {
+        return [
+          `${key} grew from ${expected} to ${value}. Fix the code instead.`,
+        ];
+      }
+      if (value < expected) {
+        return [
+          `${key} fell to ${value}. Lower its baseline from ${expected}.`,
+        ];
+      }
+      return [];
+    });
+    assert.deepEqual(changes, []);
+  }),
+);
+
+effectTest("every restyle contract rejects arbitrary variants", () =>
+  Effect.gen(function* () {
+    const config = yield* resolvedConfig;
+    const options = yield* optionsOf(config.rules["shadcn/no-restyle"]);
+    assert.deepEqual(options.deny, requiredDeny);
+    const ownDeny = (options.contracts ?? [])
+      .filter((c) => c.deny !== undefined)
+      .map((c) => c.pattern);
+    assert.deepEqual(
+      ownDeny,
+      [],
+      "These contracts replace the shared deny list",
+    );
+  }),
+);
 
 test("@apply counts arbitrary values and raw palette colors", () => {
   assert.deepEqual(

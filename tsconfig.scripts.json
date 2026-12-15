@@ -3,7 +3,8 @@
   "compilerOptions": {
     // Node runs these files with type stripping, which needs erasable syntax.
     "erasableSyntaxOnly": true,
-    "types": ["node"]
+    // Script tests that Bun runs import effectTest, which uses bun:test.
+    "types": ["bun-types/test", "node"]
   },
   "include": ["scripts", "electron/*.test.ts"],
   "exclude": []

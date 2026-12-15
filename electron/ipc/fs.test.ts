@@ -11,25 +11,36 @@ import type { HandleIpc } from "./handle";
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members the handlers use
 const sender = { webContents: { id: 1 } } as unknown as BrowserWindow;
 
+const decodePaths = Schema.decodeUnknownEffect(
+  Schema.Struct({ paths: Schema.Array(Schema.String) }),
+);
+
 function setup(nodePath: Path.Path, root: string) {
-  const handlers = new Map<string, (rawArgs: unknown[]) => unknown>();
+  const handlers = new Map<
+    string,
+    (rawArgs: unknown[]) => Effect.Effect<unknown, Schema.SchemaError>
+  >();
   const handleIpc: HandleIpc = (channel, args, handler) => {
-    const decode = Schema.decodeUnknownSync(args);
-    handlers.set(channel, (rawArgs) => handler(sender, ...decode(rawArgs)));
+    const decode = Schema.decodeUnknownEffect(args);
+    handlers.set(channel, (rawArgs) =>
+      decode(rawArgs).pipe(
+        Effect.flatMap((decoded) =>
+          Effect.promise(() => Promise.resolve(handler(sender, ...decoded))),
+        ),
+      ),
+    );
   };
-  const sent: { channel: string; paths: string[] }[] = [];
+  // The page receives these payloads. The test decodes them when it checks them.
+  const sent: { channel: string; payload: unknown }[] = [];
   const fsIpc = createFsIpc(
     new PathAccess(nodePath, () => [root]),
     (channel, payload) => {
-      const { paths } = Schema.decodeUnknownSync(
-        Schema.Struct({ paths: Schema.Array(Schema.String) }),
-      )(payload);
-      sent.push({ channel, paths: [...paths] });
+      sent.push({ channel, payload });
     },
   );
   fsIpc.register(handleIpc);
   const invoke = (channel: string, ...rawArgs: unknown[]) =>
-    Effect.promise(() => Promise.resolve(handlers.get(channel)?.(rawArgs)));
+    Effect.suspend(() => handlers.get(channel)?.(rawArgs) ?? Effect.undefined);
   return { fsIpc, invoke, sent };
 }
 
@@ -68,10 +79,17 @@ effectTest(
       yield* fs.writeFileString(second, "2");
       yield* waitFor(() => sent.length > 0);
       yield* Effect.sleep("300 millis");
-      assert.deepEqual(
-        sent.map(({ channel, paths }) => [channel, paths.toSorted()]),
-        [[`fs:watch:${String(watchId)}`, [first, second]]],
+      const batches = yield* Effect.forEach(
+        sent,
+        ({ channel, payload }) =>
+          decodePaths(payload).pipe(
+            Effect.map(({ paths }) => [channel, paths.toSorted()]),
+          ),
+        { concurrency: 1 },
       );
+      assert.deepEqual(batches, [
+        [`fs:watch:${String(watchId)}`, [first, second]],
+      ]);
 
       fsIpc.cleanupForContents(1);
       sent.length = 0;

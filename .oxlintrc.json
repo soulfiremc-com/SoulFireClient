@@ -1431,14 +1431,6 @@
           }
         ]
       }
-    },
-    {
-      "files": ["**/*.test.{ts,tsx}"],
-      "rules": {
-        // Tests build fixtures and await callbacks directly, outside Effect programs.
-        "effecttsgo/schema-sync": "off",
-        "effecttsgo/new-promise": "off"
-      }
     }
   ],
   "settings": {
