@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { create } from "@bufbuild/protobuf";
 import { PovFrameSchema } from "@/generated/soulfire/pov_pb";
+import { denyBrowserAccess } from "@/tests/blocked-storage";
 import { PovPresenter } from "./pov-presenter";
 
 test("paced presentation keeps only the newest frame and closes replaced frames", () => {
@@ -9,6 +10,7 @@ test("paced presentation keeps only the newest frame and closes replaced frames"
   let closes = 0;
   let clones = 0;
   let draws = 0;
+  let denyDrawing = false;
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
   const frame = {
     clone() {
@@ -22,6 +24,7 @@ test("paced presentation keeps only the newest frame and closes replaced frames"
   } as unknown as VideoFrame;
   const presenter = new PovPresenter(
     (_frame, metadata) => {
+      if (denyDrawing) denyBrowserAccess();
       draws++;
       assert.equal(metadata.sequence, 2n);
     },
@@ -46,4 +49,11 @@ test("paced presentation keeps only the newest frame and closes replaced frames"
   presenter.reset();
   assert.equal(closes, 3);
   assert.equal(scheduled, undefined);
+
+  denyDrawing = true;
+  presenter.present(frame, create(PovFrameSchema));
+  assert.throws(() => scheduled?.(0), { name: "SecurityError" });
+  assert.equal(closes, 4, "Close the queued clone even if drawing fails");
+  presenter.reset();
+  assert.equal(closes, 4, "Reset must not close the failed frame twice");
 });

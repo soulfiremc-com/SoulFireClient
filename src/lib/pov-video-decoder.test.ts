@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { create } from "@bufbuild/protobuf";
 import { PovFrameSchema } from "@/generated/soulfire/pov_pb";
 import { Effect } from "effect";
+import { denyBrowserAccess } from "@/tests/blocked-storage";
 import { PovVideoDecoder } from "./pov-video-decoder";
 import { effectTest, runTestPromise } from "@/tests/effect-test";
 
@@ -72,10 +73,12 @@ effectTest(
       });
       let requestedKeys = 0;
       let displayed = 0;
+      let denyOutput = false;
       let closedFrames = 0;
       const errors: Error[] = [];
       const decoder = new PovVideoDecoder(
         () => {
+          if (denyOutput) denyBrowserAccess();
           displayed++;
         },
         () => {
@@ -109,13 +112,15 @@ effectTest(
         "Discard dependent frames until a fresh keyframe",
       );
       decoder.accept(chunk(3, true));
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
-      decoders[0].callbacks.output({
-        timestamp: 3 * 16_667,
-        close() {
-          closedFrames++;
-        },
-      } as VideoFrame);
+      const frame = (sequence: number) =>
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
+        ({
+          timestamp: sequence * 16_667,
+          close() {
+            closedFrames++;
+          },
+        }) as VideoFrame;
+      decoders[0].callbacks.output(frame(3));
       assert.equal(displayed, 1);
       assert.equal(closedFrames, 1);
       const keysBeforeBacklog = requestedKeys;
@@ -143,13 +148,7 @@ effectTest(
         1,
         "Resume at the next keyframe",
       );
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double implements only the members this test uses
-      decoders[0].callbacks.output({
-        timestamp: 4 * 16_667,
-        close() {
-          closedFrames++;
-        },
-      } as VideoFrame);
+      decoders[0].callbacks.output(frame(4));
       assert.equal(displayed, 1, "Never display stale output after reset");
       assert.equal(closedFrames, 2);
       const keysBeforeGap = requestedKeys;
@@ -190,6 +189,27 @@ effectTest(
         1,
         "Configure a new decoder at once after a reconnect",
       );
+      const reconnected = decoders[1];
+      assert.ok(reconnected);
+      // The old decoder can finish late with a timestamp that the new one reused.
+      decoders[0].callbacks.output(frame(1));
+      assert.equal(closedFrames, 3, "Close output from an earlier connection");
+      assert.equal(displayed, 1);
+      assert.equal(decoder.stats.pending, 1);
+
+      denyOutput = true;
+      assert.throws(
+        () => {
+          reconnected.callbacks.output(frame(1));
+        },
+        { name: "SecurityError" },
+      );
+      assert.equal(
+        closedFrames,
+        4,
+        "Close the decoded frame on output failure",
+      );
+      assert.equal(decoder.stats.pending, 0);
       assert.deepEqual(errors, []);
     }),
 );

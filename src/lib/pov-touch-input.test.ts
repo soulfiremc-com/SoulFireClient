@@ -88,13 +88,17 @@ test("a GUI click stays pressed until the last canvas finger lifts", () => {
   assert.equal(canvas.move(2, 1, 1), null);
 });
 
+const failingCapture = (cause: Error) => ({
+  setPointerCapture() {
+    // oxlint-disable-next-line effect-native/no-throw -- Simulate an exception from the synchronous pointer capture API.
+    throw cause;
+  },
+});
+
 test("pointer capture failures do not break touch input", () => {
-  const ended = {
-    setPointerCapture: () => {
-      // oxlint-disable-next-line effect-native/no-throw -- Simulate an exception from the synchronous pointer capture API.
-      throw new DOMException("pointer ended", "InvalidStateError");
-    },
-  };
+  const ended = failingCapture(
+    new DOMException("pointer ended", "InvalidStateError"),
+  );
   assert.equal(tryCapturePointer(ended, 1), false);
   let captured: number | null = null;
   const active = {
@@ -104,11 +108,10 @@ test("pointer capture failures do not break touch input", () => {
   };
   assert.equal(tryCapturePointer(active, 7), true);
   assert.equal(captured, 7);
-  const broken = {
-    setPointerCapture: () => {
-      // oxlint-disable-next-line effect-native/no-throw -- Simulate an exception from the synchronous pointer capture API.
-      throw new TypeError("unexpected");
-    },
-  };
-  assert.throws(() => tryCapturePointer(broken, 1), TypeError);
+  const unexpected = new TypeError("unexpected");
+  const broken = failingCapture(unexpected);
+  assert.throws(
+    () => tryCapturePointer(broken, 1),
+    (error: unknown) => error === unexpected,
+  );
 });
