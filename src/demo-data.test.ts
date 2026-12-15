@@ -23,7 +23,7 @@ import {
   SCRIPT_TEMPLATES,
 } from "./lib/script-templates.ts";
 
-import { Number as Num, Record as Rec } from "effect";
+import { DateTime, Number as Num, Record as Rec } from "effect";
 
 const catalogs = [
   { pages: demoInstanceSettings, definitions: demoInstanceSettingsDefinitions },
@@ -191,7 +191,7 @@ test("demo script nodes have a category and a Lucide icon", () => {
 });
 
 test("demo feed shows only the requested bot and preserves event order", () => {
-  const now = Date.now();
+  const now = DateTime.toEpochMillis(DateTime.nowUnsafe());
   const events = demoFeed(now);
   assert.ok(events.some((entry) => entry.kind === "chat"));
   assert.ok(events.some((entry) => entry.kind === "lifecycle"));

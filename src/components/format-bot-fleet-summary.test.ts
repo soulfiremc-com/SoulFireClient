@@ -3,12 +3,13 @@ import { test } from "node:test";
 import { create } from "@bufbuild/protobuf";
 import type { TFunction } from "i18next";
 import { BotFleetSummarySchema } from "@/generated/soulfire/bot_pb";
+import { stringifyJson } from "@/lib/json.ts";
 import { formatBotFleetSummary } from "./format-bot-fleet-summary.ts";
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test only needs the key and options the formatter passes
 const t = ((key: string, options?: object) =>
   options
-    ? `${key} ${JSON.stringify(options)}`
+    ? `${key} ${stringifyJson(options)}`
     : key) as unknown as TFunction<"common">;
 
 test("a project without bots says so instead of listing zero counts", () => {

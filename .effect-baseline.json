@@ -31,11 +31,6 @@
   "scripts/translation-keys.test.ts#node-builtin-import": 2,
   "scripts/translation-keys.test.ts#runtime-execution": 1,
   "scripts/ui-lint-ratchet.test.ts#node-builtin-import": 3,
-  "src/components/format-bot-fleet-summary.test.ts#global-json": 1,
-  "src/components/instance-overview/live-feed-buffer.test.ts#global-date": 2,
-  "src/demo-data.test.ts#global-date": 1,
-  "src/hooks/use-delayed-call.test.ts#async-function": 1,
-  "src/hooks/use-delayed-call.test.ts#runtime-execution": 1,
   "src/lib/bot-status-query.test.ts#async-function": 2,
   "src/lib/command-completion-request.test.ts#async-function": 3,
   "src/lib/command-completion-request.test.ts#runtime-execution": 1,
@@ -108,6 +103,5 @@
   "src/lib/terminal-output.test.ts#global-date": 1,
   "src/lib/user-stats.test.ts#global-date": 4,
   "src/lib/web-rpc.test.ts#global-json": 2,
-  "src/routes/_dashboard/user/-admin.test.ts#async-function": 2,
   "src/stores/script-editor-store.test.ts#crypto-random-uuid": 2
 }

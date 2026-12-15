@@ -1450,10 +1450,6 @@
         "scripts/prepare-crowdin-upload.test.ts",
         "scripts/translation-keys.test.ts",
         "scripts/ui-lint-ratchet.test.ts",
-        "src/components/format-bot-fleet-summary.test.ts",
-        "src/components/instance-overview/live-feed-buffer.test.ts",
-        "src/demo-data.test.ts",
-        "src/hooks/use-delayed-call.test.ts",
         "src/lib/bot-status-query.test.ts",
         "src/lib/command-completion-request.test.ts",
         "src/lib/command-palette-index.test.ts",
@@ -1503,7 +1499,6 @@
         "src/lib/terminal-output.test.ts",
         "src/lib/user-stats.test.ts",
         "src/lib/web-rpc.test.ts",
-        "src/routes/_dashboard/user/-admin.test.ts",
         "src/stores/script-editor-store.test.ts"
       ],
       "rules": {

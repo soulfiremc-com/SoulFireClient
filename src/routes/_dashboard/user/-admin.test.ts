@@ -1,6 +1,8 @@
-import { expect, mock, test } from "bun:test";
+import { expect, mock } from "bun:test";
 import { QueryClient } from "@tanstack/react-query";
+import { Effect } from "effect";
 import { queryKeys } from "@/lib/query-keys.ts";
+import { effectTest, runTestPromise } from "@/tests/effect-test";
 
 // i18n.ts and posthog.ts need Vite build-time globals. These match the mocks
 // in the other tests, because bun keeps module mocks for the whole process.
@@ -24,26 +26,33 @@ const demoBrowser = {
   },
 };
 
-test("an aborted admin load leaves the server info fetch to the next load", async () => {
-  const previous = {
-    document: globalThis.document,
-    localStorage: globalThis.localStorage,
-  };
-  Object.assign(globalThis, demoBrowser);
-  try {
-    await expectServerInfoSurvivesAbort();
-  } finally {
-    Object.assign(globalThis, previous);
-  }
-});
+effectTest(
+  "an aborted admin load leaves the server info fetch to the next load",
+  () =>
+    Effect.acquireUseRelease(
+      Effect.sync(() => {
+        const previous = {
+          document: globalThis.document,
+          localStorage: globalThis.localStorage,
+        };
+        Object.assign(globalThis, demoBrowser);
+        return previous;
+      }),
+      expectServerInfoSurvivesAbort,
+      (previous) =>
+        Effect.sync(() => {
+          Object.assign(globalThis, previous);
+        }),
+    ),
+);
 
-async function expectServerInfoSurvivesAbort() {
+function expectServerInfoSurvivesAbort() {
   const queryClient = new QueryClient();
   // A navigation that supersedes the first one still waits on this fetch,
   // as the admin settings loader does. The response arrives after the abort.
   const serverInfo = queryClient.ensureQueryData({
     queryKey: queryKeys.serverInfo(),
-    queryFn: () => Promise.resolve().then(() => "server info"),
+    queryFn: () => runTestPromise(Effect.succeed("server info")),
   });
 
   const abortController = new AbortController();
@@ -54,5 +63,8 @@ async function expectServerInfoSurvivesAbort() {
   // The router aborts a match's load when a newer navigation starts.
   abortController.abort();
 
-  expect(await serverInfo).toBe("server info");
+  return Effect.gen(function* () {
+    const info = yield* Effect.promise(() => serverInfo);
+    expect(info).toBe("server info");
+  });
 }
