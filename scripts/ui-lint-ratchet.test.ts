@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { Schema, Record as Rec } from "effect";
+import { Config, Effect, Schema, Record as Rec } from "effect";
 
 // Counts the exceptions to the shadcn lint rules. Each count may only go down.
 // When you remove an exception, lower its baseline here in the same change.
@@ -60,6 +60,8 @@ const decodeConfig = Schema.decodeUnknownSync(configSchema);
 const decodeRuleSetting = Schema.decodeUnknownSync(ruleSettingSchema);
 
 const project = fileURLToPath(new URL("../", import.meta.url));
+// Oxlint runs with the project's tools first on the inherited PATH.
+const inheritedPath = Config.String("PATH").pipe(Config.withDefault(""));
 
 function resolvedConfig(): OxlintConfig {
   const result = spawnSync("oxlint", ["--print-config"], {
@@ -67,7 +69,7 @@ function resolvedConfig(): OxlintConfig {
     encoding: "utf8",
     env: {
       ...process.env,
-      PATH: `${join(project, "node_modules/.bin")}${delimiter}${process.env["PATH"]}`,
+      PATH: `${join(project, "node_modules/.bin")}${delimiter}${Effect.runSync(inheritedPath)}`,
     },
   });
   assert.equal(result.status, 0, result.stderr);

@@ -14,7 +14,7 @@ const schema = createInstanceNameSchema({
 
 test("instance names support the database boundaries, Unicode and punctuation", () => {
   for (const name of ["x", "x".repeat(32), "Farm - A_1", "日本語 Farm"]) {
-    assert.equal(Schema.decodeSync(schema)(name), name);
+    assert.deepEqual(Schema.decodeResult(schema)(name), Result.succeed(name));
   }
   assert.equal(
     Result.isSuccess(Schema.decodeResult(schema)("x".repeat(33))),
@@ -23,9 +23,9 @@ test("instance names support the database boundaries, Unicode and punctuation", 
 });
 
 test("pasted outer whitespace is normalized before validating instance names", () => {
-  assert.equal(
-    Schema.decodeSync(schema)(" \u00A0Farm - A_1\uFEFF "),
-    "Farm - A_1",
+  assert.deepEqual(
+    Schema.decodeResult(schema)(" \u00A0Farm - A_1\uFEFF "),
+    Result.succeed("Farm - A_1"),
   );
   for (const name of ["", "   ", "\u00A0\uFEFF"]) {
     assert.equal(Result.isSuccess(Schema.decodeResult(schema)(name)), false);
@@ -59,7 +59,10 @@ test("duplicate names stay within the limit without splitting Unicode characters
     "   ",
   ]) {
     const duplicate = getDuplicateInstanceName(name);
-    assert.equal(Schema.decodeSync(schema)(duplicate), duplicate);
+    assert.deepEqual(
+      Schema.decodeResult(schema)(duplicate),
+      Result.succeed(duplicate),
+    );
     assert.equal(
       new TextDecoder().decode(new TextEncoder().encode(duplicate)),
       duplicate,

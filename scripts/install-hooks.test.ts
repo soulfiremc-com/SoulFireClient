@@ -13,12 +13,15 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test, { type TestContext } from "node:test";
+import { Config, Effect } from "effect";
 
 const project = fileURLToPath(new URL("../", import.meta.url));
 const installer = join(project, "scripts/install-hooks.ts");
+// The child processes get this environment with the project's tools first on PATH.
+const inheritedPath = Config.String("PATH").pipe(Config.withDefault(""));
 const env = {
   ...process.env,
-  PATH: `${join(project, "node_modules/.bin")}${delimiter}${process.env["PATH"]}`,
+  PATH: `${join(project, "node_modules/.bin")}${delimiter}${Effect.runSync(inheritedPath)}`,
 };
 // Each test runs Git, the installer, and Lefthook in child processes. Bun's
 // default 5 second test timeout is too short for them on a busy machine.

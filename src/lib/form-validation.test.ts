@@ -1,6 +1,6 @@
 import { beforeAll, expect, test } from "bun:test";
 import { FieldApi, FormApi } from "@tanstack/react-form";
-import { Schema } from "effect";
+import { Result, Schema } from "effect";
 import { changeLanguage, init } from "i18next";
 import en from "../../locales/en-US/validation.json";
 import de from "../../locales/de-DE/validation.json";
@@ -104,7 +104,9 @@ test("decoded submissions retain trimming and existing JWT header acceptance", a
     max: "max",
     singleLine: "single line",
   });
-  expect(Schema.decodeSync(instance)("  Farm  ")).toBe("Farm");
+  expect(Schema.decodeResult(instance)("  Farm  ")).toEqual(
+    Result.succeed("Farm"),
+  );
   const username = createUsernameSchema({
     min: "minimum",
     max: "maximum",

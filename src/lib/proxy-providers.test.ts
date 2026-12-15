@@ -25,7 +25,7 @@ import {
   type ProviderRequest,
 } from "./provider-request-policy.ts";
 
-const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
+const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 /** Runs an effect that must fail with a provider error of the given reason. */
 const expectReason = <A, E>(
@@ -43,7 +43,7 @@ const expectReason = <A, E>(
     ),
   );
 
-const decodeOrderBody = Schema.decodeUnknownSync(
+const decodeOrderBody = Schema.decodeUnknownEffect(
   Schema.fromJsonString(
     Schema.Struct({
       coupon: Schema.String,
@@ -316,11 +316,11 @@ effectTest(
   "Decodo handles its JSON-encoded array response and does not pretend HTTP endpoints are SOCKS5",
   () =>
     Effect.gen(function* () {
-      const { fetcher, requests } = mock([
-        encodeJson(
-          encodeJson(["http://user-session-1:password@gate.decodo.com:10000"]),
-        ),
+      const proxies = yield* encodeJson([
+        "http://user-session-1:password@gate.decodo.com:10000",
       ]);
+      const response = yield* encodeJson(proxies);
+      const { fetcher, requests } = mock([response]);
       const result = yield* withProviderFetch(
         loadProviderProxies("decodo", {
           ...values,
@@ -475,7 +475,7 @@ effectTest(
       assert.equal(id, "order-456");
       assert.equal(requests.length, 3);
       for (const request of requests) {
-        const body = decodeOrderBody(
+        const body = yield* decodeOrderBody(
           assertDefined(request.body, "No request body"),
         );
         assert.equal(body.coupon, "SOULFIREMC");
@@ -497,11 +497,10 @@ effectTest(
         quoteSellerOrder(values.apiKey, { ...order, coupon: "" }),
         fetcher,
       );
-      assert.equal(
-        decodeOrderBody(assertDefined(requests[0]?.body, "No request body"))
-          .coupon,
-        "",
+      const body = yield* decodeOrderBody(
+        assertDefined(requests[0]?.body, "No request body"),
       );
+      assert.equal(body.coupon, "");
       assert.ok(
         requests.every((request) => request.url.endsWith("/order/calc")),
       );

@@ -34,7 +34,7 @@ import {
   type ProviderResponse,
 } from "./provider-request-policy.ts";
 
-const parseJson = Schema.decodeUnknownSync(
+const parseJson = Schema.decodeUnknownEffect(
   Schema.fromJsonString(Schema.Unknown),
 );
 
@@ -196,7 +196,8 @@ effectTest("quotes send the SoulFire referral code", () =>
       fetcher,
     );
     assert.equal(result.total_minor, 6000);
-    assert.deepEqual(parseJson(requests.at(0)?.body ?? ""), {
+    const body = yield* parseJson(requests.at(0)?.body ?? "");
+    assert.deepEqual(body, {
       product_id: "regular-unbanned",
       quantity: 10,
       referral_code: ALTSMC_REFERRAL_CODE,
@@ -266,7 +267,8 @@ effectTest(
         requests.at(0)?.headers?.["Idempotency-Key"],
         "00000000-0000-4000-8000-000000000000",
       );
-      assert.deepEqual(parseJson(requests.at(0)?.body ?? ""), {
+      const body = yield* parseJson(requests.at(0)?.body ?? "");
+      assert.deepEqual(body, {
         quote_id: "qt_1",
         expected_total_minor: 6000,
         client_reference: "soulfire-00000000-0000-4000-8000-000000000000",

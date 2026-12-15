@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { create, equals } from "@bufbuild/protobuf";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
+import { effectTest } from "@/tests/effect-test";
 import {
   MinecraftAccountProto_AccountTypeProto,
   MinecraftAccountProtoSchema,
@@ -16,7 +17,8 @@ import {
 } from "@/lib/types";
 import { parseProfileFile, serializeProfileFile } from "./profile-file";
 
-const decodeJson = Schema.decodeUnknownSync(
+const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
+const decodeJson = Schema.decodeUnknownEffect(
   Schema.fromJsonString(Schema.MutableJson),
 );
 
@@ -95,46 +97,65 @@ function profile(expireTimeMs: bigint): ProfileRoot {
   };
 }
 
-test("profile files preserve exact token expiries and the complete configuration", () => {
-  for (const expiry of [0n, 1_700_000_000_123n, 9_223_372_036_854_775_807n]) {
-    const original = profile(expiry);
-    const text = serializeProfileFile(original);
-    assert.equal(
-      firstAccountToken(decodeJson(text))["expireTimeMs"],
-      expiry.toString(),
-    );
-    const imported = parseProfileFile(text);
-    assert.deepEqual(imported, original);
-    assert.ok(
-      equals(
-        InstanceConfigSchema,
-        convertToInstanceProto(imported),
-        convertToInstanceProto(original),
-      ),
-    );
-  }
-});
+effectTest(
+  "profile files preserve exact token expiries and the complete configuration",
+  () =>
+    Effect.gen(function* () {
+      for (const expiry of [
+        0n,
+        1_700_000_000_123n,
+        9_223_372_036_854_775_807n,
+      ]) {
+        const original = profile(expiry);
+        const text = serializeProfileFile(original);
+        const json = yield* decodeJson(text);
+        assert.equal(
+          firstAccountToken(json)["expireTimeMs"],
+          expiry.toString(),
+        );
+        const imported = parseProfileFile(text);
+        assert.deepEqual(imported, original);
+        assert.ok(
+          equals(
+            InstanceConfigSchema,
+            convertToInstanceProto(imported),
+            convertToInstanceProto(original),
+          ),
+        );
+      }
+    }),
+);
 
-test("existing profile files and numeric token expiries remain importable", () => {
-  const legacy = profile(0n);
-  legacy.accounts.shift();
-  assert.deepEqual(parseProfileFile(JSON.stringify(legacy)), legacy);
+effectTest(
+  "existing profile files and numeric token expiries remain importable",
+  () =>
+    Effect.gen(function* () {
+      const legacy = profile(0n);
+      legacy.accounts.shift();
+      const legacyText = yield* encodeJson(legacy);
+      assert.deepEqual(parseProfileFile(legacyText), legacy);
 
-  const numericExpiry = decodeJson(serializeProfileFile(profile(123n)));
-  firstAccountToken(numericExpiry)["expireTimeMs"] = 123;
-  assert.deepEqual(
-    parseProfileFile(JSON.stringify(numericExpiry)),
-    profile(123n),
-  );
-});
+      const numericExpiry = yield* decodeJson(
+        serializeProfileFile(profile(123n)),
+      );
+      firstAccountToken(numericExpiry)["expireTimeMs"] = 123;
+      const numericText = yield* encodeJson(numericExpiry);
+      assert.deepEqual(parseProfileFile(numericText), profile(123n));
+    }),
+);
 
-test("invalid token expiries fail before a profile can be submitted", () => {
-  for (const expiry of ["not-a-number", "1.5", "9223372036854775808"]) {
-    const invalid = decodeJson(serializeProfileFile(profile(0n)));
-    firstAccountToken(invalid)["expireTimeMs"] = expiry;
-    assert.throws(() => parseProfileFile(JSON.stringify(invalid)));
-  }
-});
+effectTest(
+  "invalid token expiries fail before a profile can be submitted",
+  () =>
+    Effect.gen(function* () {
+      for (const expiry of ["not-a-number", "1.5", "9223372036854775808"]) {
+        const invalid = yield* decodeJson(serializeProfileFile(profile(0n)));
+        firstAccountToken(invalid)["expireTimeMs"] = expiry;
+        const invalidText = yield* encodeJson(invalid);
+        assert.throws(() => parseProfileFile(invalidText));
+      }
+    }),
+);
 
 test("configuration export retains credentials and account metadata, but omits project metadata", () => {
   const source = convertToInstanceProto(profile(123n));

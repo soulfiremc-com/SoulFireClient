@@ -21,7 +21,7 @@ import {
   type ProviderFetch,
 } from "./provider-request.ts";
 
-const parseJson = Schema.decodeUnknownSync(
+const parseJson = Schema.decodeUnknownEffect(
   Schema.fromJsonString(Schema.Unknown),
 );
 
@@ -116,7 +116,8 @@ effectTest(
         purchase.url,
         "https://api.fernan.club/api/v1/store/purchase",
       );
-      assert.deepEqual(parseJson(purchase.body), {
+      const body = yield* parseJson(purchase.body);
+      assert.deepEqual(body, {
         product_id: 1,
         amount: 2,
         referral_code: "SOULFIRE",
@@ -132,7 +133,8 @@ effectTest("Fernan omits a removed referral code", () =>
       purchaseFernanAccounts("key", product, 1, 100, ""),
       fetcher,
     );
-    assert.deepEqual(parseJson(requests.at(-1)?.body ?? ""), {
+    const body = yield* parseJson(requests.at(-1)?.body ?? "");
+    assert.deepEqual(body, {
       product_id: 1,
       amount: 1,
     });
