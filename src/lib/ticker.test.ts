@@ -1,84 +1,75 @@
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, test } from "node:test";
-import { jest } from "bun:test";
+import { Effect } from "effect";
 import { subscribeToTicker } from "./ticker.ts";
+import { effectTest } from "@/tests/effect-test";
 
-// Fake time makes each wait cover an exact number of intervals.
-beforeEach(() => {
-  jest.useFakeTimers();
-});
+// The ticker runs on the app runtime's clock, so the tests wait in real time.
+const delay = (ms: number) => Effect.sleep(ms);
 
-afterEach(() => {
-  jest.useRealTimers();
-});
+/** Subscribes for the rest of the test. The returned function stops early. */
+const subscribe = (intervalMs: number, listener: () => void) =>
+  Effect.acquireRelease(
+    Effect.sync(() => subscribeToTicker(intervalMs, listener)),
+    (stop) => Effect.sync(stop),
+  );
 
-const delay = (ms: number) => {
-  jest.advanceTimersByTime(ms);
-};
-
-test("subscribers on one interval all tick until they unsubscribe", () => {
-  let first = 0;
-  let second = 0;
-  const stopFirst = subscribeToTicker(10, () => {
-    first++;
-  });
-  const stopSecond = subscribeToTicker(10, () => {
-    second++;
-  });
-  try {
-    delay(35);
+effectTest("subscribers on one interval all tick until they unsubscribe", () =>
+  Effect.gen(function* () {
+    let first = 0;
+    let second = 0;
+    const stopFirst = yield* subscribe(10, () => {
+      first++;
+    });
+    const stopSecond = yield* subscribe(10, () => {
+      second++;
+    });
+    yield* delay(35);
     assert.ok(first > 0);
     assert.ok(second > 0);
 
     stopFirst();
     const firstAfterStop = first;
     const secondBefore = second;
-    delay(35);
+    yield* delay(35);
     assert.equal(first, firstAfterStop);
     assert.ok(second > secondBefore);
 
     stopSecond();
     const secondAfterStop = second;
-    delay(35);
+    yield* delay(35);
     assert.equal(second, secondAfterStop);
-  } finally {
-    stopFirst();
-    stopSecond();
-  }
-});
+  }),
+);
 
-test("the same listener subscribed twice ticks twice and unsubscribes separately", () => {
-  let ticks = 0;
-  const listener = () => {
-    ticks++;
-  };
-  const stopA = subscribeToTicker(15, listener);
-  const stopB = subscribeToTicker(15, listener);
-  try {
-    delay(20);
-    assert.equal(ticks % 2, 0);
-    assert.ok(ticks >= 2);
-    stopA();
-    const before = ticks;
-    delay(20);
-    assert.ok(ticks > before);
-  } finally {
-    stopA();
-    stopB();
-  }
-});
+effectTest(
+  "the same listener subscribed twice ticks twice and unsubscribes separately",
+  () =>
+    Effect.gen(function* () {
+      let ticks = 0;
+      const listener = () => {
+        ticks++;
+      };
+      const stopA = yield* subscribe(15, listener);
+      yield* subscribe(15, listener);
+      yield* delay(25);
+      assert.equal(ticks % 2, 0);
+      assert.ok(ticks >= 2);
+      stopA();
+      const before = ticks;
+      yield* delay(25);
+      assert.ok(ticks > before);
+    }),
+);
 
-test("a timer restarts after every subscriber left", () => {
-  const stop = subscribeToTicker(10, () => {});
-  stop();
-  let ticks = 0;
-  const restart = subscribeToTicker(10, () => {
-    ticks++;
-  });
-  try {
-    delay(35);
+effectTest("a timer restarts after every subscriber left", () =>
+  Effect.gen(function* () {
+    const stop = subscribeToTicker(10, () => {});
+    stop();
+    let ticks = 0;
+    yield* subscribe(10, () => {
+      ticks++;
+    });
+    yield* delay(35);
     assert.ok(ticks > 0);
-  } finally {
-    restart();
-  }
-});
+  }),
+);

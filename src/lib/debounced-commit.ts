@@ -1,3 +1,6 @@
+import { Effect, type Fiber } from "effect";
+import { forkApp } from "@/lib/runtime.ts";
+
 /** How long a settings field waits after the last edit before it saves. */
 export const SETTING_SAVE_DELAY_MS = 400;
 
@@ -7,7 +10,7 @@ export const SETTING_SAVE_DELAY_MS = 400;
  */
 export class DebouncedCommit<T> {
   readonly #delayMs: number;
-  #timer: ReturnType<typeof setTimeout> | undefined;
+  #timer: Fiber.Fiber<void> | undefined;
   #held: { value: T; commit: (value: T) => void } | undefined;
 
   constructor(delayMs: number) {
@@ -16,11 +19,16 @@ export class DebouncedCommit<T> {
 
   schedule(value: T, commit: (value: T) => void) {
     this.#held = { value, commit };
-    clearTimeout(this.#timer);
-    // oxlint-disable-next-line effecttsgo/global-timers -- flush() must commit synchronously on blur, unmount and pagehide, so the delay is a cancellable browser timer.
-    this.#timer = setTimeout(() => {
-      this.flush();
-    }, this.#delayMs);
+    this.#timer?.interruptUnsafe();
+    this.#timer = forkApp(
+      Effect.sleep(this.#delayMs).pipe(
+        Effect.andThen(
+          Effect.sync(() => {
+            this.flush();
+          }),
+        ),
+      ),
+    );
   }
 
   flush() {
@@ -30,7 +38,7 @@ export class DebouncedCommit<T> {
   }
 
   cancel() {
-    clearTimeout(this.#timer);
+    this.#timer?.interruptUnsafe();
     this.#timer = undefined;
     this.#held = undefined;
   }

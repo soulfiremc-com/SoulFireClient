@@ -1,5 +1,8 @@
+import { Effect, type Fiber } from "effect";
+import { forkApp } from "@/lib/runtime.ts";
+
 interface Ticker {
-  timer: ReturnType<typeof setInterval>;
+  timer: Fiber.Fiber<never>;
   listeners: Set<() => void>;
 }
 
@@ -15,10 +18,16 @@ export function subscribeToTicker(intervalMs: number, listener: () => void) {
     const listeners = new Set<() => void>();
     ticker = {
       listeners,
-      // oxlint-disable-next-line effecttsgo/global-timers -- useSyncExternalStore subscribes and unsubscribes synchronously, so the shared ticker is a browser interval.
-      timer: setInterval(() => {
-        for (const notify of listeners) notify();
-      }, intervalMs),
+      timer: forkApp(
+        Effect.sleep(intervalMs).pipe(
+          Effect.andThen(
+            Effect.sync(() => {
+              for (const notify of listeners) notify();
+            }),
+          ),
+          Effect.forever,
+        ),
+      ),
     };
     tickers.set(intervalMs, ticker);
   }
@@ -31,7 +40,7 @@ export function subscribeToTicker(intervalMs: number, listener: () => void) {
   return () => {
     current.listeners.delete(subscription);
     if (current.listeners.size === 0 && tickers.get(intervalMs) === current) {
-      clearInterval(current.timer);
+      current.timer.interruptUnsafe();
       tickers.delete(intervalMs);
     }
   };
