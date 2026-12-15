@@ -1075,49 +1075,33 @@
         ]
       }
     },
-    // The Effect lint does not check these files. Keep the rules above off here.
+    // Vite loads its config files with its own bundler before any app runtime
+    // exists. They read build settings from the environment and files, and
+    // define values must be JSON source text.
     {
-      "files": [
-        "**/*.d.ts",
-        "**/*.gen.ts",
-        "**/generated/**",
-        "**/vendor/**",
-        "**/dist/**",
-        "**/build/**",
-        "**/node_modules/**",
-        "**/.repos/**",
-        "**/*.config.*",
-        "**/coverage/**",
-        "**/components/ui/**",
-        "**/public/**",
-        "**/.agents/**",
-        "**/.github/**"
-      ],
+      "files": ["vite.config.ts", ".storybook/vite.config.ts"],
       "rules": {
         "effecttsgo/async-function": "off",
-        "effecttsgo/crypto-random-uuid": "off",
-        "effecttsgo/global-console": "off",
-        "effecttsgo/global-date": "off",
         "effecttsgo/global-json": "off",
         "effecttsgo/node-builtin-import": "off",
-        "eslint/no-restricted-properties": "off"
-      }
-    },
-    // Vendored shadcn/ui components use DOM timers and UI randomness, and the
-    // Effect lint does not check them.
-    {
-      "files": ["src/components/ui/**"],
-      "rules": {
-        "effecttsgo/global-random": "off",
-        "effecttsgo/global-timers": "off",
         "effecttsgo/process-env": "off"
       }
     },
-    // Vite reads build settings from the environment.
+    // Vendored registry components. They stay as published so registry updates
+    // still apply as a diff: the DiceUI QR code builds its cache key with JSON
+    // and renders in an async callback, and the shadcn/ui sidebar skeleton picks
+    // a random width.
     {
-      "files": ["vite.config.ts"],
+      "files": ["src/components/ui/qr-code.tsx"],
       "rules": {
-        "effecttsgo/process-env": "off"
+        "effecttsgo/async-function": "off",
+        "effecttsgo/global-json": "off"
+      }
+    },
+    {
+      "files": ["src/components/ui/sidebar.tsx"],
+      "rules": {
+        "effecttsgo/global-random": "off"
       }
     },
     {
