@@ -112,7 +112,7 @@ export const sentRequest = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   );
 
 export const providerResponseEffect = (request: ProviderRequest) =>
-  Effect.flatMap(ProviderHttp, (service) => service.request(request));
+  ProviderHttp.pipe(Effect.flatMap((service) => service.request(request)));
 
 export const providerTextEffect = (request: ProviderRequest) =>
   Effect.flatMap(providerResponseEffect(request), (result) => {

@@ -29,7 +29,7 @@ import {
   type ShortcutEvent,
 } from "@/lib/keyboard-shortcuts";
 
-import { Number as Num, Array as Arr, Option } from "effect";
+import { pipe, Number as Num, Array as Arr, Option } from "effect";
 import { parseJson, stringifyJson } from "@/lib/json.ts";
 
 export type PaletteOperation =
@@ -882,10 +882,13 @@ export function searchPaletteCommands(
         );
       const ranks = tokens.map((token) =>
         Arr.max(
-          Arr.map(sources, (source) => {
-            const rank = passes(source, token);
-            return rank.passed ? rank.rank * source.weight : 0;
-          }),
+          pipe(
+            sources,
+            Arr.map((source) => {
+              const rank = passes(source, token);
+              return rank.passed ? rank.rank * source.weight : 0;
+            }),
+          ),
           Num.Order,
         ),
       );

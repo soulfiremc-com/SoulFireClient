@@ -10,7 +10,7 @@ import {
   PovService,
   type PovStreamFeedback,
 } from "@/generated/soulfire/pov_pb";
-import { Cause, Clock, Effect, Latch, Result, Schema, Stream } from "effect";
+import { Cause, Clock, Effect, Result, Schema, Stream } from "effect";
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import { t } from "i18next";
 import { nowMillis } from "@/lib/clock";
@@ -85,9 +85,9 @@ export function startPovSession(
   // stop() completes this from React cleanup and DOM handlers. The session
   // races it, so completing it interrupts the session and all its work.
   const stopSignal = callbackSignal();
-  // Input handlers open this latch. The session's flush worker then waits one
+  // Input handlers signal the next batch. The session's flush worker then waits one
   // batch interval and sends everything queued in that time.
-  const flushRequested = Latch.makeUnsafe(false);
+  let flushRequested = callbackSignal();
   // stop() sets this flag from outside the reconnect loop.
   const isStopped = () => stopped;
   let attempt: {
@@ -135,7 +135,7 @@ export function startPovSession(
     attempt.failure.reject(sessionFailure(reason));
   }
   function scheduleFlush() {
-    if (!stopped) Latch.openUnsafe(flushRequested);
+    if (!stopped) flushRequested.resolve(undefined);
   }
   function flush() {
     const current = attempt;
@@ -205,11 +205,11 @@ export function startPovSession(
   }
 
   const session = Effect.gen(function* () {
-    yield* Latch.await(flushRequested).pipe(
+    yield* Effect.suspend(() => flushRequested.await).pipe(
       Effect.andThen(Effect.sleep(INPUT_BATCH_MS)),
       Effect.andThen(
         Effect.sync(() => {
-          Latch.closeUnsafe(flushRequested);
+          flushRequested = callbackSignal();
           flush();
         }),
       ),

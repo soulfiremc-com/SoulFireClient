@@ -278,21 +278,22 @@ export const makeCastTransport = (loadBindings: () => CastBindings) =>
           ),
         );
 
-        const ready = yield* Effect.flatMap(newCastRequestId, (requestId) =>
-          request({
-            type: "HELLO",
-            requestId,
-            sessionId,
-            version: PROTOCOL_VERSION,
-          }).pipe(
-            Effect.timeout("3 seconds"),
-            Effect.mapError((error) =>
-              Schema.is(CastError)(error)
-                ? error
-                : castError("receiverStarting"),
+        const ready = yield* newCastRequestId.pipe(
+          Effect.flatMap((requestId) =>
+            request({
+              type: "HELLO",
+              requestId,
+              sessionId,
+              version: PROTOCOL_VERSION,
+            }).pipe(
+              Effect.timeout("3 seconds"),
+              Effect.mapError((error) =>
+                Schema.is(CastError)(error)
+                  ? error
+                  : castError("receiverStarting"),
+              ),
             ),
           ),
-        ).pipe(
           Effect.retry({
             times: 2,
             schedule: Schedule.spaced("500 millis"),

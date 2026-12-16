@@ -23,8 +23,8 @@ const git = (cwd: string, ...args: string[]) =>
     return result.stdout.trim();
   });
 
-const installer = Effect.map(Path.Path, (path) =>
-  path.join(project, "scripts/install-hooks.ts"),
+const installer = Path.Path.pipe(
+  Effect.map((path) => path.join(project, "scripts/install-hooks.ts")),
 );
 
 const install = (cwd: string) =>

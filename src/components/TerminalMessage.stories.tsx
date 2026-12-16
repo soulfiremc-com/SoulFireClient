@@ -307,7 +307,7 @@ export const WrappedUnicode: Story = {
       expect(tooltip).toHaveTextContent("Multiline tooltip"),
     );
     yield* perform(() =>
-      expect(text.innerText).toContain(`${"A界é ".repeat(80)}\nnext line`),
+      expect(text.textContent).toContain(`${"A界é ".repeat(80)}\nnext line`),
     );
     yield* perform(() =>
       expect(text.getBoundingClientRect().width).toBeLessThanOrEqual(320),

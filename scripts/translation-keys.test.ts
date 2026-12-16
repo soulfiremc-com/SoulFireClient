@@ -6,7 +6,7 @@ import {
   type Finding,
 } from "./translation-keys.ts";
 
-import { Effect, FileSystem, Path, Record as Rec } from "effect";
+import { pipe, Effect, FileSystem, Path, Record as Rec } from "effect";
 import { stringifyJson } from "../src/lib/json.ts";
 import { effectNodeTest } from "./effect-node-test.ts";
 
@@ -348,7 +348,10 @@ effectNodeTest(
         },
       };
       const root = yield* writeFixture(
-        Rec.map(files, (contents) => stringifyJson(contents)),
+        pipe(
+          files,
+          Rec.map((contents) => stringifyJson(contents)),
+        ),
       );
       const report = yield* checkLocales({ rootDirectory: root });
 
@@ -370,7 +373,10 @@ effectNodeTest("checks array items in a catalog by their index", () =>
       },
     };
     const root = yield* writeFixture(
-      Rec.map(files, (contents) => stringifyJson(contents)),
+      pipe(
+        files,
+        Rec.map((contents) => stringifyJson(contents)),
+      ),
     );
     const report = yield* checkLocales({ rootDirectory: root });
 

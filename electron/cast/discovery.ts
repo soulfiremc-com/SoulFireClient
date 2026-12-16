@@ -71,9 +71,10 @@ export const makeCastDiscovery = (loadBonjour: () => BonjourBindings) =>
                 service.destroy();
               }),
           );
+          const discover = bonjour.find.bind(bonjour);
           const browser = yield* Effect.acquireRelease(
             Effect.sync(() =>
-              bonjour.find({ type: "googlecast" }, (service) => {
+              discover({ type: "googlecast" }, (service) => {
                 const id = service.txt?.["id"];
                 const address =
                   service.addresses?.find((candidate) =>

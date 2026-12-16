@@ -23,7 +23,7 @@ import {
   withParentGroup,
 } from "@/lib/script-subgraph";
 
-import { Number as Num, Array as Arr } from "effect";
+import { pipe, Number as Num, Array as Arr } from "effect";
 import { randomId } from "@/lib/runtime.ts";
 
 export interface ScriptGraph {
@@ -396,22 +396,34 @@ export function createFrame(
 
   const minX =
     Arr.min(
-      Arr.map(framed, (n) => n.position.x),
+      pipe(
+        framed,
+        Arr.map((n) => n.position.x),
+      ),
       Num.Order,
     ) - FRAME_PADDING;
   const minY =
     Arr.min(
-      Arr.map(framed, (n) => n.position.y),
+      pipe(
+        framed,
+        Arr.map((n) => n.position.y),
+      ),
       Num.Order,
     ) - FRAME_PADDING;
   const maxX =
     Arr.max(
-      Arr.map(framed, (n) => n.position.x + nodeSize(n).width),
+      pipe(
+        framed,
+        Arr.map((n) => n.position.x + nodeSize(n).width),
+      ),
       Num.Order,
     ) + FRAME_PADDING;
   const maxY =
     Arr.max(
-      Arr.map(framed, (n) => n.position.y + nodeSize(n).height),
+      pipe(
+        framed,
+        Arr.map((n) => n.position.y + nodeSize(n).height),
+      ),
       Num.Order,
     ) + FRAME_PADDING;
 
@@ -484,15 +496,24 @@ export function groupSelection(
 
   // Keep interfaces outside the contents, including wide or spread-out nodes.
   const contentLeft = Arr.min(
-    Arr.map(selectedNodes, (n) => n.position.x),
+    pipe(
+      selectedNodes,
+      Arr.map((n) => n.position.x),
+    ),
     Num.Order,
   );
   const contentRight = Arr.max(
-    Arr.map(selectedNodes, (n) => n.position.x + nodeSize(n).width),
+    pipe(
+      selectedNodes,
+      Arr.map((n) => n.position.x + nodeSize(n).width),
+    ),
     Num.Order,
   );
   const contentTop = Arr.min(
-    Arr.map(selectedNodes, (n) => n.position.y),
+    pipe(
+      selectedNodes,
+      Arr.map((n) => n.position.y),
+    ),
     Num.Order,
   );
   const interfaceGap = 80;
@@ -862,21 +883,36 @@ export function alignSelection(
 ): Node[] | null {
   const selected = canvasSelection(nodes, groupId);
   if (selected.length < 2 || !Arr.isArrayNonEmpty(selected)) return null;
-  const boxes = Arr.map(selected, (n) => ({ ...n.position, ...nodeSize(n) }));
+  const boxes = pipe(
+    selected,
+    Arr.map((n) => ({ ...n.position, ...nodeSize(n) })),
+  );
   const left = Arr.min(
-    Arr.map(boxes, (b) => b.x),
+    pipe(
+      boxes,
+      Arr.map((b) => b.x),
+    ),
     Num.Order,
   );
   const right = Arr.max(
-    Arr.map(boxes, (b) => b.x + b.width),
+    pipe(
+      boxes,
+      Arr.map((b) => b.x + b.width),
+    ),
     Num.Order,
   );
   const top = Arr.min(
-    Arr.map(boxes, (b) => b.y),
+    pipe(
+      boxes,
+      Arr.map((b) => b.y),
+    ),
     Num.Order,
   );
   const bottom = Arr.max(
-    Arr.map(boxes, (b) => b.y + b.height),
+    pipe(
+      boxes,
+      Arr.map((b) => b.y + b.height),
+    ),
     Num.Order,
   );
   const centerX = average(boxes.map((b) => b.x + b.width / 2));

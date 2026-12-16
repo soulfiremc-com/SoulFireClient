@@ -17,13 +17,15 @@ export function instanceAuditLogQueryOptions(instanceId: string) {
     queryKey: queryKeys.instanceAuditLog(instanceId),
     queryFn: ({ signal }): Promise<InstanceAuditLogResponse> =>
       runQueryEffect(
-        Effect.flatMap(currentTransport, (transport) =>
-          transport === null
-            ? Clock.currentTimeMillis.pipe(Effect.map(demoAuditLog))
-            : createRpcClient(InstanceService, transport).getAuditLog(
-                { id: instanceId },
-                { signal },
-              ),
+        currentTransport.pipe(
+          Effect.flatMap((transport) =>
+            transport === null
+              ? Clock.currentTimeMillis.pipe(Effect.map(demoAuditLog))
+              : createRpcClient(InstanceService, transport).getAuditLog(
+                  { id: instanceId },
+                  { signal },
+                ),
+          ),
         ),
         signal,
       ),

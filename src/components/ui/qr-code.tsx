@@ -214,7 +214,7 @@ function QRCode(props: QRCodeProps) {
       });
 
       try {
-        const QRCode = (await import("qrcode")).default;
+        const { default: QRCode } = await import("qrcode");
 
         let dataUrl: string | null = null;
 

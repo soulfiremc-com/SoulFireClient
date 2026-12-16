@@ -35,8 +35,8 @@ const currentTransport = Effect.gen(function* () {
   return transport;
 });
 
-const scriptClient = Effect.map(currentTransport, (transport) =>
-  createRpcClient(ScriptService, transport),
+const scriptClient = currentTransport.pipe(
+  Effect.map((transport) => createRpcClient(ScriptService, transport)),
 );
 
 const refreshScripts = (queryClient: QueryClient, instanceId: string) =>

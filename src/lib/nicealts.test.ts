@@ -1,7 +1,7 @@
 import { expectSuccess } from "@/tests/expect-success";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Effect, Result, Record as Rec, Schema } from "effect";
+import { pipe, Effect, Result, Record as Rec, Schema } from "effect";
 import { stringifyJson } from "@/lib/json";
 import { FixtureError, effectTest, runTestPromise } from "@/tests/effect-test";
 import { Base64 } from "effect/encoding";
@@ -379,7 +379,12 @@ function cookieJar(user: string) {
 }
 
 function zip(files: Record<string, string>): Uint8Array {
-  return zipSync(Rec.map(files, (content) => strToU8(content)));
+  return zipSync(
+    pipe(
+      files,
+      Rec.map((content) => strToU8(content)),
+    ),
+  );
 }
 
 function download(response: ProviderResponse | Uint8Array) {

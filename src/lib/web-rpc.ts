@@ -245,8 +245,10 @@ export function fromSignedInServer<A, E>(
   request: (transport: Transport) => Effect.Effect<A, E>,
   demo: () => A,
 ): Effect.Effect<A, E | ServerTransportError> {
-  return Effect.flatMap(currentTransport, (transport) =>
-    transport === null ? Effect.sync(demo) : request(transport),
+  return currentTransport.pipe(
+    Effect.flatMap((transport) =>
+      transport === null ? Effect.sync(demo) : request(transport),
+    ),
   );
 }
 

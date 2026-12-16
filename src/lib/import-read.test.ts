@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
-import { Effect, Exit, Fiber, Latch, Schema } from "effect";
+import { Effect, Exit, Fiber, Schema } from "effect";
 import { effectTest } from "@/tests/effect-test";
 import { ImportReadError, readImportText } from "./import-read";
+import { callbackSignal } from "./callback-signal";
 
 class TestReader extends EventTarget {
-  readonly started = Latch.makeUnsafe();
+  readonly started = callbackSignal();
   aborted = false;
   result = "";
   error = new Error("unreadable file");
 
   readAsText() {
-    this.started.openUnsafe();
+    this.started.resolve(undefined);
   }
 
   abort() {

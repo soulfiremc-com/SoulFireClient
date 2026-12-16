@@ -37,6 +37,9 @@ const desktopCsp =
   "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' 'unsafe-eval' https://tc.soulfiremc.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; connect-src 'self' https://tc.soulfiremc.com https://api.mclo.gs *; font-src 'self'; frame-src 'self'; img-src 'self' data: blob: https://www.gravatar.com https://mc-heads.net https://assets.mcasset.cloud; manifest-src 'self'; media-src 'self'; worker-src 'self' blob:;";
 
 export default defineConfig(async ({ mode }) => {
+  const workerPlugin = isElectron
+    ? undefined
+    : await import("@cloudflare/vite-plugin");
   const appEnv = getBuildEnvironment(mode);
   const isDev = appEnv === "development";
 
@@ -60,7 +63,7 @@ export default defineConfig(async ({ mode }) => {
           enabled: process.platform !== "win32",
         },
       }),
-      ...(isElectron
+      ...(!workerPlugin
         ? [
             electron({
               main: {
@@ -86,7 +89,7 @@ export default defineConfig(async ({ mode }) => {
           ]
         : // The web app runs as a Cloudflare Worker with static assets. Load the
           // plugin only here: workerd has no binary for some desktop targets.
-          [(await import("@cloudflare/vite-plugin")).cloudflare()]),
+          [workerPlugin.cloudflare()]),
       tanstackRouter({
         target: "react",
         autoCodeSplitting: !isDev,

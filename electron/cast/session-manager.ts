@@ -66,17 +66,18 @@ export class CastSessionManager {
     if (this.discovering || this.disposed) return;
     this.discovering = true;
     this.discovery = this.runtime.runFork(
-      Effect.flatMap(CastDiscovery, (service) =>
-        service.browse({
-          up: (device) => {
-            this.registerDevice(device);
-          },
-          down: (id) => {
-            if (!this.sessions.has(id) && this.devices.delete(id))
-              this.changed();
-          },
-        }),
-      ).pipe(
+      CastDiscovery.pipe(
+        Effect.flatMap((service) =>
+          service.browse({
+            up: (device) => {
+              this.registerDevice(device);
+            },
+            down: (id) => {
+              if (!this.sessions.has(id) && this.devices.delete(id))
+                this.changed();
+            },
+          }),
+        ),
         Effect.catch((error) =>
           Effect.logWarning("Cast discovery failed", error),
         ),
@@ -260,22 +261,24 @@ export class CastSessionManager {
               (unsubscribe) => Effect.sync(unsubscribe),
             );
             yield* Effect.addFinalizer(() =>
-              Effect.flatMap(newCastRequestId, (requestId) =>
-                channel
-                  .send({
-                    type: "RELEASE",
-                    requestId,
-                    sessionId: channel.sessionId,
-                  })
-                  .pipe(
-                    Effect.timeout("1 second"),
-                    Effect.catch((error) =>
-                      Effect.logDebug(
-                        "Cast session cleanup did not complete",
-                        error,
+              newCastRequestId.pipe(
+                Effect.flatMap((requestId) =>
+                  channel
+                    .send({
+                      type: "RELEASE",
+                      requestId,
+                      sessionId: channel.sessionId,
+                    })
+                    .pipe(
+                      Effect.timeout("1 second"),
+                      Effect.catch((error) =>
+                        Effect.logDebug(
+                          "Cast session cleanup did not complete",
+                          error,
+                        ),
                       ),
                     ),
-                  ),
+                ),
               ),
             );
             let sequence = 0;
