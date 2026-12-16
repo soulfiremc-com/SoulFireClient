@@ -1,3 +1,4 @@
+import { resizeFrame } from "@/lib/resize-frame";
 import { ProviderUnavailable } from "@/components/providers/provider-unavailable";
 import { terminalSelection } from "@/lib/terminal-selection";
 import { flavorEntries, flavors } from "@catppuccin/palette";
@@ -253,12 +254,15 @@ export function TerminalView({
     if (!host) return undefined;
     let disposed = false;
     const previouslyFocused = document.activeElement;
+    const resize = resizeFrame(() => {
+      if (!disposed && outputRef.current) syncOutput(true);
+    });
     const terminal = new WTerm(host, {
       cursorBlink: false,
       // Commands continue to use CommandInput and its permission checks.
       onData: () => {},
       onResize: () => {
-        if (outputRef.current) syncOutput(true);
+        if (outputRef.current) resize.schedule();
       },
     });
     const stopSelection = terminalSelection(host);
@@ -301,6 +305,7 @@ export function TerminalView({
     return () => {
       stopSelection?.();
       disposed = true;
+      resize.cancel();
       cancelAnimationFrame(scrollFrame.current);
       cancelAnimationFrame(interactionFrame.current);
       outputRef.current = null;

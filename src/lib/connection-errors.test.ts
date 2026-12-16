@@ -12,6 +12,9 @@ test("only transient RPC failures retry, with backoff and a limit", () => {
   for (const error of [
     new ConnectError("Server stopped", Code.Unavailable),
     new ConnectError("Timed out", Code.DeadlineExceeded),
+    new ConnectError("TimeoutException", Code.Internal),
+    new ConnectError("java.util.concurrent.TimeoutException", Code.Internal),
+    new ConnectError("Load failed", Code.Unknown),
     ConnectError.from(new TypeError("Failed to fetch")),
   ]) {
     assert.equal(getConnectionErrorKind(error), "connection");
@@ -22,6 +25,8 @@ test("only transient RPC failures retry, with backoff and a limit", () => {
   }
   for (const error of [
     new Error("Render failed"),
+    new ConnectError("TimeoutException during validation", Code.Internal),
+    ConnectError.from(new TypeError("Invalid selector")),
     new TypeError("Invalid value"),
     new ConnectError("Invalid settings", Code.InvalidArgument),
     new ConnectError("Bot disconnected", Code.FailedPrecondition),

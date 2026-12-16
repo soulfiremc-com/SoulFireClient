@@ -1,3 +1,4 @@
+import { resizeFrame } from "@/lib/resize-frame";
 import { CookieIcon } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -32,16 +33,18 @@ export function CookieConsentBanner({
     const banner = bannerRef.current;
     if (!banner) return undefined;
     const root = document.documentElement;
-    const observer = new ResizeObserver(() => {
+    const resize = resizeFrame(() => {
       const offset = window.innerHeight - banner.getBoundingClientRect().top;
       root.style.setProperty(
         "--cookie-banner-offset",
         `${Math.max(0, Math.ceil(offset))}px`,
       );
     });
+    const observer = new ResizeObserver(resize.schedule);
     observer.observe(banner);
     return () => {
       observer.disconnect();
+      resize.cancel();
       root.style.removeProperty("--cookie-banner-offset");
     };
   }, []);

@@ -1,5 +1,22 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 
+// Connect can lose the original TypeError when crossing a transport boundary.
+export function isNetworkFailureMessage(message: string) {
+  return (
+    message === "Failed to fetch" ||
+    message === "Load failed" ||
+    message === "NetworkError when attempting to fetch resource." ||
+    message === "network error"
+  );
+}
+
+export function isRpcTimeout(message: string) {
+  return (
+    message === "TimeoutException" ||
+    message === "java.util.concurrent.TimeoutException"
+  );
+}
+
 export function getConnectionErrorKind(error: unknown) {
   if (error instanceof ConnectError) {
     if (error.code === Code.Unauthenticated) return "authentication";
@@ -7,7 +24,8 @@ export function getConnectionErrorKind(error: unknown) {
     if (
       error.code === Code.Unavailable ||
       error.code === Code.DeadlineExceeded ||
-      (error.code === Code.Unknown && error.cause instanceof TypeError)
+      (error.code === Code.Internal && isRpcTimeout(error.rawMessage)) ||
+      (error.code === Code.Unknown && isNetworkFailureMessage(error.rawMessage))
     )
       return "connection";
   }

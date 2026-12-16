@@ -16,21 +16,20 @@ import { prepareReport } from "@/lib/error-reporting";
 const projectToken = import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN;
 const host = import.meta.env.VITE_PUBLIC_POSTHOG_HOST;
 
-export const isPostHogConfigured = Boolean(projectToken && host);
+export const isPostHogConfigured =
+  APP_ENVIRONMENT === "production" && Boolean(projectToken && host);
 export const analyticsConsent = createAnalyticsConsent(
   posthog,
   isPostHogConfigured,
 );
 
-if (projectToken && host) {
+if (isPostHogConfigured && projectToken && host) {
   posthog.init(projectToken, {
     ...analyticsConsentConfig,
     api_host: host,
     ui_host: "https://eu.posthog.com",
-    // Dev builds report HMR and Vite client errors that never reach users.
-    capture_exceptions: !import.meta.env.DEV,
+    capture_exceptions: true,
     before_send: prepareReport,
-    debug: import.meta.env.DEV,
     defaults: "2026-01-30",
     loaded: (client) => {
       client.register({

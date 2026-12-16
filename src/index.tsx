@@ -1,5 +1,4 @@
-import { Result } from "effect";
-import { nowMillis } from "@/lib/clock";
+import { recoverStartupChunk } from "@/lib/preload-recovery";
 import { getConnectionRetryDelay } from "@/lib/connection-errors";
 import {
   createBrowserHistory,
@@ -23,21 +22,6 @@ import { synchronizeQuerySession } from "@/lib/query-session.ts";
 import { parseUrlSearch, stringifyUrlSearch } from "@/lib/router-search.ts";
 import { getServerType, isAuthenticated } from "@/lib/web-rpc.ts";
 import { routeTree } from "./routeTree.gen";
-
-// A new deployment removes old chunks, so a reload picks up the new build. A
-// chunk that stays missing (blocked, or a stale cached page) must not reload
-// the page forever, so reload at most once every 10 seconds.
-globalThis.addEventListener("vite:preloadError", () => {
-  const key = "preload-error-reload";
-  const reload = Result.try(() => {
-    const last = Number(sessionStorage.getItem(key) ?? 0);
-    if (nowMillis() - last < 10_000) return false;
-    sessionStorage.setItem(key, String(nowMillis()));
-    return true;
-  });
-  // Without storage, still recover from the usual stale-chunk case.
-  if (Result.isFailure(reload) || reload.success) globalThis.location.reload();
-});
 
 const queryClient = new QueryClient({
   // Demo writes throw DemoReadOnlyError. Explain it once here, so each page
@@ -80,6 +64,12 @@ const router = createRouter({
   Wrap: ({ children }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   ),
+});
+
+// Once the first route settles, avoid reloading over unsaved edits.
+const stopRecovery = router.subscribe("onResolved", () => {
+  globalThis.removeEventListener("vite:preloadError", recoverStartupChunk);
+  stopRecovery();
 });
 
 // Register the router instance for type safety

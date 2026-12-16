@@ -4,19 +4,11 @@ import { devtools } from "@tanstack/devtools-vite";
 import posthog from "@posthog/rollup-plugin";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
-import { Schema } from "effect";
-import { defineConfig, type ResolvedConfig } from "vite";
+import { defineConfig } from "vite";
 import electron from "vite-plugin-electron/simple";
 import svgr from "vite-plugin-svgr";
 import { hashInlineScriptsInCsp } from "./scripts/csp-inline-script-hashes.ts";
 import { getBuildEnvironment } from "./src/lib/build-environment.ts";
-
-const validateDevAnalytics = Schema.decodeUnknownPromise(
-  Schema.Struct({
-    VITE_PUBLIC_POSTHOG_PROJECT_TOKEN: Schema.NonEmptyString,
-    VITE_PUBLIC_POSTHOG_HOST: Schema.NonEmptyString,
-  }),
-);
 
 const locales = fs
   .readdirSync("./locales", { withFileTypes: true })
@@ -51,12 +43,6 @@ export default defineConfig(async ({ mode }) => {
       APP_NAMESPACES: JSON.stringify(namespaces),
     },
     plugins: [
-      {
-        name: "validate-dev-analytics",
-        async configResolved({ env }: ResolvedConfig) {
-          if (env["DEV"]) await validateDevAnalytics(env);
-        },
-      },
       devtools({
         eventBusConfig: {
           // Disabled on Windows due to hang issue with ServerEventBus.start()
@@ -106,7 +92,7 @@ export default defineConfig(async ({ mode }) => {
           handler: hashInlineScriptsInCsp,
         },
       },
-      ...(!isDev && process.env["POSTHOG_PERSONAL_API_KEY"]
+      ...(appEnv === "production" && process.env["POSTHOG_PERSONAL_API_KEY"]
         ? [
             posthog({
               personalApiKey: process.env["POSTHOG_PERSONAL_API_KEY"],

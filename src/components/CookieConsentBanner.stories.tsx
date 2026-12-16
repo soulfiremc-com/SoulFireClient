@@ -1,3 +1,4 @@
+import { prepareReport } from "@/lib/error-reporting";
 import { Effect } from "effect";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { PostHog, type CaptureResult } from "posthog-js";
@@ -41,7 +42,8 @@ function initializeClient() {
     },
     before_send: (event) => {
       // Inspect SDK payloads without sending analytics from tests.
-      if (event) events.push(event);
+      const report = prepareReport(event);
+      if (report) events.push(report);
       return null;
     },
   });
@@ -142,6 +144,17 @@ export const PendingThenDeclined: Story = {
     );
     yield* perform(() =>
       expect(events[0]?.properties["$process_person_profile"]).toBe(false),
+    );
+    client.capture("$exception", {
+      $exception_list: [{ type: "Error", value: "private-user" }],
+    });
+    yield* perform(() =>
+      expect(events.at(-1)?.properties).toMatchObject({
+        $cookieless_mode: true,
+        distinct_id: "$posthog_cookieless",
+        $host: location.host,
+        $raw_user_agent: navigator.userAgent,
+      }),
     );
     yield* perform(() =>
       expect(stringifyJson(events)).not.toContain("private-user"),

@@ -4,7 +4,11 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { CancelledError } from "@tanstack/react-query";
 import type { CaptureResult } from "posthog-js";
 import { isBotNotReadyError } from "@/lib/bot-availability";
-import { getConnectionErrorKind } from "@/lib/connection-errors";
+import {
+  getConnectionErrorKind,
+  isNetworkFailureMessage,
+  isRpcTimeout,
+} from "@/lib/connection-errors";
 
 // Codes that describe server or session state, not a client defect.
 const EXPECTED_CONNECT_CODES = new Set([
@@ -17,26 +21,15 @@ const EXPECTED_CONNECT_CODES = new Set([
   Code.FailedPrecondition,
 ]);
 
-// Browsers word a failed fetch differently. Connect reports all of them as "[unknown]".
-const NETWORK_FAILURE_MESSAGES = [
-  "Failed to fetch",
-  "Load failed",
-  "NetworkError when attempting to fetch resource.",
-  "network error",
-];
-
 const EXPECTED_CONNECT_MESSAGE =
   /^\[(canceled|unavailable|deadline_exceeded|unauthenticated|permission_denied|not_found|failed_precondition)\]/u;
-
-function isNetworkFailureMessage(message: string) {
-  return NETWORK_FAILURE_MESSAGES.some((text) => message.includes(text));
-}
 
 /**
  * Errors that come from cancelled work, an unreachable server, or a rejected
  * session. The UI handles them, so they are not reported as exceptions.
  */
 export function isExpectedError(error: unknown): boolean {
+  if (error instanceof TypeError) return isNetworkFailureMessage(error.message);
   if (error instanceof CancelledError) return true;
   if (error instanceof DOMException && error.name === "AbortError") return true;
   if (error instanceof ConnectError) {
@@ -76,7 +69,10 @@ function isExpectedExceptionEntry({ type, value }: ExceptionEntry) {
   if (type !== "ConnectError") return false;
   return (
     EXPECTED_CONNECT_MESSAGE.test(value) ||
-    (value.startsWith("[unknown]") && isNetworkFailureMessage(value))
+    (value.startsWith("[internal] ") &&
+      isRpcTimeout(value.slice("[internal] ".length))) ||
+    (value.startsWith("[unknown] ") &&
+      isNetworkFailureMessage(value.slice("[unknown] ".length)))
   );
 }
 
@@ -171,6 +167,16 @@ export function prepareReport(
     if (typeof value === "boolean" || typeof value === "string")
       properties[key] = value;
   }
+  // PostHog uses these fields to route anonymous events after consent is declined.
+  if (
+    properties["$cookieless_mode"] === true &&
+    properties["distinct_id"] === "$posthog_cookieless"
+  ) {
+    for (const key of ["$host", "$raw_user_agent"]) {
+      const value: unknown = event.properties[key];
+      if (typeof value === "string") properties[key] = value;
+    }
+  }
   properties["$exception_list"] = (entries.length > 0 ? entries : [{}]).map(
     ({ type, value, stacktrace }: ExceptionEntry) => {
       const id = desktopOperationId(value);
@@ -183,5 +189,10 @@ export function prepareReport(
       };
     },
   );
-  return { event: event.event, uuid: event.uuid, properties };
+  return {
+    event: event.event,
+    uuid: event.uuid,
+    ...(event.timestamp && { timestamp: event.timestamp }),
+    properties,
+  };
 }

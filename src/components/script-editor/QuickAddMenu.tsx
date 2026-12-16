@@ -1,3 +1,4 @@
+import { resizeFrame } from "@/lib/resize-frame";
 import {
   ScriptCanvasBoundary,
   type ScriptCanvasBindings,
@@ -129,11 +130,13 @@ function QuickAddMenuView({
       });
     };
     reposition();
-    const observer = new ResizeObserver(reposition);
+    const resize = resizeFrame(reposition);
+    const observer = new ResizeObserver(resize.schedule);
     observer.observe(menu);
     window.addEventListener("resize", reposition);
     return () => {
       observer.disconnect();
+      resize.cancel();
       window.removeEventListener("resize", reposition);
     };
   }, [quickAddMenu, isMobile]);

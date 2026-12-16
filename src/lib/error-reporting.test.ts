@@ -23,6 +23,8 @@ function exceptionEvent(...entries: { type: string; value: string }[]) {
 test("cancellations, connection loss, and rejected sessions are expected", () => {
   for (const error of [
     new CancelledError(),
+    new ConnectError("TimeoutException", Code.Internal),
+    new TypeError("Failed to fetch"),
     new DOMException("Aborted", "AbortError"),
     ConnectError.from(new TypeError("Failed to fetch")),
     new ConnectError("signal is aborted without reason", Code.Canceled),
@@ -42,6 +44,9 @@ test("cancellations, connection loss, and rejected sessions are expected", () =>
 test("defects and server faults are still reported", () => {
   for (const error of [
     new Error("Render failed"),
+    ConnectError.from(
+      new TypeError("Failed to fetch configuration from cache"),
+    ),
     new TypeError("Cannot read properties of undefined"),
     new ConnectError("level is null", Code.Internal),
     new ConnectError("Invalid settings", Code.InvalidArgument),
@@ -62,6 +67,10 @@ test("before_send drops events that only contain expected errors", () => {
       { type: "TypeError", value: "Failed to fetch" },
     ),
     exceptionEvent({ type: "Error", value: "CancelledError" }),
+    exceptionEvent({
+      type: "ConnectError",
+      value: "[internal] TimeoutException",
+    }),
     exceptionEvent({
       type: "ConnectError",
       value: "[canceled] signal is aborted without reason",
@@ -95,6 +104,14 @@ test("before_send drops events that only contain expected errors", () => {
 test("before_send keeps real exceptions and other events", () => {
   for (const event of [
     exceptionEvent({ type: "Error", value: "Render failed" }),
+    exceptionEvent({
+      type: "TypeError",
+      value: "Failed to fetch settings from cache",
+    }),
+    exceptionEvent(
+      { type: "ConnectError", value: "[internal] TimeoutException" },
+      { type: "TypeError", value: "Invalid settings" },
+    ),
     exceptionEvent({ type: "ConnectError", value: "[internal] level is null" }),
     exceptionEvent({ type: "ConnectError", value: "[unknown] Unexpected" }),
     exceptionEvent({ type: "Error", value: REACT_520 }),
@@ -182,4 +199,24 @@ test("exception source map frames contain only coordinates", () => {
       },
     },
   ]);
+});
+
+test("anonymous exception routing metadata is only retained in cookieless mode", () => {
+  const event = exceptionEvent({ type: "Error", value: "private-marker" });
+  Object.assign(event.properties, {
+    $host: "app.example.invalid",
+    $raw_user_agent: "Browser/1",
+    $cookieless_mode: true,
+    distinct_id: "$posthog_cookieless",
+    $current_url: "https://app.example.invalid/?secret",
+  });
+  const anonymous = prepareReport(event)?.properties;
+  assert.equal(anonymous?.["$host"], "app.example.invalid");
+  assert.equal(anonymous["$raw_user_agent"], "Browser/1");
+  assert.equal(anonymous["$current_url"], undefined);
+  event.properties["distinct_id"] = "user";
+  assert.equal(prepareReport(event)?.properties["$raw_user_agent"], undefined);
+  event.properties["distinct_id"] = "$posthog_cookieless";
+  event.properties["$cookieless_mode"] = false;
+  assert.equal(prepareReport(event)?.properties["$host"], undefined);
 });

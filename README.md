@@ -67,7 +67,9 @@ Demo links on preview builds open the preview demo, and links between channels k
 
 `cloudflare.config.ts` defines both Workers and their domains. The `preview` mode selects `soulfire-client-preview` and the preview app environment.
 The Workers are assets-only, so no Worker code runs. Paths that match no file get `index.html`, so client-side routes work.
-A missing chunk from an older deploy also gets `index.html`. The app reloads the page when a chunk fails to load.
+Each channel keeps the previous deployment's hashed assets for open tabs when the GitHub Actions cache is available.
+If a startup chunk is missing, the HTTPS client can reload once per tab. This requires a network connection and writable session storage.
+After the first route loads, the app leaves errors to the router to protect unsaved edits.
 
 The Deploy Web workflow builds and deploys with the [`cf` CLI](https://developers.cloudflare.com/cf/):
 
@@ -94,6 +96,7 @@ You can also refer to the GitHub actions workflows to see how production builds 
 
 ### Analytics consent
 
+Only production builds load PostHog. Production deployments require `POSTHOG_PERSONAL_API_KEY` to upload source maps.
 PostHog waits for a choice in the cookie banner before it captures events.
 Acceptance enables analytics cookies, user identification, and per-user activation tracking.
 Rejection enables limited cookieless analytics without user identification or activation storage.

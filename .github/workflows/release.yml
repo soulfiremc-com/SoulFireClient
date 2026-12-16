@@ -118,7 +118,9 @@ jobs:
         env:
           POSTHOG_PERSONAL_API_KEY: ${{ secrets.POSTHOG_PERSONAL_API_KEY }}
           APP_VERSION: ${{ inputs.app-version }}
-        run: bun run build:electron -- --${{ matrix.arch }} "--config.extraMetadata.version=$APP_VERSION"
+        run: |
+          : "${POSTHOG_PERSONAL_API_KEY:?Source map uploads require the PostHog API key}"
+          bun run build:electron -- --${{ matrix.arch }} "--config.extraMetadata.version=$APP_VERSION"
 
       - name: Upload unsigned Windows installer
         if: matrix.platform == 'windows'

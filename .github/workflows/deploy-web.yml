@@ -62,13 +62,47 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           POSTHOG_PERSONAL_API_KEY: ${{ secrets.POSTHOG_PERSONAL_API_KEY }}
-        run: bunx cf build --mode "$MODE"
+        run: |
+          if [ "$MODE" = production ]; then
+            : "${POSTHOG_PERSONAL_API_KEY:?Source map uploads require the PostHog API key}"
+          fi
+          bunx cf build --mode "$MODE"
+
+      - name: Restore previous web assets
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cloudflare/web-assets
+          key: web-assets-v1-${{ env.MODE }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: web-assets-v1-${{ env.MODE }}-
+
+      - name: Keep one previous generation of hashed assets for open tabs
+        if: github.event_name != 'pull_request'
+        run: |
+          assets=.cloudflare/output/v1/workers/default/assets/assets
+          cache=.cloudflare/web-assets
+          mkdir -p "$cache"
+          mv "$cache" .cloudflare/previous-assets
+          mkdir "$cache"
+          # Snapshot only this build before merging. Never cache maps or HTML.
+          find "$assets" -maxdepth 1 -type f -regextype posix-extended \
+            -regex '.+-[a-zA-Z0-9_-]{8}\.[a-z0-9]+' ! -name '*.map' ! -name '*.html' \
+            -exec cp -t "$cache" -- {} +
+          test -n "$(ls -A "$cache")"
+          rsync -r --ignore-existing .cloudflare/previous-assets/ "$assets/"
 
       - name: Deploy
         if: github.event_name != 'pull_request'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: bunx cf deploy --prebuilt --mode "$MODE"
+
+      - name: Save deployed web assets
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cloudflare/web-assets
+          key: web-assets-v1-${{ env.MODE }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Deploy pull request preview
         id: preview
