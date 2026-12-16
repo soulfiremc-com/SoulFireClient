@@ -36,7 +36,7 @@ const RECONNECTING = Symbol("reconnecting");
  */
 function reconnectingEvents<A>(
   open: () => Stream.Stream<A, ConnectError>,
-): Stream.Stream<A | typeof RECONNECTING> {
+): Stream.Stream<A | typeof RECONNECTING, ConnectError | typeof FEED_ENDED> {
   return Stream.suspend(open).pipe(
     Stream.concat(Stream.fail(FEED_ENDED)),
     Stream.catch(
@@ -56,8 +56,6 @@ function reconnectingEvents<A>(
         ),
       ),
     ),
-    // The schedule never gives up, so no failure is left.
-    Stream.orDie,
   );
 }
 
@@ -96,9 +94,9 @@ function liveFeed(
   transport: Transport,
   instanceId: string,
   botName: string | undefined,
-): Stream.Stream<LiveFeedState> {
+): Stream.Stream<LiveFeedState, ConnectError | typeof FEED_ENDED> {
   const client = createRpcClient(InstanceLiveService, transport);
-  return Stream.callback<LiveFeedState>(
+  return Stream.callback<LiveFeedState, ConnectError | typeof FEED_ENDED>(
     (queue) =>
       Effect.gen(function* () {
         const buffer: FeedEntry[] = [];
