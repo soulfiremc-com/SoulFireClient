@@ -199,7 +199,7 @@ export interface SoulFireDesktopApi {
       path: string,
       callback: (event: DesktopFsWatchEvent) => void,
       options?: DesktopFsWatchOptions,
-    ) => Promise<DesktopUnlisten>;
+    ) => Promise<() => Promise<void>>;
     writeTextFile: (path: string, contents: string) => Promise<void>;
   };
   integratedServer: {

@@ -3,6 +3,7 @@ import { Console, Effect, Option, FiberSet, Queue, Stream } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 import type { SystemInfo } from "@/components/providers/system-info-context.tsx";
 import { desktop, isDesktopApp } from "@/lib/desktop.ts";
+import { desktopSubscription } from "@/lib/desktop-subscription";
 import { externalCall } from "@/lib/external-call.ts";
 
 const profileDirectory = Effect.gen(function* () {
@@ -57,20 +58,14 @@ const profileChanges = Stream.callback<undefined>((queue) =>
   Effect.gen(function* () {
     const dispatch = yield* FiberSet.makeRuntime();
     const directory = yield* profileDirectory;
-    yield* Effect.acquireRelease(
-      externalCall(() =>
-        desktop.fs.watch(
-          directory,
-          () => {
-            dispatch(Queue.offer(queue, undefined));
-          },
-          { delayMs: 500, recursive: true },
-        ),
+    yield* desktopSubscription(() =>
+      desktop.fs.watch(
+        directory,
+        () => {
+          dispatch(Queue.offer(queue, undefined));
+        },
+        { delayMs: 500, recursive: true },
       ),
-      (unwatch) =>
-        Effect.sync(() => {
-          unwatch();
-        }),
     );
   }).pipe(
     // Without the watcher the profile list keeps its startup value.

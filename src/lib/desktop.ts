@@ -152,7 +152,7 @@ export const desktop = {
       watchPath: string,
       callback: (event: DesktopFsWatchEvent) => void,
       options?: DesktopFsWatchOptions,
-    ): Promise<() => void> =>
+    ): Promise<() => Promise<void>> =>
       callDesktop((runtime) => runtime.fs.watch(watchPath, callback, options)),
     writeTextFile: (filePath: string, contents: string): Promise<void> =>
       callDesktop((runtime) => runtime.fs.writeTextFile(filePath, contents)),

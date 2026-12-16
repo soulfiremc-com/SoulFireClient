@@ -1,5 +1,7 @@
 import { forkApp } from "@/lib/runtime";
-import { Effect } from "effect";
+import { Console, Effect, Stream } from "effect";
+import { externalCall } from "@/lib/external-call";
+import { readyVersions } from "@/lib/desktop-subscription";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -18,8 +20,7 @@ export function UpdateReadyPrompt() {
     // effect on a language change and bring back a toast the user put off.
     const t = i18n.getFixedT(null, "common");
     if (!isDesktopApp()) return undefined;
-    let active = true;
-    let unlisten: (() => void) | undefined;
+    const controller = new AbortController();
     const show = (version: string) => {
       toast.info(t("updateReady.title", { version }), {
         id: "update-ready",
@@ -27,33 +28,31 @@ export function UpdateReadyPrompt() {
         duration: Number.POSITIVE_INFINITY,
         action: {
           label: t("updateReady.restart"),
-          onClick: () => void desktop.updates.installNow(),
+          onClick: () => {
+            forkApp(
+              externalCall(() => desktop.updates.installNow()).pipe(
+                Effect.catchTag("ExternalCallError", (error) =>
+                  Console.error(error),
+                ),
+              ),
+            );
+          },
         },
         cancel: { label: t("updateReady.later"), onClick: () => {} },
       });
     };
     forkApp(
-      Effect.promise(() => desktop.updates.getReady()).pipe(
-        Effect.flatMap((version) =>
+      readyVersions(desktop.updates).pipe(
+        Stream.runForEach((version) =>
           Effect.sync(() => {
-            if (active && version !== null) show(version);
+            show(version);
           }),
         ),
       ),
-    );
-    forkApp(
-      Effect.promise(() => desktop.updates.onReady(show)).pipe(
-        Effect.flatMap((stop) =>
-          Effect.sync(() => {
-            if (active) unlisten = stop;
-            else stop();
-          }),
-        ),
-      ),
+      { signal: controller.signal },
     );
     return () => {
-      active = false;
-      unlisten?.();
+      controller.abort();
     };
   }, [i18n]);
 

@@ -1,5 +1,7 @@
 import { contextBridge, ipcRenderer } from "electron";
 import * as Effect from "effect/Effect";
+import * as Console from "effect/Console";
+import { externalCall } from "../src/lib/external-call";
 import type { SoulFireDesktopApi } from "../src/lib/desktop-api";
 import type { ProviderResponse } from "../src/lib/provider-request-policy";
 
@@ -9,7 +11,7 @@ function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
 }
 
 /** The isolated preload owns its own IPC lifecycle. The context bridge returns promises to the renderer. */
-function runPreload<A>(operation: Effect.Effect<A>): Promise<A> {
+function runPreload<A, E>(operation: Effect.Effect<A, E>): Promise<A> {
   // oxlint-disable-next-line eslint/no-restricted-properties -- The sandboxed preload cannot share the main or renderer runtime.
   return Effect.runPromise(operation);
 }
@@ -17,7 +19,7 @@ function runPreload<A>(operation: Effect.Effect<A>): Promise<A> {
 /** Invokes a channel whose caller expects no result. */
 function invokeVoid(channel: string, ...args: unknown[]): Promise<void> {
   return runPreload(
-    Effect.promise(() => invoke<unknown>(channel, ...args)).pipe(Effect.asVoid),
+    externalCall(() => invoke<unknown>(channel, ...args)).pipe(Effect.asVoid),
   );
 }
 
@@ -48,10 +50,16 @@ const desktopApi: SoulFireDesktopApi = {
           signal?.throwIfAborted();
           const id = nextProviderRequest++;
           const abort = () => {
-            void invoke("providers:abort", id);
+            void runPreload(
+              externalCall(() => invoke("providers:abort", id)).pipe(
+                Effect.catchTag("ExternalCallError", (error) =>
+                  Console.error(error),
+                ),
+              ),
+            );
           };
           signal?.addEventListener("abort", abort, { once: true });
-          return yield* Effect.promise(() =>
+          return yield* externalCall(() =>
             invoke<ProviderResponse>("providers:request", request, id),
           ).pipe(
             Effect.ensuring(
@@ -108,16 +116,27 @@ const desktopApi: SoulFireDesktopApi = {
     watch: (watchPath, callback, options) =>
       runPreload(
         Effect.gen(function* () {
-          const watchId = yield* Effect.promise(() =>
+          const watchId = yield* externalCall(() =>
             invoke<number>("fs:watch", watchPath, options),
           );
-          const unlisten = yield* Effect.promise(() =>
-            subscribe(`fs:watch:${watchId}`, callback),
+          const unwatch = externalCall(() =>
+            invoke<undefined>("fs:unwatch", watchId),
           );
-          return () => {
-            unlisten();
-            void invoke("fs:unwatch", watchId);
-          };
+          const unlisten = yield* externalCall(() =>
+            subscribe(`fs:watch:${watchId}`, callback),
+          ).pipe(
+            Effect.onError(() =>
+              unwatch.pipe(
+                Effect.catchTag("ExternalCallError", (error) =>
+                  Console.error(error),
+                ),
+              ),
+            ),
+          );
+          return () =>
+            runPreload(
+              Effect.sync(unlisten).pipe(Effect.onExit(() => unwatch)),
+            );
         }),
       ),
     writeTextFile: (targetPath, contents) =>
