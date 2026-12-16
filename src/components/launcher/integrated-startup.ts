@@ -1,3 +1,5 @@
+import { Effect } from "effect";
+import { externalCall, ExternalCallError } from "@/lib/external-call.ts";
 import { getIntegratedRunOptions } from "@/components/launcher/integrated-settings.ts";
 import { desktop } from "@/lib/desktop.ts";
 import { createIntegratedStartup } from "@/lib/integrated-startup.ts";
@@ -9,14 +11,24 @@ import { captureEvent } from "@/lib/posthog.ts";
  * It outlives the launcher, so a startup cannot run twice after a remount.
  */
 export const integratedStartup = createIntegratedStartup({
-  kill: () => desktop.integratedServer.kill(),
-  run: () => {
-    const options = getIntegratedRunOptions(localStorage);
+  kill: externalCall(() => desktop.integratedServer.kill()),
+  run: Effect.gen(function* () {
+    const options = yield* Effect.try({
+      try: () => getIntegratedRunOptions(localStorage),
+      catch: (cause) =>
+        ExternalCallError.make({
+          message: "Failed to read launcher settings",
+          cause,
+        }),
+    });
     if (options === null) {
-      return Promise.reject(new Error("No custom server jar is selected"));
+      return yield* ExternalCallError.make({
+        message: "No custom server jar is selected",
+        cause: options,
+      });
     }
-    return desktop.integratedServer.run(options);
-  },
+    return yield* externalCall(() => desktop.integratedServer.run(options));
+  }),
 });
 
 /** Shares the startup's lifetime, so attempt counts survive a remount. */

@@ -64,6 +64,7 @@
     "src/routeTree.gen.ts"
   ],
   "rules": {
+    "promise/prefer-catch": "error",
     "promise/no-multiple-resolved": "error",
     "promise/no-nesting": "error",
     "effect-native/require-disable-reason": "error",

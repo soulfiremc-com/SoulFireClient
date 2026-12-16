@@ -16,8 +16,14 @@ export const makeLatestEffectAtom = () =>
  * answers before React renders again.
  */
 export function useLatestEffect() {
+  return useLatestEffectAtom(makeLatestEffectAtom);
+}
+
+export function useLatestEffectAtom<R>(
+  makeAtom: () => Atom.AtomResultFn<Effect.Effect<void, never, R>, void>,
+) {
   // oxlint-disable-next-line react/hook-use-state -- Keep the lazily initialized atom for the lifetime of the component.
-  const [atom] = useState(makeLatestEffectAtom);
+  const [atom] = useState(makeAtom);
   const registry = use(RegistryContext);
   return {
     running: useAtomValue(atom).waiting,

@@ -69,9 +69,9 @@ const providerHttp: Context.Service.Shape<typeof ProviderHttp> = {
 };
 
 /** Runs provider requests through the regular HTTP client. */
-export const withProviderHttp = <A, E>(
-  effect: Effect.Effect<A, E, ProviderHttp>,
-): Effect.Effect<A, E> =>
+export const withProviderHttp = <A, E, R>(
+  effect: Effect.Effect<A, E, R>,
+): Effect.Effect<A, E, Exclude<R, ProviderHttp>> =>
   Effect.provideService(effect, ProviderHttp, providerHttp);
 
 /**

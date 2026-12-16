@@ -1,6 +1,7 @@
 import { expect, mock } from "bun:test";
 import { Effect, Exit, Fiber } from "effect";
 import type { DesktopIntegratedServerCredentials } from "@/lib/desktop-api";
+import { externalCall } from "@/lib/external-call.ts";
 import { effectTest } from "@/tests/effect-test.ts";
 import { createIntegratedStartup } from "./integrated-startup";
 import { deferred } from "@/tests/deferred";
@@ -10,7 +11,10 @@ const credentials = { address: "http://127.0.0.1:38765", token: "jwt" };
 function setup() {
   const run = deferred<DesktopIntegratedServerCredentials | null, Error>();
   const kill = mock(() => Promise.resolve());
-  const startup = createIntegratedStartup({ kill, run: () => run.promise });
+  const startup = createIntegratedStartup({
+    kill: externalCall(kill),
+    run: externalCall(() => run.promise),
+  });
   const onReady = mock(() => Promise.resolve());
   const onError = mock(() => {});
   const start = startup.start({ onReady, onError });

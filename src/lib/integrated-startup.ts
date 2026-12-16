@@ -1,7 +1,7 @@
 import { Cause, Console, Effect, Exit, Fiber } from "effect";
 import type { DesktopIntegratedServerCredentials } from "@/lib/desktop-api";
 import { forkApp } from "@/lib/runtime.ts";
-import { externalCall } from "@/lib/external-call.ts";
+import { externalCall, type ExternalCallError } from "@/lib/external-call.ts";
 
 export interface IntegratedStartupCallbacks {
   onReady: (credentials: DesktopIntegratedServerCredentials) => Promise<void>;
@@ -19,9 +19,12 @@ interface Attempt extends IntegratedStartupCallbacks {
  * cancelled does not sign them in.
  */
 export function createIntegratedStartup(api: {
-  kill: () => Promise<void>;
-  /** Resolves null when another window or process stopped the startup. */
-  run: () => Promise<DesktopIntegratedServerCredentials | null>;
+  kill: Effect.Effect<void, ExternalCallError>;
+  /** Returns null when another window or process stopped the startup. */
+  run: Effect.Effect<
+    DesktopIntegratedServerCredentials | null,
+    ExternalCallError
+  >;
 }) {
   let current: Attempt | null = null;
 
@@ -30,9 +33,9 @@ export function createIntegratedStartup(api: {
       const outcome = yield* Effect.exit(
         Effect.gen(function* () {
           // Stop a server left over from an earlier session first.
-          yield* externalCall(() => api.kill());
+          yield* api.kill;
           if (attempt.cancelled) return undefined;
-          const credentials = yield* externalCall(() => api.run());
+          const credentials = yield* api.run;
           // oxlint-disable-next-line typescript/no-unnecessary-condition -- cancel() sets this while run() waits
           if (attempt.cancelled) return undefined;
           if (credentials === null) {
@@ -75,7 +78,7 @@ export function createIntegratedStartup(api: {
     cancel: Effect.gen(function* () {
       const attempt = current;
       if (attempt) attempt.cancelled = true;
-      const outcome = yield* Effect.exit(externalCall(() => api.kill()));
+      const outcome = yield* Effect.exit(api.kill);
       if (Exit.isFailure(outcome)) {
         if (attempt) {
           attempt.cancelled = false;
