@@ -100,11 +100,8 @@ export function createFsIpc(
       }),
       (watcher) =>
         attempt(() => watcher.close()).pipe(
-          Effect.catch((error) =>
-            Effect.logError(
-              `Could not close file watch ${watchId}`,
-              error.cause,
-            ),
+          Effect.catch(() =>
+            Effect.logError(`Could not close file watch ${watchId}`),
           ),
         ),
     ).pipe(Scope.provide(scope));
@@ -132,9 +129,7 @@ export function createFsIpc(
 
     const fiber = yield* Effect.forkIn(
       deliver.pipe(
-        Effect.catch((error) =>
-          Effect.logError(`File watch ${watchId} failed`, error.cause),
-        ),
+        Effect.catch(() => Effect.logError(`File watch ${watchId} failed`)),
         Effect.ensuring(
           Effect.suspend(() => {
             if (watchers.get(watchId)?.fiber === fiber)

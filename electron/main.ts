@@ -175,7 +175,9 @@ function logFailure(message: string) {
     effect.pipe(
       Effect.asVoid,
       Effect.catchCause((cause) =>
-        Effect.logError(message, Cause.squash(cause)),
+        Cause.hasInterruptsOnly(cause)
+          ? Effect.interrupt
+          : Effect.logError(message),
       ),
     );
 }

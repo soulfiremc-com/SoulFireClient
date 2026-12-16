@@ -1,4 +1,5 @@
-import { Console, Effect } from "effect";
+import { logDesktopFailure } from "@/lib/desktop-report";
+import { Effect } from "effect";
 import { Atom } from "effect/reactivity";
 import { desktop } from "@/lib/desktop.ts";
 import { externalCall } from "@/lib/external-call.ts";
@@ -7,7 +8,7 @@ import { externalCall } from "@/lib/external-call.ts";
 export const openExternalLinkAtom = Atom.fn(
   (href: string) =>
     externalCall(() => desktop.shell.openExternal(href)).pipe(
-      Effect.catch(Console.error),
+      Effect.catch(logDesktopFailure),
     ),
   { concurrent: true },
 ).pipe(Atom.keepAlive);
@@ -25,7 +26,7 @@ export const openDesktopFolderAtom = Atom.fn(
       );
       yield* externalCall(() => desktop.shell.openPath(path));
     },
-    Effect.catchTag("ExternalCallError", Console.error),
+    Effect.catchTag("ExternalCallError", logDesktopFailure),
   ),
   { concurrent: true },
 ).pipe(Atom.keepAlive);

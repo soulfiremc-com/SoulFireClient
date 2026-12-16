@@ -1,5 +1,6 @@
+import { logDesktopFailure } from "@/lib/desktop-report";
 import { deepEqual } from "@tanstack/react-router";
-import { Console, Effect, Option, FiberSet, Queue, Stream } from "effect";
+import { Effect, Option, FiberSet, Queue, Stream } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 import type { SystemInfo } from "@/components/providers/system-info-context.tsx";
 import { desktop, isDesktopApp } from "@/lib/desktop.ts";
@@ -30,7 +31,7 @@ const readProfileNames = Effect.gen(function* () {
 // loading. The profile pickers show an empty list instead.
 const availableProfiles = readProfileNames.pipe(
   Effect.catchTag("ExternalCallError", (error) =>
-    Console.error(error).pipe(Effect.as([])),
+    logDesktopFailure(error).pipe(Effect.as([])),
   ),
 );
 
@@ -69,7 +70,7 @@ const profileChanges = Stream.callback<undefined>((queue) =>
     );
   }).pipe(
     // Without the watcher the profile list keeps its startup value.
-    Effect.catchTag("ExternalCallError", (error) => Console.error(error)),
+    Effect.catchTag("ExternalCallError", logDesktopFailure),
   ),
 );
 
@@ -87,7 +88,7 @@ export const systemInfoAtom: Atom.Atom<
           profileChanges.pipe(
             Stream.mapEffect(() =>
               loadSystemInfo.pipe(
-                Effect.tapError((error) => Console.error(error)),
+                Effect.tapError(logDesktopFailure),
                 Effect.option,
               ),
             ),

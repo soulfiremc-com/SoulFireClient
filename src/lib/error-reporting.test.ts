@@ -3,7 +3,11 @@ import { test } from "node:test";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { CancelledError } from "@tanstack/react-query";
 import type { CaptureResult } from "posthog-js";
-import { filterExpectedExceptions, isExpectedError } from "./error-reporting";
+import {
+  filterExpectedExceptions,
+  isExpectedError,
+  prepareReport,
+} from "./error-reporting";
 
 const REACT_520 =
   "Minified React error #520; visit https://react.dev/errors/520 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.";
@@ -106,4 +110,76 @@ test("before_send keeps real exceptions and other events", () => {
   ]) {
     assert.equal(filterExpectedExceptions(event), event);
   }
+});
+
+test("exception reports retain only the IPC reference and approved properties", () => {
+  const event = exceptionEvent({
+    type: "TypeError",
+    value:
+      "private-marker Desktop request failed (bcbb1261-f200-4d90-bfab-b92f2fe3a92b)",
+  });
+  event.properties["$current_url"] =
+    "https://example.invalid/?key=private-marker";
+  event.properties["cause"] = {
+    headers: { authorization: "private-marker" },
+    stack: "private-marker",
+  };
+  event.properties["app_version"] = "1.2.3";
+  event.$set = { name: "private-marker" };
+  assert.deepEqual(prepareReport(event), {
+    uuid: "event",
+    event: "$exception",
+    properties: {
+      app_version: "1.2.3",
+      operation_id: "bcbb1261-f200-4d90-bfab-b92f2fe3a92b",
+      $exception_list: [
+        {
+          type: "TypeError",
+          value: "Desktop request failed",
+          stacktrace: undefined,
+        },
+      ],
+    },
+  });
+  assert.equal(
+    prepareReport(
+      exceptionEvent({ type: "AbortError", value: "private-marker" }),
+    ),
+    null,
+  );
+});
+
+test("exception source map frames contain only coordinates", () => {
+  const hint = {
+    chunk_id: "bcbb1261-f200-4d90-bfab-b92f2fe3a92b",
+    lineno: 41,
+    colno: 2,
+  };
+  const event = exceptionEvent();
+  event.properties["$exception_list"] = [
+    {
+      type: "TypeError",
+      value: "private-marker",
+      stacktrace: {
+        frames: [
+          {
+            ...hint,
+            filename: "private-marker",
+            vars: { password: "private-marker" },
+          },
+          { ...hint, chunk_id: "private-marker" },
+        ],
+      },
+    },
+  ];
+  assert.deepEqual(prepareReport(event)?.properties["$exception_list"], [
+    {
+      type: "TypeError",
+      value: "Renderer exception",
+      stacktrace: {
+        type: "raw",
+        frames: [{ ...hint, platform: "web:javascript" }],
+      },
+    },
+  ]);
 });

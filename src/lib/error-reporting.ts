@@ -1,3 +1,5 @@
+import { desktopOperationId } from "./desktop-report";
+import { Predicate } from "effect";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { CancelledError } from "@tanstack/react-query";
 import type { CaptureResult } from "posthog-js";
@@ -57,6 +59,7 @@ function isRecoveredRenderWrapper({ value }: ExceptionEntry) {
 }
 
 interface ExceptionEntry {
+  stacktrace?: unknown;
   type?: unknown;
   value?: unknown;
 }
@@ -101,4 +104,84 @@ export function filterExpectedExceptions(
     return null;
   }
   return event;
+}
+
+const knownTypes = new Set([
+  "TypeError",
+  "RangeError",
+  "ReferenceError",
+  "SyntaxError",
+  "ConnectError",
+  "Error",
+]);
+
+/** Keep source map coordinates without filenames, source text, or frame variables. */
+function safeFrames(stack: unknown) {
+  if (!Predicate.hasProperty(stack, "frames") || !Array.isArray(stack.frames))
+    return [];
+  return stack.frames.flatMap((frame: unknown) => {
+    if (
+      !Predicate.hasProperty(frame, "chunk_id") ||
+      typeof frame.chunk_id !== "string" ||
+      !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/iu.test(frame.chunk_id) ||
+      !Predicate.hasProperty(frame, "lineno") ||
+      typeof frame.lineno !== "number" ||
+      !Predicate.hasProperty(frame, "colno") ||
+      typeof frame.colno !== "number"
+    )
+      return [];
+    return [
+      {
+        platform: "web:javascript",
+        chunk_id: frame.chunk_id,
+        lineno: frame.lineno,
+        colno: frame.colno,
+      },
+    ];
+  });
+}
+
+/** Keep routing and release metadata. Drop arbitrary exception values, nested causes, raw stacks, URLs and person updates. */
+export function prepareReport(
+  input: CaptureResult | null,
+): CaptureResult | null {
+  const event = filterExpectedExceptions(input);
+  if (event?.event !== "$exception") return event;
+  const list: unknown = event.properties["$exception_list"];
+  const entries = Array.isArray(list)
+    ? list.filter(
+        (entry): entry is ExceptionEntry =>
+          typeof entry === "object" && entry !== null,
+      )
+    : [];
+  const properties: Record<string, unknown> = {};
+  for (const key of [
+    "token",
+    "distinct_id",
+    "$session_id",
+    "$window_id",
+    "$lib",
+    "$lib_version",
+    "app_version",
+    "app_environment",
+    "$process_person_profile",
+    "$cookieless_mode",
+  ]) {
+    const value: unknown = event.properties[key];
+    if (typeof value === "boolean" || typeof value === "string")
+      properties[key] = value;
+  }
+  properties["$exception_list"] = (entries.length > 0 ? entries : [{}]).map(
+    ({ type, value, stacktrace }: ExceptionEntry) => {
+      const id = desktopOperationId(value);
+      const frames = safeFrames(stacktrace);
+      if (id) properties["operation_id"] = id;
+      return {
+        type: typeof type === "string" && knownTypes.has(type) ? type : "Error",
+        stacktrace: frames.length > 0 ? { type: "raw", frames } : undefined,
+        value: id ? "Desktop request failed" : "Renderer exception",
+      };
+    },
+  );
+  return { event: event.event, uuid: event.uuid, properties };
 }

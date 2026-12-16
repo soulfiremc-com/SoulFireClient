@@ -11,7 +11,7 @@ import {
   markFirstBotStart,
 } from "@/lib/analytics-events";
 import { resetLegacyAnalyticsIdentity } from "@/lib/analytics-identity";
-import { filterExpectedExceptions } from "@/lib/error-reporting";
+import { prepareReport } from "@/lib/error-reporting";
 
 const projectToken = import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN;
 const host = import.meta.env.VITE_PUBLIC_POSTHOG_HOST;
@@ -29,7 +29,7 @@ if (projectToken && host) {
     ui_host: "https://eu.posthog.com",
     // Dev builds report HMR and Vite client errors that never reach users.
     capture_exceptions: !import.meta.env.DEV,
-    before_send: filterExpectedExceptions,
+    before_send: prepareReport,
     debug: import.meta.env.DEV,
     defaults: "2026-01-30",
     loaded: (client) => {

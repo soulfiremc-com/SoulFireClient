@@ -1,4 +1,5 @@
-import { Console, Effect, FiberSet, Queue, Stream } from "effect";
+import { logDesktopFailure } from "@/lib/desktop-report";
+import { Effect, FiberSet, Queue, Stream } from "effect";
 import type { SoulFireDesktopApi } from "./desktop-api";
 import { externalCall } from "./external-call";
 
@@ -8,7 +9,7 @@ export const desktopSubscription = (
 ) =>
   Effect.acquireRelease(externalCall(register), (stop) =>
     externalCall(() => Promise.resolve(stop())).pipe(
-      Effect.catchTag("ExternalCallError", (error) => Console.error(error)),
+      Effect.catchTag("ExternalCallError", logDesktopFailure),
     ),
   );
 
@@ -22,14 +23,12 @@ export const readyVersions = (
         updates.onReady((version) => {
           dispatch(Queue.offer(queue, version));
         }),
-      ).pipe(
-        Effect.catchTag("ExternalCallError", (error) => Console.error(error)),
-      );
+      ).pipe(Effect.catchTag("ExternalCallError", logDesktopFailure));
       yield* externalCall(() => updates.getReady()).pipe(
         Effect.flatMap((version) =>
           version === null ? Effect.void : Queue.offer(queue, version),
         ),
-        Effect.catchTag("ExternalCallError", (error) => Console.error(error)),
+        Effect.catchTag("ExternalCallError", logDesktopFailure),
         Effect.forkScoped,
       );
     }),

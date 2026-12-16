@@ -1,5 +1,6 @@
+import { logDesktopFailure } from "@/lib/desktop-report";
 import { forkApp } from "@/lib/runtime";
-import { Console, Effect, Stream } from "effect";
+import { Effect, Stream } from "effect";
 import { externalCall } from "@/lib/external-call";
 import { readyVersions } from "@/lib/desktop-subscription";
 import { useEffect } from "react";
@@ -31,9 +32,7 @@ export function UpdateReadyPrompt() {
           onClick: () => {
             forkApp(
               externalCall(() => desktop.updates.installNow()).pipe(
-                Effect.catchTag("ExternalCallError", (error) =>
-                  Console.error(error),
-                ),
+                Effect.catchTag("ExternalCallError", logDesktopFailure),
               ),
             );
           },

@@ -1,3 +1,4 @@
+import { reportIpc } from "./report";
 import { runMainProcessEffect } from "../native/integrated-server-process";
 import { type BrowserWindow, type IpcMainInvokeEvent, ipcMain } from "electron";
 import { Effect, Schema, Result } from "effect";
@@ -27,20 +28,27 @@ export function createIpcRegistrar(
 ): HandleIpc {
   return (channel, args, handler) => {
     const decode = Schema.decodeUnknownResult(args);
-    ipcMain.handle(channel, (event, ...rawArgs: unknown[]) => {
-      const sender = validateSender(event);
-      if (Result.isFailure(sender))
-        return Effect.fail(sender.failure).pipe(runMainProcessEffect);
-      const decoded = decode(rawArgs);
-      if (Result.isFailure(decoded)) {
-        return Effect.fail(
-          IpcRequestError.make({
-            message: `Invalid arguments for ${channel}`,
-            cause: decoded.failure,
+    ipcMain.handle(channel, (event, ...rawArgs: unknown[]) =>
+      runMainProcessEffect(
+        reportIpc(
+          channel,
+          Effect.gen(function* () {
+            const sender = validateSender(event);
+            if (Result.isFailure(sender)) return yield* sender.failure;
+            const decoded = decode(rawArgs);
+            if (Result.isFailure(decoded))
+              return yield* IpcRequestError.make({
+                message: "Invalid arguments",
+              });
+            const result = handler(sender.success, ...decoded.success);
+            return yield* Effect.tryPromise({
+              try: () => Promise.resolve(result),
+              catch: () =>
+                IpcRequestError.make({ message: "Handler rejected" }),
+            });
           }),
-        ).pipe(runMainProcessEffect);
-      }
-      return handler(sender.success, ...decoded.success);
-    });
+        ),
+      ),
+    );
   };
 }

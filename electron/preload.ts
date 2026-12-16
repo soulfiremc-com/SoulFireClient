@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from "electron";
 import * as Effect from "effect/Effect";
-import * as Console from "effect/Console";
+
 import { externalCall } from "../src/lib/external-call";
 import type { SoulFireDesktopApi } from "../src/lib/desktop-api";
 import type { ProviderResponse } from "../src/lib/provider-request-policy";
@@ -52,8 +52,8 @@ const desktopApi: SoulFireDesktopApi = {
           const abort = () => {
             void runPreload(
               externalCall(() => invoke("providers:abort", id)).pipe(
-                Effect.catchTag("ExternalCallError", (error) =>
-                  Console.error(error),
+                Effect.catchTag("ExternalCallError", () =>
+                  Effect.logWarning("Provider cancellation failed"),
                 ),
               ),
             );
@@ -127,8 +127,8 @@ const desktopApi: SoulFireDesktopApi = {
           ).pipe(
             Effect.onError(() =>
               unwatch.pipe(
-                Effect.catchTag("ExternalCallError", (error) =>
-                  Console.error(error),
+                Effect.catchTag("ExternalCallError", () =>
+                  Effect.logWarning("File watch rollback failed"),
                 ),
               ),
             ),
