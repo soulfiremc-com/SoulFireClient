@@ -76,12 +76,12 @@ export function padSnapshots<T extends HasTimestamp>(
   nowMs = nowMillis(),
 ): PaddedSnapshot<T>[] {
   const intervalMs = INTERVAL_SECONDS * 1000;
-  const newestMs = snapshots.reduce<number | null>((newest, snapshot) => {
+  let newestMs: number | null = null;
+  for (const snapshot of snapshots) {
     const timestampMs = getSnapshotTimestampMs(snapshot);
-    return timestampMs !== null && (newest === null || timestampMs > newest)
-      ? timestampMs
-      : newest;
-  }, null);
+    if (timestampMs !== null && (newestMs === null || timestampMs > newestMs))
+      newestMs = timestampMs;
+  }
   const endSlot = newestMs ?? Math.round(nowMs / intervalMs) * intervalMs;
   const startSlot = endSlot - (MAX_SNAPSHOTS - 1) * intervalMs;
 

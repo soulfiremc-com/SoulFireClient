@@ -17,14 +17,16 @@ export function useDateFnsLocale(): Locale {
   useEffect(() => {
     if (isDateFnsLocaleLoaded(language)) return undefined;
 
-    const fiber = forkApp(
+    const controller = new AbortController();
+    forkApp(
       loadDateFnsLocale(language).pipe(
         Effect.tap(() => Effect.sync(rerender)),
         Effect.catch(() => Effect.logDebug("Using the fallback date locale")),
       ),
+      { signal: controller.signal },
     );
     return () => {
-      fiber.interruptUnsafe();
+      controller.abort();
     };
   }, [language]);
 

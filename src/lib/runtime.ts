@@ -47,7 +47,8 @@ export function runAppPromise<A, E>(
  */
 export function forkApp<A, E>(
   effect: Effect.Effect<A, E, HttpClient.HttpClient>,
+  options?: { readonly signal?: AbortSignal },
 ): Fiber.Fiber<A, E> {
   // oxlint-disable-next-line eslint/no-restricted-properties -- The one place where synchronous callers outside React atoms start a fiber.
-  return appManagedRuntime.runFork(effect);
+  return appManagedRuntime.runFork(effect, options);
 }

@@ -1,4 +1,4 @@
-import { Effect, type Fiber } from "effect";
+import { Effect } from "effect";
 import { forkApp } from "@/lib/runtime.ts";
 
 /** How long a settings field waits after the last edit before it saves. */
@@ -10,7 +10,7 @@ export const SETTING_SAVE_DELAY_MS = 400;
  */
 export class DebouncedCommit<T> {
   readonly #delayMs: number;
-  #timer: Fiber.Fiber<void> | undefined;
+  #timer: AbortController | undefined;
   #held: { value: T; commit: (value: T) => void } | undefined;
 
   constructor(delayMs: number) {
@@ -19,15 +19,20 @@ export class DebouncedCommit<T> {
 
   schedule(value: T, commit: (value: T) => void) {
     this.#held = { value, commit };
-    this.#timer?.interruptUnsafe();
-    this.#timer = forkApp(
+    this.#timer?.abort();
+    const timer = new AbortController();
+    this.#timer = timer;
+    forkApp(
       Effect.sleep(this.#delayMs).pipe(
         Effect.andThen(
           Effect.sync(() => {
+            if (this.#timer !== timer) return;
+            this.#timer = undefined;
             this.flush();
           }),
         ),
       ),
+      { signal: timer.signal },
     );
   }
 
@@ -38,7 +43,7 @@ export class DebouncedCommit<T> {
   }
 
   cancel() {
-    this.#timer?.interruptUnsafe();
+    this.#timer?.abort();
     this.#timer = undefined;
     this.#held = undefined;
   }

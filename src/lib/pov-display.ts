@@ -1,3 +1,4 @@
+import { reduce } from "effect/Array";
 import { Number as Num, Effect, Option, Schedule, Stream } from "effect";
 import { Atom } from "effect/reactivity";
 
@@ -27,7 +28,7 @@ const measureDisplayFps = (win: DisplayWindow) =>
       const measured = Math.min(120, 1000 / interval);
       resume(
         Effect.succeed(
-          [30, 50, 60, 75, 90, 100, 120].reduce((closest, rate) =>
+          reduce([50, 60, 75, 90, 100, 120], 30, (closest, rate) =>
             Math.abs(rate - measured) < Math.abs(closest - measured)
               ? rate
               : closest,

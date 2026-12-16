@@ -3,6 +3,7 @@
  * nodes and edges and returns the edited graph, or null when nothing changes.
  * The store applies the result and records it for undo.
  */
+import { reduce } from "effect/Array";
 import type { Connection, Edge, Node, XYPosition } from "@xyflow/react";
 import {
   getNodeDefinition,
@@ -193,13 +194,15 @@ export function connectEdge(
   const order = multiInput
     ? (options.order ??
       // Appends after every wire already on the port.
-      kept
-        .filter(
+      reduce(
+        kept.filter(
           (edge) =>
             edge.target === connection.target &&
             edge.targetHandle === connection.targetHandle,
-        )
-        .reduce((max, edge) => Math.max(max, edgeOrder(edge) ?? -1), -1) + 1)
+        ),
+        -1,
+        (max, edge) => Math.max(max, edgeOrder(edge) ?? -1),
+      ) + 1)
     : undefined;
   return normalizeEdgeOrders(nodes, [
     ...kept,

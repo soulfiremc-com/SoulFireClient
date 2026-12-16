@@ -174,23 +174,23 @@ export function useDataTable<TData extends RowData>(
     [columns],
   );
 
-  const filterParsers = React.useMemo(
-    () =>
-      filterableColumns.reduce<
-        Record<string, SingleParser<string> | SingleParser<string[]>>
-      >((acc, column) => {
-        if (column.meta?.options) {
-          acc[column.id ?? ""] = parseAsArrayOf(
-            parseAsString,
-            ARRAY_SEPARATOR,
-          ).withOptions(queryStateOptions);
-        } else {
-          acc[column.id ?? ""] = parseAsString.withOptions(queryStateOptions);
-        }
-        return acc;
-      }, {}),
-    [filterableColumns, queryStateOptions],
-  );
+  const filterParsers = React.useMemo(() => {
+    const parsers: Record<
+      string,
+      SingleParser<string> | SingleParser<string[]>
+    > = {};
+    for (const column of filterableColumns) {
+      if (column.meta?.options) {
+        parsers[column.id ?? ""] = parseAsArrayOf(
+          parseAsString,
+          ARRAY_SEPARATOR,
+        ).withOptions(queryStateOptions);
+      } else {
+        parsers[column.id ?? ""] = parseAsString.withOptions(queryStateOptions);
+      }
+    }
+    return parsers;
+  }, [filterableColumns, queryStateOptions]);
 
   const [filterValues, setFilterValues] = useQueryStates(filterParsers);
 

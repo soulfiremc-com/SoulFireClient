@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { Effect, Fiber } from "effect";
+import { Deferred, Effect, Fiber } from "effect";
 import { deferred, pending, untilAborted } from "@/tests/deferred";
 import { effectTest, FixtureError, rejectionOf } from "@/tests/effect-test";
 
@@ -30,9 +30,14 @@ effectTest(
 effectTest("an Effect waits on the deferred until a fixture resolves it", () =>
   Effect.gen(function* () {
     const gate = deferred<string>();
-    const fiber = yield* gate.await.pipe(Effect.forkChild);
+    const completed = yield* Deferred.make<undefined>();
+    const fiber = yield* gate.await.pipe(
+      Effect.ensuring(Deferred.succeed(completed, undefined)),
+      Effect.forkChild,
+    );
     yield* Effect.yieldNow;
-    expect(fiber.pollUnsafe()).toBeUndefined();
+    const done = yield* Deferred.isDone(completed);
+    expect(done).toBe(false);
     gate.resolve("open");
     const value = yield* Fiber.join(fiber);
     expect(value).toBe("open");
@@ -44,11 +49,16 @@ effectTest(
   () => {
     const controller = new AbortController();
     return Effect.gen(function* () {
+      const completed = yield* Deferred.make<undefined>();
       const waiting = yield* Effect.promise(() =>
         untilAborted(controller.signal),
-      ).pipe(Effect.forkChild);
+      ).pipe(
+        Effect.ensuring(Deferred.succeed(completed, undefined)),
+        Effect.forkChild,
+      );
       yield* Effect.yieldNow;
-      expect(waiting.pollUnsafe()).toBeUndefined();
+      const done = yield* Deferred.isDone(completed);
+      expect(done).toBe(false);
       controller.abort();
       yield* Fiber.join(waiting);
       yield* Effect.promise(() => untilAborted(controller.signal));

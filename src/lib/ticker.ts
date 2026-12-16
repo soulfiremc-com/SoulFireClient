@@ -1,8 +1,8 @@
-import { Effect, type Fiber } from "effect";
+import { Effect } from "effect";
 import { forkApp } from "@/lib/runtime.ts";
 
 interface Ticker {
-  timer: Fiber.Fiber<never>;
+  timer: AbortController;
   listeners: Set<() => void>;
 }
 
@@ -16,19 +16,19 @@ export function subscribeToTicker(intervalMs: number, listener: () => void) {
   let ticker = tickers.get(intervalMs);
   if (ticker === undefined) {
     const listeners = new Set<() => void>();
-    ticker = {
-      listeners,
-      timer: forkApp(
-        Effect.sleep(intervalMs).pipe(
-          Effect.andThen(
-            Effect.sync(() => {
-              for (const notify of listeners) notify();
-            }),
-          ),
-          Effect.forever,
+    const timer = new AbortController();
+    forkApp(
+      Effect.sleep(intervalMs).pipe(
+        Effect.andThen(
+          Effect.sync(() => {
+            for (const notify of listeners) notify();
+          }),
         ),
+        Effect.forever,
       ),
-    };
+      { signal: timer.signal },
+    );
+    ticker = { listeners, timer };
     tickers.set(intervalMs, ticker);
   }
   // A Set ignores duplicates, so wrap the listener to count each subscription.
@@ -40,7 +40,7 @@ export function subscribeToTicker(intervalMs: number, listener: () => void) {
   return () => {
     current.listeners.delete(subscription);
     if (current.listeners.size === 0 && tickers.get(intervalMs) === current) {
-      current.timer.interruptUnsafe();
+      current.timer.abort();
       tickers.delete(intervalMs);
     }
   };
