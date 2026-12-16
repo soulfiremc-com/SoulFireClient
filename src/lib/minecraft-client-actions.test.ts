@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { Effect, Exit } from "effect";
-import { effectTest, runTestPromise } from "@/tests/effect-test";
+import { FixtureError, effectTest, runTestPromise } from "@/tests/effect-test";
 import { copyMinecraftText } from "./minecraft-client-actions";
 
 function browser(clipboard?: { writeText: (text: string) => Promise<void> }) {
@@ -49,7 +49,11 @@ effectTest(
 effectTest("an asynchronous clipboard denial remains handled", () =>
   Effect.gen(function* () {
     const win = browser({
-      writeText: () => runTestPromise(Effect.die(new Error("Test failure"))),
+      writeText: () =>
+        FixtureError.make({ message: "Test failure" }).pipe(
+          Effect.fail,
+          runTestPromise,
+        ),
     });
     const exit = yield* Effect.exit(copyMinecraftText("Minecraft text", win));
     assert.ok(Exit.isSuccess(exit));

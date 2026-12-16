@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect, Result, Record as Rec, Schema } from "effect";
 import { stringifyJson } from "@/lib/json";
-import { effectTest, runTestPromise } from "@/tests/effect-test";
+import { FixtureError, effectTest, runTestPromise } from "@/tests/effect-test";
 import { Base64 } from "effect/encoding";
 import { strToU8, zipSync } from "fflate";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
@@ -272,7 +272,10 @@ effectTest("only a failed purchase request may have bought something", () =>
       (request, signal) => {
         if (new URL(request.url).pathname === "/api/purchase") purchases++;
         return new URL(request.url).pathname === path
-          ? runTestPromise(Effect.die(new Error("connection lost")))
+          ? FixtureError.make({ message: "connection lost" }).pipe(
+              Effect.fail,
+              runTestPromise,
+            )
           : base(request, signal);
       };
     // A failed check runs before the purchase request, so nothing was sent.

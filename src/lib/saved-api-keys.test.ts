@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect } from "effect";
-import { effectTest, runTestPromise } from "@/tests/effect-test";
+import { FixtureError, effectTest, runTestPromise } from "@/tests/effect-test";
 import {
   forgetApiKey,
   getSavedApiKey,
@@ -73,7 +73,11 @@ function useDesktop(keyring: Map<string, string> | null) {
 }
 
 /** A keyring call that fails because the keyring is locked. */
-const locked = () => runTestPromise(Effect.die(new Error("Keyring locked")));
+const locked = () =>
+  FixtureError.make({ message: "Keyring locked" }).pipe(
+    Effect.fail,
+    runTestPromise,
+  );
 
 type Provider = Parameters<typeof getSavedApiKey>[0];
 

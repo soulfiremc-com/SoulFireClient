@@ -118,7 +118,7 @@ effectTest("changes to one store run in order and report their result", () =>
               yield* held.await;
               order.push(`end ${request.key}`);
               if (request.key === "bad")
-                return yield* Effect.die(
+                return yield* Effect.fail(
                   new ConnectError("Rejected", Code.InvalidArgument),
                 );
               return {};

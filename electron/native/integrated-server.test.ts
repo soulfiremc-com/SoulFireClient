@@ -5,7 +5,12 @@ import { Digest } from "effect/crypto";
 import { Hex } from "effect/encoding";
 import type { App } from "electron";
 import { stringifyJson } from "@/lib/json.ts";
-import { effectTest, rejectionOf, runTestPromise } from "@/tests/effect-test";
+import {
+  FixtureError,
+  effectTest,
+  rejectionOf,
+  runTestPromise,
+} from "@/tests/effect-test";
 import {
   importCustomJar,
   integratedServerEnvironment,
@@ -26,7 +31,9 @@ function requestUrl(input: RequestInfo | URL): string {
 }
 
 /** Serves every fetch of the code under test from the fake until the test ends. */
-function useFetch(fake: (input: RequestInfo | URL) => Effect.Effect<Response>) {
+function useFetch(
+  fake: (input: RequestInfo | URL) => Effect.Effect<Response, FixtureError>,
+) {
   return Effect.acquireRelease(
     Effect.sync(() => {
       const original = globalThis.fetch;
@@ -160,7 +167,7 @@ unixTest(
       yield* useFetch((input) =>
         Effect.suspend(() => {
           requests.push(requestUrl(input));
-          return Effect.die(new TypeError("Failed to fetch"));
+          return Effect.fail(FixtureError.make({ message: "Failed to fetch" }));
         }),
       );
       const localData = path.join(directory, "local-data");

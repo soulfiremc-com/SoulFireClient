@@ -55,9 +55,7 @@ const until = Effect.fn(function* (condition: () => boolean) {
   const deadline = (yield* Clock.currentTimeMillis) + 1000;
   while (!condition()) {
     if ((yield* Clock.currentTimeMillis) > deadline)
-      return yield* Effect.die(
-        new Error("Effect did not reach the expected state"),
-      );
+      assert.fail("Effect did not reach the expected state");
     yield* Effect.sleep(1);
   }
   return undefined;

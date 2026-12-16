@@ -7,21 +7,19 @@ import { runTestPromise } from "@/tests/effect-test";
  * expects one, such as Connect handlers, query functions and desktop bridges.
  * The test settles it with `resolve` or `reject`.
  */
-export function deferred<A = void>() {
-  const self = Deferred.makeUnsafe<A>();
+export function deferred<A = void, E = never>() {
+  const self = Deferred.makeUnsafe<A, E>();
   const wait = Deferred.await(self);
   return {
-    /** Waits in an Effect test body. A rejection is a defect there. */
+    /** Waits in an Effect test body. A rejection fails with the original error. */
     await: wait,
     /** Settles when the Deferred does. A rejection carries the original error. */
     promise: runTestPromise(wait),
     resolve: (value: A) => {
       Deferred.doneUnsafe(self, Exit.succeed(value));
     },
-    // The rejection stands for a failing dependency, not a typed failure of
-    // the test, so it settles the Deferred as a defect.
-    reject: (error: unknown) => {
-      Deferred.doneUnsafe(self, Exit.die(error));
+    reject: (error: E) => {
+      Deferred.doneUnsafe(self, Exit.fail(error));
     },
   };
 }

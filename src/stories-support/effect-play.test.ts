@@ -57,7 +57,7 @@ effectTest("storyPlay rejects with the error of the failing step", () =>
   Effect.gen(function* () {
     const failure = new Error("expected the dialog to be visible");
     const play = storyPlay(function* () {
-      yield* Effect.die(failure);
+      yield* Effect.fail(failure);
     });
     const result = yield* Effect.exit(Effect.promise(() => play(undefined)));
     expect(Exit.isFailure(result)).toBe(true);

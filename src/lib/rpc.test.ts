@@ -10,7 +10,7 @@ import {
 } from "@connectrpc/connect";
 import { Deferred, Effect, Fiber, Stream, Record as Rec } from "effect";
 import { LogsService } from "@/generated/soulfire/logs_pb";
-import { effectTest, runTestPromise } from "@/tests/effect-test";
+import { FixtureError, effectTest, runTestPromise } from "@/tests/effect-test";
 import { createRpcClient, rpc, rpcStream, withSignal } from "./rpc";
 import { untilAborted } from "@/tests/deferred";
 
@@ -335,7 +335,11 @@ effectTest(
                   Effect.sync(() => {
                     returned = true;
                   }).pipe(
-                    Effect.andThen(Effect.die(new Error("Cleanup failed"))),
+                    Effect.andThen(
+                      Effect.fail(
+                        FixtureError.make({ message: "Cleanup failed" }),
+                      ),
+                    ),
                   ),
                 ),
             }),

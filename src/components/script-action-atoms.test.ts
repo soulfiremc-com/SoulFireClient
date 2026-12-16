@@ -115,7 +115,7 @@ effectTest(
             runTestPromise(
               Effect.gen(function* () {
                 yield* held.await;
-                return yield* Effect.die(
+                return yield* Effect.fail(
                   new ConnectError("Gone", Code.NotFound),
                 );
               }),

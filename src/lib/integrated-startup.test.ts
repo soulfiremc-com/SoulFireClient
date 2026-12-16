@@ -8,7 +8,7 @@ import { deferred } from "@/tests/deferred";
 const credentials = { address: "http://127.0.0.1:38765", token: "jwt" };
 
 function setup() {
-  const run = deferred<DesktopIntegratedServerCredentials | null>();
+  const run = deferred<DesktopIntegratedServerCredentials | null, Error>();
   const kill = mock(() => Promise.resolve());
   const startup = createIntegratedStartup({ kill, run: () => run.promise });
   const onReady = mock(() => Promise.resolve());
@@ -130,7 +130,7 @@ effectTest(
       const { run, kill, startup, start, onReady, onError } = setup();
       yield* start;
       yield* flush;
-      const failedKill = deferred<undefined>();
+      const failedKill = deferred<undefined, Error>();
       kill.mockReturnValueOnce(failedKill.promise);
       const cancelled = yield* Effect.forkChild(startup.cancel, {
         startImmediately: true,

@@ -17,11 +17,13 @@ effectTest(
   "a rejected deferred rejects its promise with the original error",
   () =>
     Effect.gen(function* () {
-      const gate = deferred();
+      const gate = deferred<undefined, Error>();
       const error = new Error("boom");
       gate.reject(error);
       const reason = yield* rejectionOf(() => gate.promise);
       expect(reason).toBe(error);
+      const failure = yield* Effect.flip(gate.await);
+      expect(failure).toBe(error);
     }),
 );
 

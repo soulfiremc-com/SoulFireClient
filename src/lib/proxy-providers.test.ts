@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Result, Effect, Schema } from "effect";
 import { stringifyJson } from "@/lib/json";
-import { effectTest, runTestPromise } from "@/tests/effect-test";
+import { FixtureError, effectTest, runTestPromise } from "@/tests/effect-test";
 import { ProxyProto_Type } from "@/generated/soulfire/common_pb";
 import {
   ProviderApiError,
@@ -600,7 +600,11 @@ effectTest("Proxy-Seller never retries an uncertain purchase", () =>
               });
             purchases++;
             return failure === "network"
-              ? Effect.die(new Error("private-key in network error"))
+              ? Effect.fail(
+                  FixtureError.make({
+                    message: "private-key in network error",
+                  }),
+                )
               : Effect.succeed({
                   status: 502,
                   body: "private account details",

@@ -76,7 +76,7 @@ effectTest(
         ),
       );
       yield* observeServerStream(stream, {
-        onMessage: () => runTestPromise(Effect.die(failure)),
+        onMessage: () => runTestPromise(Effect.fail(failure)),
         onError: (error) => {
           assert.equal(closed, true);
           received = error;

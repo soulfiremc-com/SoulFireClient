@@ -9,7 +9,7 @@ import {
   LogsService,
   LogStringSchema,
 } from "@/generated/soulfire/logs_pb";
-import { effectTest } from "@/tests/effect-test";
+import { FixtureError, effectTest } from "@/tests/effect-test";
 import { TerminalLogs, terminalLogsLayer } from "./terminal-log-service";
 import { untilAborted } from "@/tests/deferred";
 
@@ -66,7 +66,10 @@ effectTest("history failures retain a typed operation at the RPC adapter", () =>
     const transport = createRouterTransport((router) => {
       router.service(LogsService, {
         getPrevious: () =>
-          runTestPromise(Effect.die(new Error("Service unavailable"))),
+          FixtureError.make({ message: "Service unavailable" }).pipe(
+            Effect.fail,
+            runTestPromise,
+          ),
       });
     });
     const logs = yield* buildTerminalLogs(transport);

@@ -3,7 +3,7 @@ import { Cause, Effect } from "effect";
 import { NumericRangeEditor } from "./numeric-range-editor";
 import type { NumericRange } from "./numeric-setting-value";
 import { deferred } from "@/tests/deferred";
-import { effectTest, runTestPromise } from "@/tests/effect-test";
+import { FixtureError, effectTest, runTestPromise } from "@/tests/effect-test";
 
 /** Waits for a save and gives the error it rejected with. */
 const rejection = (save: Promise<void>) =>
@@ -20,7 +20,8 @@ const settleAll = (saves: readonly Promise<void>[]) =>
     discard: true,
   });
 
-const rejected = () => runTestPromise(Effect.die(new Error("Rejected")));
+const rejected = () =>
+  FixtureError.make({ message: "Rejected" }).pipe(Effect.fail, runTestPromise);
 
 effectTest(
   "switching bounds includes the latest local edit while saves are pending",
@@ -83,14 +84,14 @@ effectTest(
   () =>
     Effect.gen(function* () {
       const editor = new NumericRangeEditor({ min: 2, max: 5 });
-      const firstResponse = deferred();
+      const firstResponse = deferred<undefined, Error>();
       const nextResponse = deferred();
       editor.startEdit({ min: 2, max: 5 });
       const first = editor.save("min", 3, () => firstResponse.promise);
       const next = editor.save("min", 4, () => nextResponse.promise);
       yield* Effect.addFinalizer(() =>
         Effect.sync(() => {
-          firstResponse.resolve();
+          firstResponse.resolve(undefined);
           nextResponse.resolve();
         }).pipe(Effect.andThen(settleAll([first, next]))),
       );
@@ -130,7 +131,7 @@ effectTest(
   () =>
     Effect.gen(function* () {
       const editor = new NumericRangeEditor({ min: 2, max: 5 });
-      const minimumResponse = deferred();
+      const minimumResponse = deferred<undefined, Error>();
       editor.startEdit({ min: 2, max: 5 });
       const minimum = editor.save("min", 3, () => minimumResponse.promise);
       // The user moves to the maximum while the minimum is still saving.
@@ -152,7 +153,7 @@ effectTest("a later edit starts from the last confirmed write", () =>
     const editor = new NumericRangeEditor({ min: 2, max: 5 });
     editor.startEdit({ min: 2, max: 5 });
     yield* Effect.promise(() => editor.save("min", 3, () => undefined));
-    const latest = deferred();
+    const latest = deferred<undefined, Error>();
     const pending = editor.save("max", 7, () => latest.promise);
     editor.startEdit({ min: 2, max: 5 });
     const writes: NumericRange[] = [];

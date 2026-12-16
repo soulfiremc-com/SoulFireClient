@@ -17,7 +17,7 @@ import {
   InstanceService,
 } from "@/generated/soulfire/instance_pb";
 import type { ProfileAccount } from "@/lib/types.ts";
-import { effectTest, runTestPromise } from "@/tests/effect-test";
+import { FixtureError, effectTest, runTestPromise } from "@/tests/effect-test";
 import { gatedCalls } from "@/tests/gated-calls";
 
 // i18n.ts and posthog.ts need Vite build-time globals. This matches the mocks
@@ -87,7 +87,7 @@ function gatedServices(options?: { failAdd?: boolean }) {
           Effect.gen(function* () {
             yield* calls.hold(`add ${ids(request.accounts)}`);
             if (options?.failAdd === true)
-              return yield* Effect.die(new Error("Not allowed"));
+              return yield* FixtureError.make({ message: "Not allowed" });
             return {};
           }),
         ),

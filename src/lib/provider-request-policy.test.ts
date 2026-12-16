@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Result, Effect, Fiber } from "effect";
 import { TestClock } from "effect/testing";
-import { effectTest, runTestPromise } from "@/tests/effect-test";
+import { FixtureError, effectTest, runTestPromise } from "@/tests/effect-test";
 import {
   executeProviderRequestUntil,
   executeProviderRequestEffect,
@@ -123,11 +123,9 @@ effectTest(
 );
 
 const rejectingFetcher: typeof fetch = () =>
-  runTestPromise(
-    Effect.die(
-      new Error("Request https://provider.test/?password=secret failed"),
-    ),
-  );
+  FixtureError.make({
+    message: "Request https://provider.test/?password=secret failed",
+  }).pipe(Effect.fail, runTestPromise);
 
 effectTest("network errors do not expose credential-bearing URLs", () =>
   Effect.gen(function* () {
@@ -172,7 +170,11 @@ effectTest(
             requestSignal = signal;
             ready.resolve();
             return Effect.promise(() => untilAborted(signal)).pipe(
-              Effect.andThen(Effect.die(new Error("secret URL and token"))),
+              Effect.andThen(
+                Effect.fail(
+                  FixtureError.make({ message: "secret URL and token" }),
+                ),
+              ),
             );
           }),
         );
@@ -202,7 +204,11 @@ effectTest("caller cancellation aborts a provider HTTP request", () => {
           requestSignal = signal;
           ready.resolve();
           return Effect.promise(() => untilAborted(signal)).pipe(
-            Effect.andThen(Effect.die(new Error("private credentials"))),
+            Effect.andThen(
+              Effect.fail(
+                FixtureError.make({ message: "private credentials" }),
+              ),
+            ),
           );
         }),
       );

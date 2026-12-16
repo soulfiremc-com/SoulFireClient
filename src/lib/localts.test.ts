@@ -2,7 +2,7 @@ import { expectSuccess } from "@/tests/expect-success";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect, Result, Schema } from "effect";
-import { effectTest, runTestPromise } from "@/tests/effect-test";
+import { FixtureError, effectTest, runTestPromise } from "@/tests/effect-test";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import {
   fetchLocaltsBalance,
@@ -270,7 +270,7 @@ effectTest(
           Effect.suspend(() => {
             requests.push(request);
             if (!request.url.endsWith("/products"))
-              return Effect.die(ProviderApiError.new("authentication"));
+              return Effect.fail(ProviderApiError.new("authentication"));
             const aborted = signal;
             assert.ok(aborted != null, "Expected signal to exist");
             aborted.addEventListener(
@@ -316,7 +316,11 @@ effectTest("Localts does not retry an uncertain paid request", () =>
           Effect.suspend(() => {
             purchases++;
             return failure === "network"
-              ? Effect.die(new Error("private-key in network error"))
+              ? Effect.fail(
+                  FixtureError.make({
+                    message: "private-key in network error",
+                  }),
+                )
               : Effect.succeed({
                   status: 502,
                   body: "private account details",

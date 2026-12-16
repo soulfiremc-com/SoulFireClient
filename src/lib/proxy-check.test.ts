@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { create } from "@bufbuild/protobuf";
 import { Effect, Exit, Fiber, Stream } from "effect";
-import { effectTest, runTestPromise } from "@/tests/effect-test";
+import { FixtureError, effectTest, runTestPromise } from "@/tests/effect-test";
 import { ProxyCheckResponseSchema } from "@/generated/soulfire/proxy-check_pb";
 import { checkProxies } from "./proxy-check";
 import { rpcStream } from "./rpc";
@@ -113,7 +113,11 @@ effectTest(
       const writeError = yield* Effect.flip(
         checkProxies(
           rpcStream("Test.Check", complete),
-          () => runTestPromise(Effect.die(new Error("write failed"))),
+          () =>
+            FixtureError.make({ message: "write failed" }).pipe(
+              Effect.fail,
+              runTestPromise,
+            ),
           () => {},
         ),
       );

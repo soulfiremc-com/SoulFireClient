@@ -198,7 +198,8 @@ effectTest(
       yield* received.await.pipe(
         Effect.timeoutOrElse({
           duration: "2 seconds",
-          orElse: () => Effect.die(new Error("Log snapshot did not arrive")),
+          orElse: () =>
+            Effect.sync(() => assert.fail("Log snapshot did not arrive")),
         }),
       );
       const trusted = logs.find((log) => log.id === "trusted");

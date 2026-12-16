@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect, Schema } from "effect";
-import { effectTest, runTestPromise } from "@/tests/effect-test";
+import { FixtureError, effectTest, runTestPromise } from "@/tests/effect-test";
 import type { SavedApiKeyName } from "../../src/lib/saved-api-key-names";
 import {
   classifyDecryptError,
@@ -26,17 +26,17 @@ function fakeCipher(options: { available?: boolean; rotate?: boolean } = {}) {
       ),
     decrypt: (encrypted) =>
       runTestPromise(
-        Effect.suspend(() => {
+        Effect.gen(function* () {
           if (encrypted.toString() === "stale")
-            return Effect.fail(
-              UndecryptableSecretError.make({ message: "Wrong key" }),
-            );
+            return yield* UndecryptableSecretError.make({
+              message: "Wrong key",
+            });
           if (encrypted.toString() === "locked")
-            return Effect.die(new Error("Keyring is locked"));
-          return Effect.succeed({
+            return yield* FixtureError.make({ message: "Keyring is locked" });
+          return {
             result: flip(encrypted).toString(),
             shouldReEncrypt: options.rotate ?? false,
-          });
+          };
         }),
       ),
   };

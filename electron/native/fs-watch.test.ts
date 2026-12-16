@@ -3,6 +3,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { watch, type FSWatcher } from "chokidar";
 
 import {
+  Cause,
   Deferred,
   Effect,
   Exit,
@@ -26,7 +27,8 @@ function event(watcher: FSWatcher, name: string, target: string) {
   return Deferred.await(seen).pipe(
     Effect.timeoutOrElse({
       duration: "5 seconds",
-      orElse: () => Effect.die(`Missing ${name} event for ${target}`),
+      orElse: () =>
+        Effect.sync(() => assert.fail(`Missing ${name} event for ${target}`)),
     }),
     Effect.ensuring(
       Effect.sync(() => {
@@ -37,12 +39,12 @@ function event(watcher: FSWatcher, name: string, target: string) {
 }
 
 const ready = (watcher: FSWatcher) =>
-  Effect.callback<undefined>((resume) => {
+  Effect.callback<undefined, Cause.UnknownError>((resume) => {
     watcher.once("ready", () => {
       resume(Effect.undefined);
     });
     watcher.once("error", (error) => {
-      resume(Effect.die(error));
+      resume(Effect.fail(new Cause.UnknownError(error)));
     });
   });
 

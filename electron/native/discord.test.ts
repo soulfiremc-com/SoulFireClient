@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { Effect } from "effect";
-import { effectTest, runTestPromise } from "@/tests/effect-test";
+import { FixtureError, effectTest, runTestPromise } from "@/tests/effect-test";
 import { DiscordPresenceManager, type DiscordRpcClient } from "./discord";
 
 function createClient() {
@@ -14,7 +14,9 @@ function createClient() {
         Effect.suspend(() => {
           logins++;
           return failLogin
-            ? Effect.die(new Error("Discord is not running"))
+            ? Effect.fail(
+                FixtureError.make({ message: "Discord is not running" }),
+              )
             : Effect.void;
         }),
       ),

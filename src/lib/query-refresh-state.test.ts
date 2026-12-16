@@ -5,7 +5,7 @@ import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { Effect } from "effect";
 import { hasFailedRefresh, hasLostConnection } from "./query-refresh-state.ts";
 import { deferred } from "@/tests/deferred";
-import { effectTest } from "@/tests/effect-test";
+import { FixtureError, effectTest } from "@/tests/effect-test";
 
 /** A query client that the test scope clears when the test ends. */
 const makeQueryClient = Effect.acquireRelease(
@@ -38,7 +38,10 @@ effectTest(
         queryKey: ["fleet"],
         queryFn: () => {
           if (failing)
-            return runTestPromise(Effect.die(new Error("Unavailable")));
+            return FixtureError.make({ message: "Unavailable" }).pipe(
+              Effect.fail,
+              runTestPromise,
+            );
           return 2;
         },
         retry: false as const,
@@ -71,7 +74,10 @@ effectTest(
         queryKey: ["fleet"],
         queryFn: () => {
           if (++attempts === 1)
-            return runTestPromise(Effect.die(new Error("Unavailable")));
+            return FixtureError.make({ message: "Unavailable" }).pipe(
+              Effect.fail,
+              runTestPromise,
+            );
           retried.resolve();
           return recovery.promise;
         },
@@ -106,7 +112,10 @@ effectTest(
       const options = {
         queryKey: ["fleet"],
         queryFn: (): Promise<number> =>
-          runTestPromise(Effect.die(new Error("Unavailable"))),
+          FixtureError.make({ message: "Unavailable" }).pipe(
+            Effect.fail,
+            runTestPromise,
+          ),
         retry: false as const,
         staleTime: Infinity,
       };

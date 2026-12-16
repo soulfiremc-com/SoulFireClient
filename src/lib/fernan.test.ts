@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect, Result, Schema } from "effect";
 import { stringifyJson } from "@/lib/json";
-import { effectTest, runTestPromise } from "@/tests/effect-test";
+import { FixtureError, effectTest, runTestPromise } from "@/tests/effect-test";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import {
   fetchFernanPurchase,
@@ -234,7 +234,10 @@ effectTest(
         const { fetcher: base } = mock();
         const fetcher: ProviderFetch = (request, signal) =>
           new URL(request.url).pathname.endsWith(failing)
-            ? runTestPromise(Effect.die(new Error("connection lost")))
+            ? FixtureError.make({ message: "connection lost" }).pipe(
+                Effect.fail,
+                runTestPromise,
+              )
             : base(request, signal);
         const error = yield* Effect.flip(
           withProviderFetch(

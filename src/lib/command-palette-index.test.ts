@@ -11,7 +11,7 @@ import {
 } from "./command-palette-index";
 import { Effect } from "effect";
 import { deferred, pending } from "@/tests/deferred";
-import { effectTest, runTestPromise } from "@/tests/effect-test";
+import { FixtureError, effectTest, runTestPromise } from "@/tests/effect-test";
 
 const hang = () => pending();
 const fetchHanging = (key: string) => (client: QueryClient) =>
@@ -76,7 +76,7 @@ effectTest("retry loads failed sources again and keeps loaded ones", () =>
           Effect.suspend(() => {
             calls.push("flaky");
             return failing
-              ? Effect.die(new Error("Test failure"))
+              ? Effect.fail(FixtureError.make({ message: "Test failure" }))
               : Effect.void;
           }),
         ),

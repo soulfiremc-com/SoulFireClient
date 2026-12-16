@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { TaggedError as TaggedFailure } from "effect/Schema";
 import { afterAll, beforeAll, describe, onTestFinished, test } from "bun:test";
 
 import {
@@ -9,12 +11,19 @@ import {
   Fiber,
   Layer,
   Scope,
+  Schema,
 } from "effect";
 import { TestClock, TestConsole } from "effect/testing";
 
 import { runTestPromise } from "./run-test-promise.ts";
 
 export { runTestPromise };
+
+/** A simulated failure of a service, transport or platform API. */
+export class FixtureError extends TaggedFailure<
+  FixtureError,
+  { readonly brand: unique symbol }
+>()("FixtureError", { message: Schema.String }) {}
 
 type TestServices = TestClock.TestClock | TestConsole.TestConsole;
 
@@ -96,7 +105,7 @@ function run<A, E, RS, ES, ROut, LE, T extends boolean>(
       Effect.flatMap((result) =>
         // After a timeout Bun already failed the test, so the interruption is not reported again.
         Exit.isFailure(result) && !finished
-          ? result.cause.pipe(toError, Effect.die)
+          ? result.cause.pipe(toError, Effect.fail)
           : Effect.void,
       ),
     ),
@@ -109,12 +118,10 @@ function run<A, E, RS, ES, ROut, LE, T extends boolean>(
  */
 export const rejectionOf = (call: () => Promise<unknown>) =>
   Effect.promise(call).pipe(
-    Effect.matchCauseEffect({
-      onFailure: (cause) => cause.pipe(Cause.squash, Effect.succeed),
+    Effect.matchCause({
+      onFailure: Cause.squash,
       onSuccess: () =>
-        Effect.die(
-          new Error("Expected the Promise to reject, but it resolved"),
-        ),
+        assert.fail("Expected the Promise to reject, but it resolved"),
     }),
   );
 
@@ -191,8 +198,8 @@ export function effectDescribe<RS, E>(
 ): void {
   describe(name, () => {
     const scope = Scope.makeUnsafe();
-    let services: Services<RS, E> = Effect.die(
-      new Error(`The layer of "${name}" is not built.`),
+    let services: Services<RS, E | Cause.NoSuchElementError> = Effect.fail(
+      new Cause.NoSuchElementError(`The layer of "${name}" is not built.`),
     );
     beforeAll(() =>
       runTestPromise(
