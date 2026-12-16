@@ -1,6 +1,8 @@
 name: Deploy Web
 
 on:
+  # Pushes from the release workflow use GITHUB_TOKEN and do not trigger another push workflow.
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -18,7 +20,10 @@ jobs:
   deploy:
     name: Deploy to Cloudflare
     # Pull requests from forks get no secrets, so they cannot deploy a preview.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: blacksmith-2vcpu-ubuntu-2404
     permissions:
       contents: read
@@ -54,13 +59,13 @@ jobs:
         run: bun run test:deployment
 
       - name: Build
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request'
         env:
           POSTHOG_PERSONAL_API_KEY: ${{ secrets.POSTHOG_PERSONAL_API_KEY }}
         run: bunx cf build --mode "$MODE"
 
       - name: Deploy
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: bunx cf deploy --prebuilt --mode "$MODE"
