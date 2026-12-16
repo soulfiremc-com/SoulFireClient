@@ -90,7 +90,13 @@ export function useProxyCheck(
                 ),
               ),
         ),
-        Effect.ignore,
+        Effect.catch((error) =>
+          Effect.logDebug(
+            "Reported proxy check failure",
+            error instanceof Error ? error.name : typeof error,
+          ),
+        ),
+        Effect.asVoid,
         Effect.onInterrupt(() =>
           Effect.sync(() => {
             toast.dismiss(toastId);

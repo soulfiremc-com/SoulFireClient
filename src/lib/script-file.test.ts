@@ -46,7 +46,9 @@ effectTest(
         source.actions.setQuotas(quotas);
         const submitted = source.actions.getScriptData();
         const target = createScriptEditorSession();
-        const parsed = yield* parseScriptFile(serializeScriptFile(submitted));
+        const parsed = yield* Effect.fromOption(
+          serializeScriptFile(submitted),
+        ).pipe(Effect.flatMap(parseScriptFile));
         target.actions.loadScriptData(parsed);
         const imported = target.actions.getScriptData();
         assert.deepEqual(imported, submitted);
@@ -79,9 +81,9 @@ effectTest(
         target.actions.loadScriptData(parsed);
         assert.equal(target.actions.getScriptData().quotas, undefined);
         assert.equal(target.document.get().isDirty, true);
-        const saved = yield* parseScriptFile(
+        const saved = yield* Effect.fromOption(
           serializeScriptFile(target.actions.getScriptData()),
-        );
+        ).pipe(Effect.flatMap(parseScriptFile));
         assert.equal(saved.quotas, undefined);
       }
     }),
@@ -235,9 +237,9 @@ effectTest(
         edges: [],
         quotas: undefined,
       });
-      const imported = yield* parseScriptFile(
+      const imported = yield* Effect.fromOption(
         serializeScriptFile(session.actions.getScriptData()),
-      );
+      ).pipe(Effect.flatMap(parseScriptFile));
       const [importedOrdinary] = imported.nodes;
       assert.ok(importedOrdinary);
       assert.equal(importedOrdinary.width, undefined);

@@ -19,18 +19,21 @@ import { getPortColor, type PortType } from "./types";
 import { displayText } from "@/lib/display-text";
 import { useChangingData } from "@/hooks/use-changing-value";
 import { writeClipboard } from "@/lib/clipboard-atoms.ts";
-import { stringifyJson } from "@/lib/json.ts";
+import { encodeIndentedJson } from "@/lib/json.ts";
 import { Console, Effect, Predicate, Record as Rec } from "effect";
 import { Atom } from "effect/reactivity";
 import { useDateFnsLocale } from "@/hooks/use-date-fns-locale";
 
 /** Copies a debug value as indented JSON. A failure is logged. */
 const copyDebugValueAtom = Atom.fn((value: unknown) =>
-  Effect.sync(() => stringifyJson(value, { indent: true })).pipe(
+  Effect.fromOption(encodeIndentedJson(value)).pipe(
     Effect.flatMap(writeClipboard),
-    Effect.catchTag("ClipboardWriteError", (error) =>
-      Console.error("Could not copy the debug value", error.cause),
-    ),
+    Effect.catchTags({
+      NoSuchElementError: () =>
+        Console.error("The debug value cannot be encoded as JSON"),
+      ClipboardWriteError: (error) =>
+        Console.error("Could not copy the debug value", error.cause),
+    }),
   ),
 );
 

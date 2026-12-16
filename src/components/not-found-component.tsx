@@ -52,7 +52,9 @@ export function NotFoundComponent() {
                 setRevalidating(true);
                 forkApp(
                   externalCall(() => router.invalidate()).pipe(
-                    Effect.ignore,
+                    Effect.catch(() =>
+                      Effect.logDebug("Failed to refresh the missing route"),
+                    ),
                     Effect.ensuring(
                       Effect.sync(() => {
                         setRevalidating(false);

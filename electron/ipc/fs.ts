@@ -130,7 +130,7 @@ export function createFsIpc(
       );
     }).pipe(Effect.forever);
 
-    const fiber = yield* Effect.forkDetach(
+    const fiber = yield* Effect.forkIn(
       deliver.pipe(
         Effect.catch((error) =>
           Effect.logError(`File watch ${watchId} failed`, error.cause),
@@ -143,6 +143,7 @@ export function createFsIpc(
           }),
         ),
       ),
+      scope,
     );
     watchers.set(watchId, { ownerContentsId, fiber });
     return watchId;

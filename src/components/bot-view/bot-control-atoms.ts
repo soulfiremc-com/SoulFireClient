@@ -2,6 +2,7 @@ import { TaggedError as TaggedFailure } from "effect/Schema";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { QueryClient } from "@tanstack/react-query";
+import { forkApp } from "@/lib/runtime.ts";
 import { Effect, Schema, Semaphore } from "effect";
 import { Atom } from "effect/reactivity";
 import {
@@ -210,9 +211,7 @@ const submitBotDialog = Effect.fn("submitBotDialog")(function* (
   yield* requireSuccess(result);
   // The copy starts now, and the action does not wait for it.
   if (result.clipboard !== undefined)
-    yield* Effect.forkDetach(copyMinecraftText(result.clipboard), {
-      startImmediately: true,
-    });
+    forkApp(copyMinecraftText(result.clipboard));
   if (result.openUrl !== undefined) {
     const openUrl = result.openUrl;
     yield* Effect.sync(() => {

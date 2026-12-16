@@ -88,7 +88,16 @@ export function downloadToFileEffect(
       }),
     ).pipe(
       Effect.onError(() =>
-        Effect.orDie(fs.remove(destinationPath, { force: true })),
+        fs
+          .remove(destinationPath, { force: true })
+          .pipe(
+            Effect.catch((error) =>
+              Effect.logWarning(
+                "Could not remove the incomplete download",
+                error,
+              ),
+            ),
+          ),
       ),
     );
   });

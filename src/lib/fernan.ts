@@ -73,8 +73,12 @@ function parse<T>(schema: Schema.ConstraintDecoder<T>, data: unknown) {
 function request(path: string, key: string, body?: Record<string, unknown>) {
   return Effect.gen(function* () {
     if (!key.trim()) return yield* ProviderApiError.new("authentication");
-    // A plain JSON body always encodes, so a failure is a defect.
-    const encoded = body ? yield* Effect.orDie(encodeJson(body)) : undefined;
+
+    const encoded = body
+      ? yield* encodeJson(body).pipe(
+          Effect.mapError(() => ProviderApiError.new("response")),
+        )
+      : undefined;
     const response = yield* providerJsonEffect({
       url: `${base}${path}`,
       method: body ? "POST" : "GET",

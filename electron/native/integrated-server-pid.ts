@@ -92,7 +92,11 @@ export const recordIntegratedServerPid = Effect.fn("recordIntegratedServerPid")(
     );
     // The closed signal stays set, so an early exit still clears the record.
     yield* Deferred.await(child.closed);
-    yield* Effect.ignore(clearIntegratedServerPid(pidFilePath, pid));
+    yield* clearIntegratedServerPid(pidFilePath, pid).pipe(
+      Effect.catch((error) =>
+        Effect.logWarning("Could not clear the server PID", error),
+      ),
+    );
   },
 );
 

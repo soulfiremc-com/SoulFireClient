@@ -16,7 +16,9 @@ i18n.on("languageChanged", (language) => {
     i18n.resolvedLanguage ?? language,
   );
   forkApp(
-    loadDateFnsLocale(i18n.resolvedLanguage ?? language).pipe(Effect.ignore),
+    loadDateFnsLocale(i18n.resolvedLanguage ?? language).pipe(
+      Effect.catch(() => Effect.logDebug("Could not preload the date locale")),
+    ),
   );
 });
 

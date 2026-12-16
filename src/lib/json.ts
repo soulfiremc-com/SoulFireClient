@@ -14,19 +14,14 @@ export const parseJson: (text: string) => Option.Option<unknown> =
 export const encodeJson: (value: unknown) => Option.Option<string> =
   Schema.encodeUnknownOption(JsonText);
 
-const encodeIndentedJson = Schema.encodeUnknownOption(IndentedJsonText);
+export const encodeIndentedJson = Schema.encodeUnknownOption(IndentedJsonText);
 
-/**
- * Serializes a value that JSON can represent, such as strings, numbers, and
- * arrays or plain objects of them. Like `JSON.stringify`, it throws a
- * TypeError for a value that JSON cannot represent.
- */
+/** Text for display and stable keys. Use the fallible encoders for files and clipboard content. */
 export function stringifyJson(
   value: unknown,
   options?: { readonly indent?: boolean },
 ): string {
-  return Option.getOrThrowWith(
-    options?.indent === true ? encodeIndentedJson(value) : encodeJson(value),
-    () => new TypeError("The value cannot be represented as JSON"),
-  );
+  const encoded =
+    options?.indent === true ? encodeIndentedJson(value) : encodeJson(value);
+  return Option.getOrElse(encoded, () => "[Unserializable value]");
 }

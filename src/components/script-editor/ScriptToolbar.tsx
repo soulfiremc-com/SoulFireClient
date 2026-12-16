@@ -50,7 +50,7 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile.ts";
 import { useLatestEffect } from "@/hooks/use-latest-effect.ts";
 import { ImportReadError, readImportText } from "@/lib/import-read";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import { parseScriptFile, serializeScriptFile } from "@/lib/script-file";
 import { cn } from "@/lib/utils.tsx";
 import { ComplexityScore } from "./ComplexityScore";
@@ -164,12 +164,14 @@ function ScriptToolbarView({
   const { run: runImport } = useLatestEffect();
 
   const handleExport = () => {
-    const blob = new Blob(
-      [serializeScriptFile(editor.actions.getScriptData())],
-      {
-        type: "application/json",
-      },
-    );
+    const text = serializeScriptFile(editor.actions.getScriptData());
+    if (Option.isNone(text)) {
+      toast.error(t("scripts.saveError"));
+      return;
+    }
+    const blob = new Blob([text.value], {
+      type: "application/json",
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

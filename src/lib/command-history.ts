@@ -1,6 +1,6 @@
 import { localStorageOrUndefined } from "@/lib/browser-storage";
 import { Option } from "effect";
-import { parseJson, stringifyJson } from "@/lib/json.ts";
+import { parseJson, encodeJson } from "@/lib/json.ts";
 
 // Every history key starts with this name. Without a signed-in session, such
 // as in demo mode, the history uses this name alone.
@@ -110,7 +110,8 @@ export function saveCommandHistory(
 ): void {
   // History remains available in memory when browser storage is unavailable.
   Option.liftThrowable(() => {
-    storage?.setItem(key, stringifyJson(history));
+    const text = encodeJson(history);
+    if (Option.isSome(text)) storage?.setItem(key, text.value);
   })();
 }
 

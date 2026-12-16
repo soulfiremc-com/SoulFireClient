@@ -20,7 +20,7 @@ export function useDateFnsLocale(): Locale {
     const fiber = forkApp(
       loadDateFnsLocale(language).pipe(
         Effect.tap(() => Effect.sync(rerender)),
-        Effect.ignore,
+        Effect.catch(() => Effect.logDebug("Using the fallback date locale")),
       ),
     );
     return () => {

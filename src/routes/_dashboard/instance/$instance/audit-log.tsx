@@ -141,7 +141,9 @@ export const Route = createFileRoute(
               )
             : Effect.void,
         ),
-        Effect.ignore,
+        Effect.catch(() =>
+          Effect.logDebug("Could not prefetch the instance audit log"),
+        ),
       ),
     );
   },

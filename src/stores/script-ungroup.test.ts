@@ -35,7 +35,9 @@ const ungroup = Effect.fnUntraced(function* (nodes: Node[], edges: Edge[]) {
         graph.nodes.some((n) => n.id === e.target),
     ),
   );
-  const imported = yield* parseScriptFile(serializeScriptFile(graph));
+  const imported = yield* Effect.fromOption(serializeScriptFile(graph)).pipe(
+    Effect.flatMap(parseScriptFile),
+  );
   assert.equal(imported.edges.length, graph.edges.length);
   return graph;
 });

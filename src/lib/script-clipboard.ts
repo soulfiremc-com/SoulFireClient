@@ -1,6 +1,6 @@
 import { Schema, Option } from "effect";
 import type { Edge, Node } from "@xyflow/react";
-import { stringifyJson } from "@/lib/json.ts";
+import { encodeJson } from "@/lib/json.ts";
 import { scriptGraphSchema } from "@/lib/script-graph";
 
 const CLIPBOARD_PREFIX = "SOULFIRE_SCRIPT_CLIPBOARD:";
@@ -9,13 +9,6 @@ const LOCAL_STORAGE_KEY = "script-editor-clipboard";
 export interface ScriptClipboardData {
   nodes: Node[];
   edges: Edge[];
-}
-
-/**
- * Serialize clipboard data for storage/transfer.
- */
-function serializeClipboardData(data: ScriptClipboardData): string {
-  return CLIPBOARD_PREFIX + stringifyJson(data);
 }
 
 /**
@@ -51,14 +44,16 @@ export function handleNativeCopy(
   event: ClipboardEvent,
   data: ScriptClipboardData,
 ): void {
-  const serialized = serializeClipboardData(data);
+  const text = encodeJson(data);
+  if (Option.isNone(text)) return;
+  const serialized = CLIPBOARD_PREFIX + text.value;
 
   // Write to native clipboard via the event (no permission needed)
   event.clipboardData?.setData("text/plain", serialized);
   event.preventDefault();
 
   // Also save to localStorage as fallback
-  localStorage.setItem(LOCAL_STORAGE_KEY, stringifyJson(data));
+  localStorage.setItem(LOCAL_STORAGE_KEY, text.value);
 }
 
 /**

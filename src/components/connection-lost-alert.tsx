@@ -49,7 +49,9 @@ export function ConnectionLostAlert() {
                     { cancelRefetch: true },
                   ),
                 ).pipe(
-                  Effect.ignore,
+                  Effect.catch(() =>
+                    Effect.logDebug("Failed to retry the active queries"),
+                  ),
                   Effect.ensuring(
                     Effect.sync(() => {
                       setRetrying(false);

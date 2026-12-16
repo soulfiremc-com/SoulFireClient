@@ -82,7 +82,11 @@ export class PovAudioPlayer {
         Effect.onExit((exit) =>
           Exit.isSuccess(exit) || context.state === "closed"
             ? Effect.void
-            : Effect.promise(() => context.close()).pipe(Effect.ignore),
+            : externalCall(() => context.close()).pipe(
+                Effect.catch(() =>
+                  Effect.logDebug("Could not close the unused audio context"),
+                ),
+              ),
         ),
       );
     });
@@ -157,7 +161,13 @@ export class PovAudioPlayer {
     this.clearPlayback();
     if (this.decoder.state !== "closed") this.decoder.close();
     this.gain.disconnect();
-    forkApp(externalCall(() => this.context.close()).pipe(Effect.ignore));
+    forkApp(
+      externalCall(() => this.context.close()).pipe(
+        Effect.catch(() =>
+          Effect.logDebug("Could not close the POV audio context"),
+        ),
+      ),
+    );
   }
 
   private clearPlayback() {

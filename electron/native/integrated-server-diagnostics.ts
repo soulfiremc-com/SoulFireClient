@@ -99,7 +99,7 @@ export const getIntegratedDiagnostics = Effect.fn("getIntegratedDiagnostics")(
   function* (app: App, state: IntegratedServerState, afterLogId?: unknown) {
     const path = yield* Path.Path;
     if (state.jcmdPath === undefined && !state.jcmdSearch) {
-      state.jcmdSearch = yield* Effect.forkDetach(
+      state.jcmdSearch = yield* Effect.forkIn(state.scope)(
         findJcmd(state).pipe(
           Effect.tap((executable) =>
             Effect.sync(() => {
@@ -186,7 +186,7 @@ export const captureIntegratedThreadDump = Effect.fn(
     // jcmd parses the diagnostic command itself, so quote the filename too.
     const quotedPath = yield* encodeJsonString(
       process.platform === "win32" ? filePath.split("\\").join("/") : filePath,
-    ).pipe(Effect.orDie);
+    ).pipe(Effect.mapError((cause) => MainProcessCallError.make({ cause })));
     const result = yield* execFile(
       jcmdPath,
       [String(pid), "Thread.dump_to_file", "-format=plain", quotedPath],

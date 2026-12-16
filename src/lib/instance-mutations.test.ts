@@ -2,7 +2,7 @@ import { externalCall } from "@/lib/external-call";
 import assert from "node:assert/strict";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
-import { QueryClient } from "@tanstack/react-query";
+import { CancelledError, QueryClient } from "@tanstack/react-query";
 import { Fiber, Effect, Schema } from "effect";
 import { BotService } from "@/generated/soulfire/bot_pb";
 import { MinecraftAccountProto_AccountTypeProto } from "@/generated/soulfire/common_pb";
@@ -106,7 +106,13 @@ effectTest(
               pollGate.await.pipe(Effect.as(cachedInfo("Before"))),
             ),
         }),
-      ).pipe(Effect.ignore, Effect.forkChild({ startImmediately: true }));
+      ).pipe(
+        Effect.catchIf(
+          (error) => error.cause instanceof CancelledError,
+          () => Effect.void,
+        ),
+        Effect.forkChild({ startImmediately: true }),
+      );
 
       yield* setInstanceFriendlyName(
         "After",

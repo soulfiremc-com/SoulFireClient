@@ -2,7 +2,7 @@ import { TaggedError as TaggedFailure } from "effect/Schema";
 import { DateTime, Effect, Schema } from "effect";
 import { fromJson, type JsonValue, toJson } from "@bufbuild/protobuf";
 import { ScriptQuotasSchema } from "@/generated/soulfire/script_pb";
-import { stringifyJson } from "@/lib/json.ts";
+import { encodeIndentedJson } from "@/lib/json.ts";
 import { scriptGraphSchema } from "@/lib/script-graph";
 import type { ScriptDocumentData } from "@/stores/script-editor-types";
 
@@ -24,16 +24,13 @@ const scriptFileSchema = scriptGraphSchema.pipe(
   }),
 );
 
-export function serializeScriptFile(data: ScriptDocumentData): string {
-  return stringifyJson(
-    {
-      version: 1,
-      ...data,
-      quotas: data.quotas ? toJson(ScriptQuotasSchema, data.quotas) : undefined,
-      exportedAt: DateTime.formatIso(DateTime.nowUnsafe()),
-    },
-    { indent: true },
-  );
+export function serializeScriptFile(data: ScriptDocumentData) {
+  return encodeIndentedJson({
+    version: 1,
+    ...data,
+    quotas: data.quotas ? toJson(ScriptQuotasSchema, data.quotas) : undefined,
+    exportedAt: DateTime.formatIso(DateTime.nowUnsafe()),
+  });
 }
 
 /** A script file that is not valid JSON or does not match the script format. */

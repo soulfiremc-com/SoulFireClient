@@ -108,7 +108,13 @@ export function rpcStream<A>(
             yield* Effect.tryPromise({
               try: () => close(),
               catch: (error) => ConnectError.from(error),
-            }).pipe(Effect.ignore);
+            }).pipe(
+              Effect.catch(() =>
+                Effect.logDebug(
+                  "The RPC stream was already closed or could not close",
+                ),
+              ),
+            );
           }
         }),
     ).pipe(

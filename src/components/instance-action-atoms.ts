@@ -1,4 +1,3 @@
-import { TaggedError as TaggedFailure } from "effect/Schema";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { Console, Effect, Schema, Semaphore } from "effect";
 import { Atom } from "effect/reactivity";
@@ -23,7 +22,11 @@ import {
 import { createInstanceNameSchema } from "@/lib/instance-name.ts";
 import { captureEvent } from "@/lib/posthog.ts";
 import { desktop } from "@/lib/desktop.ts";
-import { parseProfileFile } from "@/lib/profile-file.ts";
+import {
+  parseProfileFile,
+  profileFileError,
+  type ProfileFileError,
+} from "@/lib/profile-file.ts";
 import { createRpcClient } from "@/lib/rpc";
 import type { ProfileRoot } from "@/lib/types.ts";
 
@@ -42,21 +45,6 @@ const invalidate = (queryClient: QueryClient, ...queryKeys: QueryKey[]) =>
       Effect.promise(() => queryClient.invalidateQueries({ queryKey })),
     { concurrency: "unbounded", discard: true },
   );
-
-/** A profile file that could not be read, picked, saved, or parsed. */
-export class ProfileFileError extends TaggedFailure<
-  ProfileFileError,
-  { readonly brand: unique symbol }
->()("ProfileFileError", {
-  message: Schema.String,
-  cause: Schema.Unknown,
-}) {}
-
-const profileFileError = (cause: unknown) =>
-  ProfileFileError.make({
-    message: cause instanceof Error ? cause.message : String(cause),
-    cause,
-  });
 
 const fromFileAccess = <A>(run: () => Promise<A>) =>
   Effect.tryPromise({ try: run, catch: profileFileError });
@@ -490,10 +478,7 @@ export const readProfileAtom = appRuntime
     Effect.fn("readProfileFile")(
       function* (readFile: Effect.Effect<string, ProfileFileError>) {
         const content = yield* readFile;
-        return yield* Effect.try({
-          try: () => parseProfileFile(content),
-          catch: profileFileError,
-        });
+        return yield* parseProfileFile(content);
       },
       Effect.tapError((error) =>
         Console.error(error).pipe(

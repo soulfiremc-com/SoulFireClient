@@ -533,7 +533,9 @@ const encodeSellerOrder = Schema.encodeEffect(
 function sellerQuoteEffect(key: string, order: SellerOrder) {
   return Effect.gen(function* () {
     const payload = yield* sellerOrderBody(order);
-    const body = yield* Effect.orDie(encodeSellerOrder(payload));
+    const body = yield* encodeSellerOrder(payload).pipe(
+      Effect.mapError(() => ProviderApiError.new("response")),
+    );
     const result = yield* providerJsonEffect({
       url: `${yield* sellerBase(key)}/order/calc`,
       method: "POST",
@@ -574,7 +576,9 @@ export function purchaseSellerOrder(
     )
       return yield* ProviderApiError.new("priceChanged");
     const payload = yield* sellerOrderBody(order);
-    const body = yield* Effect.orDie(encodeSellerOrder(payload));
+    const body = yield* encodeSellerOrder(payload).pipe(
+      Effect.mapError(() => ProviderApiError.new("response")),
+    );
     return yield* sentRequest(
       Effect.gen(function* () {
         const result = yield* providerJsonEffect({

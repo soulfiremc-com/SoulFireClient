@@ -145,7 +145,13 @@ function UrlDialog(props: ImportDialogProps) {
                     ),
                   ),
             ),
-            Effect.ignore,
+            Effect.catch((error) =>
+              Effect.logDebug(
+                "Reported import failure",
+                error instanceof Error ? error.name : typeof error,
+              ),
+            ),
+            Effect.asVoid,
           ),
       );
     },
@@ -300,7 +306,13 @@ function MainDialog(
                 ),
               ),
         ),
-        Effect.ignore,
+        Effect.catch((error) =>
+          Effect.logDebug(
+            "Reported import failure",
+            error instanceof Error ? error.name : typeof error,
+          ),
+        ),
+        Effect.asVoid,
       ),
     );
   };

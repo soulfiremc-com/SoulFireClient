@@ -19,7 +19,9 @@ const readMaximized = ({ appWindow, onChange }: WindowMaximized) =>
     ),
     // The POV window can close while a read is pending. Keep the last known
     // state instead of reporting the failure.
-    Effect.ignore,
+    Effect.catch(() =>
+      Effect.logDebug("The POV window stopped reporting its maximized state"),
+    ),
   );
 
 const resizes = (appWindow: AppWindow) =>
@@ -34,7 +36,11 @@ const resizes = (appWindow: AppWindow) =>
         Effect.sync(() => {
           unlisten();
         }),
-    ).pipe(Effect.ignore),
+    ).pipe(
+      Effect.catch(() =>
+        Effect.logDebug("Could not listen for POV window resizes"),
+      ),
+    ),
   );
 
 /**

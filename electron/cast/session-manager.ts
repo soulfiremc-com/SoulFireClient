@@ -271,7 +271,15 @@ export class CastSessionManager {
                   requestId: newCastRequestId(),
                   sessionId: channel.sessionId,
                 })
-                .pipe(Effect.timeout("1 second"), Effect.ignore),
+                .pipe(
+                  Effect.timeout("1 second"),
+                  Effect.catch((error) =>
+                    Effect.logDebug(
+                      "Cast session cleanup did not complete",
+                      error,
+                    ),
+                  ),
+                ),
             );
             let sequence = 0;
             let lastTimestamp = -1;

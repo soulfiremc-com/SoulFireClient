@@ -2,7 +2,7 @@ import { ProviderUnavailable } from "@/components/providers/provider-unavailable
 import { forkApp } from "@/lib/runtime";
 import { useAtomAction } from "@/hooks/use-atom-action";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { Effect, Exit } from "effect";
+import { Effect, Exit, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -33,7 +33,6 @@ import {
   deleteInstanceAtom,
   importProfileAtom,
   pickDesktopProfileAtom,
-  type ProfileFileError,
   readBrowserFile,
   readDesktopFile,
   readDesktopProfile,
@@ -83,7 +82,10 @@ import { toastDemoReadOnly } from "@/lib/error-toast.ts";
 import { createTextBlob } from "@/lib/download.ts";
 import { PROJECT_SHORTCUT_LIMIT } from "@/lib/keyboard-shortcuts";
 import { formatShortcut } from "@/lib/platform.ts";
-import { serializeProfileFile } from "@/lib/profile-file.ts";
+import {
+  type ProfileFileError,
+  serializeProfileFile,
+} from "@/lib/profile-file.ts";
 import type { ProfileRoot } from "@/lib/types.ts";
 import { hasGlobalPermission, hasInstancePermission } from "@/lib/utils.tsx";
 
@@ -331,7 +333,12 @@ function InstanceActionButtons({
         )}
         <DropdownMenuItem
           onClick={() => {
-            const data = serializeProfileFile(profile);
+            const result = serializeProfileFile(profile);
+            if (Option.isNone(result)) {
+              toast.error(t("instanceSidebar.profileSaveError"));
+              return;
+            }
+            const data = result.value;
             if (isDesktopApp()) {
               saveProfile(data);
             } else {

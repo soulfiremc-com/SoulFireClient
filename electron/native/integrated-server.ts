@@ -137,8 +137,17 @@ const renamePath = (from: string, to: string) =>
   FileSystem.FileSystem.use((fs) => preparationStep(fs.rename(from, to)));
 
 function temporaryPath(filePath: string, recursive = false) {
-  const remove = Effect.orDie(removePath(filePath, recursive));
-  return Effect.acquireRelease(remove, () => remove);
+  const remove = removePath(filePath, recursive);
+  return Effect.acquireRelease(remove, () =>
+    remove.pipe(
+      Effect.catch((error) =>
+        Effect.logWarning(
+          "Could not remove a temporary server file",
+          error.cause,
+        ),
+      ),
+    ),
+  );
 }
 
 const exists = (targetPath: string) =>
@@ -609,7 +618,11 @@ function updateCustomJarIndex<A, E, R>(
     if (jars !== null) {
       yield* makeDirectory(path.dirname(indexPath));
       const temporary = `${indexPath}.tmp`;
-      const index = yield* encodeJarIndex({ jars }).pipe(Effect.orDie);
+      const index = yield* encodeJarIndex({ jars }).pipe(
+        Effect.mapError((cause) =>
+          IntegratedServerPreparationError.make({ cause }),
+        ),
+      );
       yield* preparationStep(fs.writeFileString(temporary, `${index}\n`));
       yield* renamePath(temporary, indexPath);
     }
@@ -879,8 +892,7 @@ function atomicReplaceDirectory(sourcePath: string, targetPath: string) {
 
 function createRootApiToken(
   secretKey: Uint8Array,
-): Effect.Effect<string, never, Mac.Mac> {
-  // Plain JSON objects always encode, so a failure is a defect.
+): Effect.Effect<string, IntegratedServerPreparationError, Mac.Mac> {
   return Effect.gen(function* () {
     const issuedAt = Math.floor((yield* Clock.currentTimeMillis) / 1000);
     const headerJson = yield* encodeJson({ alg: "HS256", typ: "JWT" });
@@ -892,13 +904,19 @@ function createRootApiToken(
     const header = base64urlEncode(headerJson);
     const claims = base64urlEncode(claimsJson);
     const unsignedToken = `${header}.${claims}`;
-    const signature = yield* Effect.gen(function* () {
-      const mac = yield* Mac.Mac;
-      const key = yield* Mac.key(Mac.hmacSha256, secretKey);
-      return yield* mac.sign(key, new TextEncoder().encode(unsignedToken));
-    }).pipe(Effect.orDie);
+
+    const mac = yield* Mac.Mac;
+    const key = yield* Mac.key(Mac.hmacSha256, secretKey);
+    const signature = yield* mac.sign(
+      key,
+      new TextEncoder().encode(unsignedToken),
+    );
     return `${unsignedToken}.${base64urlEncodeBytes(signature)}`;
-  }).pipe(Effect.orDie);
+  }).pipe(
+    Effect.mapError((cause) =>
+      IntegratedServerPreparationError.make({ cause }),
+    ),
+  );
 }
 
 function base64urlEncode(value: string): string {

@@ -64,7 +64,7 @@ export function makeScriptValidationAtom<A>() {
           validation.onDiagnostics(diagnostics);
         }),
       ),
-      Effect.ignore,
+      Effect.catch(() => Effect.logDebug("Script validation failed")),
     ),
   ).pipe(Atom.setIdleTTL(0));
 }

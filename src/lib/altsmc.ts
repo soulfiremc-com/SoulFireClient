@@ -270,9 +270,11 @@ function requestWithDate<T>(
     const apiKey = key.trim();
     if (!apiKey) return yield* ProviderApiError.new("authentication");
     const post = options.body !== undefined;
-    // A plain JSON body always encodes, so a failure is a defect.
+
     const body = post
-      ? yield* Effect.orDie(encodeJson(options.body))
+      ? yield* encodeJson(options.body).pipe(
+          Effect.mapError(() => ProviderApiError.new("response")),
+        )
       : undefined;
     const response = yield* providerResponseEffect({
       url: `${base}${path}`,

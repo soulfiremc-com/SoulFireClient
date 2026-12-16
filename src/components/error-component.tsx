@@ -262,7 +262,7 @@ export function ErrorComponent({ error, reset }: ErrorComponentProps) {
               setSigningOut(true);
               forkApp(
                 externalCall(() => disconnect()).pipe(
-                  Effect.ignore,
+                  Effect.catch(() => Effect.logWarning("Sign out failed")),
                   Effect.ensuring(
                     Effect.sync(() => {
                       if (mountedRef.current) setSigningOut(false);

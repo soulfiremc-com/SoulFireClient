@@ -507,7 +507,7 @@ function ManualConnection({ instance }: { instance: string | undefined }) {
               port: value.port,
             },
           ),
-        ).pipe(Effect.ignore),
+        ).pipe(Effect.catch(() => Effect.logDebug("Cast request failed"))),
       );
     },
   });
@@ -600,7 +600,11 @@ function DisplayForm({ settings }: { settings: DisplaySettings }) {
     validators: { onSubmit: Schema.toStandardSchemaV1(DisplaySettings) },
     onSubmit: ({ value }) =>
       runAppPromise(
-        externalCall(() => save.mutateAsync(value)).pipe(Effect.ignore),
+        externalCall(() => save.mutateAsync(value)).pipe(
+          Effect.catch(() =>
+            Effect.logDebug("Could not save the Cast display settings"),
+          ),
+        ),
       ),
   });
   const submit = useDebouncedCallback(

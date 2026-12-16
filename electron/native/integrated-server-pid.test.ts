@@ -145,8 +145,7 @@ effectTest(
       const { child, pid, jarPath, pidFilePath } = yield* setup;
       const closed = yield* Deferred.make<undefined>();
       yield* child.exitStatus.pipe(
-        Effect.ignore,
-        Effect.andThen(Deferred.succeed(closed, undefined)),
+        Effect.ensuring(Deferred.succeed(closed, undefined)),
         Effect.forkChild,
       );
       // The record uses only the process ID and the closed signal.

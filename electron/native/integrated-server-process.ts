@@ -146,6 +146,7 @@ export interface IntegratedProcess {
 }
 
 export interface IntegratedServerState {
+  readonly scope: Scope.Closeable;
   child: IntegratedProcess | null;
   processFiber: Fiber.Fiber<void> | null;
   controller: AbortController | null;
@@ -160,6 +161,7 @@ export interface IntegratedServerState {
 
 export function createIntegratedServerState(): IntegratedServerState {
   return {
+    scope: Scope.makeUnsafe(),
     child: null,
     processFiber: null,
     controller: null,
@@ -301,7 +303,7 @@ export function startIntegratedOperation<E, R>(
       );
       // The fiber records itself before it runs, so a cancellation always
       // finds either the fiber or an aborted signal.
-      yield* Effect.forkDetach(
+      yield* Effect.forkIn(state.scope)(
         Effect.uninterruptibleMask((restoreStartup) =>
           Effect.withFiber((fiber) => {
             startup.fiber = fiber;
@@ -374,7 +376,13 @@ export function killIntegratedServer(
  */
 function signalProcess(child: IntegratedProcess, signal: ChildProcess.Signal) {
   return Effect.forkChild(
-    Effect.ignore(child.handle.kill({ killSignal: signal })),
+    child.handle
+      .kill({ killSignal: signal })
+      .pipe(
+        Effect.catch((error) =>
+          Effect.logDebug("Java signal could not be sent", signal, error),
+        ),
+      ),
     { startImmediately: true },
   );
 }
@@ -392,7 +400,9 @@ function requestGracefulStop(
   return Effect.forkChild(
     Stream.make(stopCommand).pipe(
       Stream.run(child.handle.stdin),
-      Effect.ignore,
+      Effect.catch(() =>
+        Effect.logDebug("Java exited before receiving the stop command"),
+      ),
     ),
     { startImmediately: true },
   );
@@ -437,7 +447,7 @@ export function terminateIntegratedProcess(
         state.diagnostics.error = message;
         return yield* IntegratedServerError.make({ message });
       });
-      yield* Effect.forkDetach(
+      yield* Effect.forkIn(state.scope)(
         child.closed.pipe(
           Deferred.await,
           Effect.raceFirst(terminate),
@@ -515,7 +525,13 @@ export function waitForIntegratedServerReady<R = never>(
               }
             }),
           ),
-          Effect.ignore,
+          Effect.catch((error) =>
+            Effect.logWarning(
+              "Could not read the Java process output",
+              source,
+              error,
+            ),
+          ),
         );
       const recordExit = (
         exit: Exit.Exit<
@@ -585,7 +601,14 @@ export function waitForIntegratedServerReady<R = never>(
                 startImmediately: true,
               }).pipe(
                 Effect.andThen(
-                  Effect.ignore(terminateIntegratedProcess(state)),
+                  terminateIntegratedProcess(state).pipe(
+                    Effect.catch((error) =>
+                      Effect.logError(
+                        "Interrupted server failed to stop",
+                        error.message,
+                      ),
+                    ),
+                  ),
                 ),
               )
             : Effect.void,
@@ -599,17 +622,24 @@ export function waitForIntegratedServerReady<R = never>(
             Deferred.doneUnsafe(child.closed, Effect.undefined);
             // Closing the scope would otherwise wait for a process that
             // survived a forced stop.
-            if (child.running) yield* Effect.ignore(handle.unref);
+            if (child.running)
+              yield* handle.unref.pipe(
+                Effect.catch(() =>
+                  Effect.logWarning("Could not unref the Java process"),
+                ),
+              );
             yield* Scope.close(scope, Exit.void);
           }),
         ),
       );
       // Start at once, so the output is read from the start.
-      const processFiber = yield* Effect.forkDetach(monitor, {
+      const processFiber = yield* Effect.forkIn(monitor, state.scope, {
         startImmediately: true,
       });
       if (state.child === child) state.processFiber = processFiber;
-      yield* Effect.forkDetach(onSpawned(child), { startImmediately: true });
+      yield* Effect.forkIn(onSpawned(child), state.scope, {
+        startImmediately: true,
+      });
       return yield* restore(Deferred.await(readiness));
     }),
   );

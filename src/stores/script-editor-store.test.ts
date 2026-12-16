@@ -868,7 +868,9 @@ effectTest(
               ] === group.id,
           ),
         );
-        const imported = yield* parseScriptFile(serializeScriptFile(grouped));
+        const imported = yield* Effect.fromOption(
+          serializeScriptFile(grouped),
+        ).pipe(Effect.flatMap(parseScriptFile));
         assert.equal(imported.nodes.length, grouped.nodes.length);
         selection = [group.id, after];
       }
@@ -901,7 +903,9 @@ effectTest(
         new Set(pasted.nodes.map((node) => node.id)).size,
         pasted.nodes.length,
       );
-      const importedPaste = yield* parseScriptFile(serializeScriptFile(pasted));
+      const importedPaste = yield* Effect.fromOption(
+        serializeScriptFile(pasted),
+      ).pipe(Effect.flatMap(parseScriptFile));
       assert.equal(importedPaste.nodes.length, pasted.nodes.length);
     }),
 );

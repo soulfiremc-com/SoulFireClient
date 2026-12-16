@@ -64,6 +64,8 @@
     "src/routeTree.gen.ts"
   ],
   "rules": {
+    "promise/no-multiple-resolved": "error",
+    "promise/no-nesting": "error",
     "effect-native/require-disable-reason": "error",
     "effect-native/no-fallible-promise": "error",
     // Disabled or configured rules.
@@ -87,7 +89,7 @@
     "eslint/max-lines": "off",
     "eslint/max-lines-per-function": "off",
     "eslint/max-nested-callbacks": "off",
-    "eslint/no-await-in-loop": "off",
+    "eslint/no-await-in-loop": "error",
     "eslint/no-console": [
       "error",
       {
@@ -103,7 +105,7 @@
       }
     ],
     "eslint/no-warning-comments": "off",
-    "eslint/require-await": "off",
+    "eslint/require-await": "error",
     "import/max-dependencies": "off",
     "import/no-cycle": [
       "error",

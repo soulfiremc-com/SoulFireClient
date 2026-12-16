@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { Effect, Fiber } from "effect";
 import { deferred, pending, untilAborted } from "@/tests/deferred";
-import { effectTest } from "@/tests/effect-test";
+import { effectTest, rejectionOf } from "@/tests/effect-test";
 
 effectTest("a resolved deferred settles its promise with the value", () =>
   Effect.gen(function* () {
@@ -20,10 +20,8 @@ effectTest(
       const gate = deferred();
       const error = new Error("boom");
       gate.reject(error);
-      const settled = yield* Effect.promise(() =>
-        Promise.allSettled([gate.promise]),
-      );
-      expect(settled).toEqual([{ status: "rejected", reason: error }]);
+      const reason = yield* rejectionOf(() => gate.promise);
+      expect(reason).toBe(error);
     }),
 );
 

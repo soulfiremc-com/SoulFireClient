@@ -306,7 +306,11 @@ export function usePovInput({
               (win.navigator as KeyboardCapture).keyboard?.lock(
                 POV_LOCKED_KEYS,
               ) ?? Promise.resolve(),
-          ).pipe(Effect.ignore),
+          ).pipe(
+            Effect.catch(() =>
+              Effect.logDebug("The POV window declined keyboard lock"),
+            ),
+          ),
         );
       }
     };

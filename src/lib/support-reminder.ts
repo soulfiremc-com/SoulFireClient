@@ -5,7 +5,7 @@ import {
   type BotListEntry,
   type BotListResponse,
 } from "@/generated/soulfire/bot_pb";
-import { parseJson, stringifyJson } from "@/lib/json.ts";
+import { parseJson, encodeJson } from "@/lib/json.ts";
 
 export const SUPPORT_REMINDER_KEY = "sf-support-reminder-v1";
 const LEGACY_DISMISSED_KEY = "sf-support-dismissed-at";
@@ -117,9 +117,11 @@ export function createSupportReminder({
   function update(next: ReminderState) {
     if (sameState(state, next)) return;
     state = next;
-    Option.liftThrowable(() =>
-      storage?.setItem(SUPPORT_REMINDER_KEY, stringifyJson(state)),
-    )();
+    Option.liftThrowable(() => {
+      const text = encodeJson(state);
+      if (Option.isSome(text))
+        storage?.setItem(SUPPORT_REMINDER_KEY, text.value);
+    })();
     for (const listener of listeners) {
       listener();
     }

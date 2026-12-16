@@ -64,7 +64,9 @@ export function ConfirmDialog(props: {
               setPending(true);
               forkApp(
                 externalCall(() => result).pipe(
-                  Effect.ignore,
+                  Effect.catch(() =>
+                    Effect.logDebug("Confirmation action failed"),
+                  ),
                   Effect.ensuring(
                     Effect.sync(() => {
                       setPending(false);

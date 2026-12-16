@@ -1260,10 +1260,12 @@ export const PinnedCommandsAndSingleOperations: Story = {
         palettePinKey(localStorage.getItem("server-address"), "palette-story"),
       ) ?? "";
     yield* perform(() =>
-      expect(parseJson(stored).pipe(Option.getOrThrow)).toEqual([
-        { id: "deactivate-script:mine:auto", projectId: "mine" },
-        { id: "theme-dark" },
-      ]),
+      expect(parseJson(stored)).toEqual(
+        Option.some([
+          { id: "deactivate-script:mine:auto", projectId: "mine" },
+          { id: "theme-dark" },
+        ]),
+      ),
     );
 
     // Project actions stay with their project and appear when it is in scope.

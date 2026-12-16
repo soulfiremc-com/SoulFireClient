@@ -87,7 +87,13 @@ export function usePovCapture({
     const doc = canvasRef.current?.ownerDocument;
     if (doc?.pointerLockElement) doc.exitPointerLock();
     if (doc?.fullscreenElement === rootRef.current && doc.fullscreenElement) {
-      forkApp(externalCall(() => doc.exitFullscreen()).pipe(Effect.ignore));
+      forkApp(
+        externalCall(() => doc.exitFullscreen()).pipe(
+          Effect.catch(() =>
+            Effect.logDebug("The browser declined to exit fullscreen"),
+          ),
+        ),
+      );
     }
     const navigator = doc?.defaultView?.navigator as
       | KeyboardCapture
@@ -151,7 +157,11 @@ export function usePovCapture({
           externalCall(
             () =>
               navigator?.keyboard?.lock(POV_LOCKED_KEYS) ?? Promise.resolve(),
-          ).pipe(Effect.ignore),
+          ).pipe(
+            Effect.catch(() =>
+              Effect.logDebug("The browser declined keyboard lock"),
+            ),
+          ),
         );
       }).pipe(
         Effect.catchCause((cause) =>

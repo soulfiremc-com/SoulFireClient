@@ -67,7 +67,9 @@ export const Route = createFileRoute("/_dashboard/user/admin/")({
             { concurrency: 2, discard: true },
           ),
         ),
-        Effect.ignore,
+        Effect.catch(() =>
+          Effect.logDebug("Could not prefetch the administration page"),
+        ),
       ),
     );
   },

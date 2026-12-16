@@ -63,7 +63,17 @@ export const execFile = Effect.fn("execFile")(
     // After the timeout the program is stopped, and its output and exit
     // status are still collected.
     const stopAfterTimeout = Effect.sleep(options.timeoutMs).pipe(
-      Effect.andThen(Effect.ignore(handle.kill({ killSignal }))),
+      Effect.andThen(
+        handle
+          .kill({ killSignal })
+          .pipe(
+            Effect.catch(() =>
+              Effect.logDebug(
+                "The command stopped before its timeout signal was delivered",
+              ),
+            ),
+          ),
+      ),
       Effect.andThen(Effect.never),
     );
     const [stdout, stderr, status] = yield* Effect.all(

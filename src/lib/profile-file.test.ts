@@ -106,13 +106,13 @@ effectTest(
         9_223_372_036_854_775_807n,
       ]) {
         const original = profile(expiry);
-        const text = serializeProfileFile(original);
+        const text = yield* Effect.fromOption(serializeProfileFile(original));
         const json = yield* decodeJson(text);
         assert.equal(
           firstAccountToken(json)["expireTimeMs"],
           expiry.toString(),
         );
-        const imported = parseProfileFile(text);
+        const imported = yield* parseProfileFile(text);
         assert.deepEqual(imported, original);
         assert.ok(
           equals(
@@ -132,14 +132,16 @@ effectTest(
       const legacy = profile(0n);
       legacy.accounts.shift();
       const legacyText = yield* encodeJson(legacy);
-      assert.deepEqual(parseProfileFile(legacyText), legacy);
+      const importedLegacy = yield* parseProfileFile(legacyText);
+      assert.deepEqual(importedLegacy, legacy);
 
-      const numericExpiry = yield* decodeJson(
+      const numericExpiry = yield* Effect.fromOption(
         serializeProfileFile(profile(123n)),
-      );
+      ).pipe(Effect.flatMap(decodeJson));
       firstAccountToken(numericExpiry)["expireTimeMs"] = 123;
       const numericText = yield* encodeJson(numericExpiry);
-      assert.deepEqual(parseProfileFile(numericText), profile(123n));
+      const importedNumeric = yield* parseProfileFile(numericText);
+      assert.deepEqual(importedNumeric, profile(123n));
     }),
 );
 
@@ -147,11 +149,20 @@ effectTest(
   "invalid token expiries fail before a profile can be submitted",
   () =>
     Effect.gen(function* () {
+      assert.ok(
+        (yield* Effect.flip(parseProfileFile("{"))).cause instanceof
+          SyntaxError,
+      );
       for (const expiry of ["not-a-number", "1.5", "9223372036854775808"]) {
-        const invalid = yield* decodeJson(serializeProfileFile(profile(0n)));
+        const invalid = yield* Effect.fromOption(
+          serializeProfileFile(profile(0n)),
+        ).pipe(Effect.flatMap(decodeJson));
         firstAccountToken(invalid)["expireTimeMs"] = expiry;
         const invalidText = yield* encodeJson(invalid);
-        assert.throws(() => parseProfileFile(invalidText));
+        assert.ok(
+          (yield* Effect.flip(parseProfileFile(invalidText))).cause instanceof
+            Error,
+        );
       }
     }),
 );
@@ -164,8 +175,10 @@ effectTest(
       source.persistentMetadata = [
         create(SettingsNamespaceSchema, { namespace: "project-metadata" }),
       ];
-      const serialized = serializeProfileFile(convertFromInstanceProto(source));
-      const exported = parseProfileFile(serialized);
+      const serialized = yield* Effect.fromOption(
+        serializeProfileFile(convertFromInstanceProto(source)),
+      );
+      const exported = yield* parseProfileFile(serialized);
 
       assert.deepEqual(
         exported.accounts[0]?.accountData,

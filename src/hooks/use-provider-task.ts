@@ -20,7 +20,13 @@ export const reportedProviderTask = <A, E>(
             report(Cause.squash(cause));
           }),
     ),
-    Effect.ignore,
+    Effect.catch((error) =>
+      Effect.logDebug(
+        "Reported provider request failure",
+        error instanceof Error ? error.name : typeof error,
+      ),
+    ),
+    Effect.asVoid,
   );
 
 /**

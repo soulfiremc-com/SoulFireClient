@@ -1,7 +1,7 @@
 import { app, type BrowserWindow, dialog } from "electron";
 import electronLog from "electron-log";
 import electronUpdater from "electron-updater";
-import { Config, ConfigProvider, Effect, Option } from "effect";
+import { Config, ConfigProvider, Effect, Option, type Scope } from "effect";
 import {
   attemptMainProcessCall,
   MainProcessCallError,
@@ -130,6 +130,7 @@ export const startUpdater = Effect.fn("startUpdater")(function* (
   getMainWindow: () => BrowserWindow | null,
   notifyReady: (version: string) => void,
   restartToUpdate: () => void,
+  scope: Scope.Scope,
 ) {
   if (!app.isPackaged || (yield* updaterDisabled)) {
     return;
@@ -199,7 +200,11 @@ export const startUpdater = Effect.fn("startUpdater")(function* (
   // is offline. The promise still rejects, so catch it to avoid an unhandled
   // rejection in the main process.
   yield* attemptMainProcessCall(() => autoUpdater.checkForUpdates()).pipe(
-    Effect.ignore,
-    Effect.forkDetach,
+    Effect.catch(() =>
+      Effect.logDebug(
+        "Update check rejected after the updater reported its error",
+      ),
+    ),
+    Effect.forkIn(scope),
   );
 });

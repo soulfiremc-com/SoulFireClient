@@ -1,5 +1,6 @@
 import { Cause, Console, Effect, Exit, Fiber } from "effect";
 import type { DesktopIntegratedServerCredentials } from "@/lib/desktop-api";
+import { forkApp } from "@/lib/runtime.ts";
 import { externalCall } from "@/lib/external-call.ts";
 
 export interface IntegratedStartupCallbacks {
@@ -61,11 +62,11 @@ export function createIntegratedStartup(api: {
      * runs on its own fiber, so it outlives the caller.
      */
     start: (callbacks: IntegratedStartupCallbacks) =>
-      Effect.gen(function* () {
+      Effect.sync(() => {
         if (current) return;
         const attempt: Attempt = { ...callbacks, cancelled: false };
         current = attempt;
-        attempt.fiber = yield* Effect.forkDetach(runAttempt(attempt));
+        attempt.fiber = forkApp(runAttempt(attempt));
       }),
     /**
      * Stops the running startup and waits until it ends. If the process cannot

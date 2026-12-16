@@ -17,7 +17,7 @@ import {
 } from "@/lib/operation-scope.ts";
 import { activateScript } from "@/lib/resume-script";
 import type { InstanceInfoQueryData } from "@/lib/types";
-import type { ExternalCallError } from "@/lib/external-call.ts";
+import { externalCall, ExternalCallError } from "@/lib/external-call.ts";
 
 const BULK_BOT_COMMAND = /^(start|stop|retry)-bots:/u;
 
@@ -193,6 +193,29 @@ export const paletteOperationAtom = appRuntime
     { concurrent: true },
   )
   .pipe(Atom.keepAlive);
+
+/** TanStack keeps refetch failures in the query state, including when cached data remains. */
+export const refreshActiveQueries = Effect.fn("refreshActiveQueries")(
+  function* (client: QueryClient) {
+    const active = client
+      .getQueryCache()
+      .findAll({ type: "active" })
+      .map((query) => ({
+        query,
+        previousErrors: query.state.errorUpdateCount,
+      }));
+    yield* externalCall(() => client.invalidateQueries({ type: "active" }));
+    for (const { query, previousErrors } of active) {
+      const { error, errorUpdateCount } = query.state;
+      if (error !== null && errorUpdateCount > previousErrors)
+        return yield* ExternalCallError.make({
+          cause: error,
+          message: error instanceof Error ? error.message : String(error),
+        });
+    }
+    return undefined;
+  },
+);
 
 /**
  * Runs a palette action that may fail, such as a navigation or a copy. A

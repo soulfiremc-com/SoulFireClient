@@ -98,5 +98,9 @@ export const forgetApiKey = Effect.fn("forgetApiKey")(function* (
   const secrets = desktop.secrets();
   if (!secrets) return;
   // The keyring copy stays unreadable without its key.
-  yield* externalCall(() => secrets.delete(name)).pipe(Effect.ignore);
+  yield* externalCall(() => secrets.delete(name)).pipe(
+    Effect.catch(() =>
+      Effect.logWarning("Could not remove the desktop secret"),
+    ),
+  );
 });

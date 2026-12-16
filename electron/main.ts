@@ -25,7 +25,17 @@ import Store from "electron-store";
 import { getAppConfigDir, getAppLocalDataDir } from "./native/app-paths";
 import { CastSessionManager } from "./cast/session-manager";
 import { DEFAULT_SETTINGS, DisplaySettings } from "@soulfiremc/cast-protocol";
-import { Cause, Config, Effect, Option, Path, Result, Schema } from "effect";
+import {
+  Cause,
+  Config,
+  Effect,
+  Exit,
+  Scope,
+  Option,
+  Path,
+  Result,
+  Schema,
+} from "effect";
 import { DiscordPresenceManager } from "./native/discord";
 import {
   createIntegratedServerState,
@@ -205,7 +215,9 @@ const quitFlow = createQuitFlow({
   cleanup: Effect.all(
     [
       castManager.dispose.pipe(logFailure("Could not finish Cast cleanup")),
-      stopIntegratedServer,
+      stopIntegratedServer.pipe(
+        Effect.ensuring(Scope.close(integratedServerState.scope, Exit.void)),
+      ),
     ],
     { concurrency: "unbounded", discard: true },
   ),
@@ -1054,6 +1066,7 @@ const bootstrap = Effect.fn("bootstrap")(function* () {
       sendToMainWindow("updates:ready", version);
     },
     restartToUpdate,
+    integratedServerState.scope,
   );
 
   app.on("activate", () => {

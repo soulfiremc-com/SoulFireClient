@@ -95,6 +95,7 @@ import {
   isPaletteOperationAvailable,
   needsPaletteConfirmation,
   paletteActionAtom,
+  refreshActiveQueries,
   paletteOperationAtom,
   paletteOperationPendingAtom,
 } from "@/lib/command-palette-operations";
@@ -118,7 +119,7 @@ import { cn, hasGlobalPermission, hasInstancePermission } from "@/lib/utils";
 import { getServerAddress } from "@/lib/web-rpc";
 
 import { externalCall } from "@/lib/external-call";
-import { stringifyJson } from "@/lib/json";
+import { encodeJson, stringifyJson } from "@/lib/json";
 
 const DEFAULT_GROUP_ORDER: PaletteGroup[] = [
   "navigation",
@@ -685,7 +686,8 @@ function CommandPaletteContent({
     if (!client.data) return;
     // Keep this session's history when browser storage is unavailable.
     Option.liftThrowable(() => {
-      localStorage.setItem(recentKey, stringifyJson(ids));
+      const text = encodeJson(ids);
+      if (Option.isSome(text)) localStorage.setItem(recentKey, text.value);
     })();
   };
   const savePins = (next: PalettePin[]) => {
@@ -694,7 +696,8 @@ function CommandPaletteContent({
     if (!client.data) return;
     // Keep this session's pins when browser storage is unavailable.
     Option.liftThrowable(() => {
-      localStorage.setItem(pinKey, stringifyJson(next));
+      const text = encodeJson(next);
+      if (Option.isSome(text)) localStorage.setItem(pinKey, text.value);
     })();
   };
   const togglePin = (command: PaletteCommand) => {
@@ -845,12 +848,9 @@ function CommandPaletteContent({
       }
       case "refresh": {
         runAction(
-          externalCall(() =>
-            queryClient.invalidateQueries(
-              { type: "active" },
-              { throwOnError: true },
-            ),
-          ).pipe(Effect.andThen(externalCall(() => router.invalidate()))),
+          refreshActiveQueries(queryClient).pipe(
+            Effect.andThen(externalCall(() => router.invalidate())),
+          ),
         );
         break;
       }

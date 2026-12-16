@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mock, test } from "bun:test";
 import { create } from "@bufbuild/protobuf";
 import { createRouterTransport, type Transport } from "@connectrpc/connect";
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { Effect, Layer, Stream } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import {
@@ -40,6 +40,7 @@ const { appRuntime, ServerTransport } = await import("./atom-runtime.ts");
 const {
   isPaletteOperationAvailable,
   needsPaletteConfirmation,
+  refreshActiveQueries,
   paletteOperationAtom,
   paletteOperationPendingAtom,
   runPaletteOperation: runOperation,
@@ -406,5 +407,37 @@ effectTest(
       assert.equal(invalidated(["instance-info", "farm"]), true);
       assert.equal(invalidated(["instance-list"]), true);
       assert.equal(invalidated(["bot-status", "other"]), false);
+    }),
+);
+
+effectTest(
+  "refresh reports the refetch error even when cached data is still available",
+  () =>
+    Effect.gen(function* () {
+      const client = new QueryClient();
+      const queryKey = ["palette-refresh"];
+      client.setQueryData(queryKey, "cached");
+      const failure = new Error("Refresh failed");
+      let fail = true;
+      const observer = new QueryObserver(client, {
+        queryKey,
+        retry: false,
+        staleTime: Infinity,
+        queryFn: () =>
+          fail ? Promise.reject(failure) : Promise.resolve("updated"),
+      });
+      const unsubscribe = observer.subscribe(() => {});
+      yield* Effect.addFinalizer(() =>
+        Effect.sync(() => {
+          unsubscribe();
+          client.clear();
+        }),
+      );
+      const result = yield* Effect.flip(refreshActiveQueries(client));
+      assert.equal(result.cause, failure);
+      assert.equal(client.getQueryData(queryKey), "cached");
+      fail = false;
+      yield* refreshActiveQueries(client);
+      assert.equal(client.getQueryData(queryKey), "updated");
     }),
 );

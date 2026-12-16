@@ -115,7 +115,11 @@ function request<T>(
   return Effect.gen(function* () {
     // The docs send the API key in the JSON body, never in the URL.
     const encoded =
-      body === undefined ? undefined : yield* Effect.orDie(encodeJson(body));
+      body === undefined
+        ? undefined
+        : yield* encodeJson(body).pipe(
+            Effect.mapError(() => ProviderApiError.new("response")),
+          );
     const response = yield* providerResponseEffect({
       url: `${base}${path}`,
       method: body === undefined ? "GET" : "POST",

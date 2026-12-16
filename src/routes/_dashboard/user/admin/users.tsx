@@ -113,7 +113,7 @@ export const Route = createFileRoute("/_dashboard/user/admin/users")({
             ? externalCall(() => queryClient.prefetchQuery(usersQueryOptions))
             : Effect.void,
         ),
-        Effect.ignore,
+        Effect.catch(() => Effect.logDebug("Could not prefetch the user list")),
       ),
     );
   },

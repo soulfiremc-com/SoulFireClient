@@ -50,7 +50,9 @@ export function useSettingDraft<Draft, Value>(options: {
     setPendingWrites(Num.increment);
     forkApp(
       externalCall(() => Promise.resolve(options.commit(value))).pipe(
-        Effect.ignore,
+        Effect.catch(() =>
+          Effect.logDebug("The setting could not be committed"),
+        ),
         Effect.ensuring(
           Effect.sync(() => {
             setPendingWrites(Num.decrement);
