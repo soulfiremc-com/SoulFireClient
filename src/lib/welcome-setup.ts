@@ -1,5 +1,5 @@
 import type { Transport } from "@connectrpc/connect";
-import { Cause, Deferred, Effect, Schema } from "effect";
+import { Cause, Effect, Schema } from "effect";
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import { BotDesiredState, BotService } from "@/generated/soulfire/bot_pb";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
@@ -165,7 +165,6 @@ const addOfflineAccounts = Effect.fn("addOfflineAccounts")(function* (
   );
   const auth = createRpcClient(MCAuthService, transport);
   // Nothing cancels the welcome setup sign-in.
-  const cancelled = yield* Deferred.make<undefined>();
   const { outcome, accounts, error } = yield* collectCredentialLogins(
     auth.loginCredentials({
       instanceId,
@@ -174,7 +173,7 @@ const addOfflineAccounts = Effect.fn("addOfflineAccounts")(function* (
     }),
     usernames.length,
     () => {},
-    cancelled,
+    Effect.never,
   );
   if (accounts.length === 0) {
     return yield* SetupStepError.make({

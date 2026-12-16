@@ -1,5 +1,5 @@
 import type { ConnectError } from "@connectrpc/connect";
-import { Deferred, Effect, Stream } from "effect";
+import { Effect, Stream } from "effect";
 import type { CredentialsAuthResponse } from "@/generated/soulfire/mc-auth_pb";
 import type { ProfileAccount } from "@/lib/types.ts";
 
@@ -31,7 +31,7 @@ export const collectCredentialLogins = Effect.fn("collectCredentialLogins")(
     stream: Stream.Stream<CredentialsAuthResponse, ConnectError>,
     total: number,
     onProgress: (progress: CredentialLoginProgress) => void,
-    cancelled: Deferred.Deferred<undefined>,
+    cancelled: Effect.Effect<undefined>,
   ) {
     const accounts: ProfileAccount[] = [];
     let success = 0;
@@ -75,7 +75,7 @@ export const collectCredentialLogins = Effect.fn("collectCredentialLogins")(
     );
     return yield* Effect.raceFirst(
       login,
-      Deferred.await(cancelled).pipe(Effect.map(() => result("cancelled"))),
+      cancelled.pipe(Effect.map(() => result("cancelled"))),
     );
   },
 );

@@ -1,3 +1,4 @@
+import { utcMillis } from "@/lib/clock.ts";
 import { DateTime } from "effect";
 import {
   terminalLogText as logText,
@@ -24,7 +25,7 @@ function terminalPrefixParts(entry: TerminalLine, locale?: string) {
   const time =
     entry.timestamp &&
     DateTime.toDateUtc(
-      DateTime.makeUnsafe(
+      utcMillis(
         Number(entry.timestamp.seconds) * 1000 + entry.timestamp.nanos / 1e6,
       ),
     ).toLocaleTimeString(locale, {

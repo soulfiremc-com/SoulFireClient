@@ -1,6 +1,6 @@
 import { batch, createStore } from "@tanstack/store";
 import type { Node } from "@xyflow/react";
-import { SecureRandom } from "effect/crypto";
+import { randomId } from "@/lib/runtime.ts";
 import { nowDate, nowMillis } from "@/lib/clock";
 import { mergeExecutionLogs } from "@/lib/script-logs";
 import { sameScriptDocument } from "@/lib/script-document";
@@ -59,8 +59,6 @@ const sameItems = <T>(first: readonly T[], second: readonly T[]) =>
   (first.length === second.length &&
     first.every((item, index) => item === second[index]));
 const HISTORY_COALESCE_MS = 1500;
-
-const generateId = () => SecureRandom.uuidV4Unsafe();
 
 // An empty name means untitled. The UI shows and saves it in the user's language.
 const UNTITLED_SCRIPT_NAME = "";
@@ -367,7 +365,7 @@ export function createScriptEditorSession() {
     },
     addNode: (type, position, data = {}) => {
       const newNode: Node = {
-        id: generateId(),
+        id: randomId(),
         type,
         position,
         data: withParentGroup(data, currentGroupId()),
@@ -502,7 +500,7 @@ export function createScriptEditorSession() {
           const previous = debugNodeValues.get(debugId) ?? [];
           debugNodeValues.set(debugId, [
             ...previous.slice(-49),
-            { id: SecureRandom.uuidV4Unsafe(), value, timestamp },
+            { id: randomId(), value, timestamp },
           ]);
         }
         return { ...state, previewValues, debugNodeValues };

@@ -1,6 +1,7 @@
+import { serialAccess } from "@/lib/serial-access.ts";
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import { Cause, Console, Effect, Result, Semaphore } from "effect";
+import { Cause, Console, Effect, Result } from "effect";
 import { Atom } from "effect/reactivity";
 import { toast } from "sonner";
 import { ClientService } from "@/generated/soulfire/client_pb";
@@ -38,7 +39,7 @@ const selfProfileAtom = (
   write: typeof setSelfUsername | typeof setSelfEmail,
 ) => {
   // Saves of one field run in order, like the scoped mutation did.
-  const queue = Semaphore.makeUnsafe(1);
+  const queue = serialAccess();
   return appRuntime
     .fn(
       Effect.fn(name)(
@@ -62,7 +63,7 @@ const selfProfileAtom = (
         (effect, { queryClient, clientDataQueryKey }) =>
           effect.pipe(
             Effect.ensuring(invalidate(queryClient, clientDataQueryKey)),
-            Semaphore.withPermit(queue),
+            queue,
           ),
       ),
       { concurrent: true },

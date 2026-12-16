@@ -1,3 +1,4 @@
+import { callbackSignal } from "@/lib/callback-signal.ts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   createMemoryHistory,
@@ -8,7 +9,6 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import { Deferred } from "effect";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { NavigationFeedback } from "@/components/nav/navigation-feedback.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -21,7 +21,7 @@ import { runStoryEffect } from "@/stories-support/run-story-effect";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
 /** Holds the slow page loader until the story releases it. */
-let slowPage = Deferred.makeUnsafe<undefined>();
+let slowPage = callbackSignal();
 
 function MobileSheetProbe() {
   const { openMobile, setOpenMobile } = useSidebar();
@@ -65,8 +65,8 @@ function renderShell() {
       getParentRoute: () => rootRoute,
       path: "/slow",
       loader: () => {
-        slowPage = Deferred.makeUnsafe<undefined>();
-        return slowPage.pipe(Deferred.await, runStoryEffect);
+        slowPage = callbackSignal();
+        return slowPage.await.pipe(runStoryEffect);
       },
       component: () => <p>Slow page content</p>,
     }),
@@ -108,7 +108,7 @@ export const PendingNavigation: Story = {
     yield* perform(() => expect(loading).toBeInTheDocument());
     yield* perform(() => expect(canvas.getByText("Home page")).toBeVisible());
 
-    yield* Deferred.succeed(slowPage, undefined);
+    slowPage.resolve(undefined);
     yield* perform(() => canvas.findByText("Slow page content"));
     yield* perform(() =>
       waitFor(() => expect(canvas.queryByText("Loading page")).toBeNull()),

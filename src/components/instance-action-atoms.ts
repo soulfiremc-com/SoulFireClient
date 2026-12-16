@@ -1,5 +1,6 @@
+import { serialAccess } from "@/lib/serial-access.ts";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import { Console, Effect, Schema, Semaphore } from "effect";
+import { Console, Effect, Schema } from "effect";
 import { Atom } from "effect/reactivity";
 import { toast } from "sonner";
 import { ConnectError } from "@connectrpc/connect";
@@ -318,7 +319,7 @@ interface InstanceInfoUpdate extends InstanceListUpdate {
  * saved name, or `undefined` when the trimmed name did not change.
  */
 export const instanceFriendlyNameAtom = Atom.family((instanceId: string) => {
-  const queue = Semaphore.makeUnsafe(1);
+  const queue = serialAccess();
   return appRuntime
     .fn(
       Effect.fn("setInstanceFriendlyName")(function* ({
@@ -348,7 +349,7 @@ export const instanceFriendlyNameAtom = Atom.family((instanceId: string) => {
           ),
         );
         return name;
-      }, Semaphore.withPermit(queue)),
+      }, queue),
       { concurrent: true },
     )
     .pipe(Atom.keepAlive);
@@ -356,7 +357,7 @@ export const instanceFriendlyNameAtom = Atom.family((instanceId: string) => {
 
 /** Changes an instance icon. Changes of one instance run in order. */
 export const instanceIconAtom = Atom.family((instanceId: string) => {
-  const queue = Semaphore.makeUnsafe(1);
+  const queue = serialAccess();
   return appRuntime
     .fn(
       Effect.fn("setInstanceIcon")(
@@ -392,7 +393,7 @@ export const instanceIconAtom = Atom.family((instanceId: string) => {
                 instanceListQueryKey,
               ),
             ),
-            Semaphore.withPermit(queue),
+            queue,
           ),
       ),
       { concurrent: true },
@@ -402,7 +403,7 @@ export const instanceIconAtom = Atom.family((instanceId: string) => {
 
 /** Replaces the whole instance config with an imported profile. */
 export const importProfileAtom = Atom.family((instanceId: string) => {
-  const queue = Semaphore.makeUnsafe(1);
+  const queue = serialAccess();
   return appRuntime
     .fn(
       Effect.fn("importInstanceProfile")(
@@ -436,7 +437,7 @@ export const importProfileAtom = Atom.family((instanceId: string) => {
         (effect, { queryClient, instanceInfoQueryKey }) =>
           effect.pipe(
             Effect.ensuring(invalidate(queryClient, instanceInfoQueryKey)),
-            Semaphore.withPermit(queue),
+            queue,
           ),
       ),
       { concurrent: true },

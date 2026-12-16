@@ -1,9 +1,9 @@
 import { runAppPromise } from "@/lib/runtime";
 import { createRpcClient } from "@/lib/rpc";
 import { runQueryEffect } from "@/lib/effect-query.ts";
-import { DateTime, Effect } from "effect";
+import { Effect } from "effect";
 import { create } from "@bufbuild/protobuf";
-import { timestampFromDate } from "@bufbuild/protobuf/wkt";
+import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 
 import { queryOptions } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -22,10 +22,7 @@ import { serverInfoQueryOptions } from "@/lib/server-info-query.ts";
 import { currentTransport, fromSignedInServer } from "@/lib/web-rpc.ts";
 
 const demoUsers = () => {
-  const createdAt = DateTime.makeUnsafe("2025-01-01T00:00:00Z").pipe(
-    DateTime.toDateUtc,
-    timestampFromDate,
-  );
+  const createdAt = timestampFromMs(Date.UTC(2025, 0, 1));
   return create(UserListResponseSchema, {
     users: [
       create(UserListResponse_UserSchema, {

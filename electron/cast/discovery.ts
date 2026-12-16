@@ -1,7 +1,8 @@
+import { callbackSignal } from "../../src/lib/callback-signal.ts";
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import { createRequire } from "node:module";
 import type { CastDevice } from "@soulfiremc/cast-protocol";
-import { Context, Deferred, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
 
 export class CastDiscoveryError extends TaggedFailure<
   CastDiscoveryError,
@@ -53,16 +54,13 @@ export const makeCastDiscovery = (loadBonjour: () => BonjourBindings) =>
     browse: ({ up, down }) =>
       Effect.scoped(
         Effect.gen(function* () {
-          const failure = yield* Deferred.make<never, CastDiscoveryError>();
+          const failure = callbackSignal<never, CastDiscoveryError>();
           const bonjour = yield* Effect.acquireRelease(
             Effect.try({
               try: () => {
                 const service = loadBonjour();
                 service.server.mdns.on("error", (cause) => {
-                  Deferred.doneUnsafe(
-                    failure,
-                    Effect.fail(CastDiscoveryError.make({ cause })),
-                  );
+                  failure.reject(CastDiscoveryError.make({ cause }));
                 });
                 return service;
               },
@@ -110,7 +108,7 @@ export const makeCastDiscovery = (loadBonjour: () => BonjourBindings) =>
             const id = service.txt?.["id"];
             if (id) down(id);
           });
-          return yield* Deferred.await(failure);
+          return yield* failure.await;
         }),
       ),
   });

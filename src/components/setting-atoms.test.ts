@@ -44,11 +44,11 @@ function gatedWrites() {
   const order: string[] = [];
   const gates: Deferred.Deferred<undefined>[] = [];
   const write = (name: string, fail = false) =>
-    Effect.suspend(() => {
+    Effect.gen(function* () {
       order.push(`start ${name}`);
-      const held = Deferred.makeUnsafe<undefined>();
+      const held = yield* Deferred.make<undefined>();
       gates.push(held);
-      return Deferred.await(held);
+      return yield* Deferred.await(held);
     }).pipe(
       Effect.andThen(() => {
         order.push(`end ${name}`);

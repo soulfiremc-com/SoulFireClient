@@ -1,7 +1,7 @@
 import { forkApp } from "@/lib/runtime";
 import { externalCall } from "@/lib/external-call";
 import { Console, Effect } from "effect";
-import { SecureRandom } from "effect/crypto";
+import { randomId } from "@/lib/runtime.ts";
 import { desktop, isDesktopApp } from "@/lib/desktop";
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -11,13 +11,13 @@ const SESSION_CHANGE_EVENT = "soulfire:query-session-change";
 export function getQuerySessionId() {
   const saved = globalThis.localStorage.getItem(SESSION_KEY);
   if (saved) return saved;
-  const id = SecureRandom.uuidV4Unsafe();
+  const id = randomId();
   globalThis.localStorage.setItem(SESSION_KEY, id);
   return id;
 }
 
 export function resetQuerySession() {
-  globalThis.localStorage.setItem(SESSION_KEY, SecureRandom.uuidV4Unsafe());
+  globalThis.localStorage.setItem(SESSION_KEY, randomId());
   globalThis.dispatchEvent(new Event(SESSION_CHANGE_EVENT));
 }
 

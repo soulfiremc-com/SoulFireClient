@@ -1,3 +1,4 @@
+import { callbackSignal } from "@/lib/callback-signal.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -144,7 +145,7 @@ effectTest(
 
 effectTest("caller cancellation stops a pending generated stream read", () =>
   Effect.gen(function* () {
-    const started = Deferred.makeUnsafe<undefined>();
+    const started = yield* Deferred.make<undefined>();
     let signal: AbortSignal | undefined;
     const transport = createRouterTransport((router) => {
       router.service(LogsService, {
@@ -209,7 +210,7 @@ effectTest(
 
 effectTest("interrupting a unary call aborts the transport signal", () =>
   Effect.gen(function* () {
-    const started = Deferred.makeUnsafe<undefined>();
+    const started = callbackSignal();
     let aborted = false;
     const fiber = yield* Effect.forkChild(
       rpc("Test.Get", (signal) => {
@@ -220,11 +221,11 @@ effectTest("interrupting a unary call aborts the transport signal", () =>
           },
           { once: true },
         );
-        Deferred.doneUnsafe(started, Effect.undefined);
+        started.resolve(undefined);
         return untilAborted(signal);
       }),
     );
-    yield* Deferred.await(started);
+    yield* started.await;
     yield* Fiber.interrupt(fiber);
     assert.equal(aborted, true);
   }),
@@ -263,7 +264,7 @@ effectTest(
   "interrupting a pending stream read aborts before returning its iterator",
   () =>
     Effect.gen(function* () {
-      const started = Deferred.makeUnsafe<undefined>();
+      const started = yield* Deferred.make<undefined>();
       const events: string[] = [];
       const stream = rpcStream<number>("Test.Watch", (signal) => ({
         [Symbol.asyncIterator]: () => ({

@@ -24,7 +24,7 @@ import {
 } from "@/lib/script-subgraph";
 
 import { Number as Num, Array as Arr } from "effect";
-import { SecureRandom } from "effect/crypto";
+import { randomId } from "@/lib/runtime.ts";
 
 export interface ScriptGraph {
   nodes: Node[];
@@ -33,8 +33,6 @@ export interface ScriptGraph {
 
 const DEFAULT_NODE_WIDTH = 160;
 const DEFAULT_NODE_HEIGHT = 100;
-
-const generateId = () => SecureRandom.uuidV4Unsafe();
 
 function nodeSize(node: Node) {
   return {
@@ -206,7 +204,7 @@ export function connectEdge(
   return normalizeEdgeOrders(nodes, [
     ...kept,
     {
-      id: options.id ?? generateId(),
+      id: options.id ?? randomId(),
       source: connection.source,
       sourceHandle: connection.sourceHandle,
       target: connection.target,
@@ -273,7 +271,7 @@ export function insertReroute(
   if (!edge) return null;
 
   const reroute: Node = {
-    id: generateId(),
+    id: randomId(),
     type: "layout.reroute",
     position,
     data: withParentGroup(
@@ -287,7 +285,7 @@ export function insertReroute(
     edges: normalizeEdgeOrders(nextNodes, [
       ...edges.filter((e) => e.id !== edgeId),
       {
-        id: generateId(),
+        id: randomId(),
         source: edge.source,
         target: reroute.id,
         targetHandle: "in",
@@ -298,7 +296,7 @@ export function insertReroute(
         }),
       },
       {
-        id: generateId(),
+        id: randomId(),
         source: reroute.id,
         sourceHandle: "out",
         target: edge.target,
@@ -354,7 +352,7 @@ export function insertNodeOnEdge(
     edges: normalizeEdgeOrders(nodes, [
       ...edges.filter((e) => e.id !== edgeId),
       {
-        id: generateId(),
+        id: randomId(),
         source: edge.source,
         target: nodeId,
         targetHandle: inputHandle,
@@ -365,7 +363,7 @@ export function insertNodeOnEdge(
         }),
       },
       {
-        id: generateId(),
+        id: randomId(),
         source: nodeId,
         sourceHandle: outputHandle,
         target: edge.target,
@@ -418,7 +416,7 @@ export function createFrame(
     ) + FRAME_PADDING;
 
   return {
-    id: generateId(),
+    id: randomId(),
     type: "layout.frame",
     position: { x: minX, y: minY },
     // Without a label, the frame shows its name in the viewer's language.
@@ -475,7 +473,7 @@ export function groupSelection(
     selectedNodes.length;
 
   const groupNode: Node = {
-    id: generateId(),
+    id: randomId(),
     type: "layout.group",
     position: { x: centerX - 80, y: centerY - 40 },
     data: withParentGroup(
@@ -500,7 +498,7 @@ export function groupSelection(
   const interfaceGap = 80;
 
   const groupInputNode: Node = {
-    id: generateId(),
+    id: randomId(),
     type: "layout.group_input",
     position: {
       x:
@@ -513,7 +511,7 @@ export function groupSelection(
     data: { parentGroupId: groupNode.id, outputs: ports(groupInputs) },
   };
   const groupOutputNode: Node = {
-    id: generateId(),
+    id: randomId(),
     type: "layout.group_output",
     position: {
       x: contentRight - groupNode.position.x + interfaceGap,
@@ -542,9 +540,9 @@ export function groupSelection(
   for (const input of groupInputs) {
     const e = input.edge;
     rewired.push(
-      { ...e, id: generateId(), target: groupNode.id, targetHandle: input.id },
+      { ...e, id: randomId(), target: groupNode.id, targetHandle: input.id },
       {
-        id: generateId(),
+        id: randomId(),
         source: groupInputNode.id,
         sourceHandle: input.id,
         target: e.target,
@@ -556,9 +554,9 @@ export function groupSelection(
   for (const output of groupOutputs) {
     const e = output.edge;
     rewired.push(
-      { ...e, id: generateId(), source: groupNode.id, sourceHandle: output.id },
+      { ...e, id: randomId(), source: groupNode.id, sourceHandle: output.id },
       {
-        id: generateId(),
+        id: randomId(),
         source: e.source,
         target: groupOutputNode.id,
         targetHandle: output.id,
@@ -634,7 +632,7 @@ export function ungroup(
       } = externalEdge;
       rewiredEdges.push({
         ...rest,
-        id: generateId(),
+        id: randomId(),
         target: internalEdge.target,
         ...optionalEdgeFields({
           targetHandle: internalEdge.targetHandle,
@@ -660,7 +658,7 @@ export function ungroup(
       const { sourceHandle: _sourceHandle, ...rest } = externalEdge;
       rewiredEdges.push({
         ...rest,
-        id: generateId(),
+        id: randomId(),
         source: internalEdge.source,
         ...optionalEdgeFields({ sourceHandle: internalEdge.sourceHandle }),
       });

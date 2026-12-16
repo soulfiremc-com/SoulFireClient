@@ -1,6 +1,6 @@
+import { millisToDate } from "@/lib/clock.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DateTime } from "effect";
 import { BotLifecycleKind } from "@/generated/soulfire/bot_live_pb";
 import { addFeedEntry, type FeedEntry } from "./live-feed-buffer.ts";
 
@@ -9,7 +9,7 @@ function chat(bot: string, text: string, at = 0): FeedEntry {
   return {
     id: nextId++,
     botNames: [bot],
-    timestamp: DateTime.toDateUtc(DateTime.makeUnsafe(at)),
+    timestamp: millisToDate(at),
     kind: "chat",
     senderName: "Server",
     text,
@@ -41,7 +41,7 @@ test("lifecycle events are never merged, and the buffer keeps the newest entries
       {
         id: nextId++,
         botNames: [bot],
-        timestamp: DateTime.toDateUtc(DateTime.makeUnsafe(0)),
+        timestamp: millisToDate(0),
         kind: "lifecycle",
         lifecycleKind: BotLifecycleKind.BOT_LIFECYCLE_CONNECTED,
       },

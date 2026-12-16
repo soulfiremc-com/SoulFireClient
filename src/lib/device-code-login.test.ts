@@ -1,7 +1,8 @@
+import { callbackSignal } from "@/lib/callback-signal.ts";
 import { describe, expect } from "bun:test";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { Deferred, Effect, Stream } from "effect";
+import { Effect, Stream } from "effect";
 import { MinecraftAccountProtoSchema } from "@/generated/soulfire/common_pb";
 import {
   type DeviceCodeAuthResponse,
@@ -17,7 +18,7 @@ import { effectTest } from "@/tests/effect-test";
 const watch = (
   stream: Stream.Stream<DeviceCodeAuthResponse, ConnectError>,
   onCode: (code: DeviceCodeData) => void = () => {},
-  cancelled = Deferred.makeUnsafe<undefined>(),
+  cancelled: Effect.Effect<undefined> = Effect.never,
 ) => watchDeviceCodeLogin(stream, onCode, cancelled);
 
 const code = create(DeviceCodeAuthResponseSchema, {
@@ -81,7 +82,7 @@ describe("watchDeviceCodeLogin", () => {
 
   effectTest("cancel stops the stream and settles as cancelled", () =>
     Effect.gen(function* () {
-      const cancelled = Deferred.makeUnsafe<undefined>();
+      const cancelled = callbackSignal();
       let stopped = false;
       const result = yield* watch(
         Stream.concat(Stream.fromIterable([code]), Stream.never).pipe(
@@ -92,9 +93,9 @@ describe("watchDeviceCodeLogin", () => {
           ),
         ),
         () => {
-          Deferred.doneUnsafe(cancelled, Effect.undefined);
+          cancelled.resolve(undefined);
         },
-        cancelled,
+        cancelled.await,
       );
       expect(result).toEqual({ outcome: "cancelled" });
       expect(stopped).toBe(true);

@@ -216,7 +216,11 @@ const quitFlow = createQuitFlow({
     [
       castManager.dispose.pipe(logFailure("Could not finish Cast cleanup")),
       stopIntegratedServer.pipe(
-        Effect.ensuring(Scope.close(integratedServerState.scope, Exit.void)),
+        Effect.ensuring(
+          integratedServerState.scope.pipe(
+            Effect.flatMap((scope) => Scope.close(scope, Exit.void)),
+          ),
+        ),
       ),
     ],
     { concurrency: "unbounded", discard: true },
@@ -1064,13 +1068,14 @@ const bootstrap = Effect.fn("bootstrap")(function* () {
   appStarted = true;
   yield* loadRenderer(firstWindow);
   yield* createAppTray(path);
+  const lifetime = yield* integratedServerState.scope;
   yield* startUpdater(
     () => mainWindow,
     (version) => {
       sendToMainWindow("updates:ready", version);
     },
     restartToUpdate,
-    integratedServerState.scope,
+    lifetime,
   );
 
   app.on("activate", () => {

@@ -1,3 +1,4 @@
+import { callbackSignal } from "../../src/lib/callback-signal.ts";
 import assert from "node:assert/strict";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import {
@@ -90,14 +91,14 @@ effectTest(
       const fs = yield* FileSystem.FileSystem;
       const destination = yield* tempDestination;
       const responseClosed = yield* Deferred.make<undefined>();
-      const progress = yield* Deferred.make<undefined>();
+      const progress = callbackSignal();
       const url = yield* responseClosed.pipe(hangingResponse, serve);
       const fiber = yield* Effect.forkChild(
         downloadToFileEffect(url, destination, neverAborted, () => {
-          Deferred.doneUnsafe(progress, Exit.succeed(undefined));
+          progress.resolve(undefined);
         }),
       );
-      yield* Deferred.await(progress);
+      yield* progress.await;
       yield* Fiber.interrupt(fiber);
       yield* Deferred.await(responseClosed);
       const partialFileExists = yield* fs.exists(destination);

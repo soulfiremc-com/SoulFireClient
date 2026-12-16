@@ -1,5 +1,5 @@
+import { callbackSignal } from "@/lib/callback-signal.ts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Deferred } from "effect";
 import { TrashIcon } from "lucide-react";
 import { useState } from "react";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
@@ -46,13 +46,13 @@ export const ClosesAfterSyncConfirm: Story = {
   }),
 };
 
-let pendingConfirm = Deferred.makeUnsafe<undefined>();
+let pendingConfirm = callbackSignal();
 
 export const StaysOpenWhileConfirmIsPending: Story = {
   args: {
     onConfirm: fn(() => {
-      pendingConfirm = Deferred.makeUnsafe<undefined>();
-      return pendingConfirm.pipe(Deferred.await, runStoryEffect);
+      pendingConfirm = callbackSignal();
+      return pendingConfirm.await.pipe(runStoryEffect);
     }),
   },
   play: storyPlay(function* ({ args }) {
@@ -70,7 +70,7 @@ export const StaysOpenWhileConfirmIsPending: Story = {
       expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled(),
     );
 
-    yield* Deferred.succeed(pendingConfirm, undefined);
+    pendingConfirm.resolve(undefined);
     yield* perform(() =>
       waitFor(() =>
         expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),

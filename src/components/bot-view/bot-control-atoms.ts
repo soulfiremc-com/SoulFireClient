@@ -1,9 +1,10 @@
+import { serialAccess } from "@/lib/serial-access.ts";
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { QueryClient } from "@tanstack/react-query";
 import { forkApp } from "@/lib/runtime.ts";
-import { Effect, Schema, Semaphore } from "effect";
+import { Effect, Schema } from "effect";
 import { Atom } from "effect/reactivity";
 import {
   botDialogQueryOptions,
@@ -86,7 +87,7 @@ const refreshBotInfo = (queryClient: QueryClient, bot: BotRef) =>
 
 // Each click is a separate, short server action. One permit per bot queues
 // fast repeated clicks in order instead of dropping them.
-const mouseQueue = Atom.family((_bot: BotRef) => Semaphore.makeUnsafe(1));
+const mouseQueue = Atom.family((_bot: BotRef) => serialAccess());
 
 const clickBotMouse = Effect.fn("clickBotMouse")(function* (
   bot: BotRef,
@@ -117,7 +118,7 @@ export const botMouseClickAtom = Atom.family(
                 id: `bot-mouse-error-${bot.instanceId}-${bot.botId}`,
               },
             ),
-            Semaphore.withPermit(mouseQueue(bot)),
+            mouseQueue(bot),
           ),
         { concurrent: true },
       )
@@ -132,7 +133,7 @@ export interface MovementUpdate {
 // Movement, stop, and rotation commands share one queue per bot. Each command
 // refreshes the bot info before the next one starts, so a toggle never sends
 // a stale state.
-const movementQueue = Atom.family((_bot: BotRef) => Semaphore.makeUnsafe(1));
+const movementQueue = Atom.family((_bot: BotRef) => serialAccess());
 
 const movementCommand = <Arg extends MovementUpdate, E extends Error>(
   bot: BotRef,
@@ -145,7 +146,7 @@ const movementCommand = <Arg extends MovementUpdate, E extends Error>(
         run(arg).pipe(
           Effect.andThen(refreshBotInfo(arg.queryClient, bot)),
           toastOnError(errorTitle),
-          Semaphore.withPermit(movementQueue(bot)),
+          movementQueue(bot),
         ),
       { concurrent: true },
     )
@@ -241,7 +242,7 @@ const submitBotDialog = Effect.fn("submitBotDialog")(function* (
 export const botDialogSubmitAtom = Atom.family(
   (key: BotRef & { readonly screenId: string | undefined }) => {
     const bot = { instanceId: key.instanceId, botId: key.botId };
-    const queue = Semaphore.makeUnsafe(1);
+    const queue = serialAccess();
     return appRuntime
       .fn(
         (submission: DialogSubmission) =>
@@ -257,7 +258,7 @@ export const botDialogSubmitAtom = Atom.family(
                   })
                 : Effect.void,
             ),
-            Semaphore.withPermit(queue),
+            queue,
           ),
         { concurrent: true },
       )

@@ -5,7 +5,6 @@ import { afterAll, beforeAll, describe, onTestFinished, test } from "bun:test";
 import {
   Cause,
   Context,
-  Deferred,
   Effect,
   Exit,
   Fiber,
@@ -15,6 +14,7 @@ import {
 } from "effect";
 import { TestClock, TestConsole } from "effect/testing";
 
+import { callbackSignal } from "../lib/callback-signal.ts";
 import { runTestPromise } from "./run-test-promise.ts";
 
 export { runTestPromise };
@@ -83,14 +83,12 @@ function run<A, E, RS, ES, ROut, LE, T extends boolean>(
       Effect.provideContext(Context.merge(shared, local)),
     );
   }).pipe(Effect.scoped);
-  const started = Deferred.makeUnsafe<Fiber.Fiber<A, E | ES | LE>>();
+  const started = callbackSignal<Fiber.Fiber<A, E | ES | LE>>();
   let finished = false;
   // Bun stops waiting for a test that timed out. Interrupt it and wait for its finalizers.
   onTestFinished(() => {
     finished = true;
-    return runTestPromise(
-      started.pipe(Deferred.await, Effect.flatMap(Fiber.interrupt)),
-    );
+    return runTestPromise(started.await.pipe(Effect.flatMap(Fiber.interrupt)));
   });
   return runTestPromise(
     Effect.forkChild(
@@ -100,8 +98,10 @@ function run<A, E, RS, ES, ROut, LE, T extends boolean>(
       // Start the body now, so an interrupt right after the test ends still runs its finalizers.
       { startImmediately: true },
     ).pipe(
-      Effect.tap((fiber) => Deferred.succeed(started, fiber)),
-      Effect.flatMap(Fiber.await),
+      Effect.flatMap((fiber) => {
+        started.resolve(fiber);
+        return Fiber.await(fiber);
+      }),
       Effect.flatMap((result) =>
         // After a timeout Bun already failed the test, so the interruption is not reported again.
         Exit.isFailure(result) && !finished
@@ -197,13 +197,15 @@ export function effectDescribe<RS, E>(
   body: (it: EffectTest<RS, E>) => void,
 ): void {
   describe(name, () => {
-    const scope = Scope.makeUnsafe();
+    let release: Effect.Effect<void> = Effect.void;
     let services: Services<RS, E | Cause.NoSuchElementError> = Effect.fail(
       new Cause.NoSuchElementError(`The layer of "${name}" is not built.`),
     );
     beforeAll(() =>
       runTestPromise(
         Effect.gen(function* () {
+          const scope = yield* Scope.make();
+          release = Scope.close(scope, Exit.void);
           services = yield* layer.pipe(
             Layer.buildWithScope(scope),
             Effect.exit,
@@ -211,7 +213,7 @@ export function effectDescribe<RS, E>(
         }),
       ),
     );
-    afterAll(() => runTestPromise(Scope.close(scope, Exit.void)));
+    afterAll(() => runTestPromise(release));
     body(make(Effect.suspend(() => services)));
   });
 }

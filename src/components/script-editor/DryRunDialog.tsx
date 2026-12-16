@@ -1,3 +1,4 @@
+import { nowDate } from "@/lib/clock.ts";
 import {
   ScriptEditorBoundary,
   type ScriptEditorBindings,
@@ -7,15 +8,7 @@ import { forkApp } from "@/lib/runtime";
 import { createRpcClient } from "@/lib/rpc";
 import type { Transport } from "@connectrpc/connect";
 import { useAtomValue } from "@effect/atom-react";
-import {
-  Cause,
-  DateTime,
-  Effect,
-  Exit,
-  Record as Rec,
-  Schema,
-  Stream,
-} from "effect";
+import { Cause, Effect, Exit, Record as Rec, Schema, Stream } from "effect";
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import { Atom } from "effect/reactivity";
 
@@ -209,7 +202,7 @@ function DryRunDialogView({
   ) => {
     const entry: LogEntry = {
       id: `${id}-log-${nextLogId.current++}`,
-      timestamp: DateTime.toDateUtc(DateTime.nowUnsafe()),
+      timestamp: nowDate(),
       level,
       message,
       nodeId,

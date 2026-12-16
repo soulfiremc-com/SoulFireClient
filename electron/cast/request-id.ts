@@ -1,5 +1,10 @@
+import { Context, Effect, Layer } from "effect";
 import { SecureRandom } from "effect/crypto";
 
-export function newCastRequestId(): string {
-  return SecureRandom.uuidV4Unsafe();
-}
+/** A new request ID on every run, including each retry of HELLO. */
+export const newCastRequestId = Layer.build(SecureRandom.layerWebCrypto).pipe(
+  Effect.flatMap((context) =>
+    Context.get(context, SecureRandom.SecureRandom).uuidV4(),
+  ),
+  Effect.scoped,
+);

@@ -1,3 +1,4 @@
+import { serialAccess } from "../../src/lib/serial-access";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- sha256FileHex hashes archives chunk by chunk, and Effect's Digest service only hashes a whole buffer at once.
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
@@ -11,7 +12,6 @@ import {
   Path,
   type PlatformError,
   Schema,
-  Semaphore,
   Stream,
 } from "effect";
 import { Mac, SecureRandom } from "effect/crypto";
@@ -455,9 +455,12 @@ export const importCustomJar = Effect.fn("importCustomJar")(function* (
   yield* makeDirectory(customJarsDir);
   // Check and hash the copy, so a source that changes during import cannot
   // be stored under a hash that does not match its content.
+  const importId = yield* SecureRandom.SecureRandom.use((random) =>
+    random.uuidV4(),
+  );
   const temporaryJarPath = path.join(
     customJarsDir,
-    `import-${SecureRandom.uuidV4Unsafe()}.jar.tmp`,
+    `import-${importId}.jar.tmp`,
   );
   yield* temporaryPath(temporaryJarPath);
   yield* preparationStep(fs.copyFile(sourcePath, temporaryJarPath));
@@ -589,7 +592,7 @@ const isCustomJarEntry = Schema.is(
   }),
 );
 
-const customJarIndexLock = Semaphore.makeUnsafe(1);
+const customJarIndexLock = serialAccess();
 
 /**
  * Runs one read or update of the custom jar index at a time. The update
@@ -627,7 +630,7 @@ function updateCustomJarIndex<A, E, R>(
       yield* renamePath(temporary, indexPath);
     }
     return result;
-  }).pipe(customJarIndexLock.withPermits(1));
+  }).pipe(customJarIndexLock);
 }
 
 function readCustomJarIndex(

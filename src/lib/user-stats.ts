@@ -1,4 +1,4 @@
-import { DateTime } from "effect";
+import { nowMillis } from "@/lib/clock.ts";
 
 const RECENT_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -14,7 +14,7 @@ export interface UserStats {
 /** Counts users by role and by how recently they were created. */
 export function summarizeUsers(
   users: readonly { admin: boolean; createdAt: Date | undefined }[],
-  now = DateTime.toEpochMillis(DateTime.nowUnsafe()),
+  now = nowMillis(),
 ): UserStats {
   const recentSince = now - RECENT_DAYS * DAY_MS;
   const admins = users.filter((user) => user.admin).length;

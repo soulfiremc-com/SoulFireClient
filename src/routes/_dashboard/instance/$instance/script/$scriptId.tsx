@@ -1,3 +1,4 @@
+import { nowDate } from "@/lib/clock.ts";
 import {
   ScriptEditorBoundary,
   type ScriptEditorBindings,
@@ -9,7 +10,7 @@ import { runAppPromise, forkApp } from "@/lib/runtime";
 import { useAtomAction } from "@/hooks/use-atom-action";
 import { createRpcClient } from "@/lib/rpc";
 import { useAtomMount, useAtomSet, useAtomValue } from "@effect/atom-react";
-import { DateTime, Effect, Exit, Number as Num, Record as Rec } from "effect";
+import { Effect, Exit, Number as Num, Record as Rec } from "effect";
 import { Atom } from "effect/reactivity";
 
 import {
@@ -136,7 +137,7 @@ function clientLogEntry(
   nextClientLogId++;
   return {
     id: `client-log-${nextClientLogId}`,
-    timestamp: DateTime.toDateUtc(DateTime.nowUnsafe()),
+    timestamp: nowDate(),
     level,
     nodeId,
     message,

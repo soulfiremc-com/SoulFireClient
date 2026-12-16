@@ -89,7 +89,7 @@ const fixture = Effect.fn(function* (
   }[] = [];
   let feedsClosed = 0;
   let metricsError: CastError | undefined;
-  const settingsGate = Deferred.makeUnsafe<undefined>();
+  const settingsGate = yield* Deferred.make<undefined>();
   let deferSettings = options.deferSettings;
   const frame: MetricsFrame = {
     snapshots: Array.from({ length: options.history ?? 1 }, (_, i) =>
@@ -168,10 +168,10 @@ const fixture = Effect.fn(function* (
   }[] = [];
   const discovery = Layer.succeed(CastDiscovery, {
     browse: (handlers) =>
-      Effect.suspend(() => {
-        const failure = Deferred.makeUnsafe<never, CastDiscoveryError>();
+      Effect.gen(function* () {
+        const failure = yield* Deferred.make<never, CastDiscoveryError>();
         browses.push({ ...handlers, failure });
-        return Deferred.await(failure);
+        return yield* Deferred.await(failure);
       }),
   });
   const metrics = Layer.succeed(MetricsSource, {

@@ -332,7 +332,7 @@ effectTest(
       state.child = {
         pid: 1,
         running: true,
-        closed: Deferred.makeUnsafe<undefined>(),
+        closed: yield* Deferred.make<undefined>(),
         handle: ChildProcessSpawner.makeHandle({
           pid: ChildProcessSpawner.ProcessId(1),
           exitCode: Effect.never,

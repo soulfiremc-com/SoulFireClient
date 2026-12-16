@@ -1,4 +1,4 @@
-import { Console, type Deferred, Effect } from "effect";
+import { Console, Effect } from "effect";
 import { Atom, AtomRegistry } from "effect/reactivity";
 import { type ExternalToast, toast } from "sonner";
 import type {
@@ -47,7 +47,7 @@ export interface CredentialLogin {
   readonly toastId: string | number;
   readonly loadingData: ExternalToast;
   /** Completing it stops the sign-in. */
-  readonly cancelled: Deferred.Deferred<undefined>;
+  readonly cancelled: Effect.Effect<undefined>;
 }
 
 /**
@@ -173,7 +173,7 @@ export interface DeviceCodeLogin {
   /** Runs when the sign-in ends, before the account saves. */
   readonly onEnded: () => void;
   readonly toastId: string | number;
-  readonly cancelled: Deferred.Deferred<undefined>;
+  readonly cancelled: Effect.Effect<undefined>;
   readonly saveAccount: (account: ProfileAccount) => Promise<void>;
   readonly successToast: ExternalToast;
 }

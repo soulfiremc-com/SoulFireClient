@@ -1,3 +1,4 @@
+import { utcMillis, nowMillis } from "@/lib/clock.ts";
 import { matchQuery, type QueryClient } from "@tanstack/react-query";
 import { DateTime, Option } from "effect";
 import {
@@ -89,7 +90,7 @@ function sameState(a: ReminderState, b: ReminderState) {
 
 // A month without the same day ends the period on its last day.
 function sixMonthsAfter(timestamp: number) {
-  return DateTime.makeUnsafe(timestamp).pipe(
+  return utcMillis(timestamp).pipe(
     DateTime.add({ months: 6 }),
     DateTime.toEpochMillis,
   );
@@ -97,16 +98,15 @@ function sixMonthsAfter(timestamp: number) {
 
 /** The calendar day of a timestamp in the local time zone, as YYYY-MM-DD. */
 function localDay(timestamp: number) {
-  return DateTime.formatIsoDate(
-    DateTime.makeZonedUnsafe(timestamp, {
-      timeZone: DateTime.zoneMakeLocal(),
-    }),
+  return utcMillis(timestamp).pipe(
+    DateTime.setZone(DateTime.zoneMakeLocal()),
+    DateTime.formatIsoDate,
   );
 }
 
 export function createSupportReminder({
   storage,
-  now = () => DateTime.toEpochMillis(DateTime.nowUnsafe()),
+  now = nowMillis,
 }: {
   storage?: Storage | undefined;
   now?: () => number;

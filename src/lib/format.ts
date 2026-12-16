@@ -39,6 +39,8 @@ export function formatDate(
   opts: Intl.DateTimeFormatOptions = {},
 ) {
   if (!date) return "";
+  const parsed = DateTime.make(date);
+  if (Option.isNone(parsed)) return "";
 
   return Option.getOrElse(
     Option.liftThrowable(() =>
@@ -47,7 +49,7 @@ export function formatDate(
         day: opts.day ?? "numeric",
         year: opts.year ?? "numeric",
         ...opts,
-      }).format(DateTime.toDateUtc(DateTime.makeUnsafe(date))),
+      }).format(DateTime.toDateUtc(parsed.value)),
     )(),
     () => "",
   );

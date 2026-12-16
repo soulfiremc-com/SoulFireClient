@@ -1,3 +1,4 @@
+import { callbackSignal, type CallbackSignal } from "@/lib/callback-signal.ts";
 import { create, toBinary } from "@bufbuild/protobuf";
 import { Code, ConnectError, type Transport } from "@connectrpc/connect";
 import {
@@ -9,16 +10,7 @@ import {
   PovService,
   type PovStreamFeedback,
 } from "@/generated/soulfire/pov_pb";
-import {
-  Cause,
-  Clock,
-  Deferred,
-  Effect,
-  Latch,
-  Result,
-  Schema,
-  Stream,
-} from "effect";
+import { Cause, Clock, Effect, Latch, Result, Schema, Stream } from "effect";
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import { t } from "i18next";
 import { nowMillis } from "@/lib/clock";
@@ -92,7 +84,7 @@ export function startPovSession(
   let connectedOnce = false;
   // stop() completes this from React cleanup and DOM handlers. The session
   // races it, so completing it interrupts the session and all its work.
-  const stopSignal = Deferred.makeUnsafe<undefined>();
+  const stopSignal = callbackSignal();
   // Input handlers open this latch. The session's flush worker then waits one
   // batch interval and sends everything queued in that time.
   const flushRequested = Latch.makeUnsafe(false);
@@ -104,8 +96,8 @@ export function startPovSession(
     socket: WebSocket | null;
     token: string;
     acknowledged: bigint;
-    connected: Deferred.Deferred<undefined>;
-    failure: Deferred.Deferred<never, ConnectError | PovSessionError>;
+    connected: CallbackSignal;
+    failure: CallbackSignal<never, ConnectError | PovSessionError>;
   } | null = null;
   const connectionTimeout = new ConnectError(
     t("instance:bots.pov.connectTimeout"),
@@ -123,7 +115,7 @@ export function startPovSession(
   function stop() {
     if (stopped) return;
     stopped = true;
-    Deferred.doneUnsafe(stopSignal, Effect.undefined);
+    stopSignal.resolve(undefined);
     inputs.reset();
   }
   function fail(reason: unknown) {
@@ -140,7 +132,7 @@ export function startPovSession(
   ) {
     if (stopped || !attempt) return;
     ready = false;
-    Deferred.doneUnsafe(attempt.failure, Effect.fail(sessionFailure(reason)));
+    attempt.failure.reject(sessionFailure(reason));
   }
   function scheduleFlush() {
     if (!stopped) Latch.openUnsafe(flushRequested);
@@ -250,11 +242,8 @@ export function startPovSession(
             socket: null as WebSocket | null,
             token: "",
             acknowledged: 0n,
-            connected: Deferred.makeUnsafe<undefined>(),
-            failure: Deferred.makeUnsafe<
-              never,
-              ConnectError | PovSessionError
-            >(),
+            connected: callbackSignal(),
+            failure: callbackSignal<never, ConnectError | PovSessionError>(),
           })),
           (active) =>
             Effect.sync(() => {
@@ -322,10 +311,7 @@ export function startPovSession(
                         !stopped &&
                         !current.abort.signal.aborted
                       ) {
-                        Deferred.doneUnsafe(
-                          current.connected,
-                          Effect.undefined,
-                        );
+                        current.connected.resolve(undefined);
                         ready = true;
                         connectedOnce = true;
                         health.openedAt = nowMillis();
@@ -388,14 +374,14 @@ export function startPovSession(
               });
             }),
           );
-        const deadline = Deferred.await(current.connected).pipe(
+        const deadline = current.connected.await.pipe(
           Effect.timeoutOrElse({
             duration: CONNECTION_TIMEOUT_MS,
             orElse: () => Effect.fail(connectionTimeout),
           }),
           Effect.andThen(Effect.never),
         );
-        const failureOrDeadline = Deferred.await(current.failure).pipe(
+        const failureOrDeadline = current.failure.await.pipe(
           Effect.raceFirst(deadline),
         );
         yield* watch.pipe(Effect.raceFirst(failureOrDeadline));
@@ -439,7 +425,7 @@ export function startPovSession(
         fail(error);
       }),
     ),
-    Effect.raceFirst(Deferred.await(stopSignal)),
+    Effect.raceFirst(stopSignal.await),
   );
   // usePovStream starts the session in a React effect and drives it through
   // the returned handle.

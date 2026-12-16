@@ -137,12 +137,13 @@ const meta = {
               },
             });
           if (url.pathname === "/v1/quotes") {
+            const now = yield* DateTime.now;
             quotes.push(text(options?.body) ?? "");
             return Response.json(
               {
                 data: {
                   quote_id: "qt_test",
-                  expires_at: DateTime.nowUnsafe().pipe(
+                  expires_at: now.pipe(
                     DateTime.add({ seconds: 60 }),
                     DateTime.formatIso,
                   ),
@@ -166,7 +167,7 @@ const meta = {
               {
                 status: 201,
                 headers: {
-                  Date: DateTime.nowUnsafe()
+                  Date: now
                     .pipe(
                       DateTime.add({ milliseconds: serverAhead }),
                       DateTime.toDateUtc,

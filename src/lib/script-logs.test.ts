@@ -1,7 +1,8 @@
+import { millisToDate } from "@/lib/clock.ts";
 import assert from "node:assert/strict";
 import { test } from "bun:test";
 import { createRouterTransport, type Transport } from "@connectrpc/connect";
-import { DateTime, Effect, Stream } from "effect";
+import { Effect, Stream } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import type { LogEntry } from "@/components/script-editor/types";
 import { LogsService } from "@/generated/soulfire/logs_pb";
@@ -32,7 +33,7 @@ const waitFor = (effect: Effect.Effect<unknown>) =>
 
 const entry = (id: number): LogEntry => ({
   id: String(id),
-  timestamp: DateTime.toDateUtc(DateTime.makeUnsafe(id)),
+  timestamp: millisToDate(id),
   level: "info",
   nodeId: null,
   message: "",

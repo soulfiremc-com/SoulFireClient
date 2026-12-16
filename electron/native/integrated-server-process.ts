@@ -1,14 +1,14 @@
+import { nowMillis } from "../../src/lib/clock.ts";
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import { stripVTControlCharacters } from "node:util";
 import * as NodeChildProcessSpawner from "@effect/platform-node/NodeChildProcessSpawner";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
-import type { Mac } from "effect/crypto";
+import { type Mac, SecureRandom } from "effect/crypto";
 import {
   Cause,
   Clock,
-  DateTime,
   Schema,
   Deferred,
   Effect,
@@ -91,6 +91,7 @@ export type MainProcessServices =
   | ChildProcessSpawner.ChildProcessSpawner
   | FileSystem.FileSystem
   | HttpClient.HttpClient
+  | SecureRandom.SecureRandom
   | Mac.Mac
   | Path.Path;
 
@@ -103,6 +104,7 @@ export const mainProcessLayer: Layer.Layer<MainProcessServices> =
         NodeFileSystem.layer,
         NodePath.layer,
         NodeCrypto.layerMac,
+        SecureRandom.layerWebCrypto,
       ),
     ),
   );
@@ -151,7 +153,7 @@ export interface IntegratedProcess {
 }
 
 export interface IntegratedServerState {
-  readonly scope: Scope.Closeable;
+  readonly scope: Effect.Effect<Scope.Closeable>;
   child: IntegratedProcess | null;
   processFiber: Fiber.Fiber<void> | null;
   controller: AbortController | null;
@@ -165,8 +167,13 @@ export interface IntegratedServerState {
 }
 
 export function createIntegratedServerState(): IntegratedServerState {
+  let lifetime: Scope.Closeable | undefined;
   return {
-    scope: Scope.makeUnsafe(),
+    scope: Effect.suspend(() =>
+      lifetime
+        ? Effect.succeed(lifetime)
+        : Scope.make().pipe(Effect.map((scope) => (lifetime ??= scope))),
+    ),
     child: null,
     processFiber: null,
     controller: null,
@@ -208,7 +215,7 @@ export function appendIntegratedLog(
   if (!message) return message;
   state.diagnostics.logs.push({
     id: ++state.logSequence,
-    timestamp: DateTime.toEpochMillis(DateTime.nowUnsafe()),
+    timestamp: nowMillis(),
     source,
     message,
   });
@@ -229,12 +236,16 @@ export function appendIntegratedLog(
  * overlap. Returns null when the server is already starting, running, or
  * stopping.
  */
-function claimStartup(state: IntegratedServerState, startedAt: number) {
+function claimStartup(
+  state: IntegratedServerState,
+  startedAt: number,
+  done: Deferred.Deferred<undefined>,
+) {
   if (state.startup || state.child || state.termination) return null;
   const controller = new AbortController();
   const startup: IntegratedServerStartup = {
     fiber: null,
-    done: Deferred.makeUnsafe<undefined>(),
+    done,
   };
   state.controller = controller;
   state.startup = startup;
@@ -263,14 +274,15 @@ export function startIntegratedOperation<E, R>(
   return Effect.uninterruptibleMask((restore) =>
     Effect.gen(function* () {
       const startedAt = yield* Clock.currentTimeMillis;
-      const claimed = claimStartup(state, startedAt);
+      const done = yield* Deferred.make<undefined>();
+      const claimed = claimStartup(state, startedAt, done);
       if (claimed === null)
         return yield* IntegratedServerError.make({
           message:
             "The integrated server is already starting, running, or stopping",
         });
       const { controller, startup } = claimed;
-      const result = Deferred.makeUnsafe<
+      const result = yield* Deferred.make<
         string | null,
         E | IntegratedServerError
       >();
@@ -308,7 +320,8 @@ export function startIntegratedOperation<E, R>(
       );
       // The fiber records itself before it runs, so a cancellation always
       // finds either the fiber or an aborted signal.
-      yield* Effect.forkIn(state.scope)(
+      const lifetime = yield* state.scope;
+      yield* Effect.forkIn(lifetime)(
         Effect.uninterruptibleMask((restoreStartup) =>
           Effect.withFiber((fiber) => {
             startup.fiber = fiber;
@@ -424,14 +437,15 @@ export function terminateIntegratedProcess(
 ): Effect.Effect<void, IntegratedServerError> {
   return Effect.uninterruptibleMask((restore) =>
     Effect.gen(function* () {
+      const termination = yield* Deferred.make<
+        undefined,
+        IntegratedServerError
+      >();
       if (state.termination)
         return yield* restore(Deferred.await(state.termination));
       const child = state.child;
       if (!child) return undefined;
-      const termination = Deferred.makeUnsafe<
-        undefined,
-        IntegratedServerError
-      >();
+
       state.termination = termination;
 
       const terminate = Effect.gen(function* () {
@@ -452,7 +466,8 @@ export function terminateIntegratedProcess(
         state.diagnostics.error = message;
         return yield* IntegratedServerError.make({ message });
       });
-      yield* Effect.forkIn(state.scope)(
+      const lifetime = yield* state.scope;
+      yield* Effect.forkIn(lifetime)(
         child.closed.pipe(
           Deferred.await,
           Effect.raceFirst(terminate),
@@ -509,11 +524,11 @@ export function waitForIntegratedServerReady<R = never>(
         pid: handle.pid,
         handle,
         running: true,
-        closed: Deferred.makeUnsafe<undefined>(),
+        closed: yield* Deferred.make<undefined>(),
       };
       state.child = child;
       state.diagnostics.pid = child.pid;
-      const readiness = Deferred.makeUnsafe<undefined, Error>();
+      const readiness = yield* Deferred.make<undefined, Error>();
       let ready = false;
 
       const readLines = (source: "stdout" | "stderr") =>
@@ -521,12 +536,12 @@ export function waitForIntegratedServerReady<R = never>(
           Stream.decodeText,
           Stream.splitLines,
           Stream.runForEach((rawLine) =>
-            Effect.sync(() => {
+            Effect.gen(function* () {
               if (state.child !== child) return;
               const line = appendIntegratedLog(state, rawLine, source);
               if (line.includes("Finished loading!")) {
                 ready = true;
-                Deferred.doneUnsafe(readiness, Effect.undefined);
+                yield* Deferred.succeed(readiness, undefined);
               }
             }),
           ),
@@ -562,23 +577,22 @@ export function waitForIntegratedServerReady<R = never>(
             `Java process exited (${exitSignal ?? code ?? "unknown"}).`,
           );
         });
-      const recordClose = Effect.sync(() => {
+      const recordClose = Effect.gen(function* () {
         if (state.child === child) {
           state.child = null;
           state.processFiber = null;
         }
         if (!ready)
-          Deferred.doneUnsafe(
+          yield* Deferred.fail(
             readiness,
-            Effect.fail(
-              IntegratedServerError.make({
-                message:
-                  state.diagnostics.error ??
-                  "SoulFire stopped before it finished loading",
-              }),
-            ),
+
+            IntegratedServerError.make({
+              message:
+                state.diagnostics.error ??
+                "SoulFire stopped before it finished loading",
+            }),
           );
-        Deferred.doneUnsafe(child.closed, Effect.undefined);
+        yield* Deferred.succeed(child.closed, undefined);
       });
       const awaitExit = Effect.exit(handle.exitStatus).pipe(
         Effect.flatMap(recordExit),
@@ -624,7 +638,7 @@ export function waitForIntegratedServerReady<R = never>(
               state.child = null;
               state.processFiber = null;
             }
-            Deferred.doneUnsafe(child.closed, Effect.undefined);
+            yield* Deferred.succeed(child.closed, undefined);
             // Closing the scope would otherwise wait for a process that
             // survived a forced stop.
             if (child.running)
@@ -638,11 +652,12 @@ export function waitForIntegratedServerReady<R = never>(
         ),
       );
       // Start at once, so the output is read from the start.
-      const processFiber = yield* Effect.forkIn(monitor, state.scope, {
+      const lifetime = yield* state.scope;
+      const processFiber = yield* Effect.forkIn(monitor, lifetime, {
         startImmediately: true,
       });
       if (state.child === child) state.processFiber = processFiber;
-      yield* Effect.forkIn(onSpawned(child), state.scope, {
+      yield* Effect.forkIn(onSpawned(child), lifetime, {
         startImmediately: true,
       });
       return yield* restore(Deferred.await(readiness));

@@ -1,7 +1,8 @@
+import { callbackSignal } from "@/lib/callback-signal.ts";
 import { describe, expect } from "bun:test";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { Deferred, Effect, Stream } from "effect";
+import { Effect, Stream } from "effect";
 import { MinecraftAccountProtoSchema } from "@/generated/soulfire/common_pb";
 import {
   type CredentialsAuthResponse,
@@ -35,7 +36,7 @@ const collect = (
   stream: Stream.Stream<CredentialsAuthResponse, ConnectError>,
   total: number,
   onProgress: (progress: CredentialLoginProgress) => void = () => {},
-  cancelled = Deferred.makeUnsafe<undefined>(),
+  cancelled: Effect.Effect<undefined> = Effect.never,
 ) => collectCredentialLogins(stream, total, onProgress, cancelled);
 
 function profileIds(accounts: { profileId: string }[]) {
@@ -88,7 +89,7 @@ describe("collectCredentialLogins", () => {
 
   effectTest("keeps signed in accounts on cancel and stops the stream", () =>
     Effect.gen(function* () {
-      const cancelled = Deferred.makeUnsafe<undefined>();
+      const cancelled = callbackSignal();
       let stopped = false;
       const result = yield* collect(
         Stream.concat(Stream.fromIterable([success("a")]), Stream.never).pipe(
@@ -101,9 +102,9 @@ describe("collectCredentialLogins", () => {
         2,
         // Cancel after the first message arrives.
         () => {
-          Deferred.doneUnsafe(cancelled, Effect.undefined);
+          cancelled.resolve(undefined);
         },
-        cancelled,
+        cancelled.await,
       );
 
       expect(stopped).toBe(true);

@@ -1,5 +1,5 @@
+import { callbackSignal, type CallbackSignal } from "@/lib/callback-signal.ts";
 import { useAtomSet } from "@effect/atom-react";
-import { Deferred, Effect } from "effect";
 import { use, useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type ExternalToast, toast } from "sonner";
@@ -9,8 +9,8 @@ import type { AccountTypeDeviceCode } from "@/generated/soulfire/common_pb";
 import type { DeviceCodeData } from "@/lib/device-code-login.ts";
 import type { ProfileAccount } from "@/lib/types.ts";
 
-const cancelJob = (job: Deferred.Deferred<undefined> | null) => {
-  if (job !== null) Deferred.doneUnsafe(job, Effect.undefined);
+const cancelJob = (job: CallbackSignal | null) => {
+  if (job !== null) job.resolve(undefined);
 };
 
 /**
@@ -31,7 +31,7 @@ export function useDeviceCodeLogin({
   const { t } = useTranslation("instance");
   const transport = use(TransportContext);
   const [code, setCode] = useState<DeviceCodeData | null>(null);
-  const activeJob = useRef<Deferred.Deferred<undefined> | null>(null);
+  const activeJob = useRef<CallbackSignal | null>(null);
   const login = useAtomSet(deviceCodeLoginAtom);
 
   const cancel = useCallback(() => {
@@ -46,7 +46,7 @@ export function useDeviceCodeLogin({
       }
 
       cancelJob(activeJob.current);
-      const job = Deferred.makeUnsafe<undefined>();
+      const job = callbackSignal();
       activeJob.current = job;
       const toastId = toast.loading(
         t("account.deviceCodeImportToast.loading"),
@@ -70,7 +70,7 @@ export function useDeviceCodeLogin({
           }
         },
         toastId,
-        cancelled: job,
+        cancelled: job.await,
         saveAccount,
         successToast,
       });

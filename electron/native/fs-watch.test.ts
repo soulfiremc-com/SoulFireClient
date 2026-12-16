@@ -1,16 +1,9 @@
+import { callbackSignal } from "../../src/lib/callback-signal.ts";
 import assert from "node:assert/strict";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { watch, type FSWatcher } from "chokidar";
 
-import {
-  Cause,
-  Deferred,
-  Effect,
-  Exit,
-  FileSystem,
-  Path,
-  Record as Rec,
-} from "effect";
+import { Cause, Effect, FileSystem, Path, Record as Rec } from "effect";
 import { effectTest } from "@/tests/effect-test";
 
 /**
@@ -18,13 +11,12 @@ import { effectTest } from "@/tests/effect-test";
  * start listening before it changes the file. Waits at most 5 seconds.
  */
 function event(watcher: FSWatcher, name: string, target: string) {
-  const seen = Deferred.makeUnsafe<undefined>();
+  const seen = callbackSignal();
   const listener = (kind: string, changed: string) => {
-    if (kind === name && changed === target)
-      Deferred.doneUnsafe(seen, Exit.succeed(undefined));
+    if (kind === name && changed === target) seen.resolve(undefined);
   };
   watcher.on("all", listener);
-  return Deferred.await(seen).pipe(
+  return seen.await.pipe(
     Effect.timeoutOrElse({
       duration: "5 seconds",
       orElse: () =>

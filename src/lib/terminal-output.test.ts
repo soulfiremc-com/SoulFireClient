@@ -1,6 +1,7 @@
+import { millisToDate } from "@/lib/clock.ts";
 import assert from "node:assert/strict";
 import { test } from "bun:test";
-import { DateTime, Effect } from "effect";
+import { Effect } from "effect";
 import { WasmBridge, type TerminalCore } from "@wterm/dom";
 import { toTerminalLine } from "@/stores/terminal-log-store";
 import { createTerminalOutput, formatTerminalLine } from "./terminal-output";
@@ -50,15 +51,12 @@ test("metadata retains its labels, localized time, and severity color", () => {
     seconds: 0n,
     nanos: 0,
   };
-  const time = DateTime.toDateUtc(DateTime.makeUnsafe(0)).toLocaleTimeString(
-    "en-US",
-    {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: false,
-    },
-  );
+  const time = millisToDate(0).toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
   assert.equal(
     formatTerminalLine(
       {

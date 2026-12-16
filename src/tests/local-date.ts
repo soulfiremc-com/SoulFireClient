@@ -1,4 +1,5 @@
-import { DateTime } from "effect";
+import { millisToDate } from "@/lib/clock.ts";
+import { DateTime, Option } from "effect";
 
 const localZone = DateTime.zoneMakeLocal();
 
@@ -16,17 +17,18 @@ export function localDate(
   second = 0,
   millisecond = 0,
 ): Date {
-  return DateTime.toDateUtc(
-    DateTime.makeZonedUnsafe(
-      { year, month, day, hour, minute, second, millisecond },
-      { timeZone: localZone, adjustForTimeZone: true },
-    ),
+  const result = DateTime.makeZoned(
+    { year, month, day, hour, minute, second, millisecond },
+    { timeZone: localZone, adjustForTimeZone: true },
   );
+  return Option.isSome(result)
+    ? DateTime.toDateUtc(result.value)
+    : invalidDate();
 }
 
 /** A Date at an epoch time in milliseconds. */
 export function dateAt(epochMillis: number): Date {
-  return DateTime.toDateUtc(DateTime.makeUnsafe(epochMillis));
+  return millisToDate(epochMillis);
 }
 
 /**

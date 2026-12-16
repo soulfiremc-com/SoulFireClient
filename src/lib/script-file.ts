@@ -1,5 +1,6 @@
+import { nowMillis, millisToIso } from "@/lib/clock.ts";
 import { TaggedError as TaggedFailure } from "effect/Schema";
-import { DateTime, Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { fromJson, type JsonValue, toJson } from "@bufbuild/protobuf";
 import { ScriptQuotasSchema } from "@/generated/soulfire/script_pb";
 import { encodeIndentedJson } from "@/lib/json.ts";
@@ -29,7 +30,7 @@ export function serializeScriptFile(data: ScriptDocumentData) {
     version: 1,
     ...data,
     quotas: data.quotas ? toJson(ScriptQuotasSchema, data.quotas) : undefined,
-    exportedAt: DateTime.formatIso(DateTime.nowUnsafe()),
+    exportedAt: millisToIso(nowMillis()),
   });
 }
 

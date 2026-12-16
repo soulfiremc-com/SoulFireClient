@@ -1,3 +1,4 @@
+import { nowMillis } from "@/lib/clock.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
@@ -23,7 +24,7 @@ import {
   SCRIPT_TEMPLATES,
 } from "./lib/script-templates.ts";
 
-import { DateTime, Number as Num, Record as Rec } from "effect";
+import { Number as Num, Record as Rec } from "effect";
 
 const catalogs = [
   { pages: demoInstanceSettings, definitions: demoInstanceSettingsDefinitions },
@@ -191,7 +192,7 @@ test("demo script nodes have a category and a Lucide icon", () => {
 });
 
 test("demo feed shows only the requested bot and preserves event order", () => {
-  const now = DateTime.toEpochMillis(DateTime.nowUnsafe());
+  const now = nowMillis();
   const events = demoFeed(now);
   assert.ok(events.some((entry) => entry.kind === "chat"));
   assert.ok(events.some((entry) => entry.kind === "lifecycle"));

@@ -113,7 +113,7 @@ export const makeCastTransport = (loadBindings: () => CastBindings) =>
           string,
           (reply: ReceiverMessage | CastError) => void
         >();
-        const sessionId = newCastRequestId();
+        const sessionId = yield* newCastRequestId;
         let app: Application | undefined;
         let controller: Controller | undefined;
         let closed = false;
@@ -278,10 +278,10 @@ export const makeCastTransport = (loadBindings: () => CastBindings) =>
           ),
         );
 
-        const ready = yield* Effect.suspend(() =>
+        const ready = yield* Effect.flatMap(newCastRequestId, (requestId) =>
           request({
             type: "HELLO",
-            requestId: newCastRequestId(),
+            requestId,
             sessionId,
             version: PROTOCOL_VERSION,
           }).pipe(

@@ -1,4 +1,5 @@
-import { type Effect, type Fiber, ManagedRuntime } from "effect";
+import { Clock, type Effect, type Fiber, Layer, ManagedRuntime } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { FetchHttpClient, type HttpClient } from "effect/http";
 
 /**
@@ -8,7 +9,23 @@ import { FetchHttpClient, type HttpClient } from "effect/http";
  * through `runAppPromise` and `forkApp`. React components use `appRuntime`
  * from `atom-runtime.ts` instead.
  */
-const appManagedRuntime = ManagedRuntime.make(FetchHttpClient.layer);
+const appManagedRuntime = FetchHttpClient.layer.pipe(
+  Layer.merge(SecureRandom.layerWebCrypto),
+  ManagedRuntime.make,
+);
+
+/** Synchronous store updates and host callbacks must return their clock or ID value immediately. */
+function readAppValue<A>(
+  effect: Effect.Effect<A, never, SecureRandom.SecureRandom>,
+): A {
+  // oxlint-disable-next-line eslint/no-restricted-properties -- Host callbacks cannot await their return value. Only use synchronous, infallible services here.
+  return appManagedRuntime.runSync(effect);
+}
+
+export const readClockMillis = () => readAppValue(Clock.currentTimeMillis);
+
+export const randomId = () =>
+  readAppValue(SecureRandom.SecureRandom.use((random) => random.uuidV4()));
 
 /**
  * Runs an Effect for a caller that must get a Promise, such as a TanStack

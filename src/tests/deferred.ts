@@ -1,4 +1,5 @@
-import { Deferred, Effect, Exit } from "effect";
+import { callbackSignal } from "../lib/callback-signal.ts";
+import { Effect } from "effect";
 
 import { runTestPromise } from "@/tests/effect-test";
 
@@ -8,20 +9,8 @@ import { runTestPromise } from "@/tests/effect-test";
  * The test settles it with `resolve` or `reject`.
  */
 export function deferred<A = void, E = never>() {
-  const self = Deferred.makeUnsafe<A, E>();
-  const wait = Deferred.await(self);
-  return {
-    /** Waits in an Effect test body. A rejection fails with the original error. */
-    await: wait,
-    /** Settles when the Deferred does. A rejection carries the original error. */
-    promise: runTestPromise(wait),
-    resolve: (value: A) => {
-      Deferred.doneUnsafe(self, Exit.succeed(value));
-    },
-    reject: (error: E) => {
-      Deferred.doneUnsafe(self, Exit.fail(error));
-    },
-  };
+  const signal = callbackSignal<A, E>();
+  return { ...signal, promise: runTestPromise(signal.await) };
 }
 
 export type TestDeferred<A = void> = ReturnType<typeof deferred<A>>;

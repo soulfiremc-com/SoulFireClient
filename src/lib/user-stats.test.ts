@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DateTime } from "effect";
+import { dateAt } from "../tests/local-date.ts";
 import { summarizeUsers } from "./user-stats.ts";
 
-const date = (iso: string) => DateTime.toDateUtc(DateTime.makeUnsafe(iso));
-const now = DateTime.toEpochMillis(DateTime.makeUnsafe("2026-11-29T12:00:00Z"));
+const date = (iso: string) => dateAt(Date.parse(iso));
+const now = Date.UTC(2026, 10, 29, 12);
 
 test("user stats count roles and users created in the last 30 days", () => {
   assert.deepEqual(

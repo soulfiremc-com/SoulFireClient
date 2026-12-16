@@ -1,5 +1,5 @@
 import type { Edge, Node, XYPosition } from "@xyflow/react";
-import { SecureRandom } from "effect/crypto";
+import { randomId } from "@/lib/runtime.ts";
 import { nodeDataString } from "@/lib/script-node-data";
 
 const GROUP_INTERFACE_TYPES = new Set([
@@ -80,7 +80,7 @@ export function cloneSubgraph(
 ) {
   const copies = graph.nodes.map((node) => ({
     node,
-    id: SecureRandom.uuidV4Unsafe(),
+    id: randomId(),
   }));
   const ids = new Map(copies.map(({ node, id }) => [node.id, id]));
   const nodes: Node[] = [];
@@ -106,7 +106,7 @@ export function cloneSubgraph(
       return [
         {
           ...edge,
-          id: SecureRandom.uuidV4Unsafe(),
+          id: randomId(),
           source,
           target,
           selected: false,

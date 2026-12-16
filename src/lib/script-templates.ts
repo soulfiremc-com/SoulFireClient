@@ -1,5 +1,5 @@
 import type { Edge, Node } from "@xyflow/react";
-import { SecureRandom } from "effect/crypto";
+import { randomId } from "@/lib/runtime.ts";
 import { Result } from "effect";
 import { edgesToProto, nodesToProto } from "@/lib/script-service";
 
@@ -183,7 +183,7 @@ export function isTemplateSupported(
 /** Builds the editor's graph, with new IDs so it can repeat in one instance. */
 export function instantiateScriptTemplate(
   template: ScriptTemplate,
-  createId: () => string = () => SecureRandom.uuidV4Unsafe(),
+  createId: () => string = randomId,
 ): Result.Result<{ nodes: Node[]; edges: Edge[] }, string> {
   const ids = new Map<string, string>();
   const nodes: Node[] = [];

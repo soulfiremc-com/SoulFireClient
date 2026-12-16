@@ -1,3 +1,4 @@
+import { utcMillis } from "@/lib/clock.ts";
 import { DateTime, Option, Schema, Number as Num } from "effect";
 import {
   type InstanceAuditLogResponse_AuditLogEntry,
@@ -141,7 +142,7 @@ export interface AuditLogFilter {
 
 const localZone = DateTime.zoneMakeLocal();
 const localDateTime = (date: Date) =>
-  DateTime.setZone(DateTime.makeUnsafe(date), localZone);
+  DateTime.setZone(utcMillis(date.getTime()), localZone);
 
 function startOfDay(date: Date) {
   return DateTime.toEpochMillis(
@@ -229,20 +230,20 @@ export function parseLocalDay(value: string): Date | null {
   if (year === undefined || month === undefined || day === undefined) {
     return null;
   }
-  const date = DateTime.toDateUtc(
-    DateTime.makeZonedUnsafe(
-      {
-        year,
-        month,
-        day,
-        hour: 0,
-        minute: 0,
-        second: 0,
-        millisecond: 0,
-      },
-      { timeZone: localZone, adjustForTimeZone: true },
-    ),
+  const zoned = DateTime.makeZoned(
+    {
+      year,
+      month,
+      day,
+      hour: 0,
+      minute: 0,
+      second: 0,
+      millisecond: 0,
+    },
+    { timeZone: localZone, adjustForTimeZone: true },
   );
+  if (Option.isNone(zoned)) return null;
+  const date = DateTime.toDateUtc(zoned.value);
   return formatLocalDay(date) === value ? date : null;
 }
 
@@ -255,9 +256,7 @@ export function groupAuditLogByDay<T extends Pick<AuditLogEntry, "timestamp">>(
   );
   const days: AuditLogDay<T>[] = [];
   for (const entry of sorted) {
-    const date = DateTime.toDateUtc(
-      DateTime.makeUnsafe(auditLogEntryTime(entry)),
-    );
+    const date = DateTime.toDateUtc(utcMillis(auditLogEntryTime(entry)));
     const key = formatLocalDay(date);
     const last = days.at(-1);
     if (last?.key === key) {

@@ -1,5 +1,5 @@
 import type { ConnectError } from "@connectrpc/connect";
-import { Deferred, Effect, Schema, Stream } from "effect";
+import { Effect, Schema, Stream } from "effect";
 import { TaggedError as TaggedFailure } from "effect/Schema";
 import type { DeviceCodeAuthResponse } from "@/generated/soulfire/mc-auth_pb";
 import type { ProfileAccount } from "@/lib/types.ts";
@@ -36,7 +36,7 @@ export const watchDeviceCodeLogin = Effect.fn("watchDeviceCodeLogin")(
   function* (
     stream: Stream.Stream<DeviceCodeAuthResponse, ConnectError>,
     onCode: (code: DeviceCodeData) => void,
-    cancelled: Deferred.Deferred<undefined>,
+    cancelled: Effect.Effect<undefined>,
   ) {
     let account: ProfileAccount | undefined;
     const login = stream.pipe(
@@ -68,7 +68,7 @@ export const watchDeviceCodeLogin = Effect.fn("watchDeviceCodeLogin")(
     );
     return yield* Effect.raceFirst(
       login,
-      Deferred.await(cancelled).pipe(
+      cancelled.pipe(
         Effect.as<DeviceCodeLoginResult>({ outcome: "cancelled" }),
       ),
     );

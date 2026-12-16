@@ -1,6 +1,6 @@
+import { millisToDate } from "@/lib/clock.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DateTime } from "effect";
 import { toTerminalLine, type TerminalLine } from "@/stores/terminal-log-store";
 import {
   countTerminalLevels,
@@ -67,15 +67,12 @@ test("download text has one plain line per entry", () => {
     seconds: 0n,
     nanos: 0,
   };
-  const time = DateTime.toDateUtc(DateTime.makeUnsafe(0)).toLocaleTimeString(
-    "en-US",
-    {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: false,
-    },
-  );
+  const time = millisToDate(0).toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
   assert.equal(
     terminalLinesToText(
       [

@@ -22,7 +22,7 @@ export interface OperationScope {
  */
 export const makeOperationScope = (): OperationScope => {
   const queue = Atom.family((_key: string) =>
-    Atom.make(() => Semaphore.makeUnsafe(1)).pipe(Atom.keepAlive),
+    Atom.make(Semaphore.make(1)).pipe(Atom.keepAlive),
   );
   const count = Atom.family((_key: string) =>
     Atom.make(0).pipe(Atom.keepAlive),
@@ -40,7 +40,10 @@ export const makeOperationScope = (): OperationScope => {
           Effect.sync(() => {
             registry.update(counter, (n) => n + 1);
           }),
-          () => Semaphore.withPermit(registry.get(queue(key)))(effect),
+          () =>
+            AtomRegistry.getResult(registry, queue(key)).pipe(
+              Effect.flatMap((gate) => gate.withPermit(effect)),
+            ),
           () =>
             Effect.sync(() => {
               registry.update(counter, (n) => n - 1);

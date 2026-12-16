@@ -1,5 +1,6 @@
 import { createRequire } from "node:module";
-import { DateTime, Effect } from "effect";
+import { nowMillis } from "../../src/lib/clock.ts";
+import { Effect } from "effect";
 import { attemptMainProcessCall } from "./integrated-server-process";
 
 export interface DiscordRpcClient {
@@ -23,9 +24,7 @@ const CLIENT_ID = "1248603974475583608";
 export class DiscordPresenceManager {
   private readonly client: DiscordRpcClient;
 
-  private readonly startedAt = Math.floor(
-    DateTime.toEpochMillis(DateTime.nowUnsafe()) / 1000,
-  );
+  private readonly startedAt = Math.floor(nowMillis() / 1000);
 
   private loginPromise: Promise<void> | null = null;
 

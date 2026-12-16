@@ -1,5 +1,5 @@
+import { callbackSignal } from "@/lib/callback-signal.ts";
 import { useAtomSet } from "@effect/atom-react";
-import { Deferred, Effect } from "effect";
 import { use, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { type ExternalToast, toast } from "sonner";
@@ -32,9 +32,9 @@ export function useCredentialLoginStream() {
     (options: CredentialLoginOptions): CredentialLoginHandle | null => {
       if (transport === null) return null;
 
-      const cancelled = Deferred.makeUnsafe<undefined>();
+      const cancelled = callbackSignal();
       const cancel = () => {
-        Deferred.doneUnsafe(cancelled, Effect.undefined);
+        cancelled.resolve(undefined);
       };
       const loadingData: ExternalToast = {
         cancel: { label: t("cancel"), onClick: cancel },
@@ -48,7 +48,7 @@ export function useCredentialLoginStream() {
         }),
         loadingData,
       );
-      login({ ...options, toastId, loadingData, cancelled });
+      login({ ...options, toastId, loadingData, cancelled: cancelled.await });
       return { toastId, cancel };
     },
     [login, transport, t],

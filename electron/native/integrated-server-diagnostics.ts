@@ -99,7 +99,8 @@ export const getIntegratedDiagnostics = Effect.fn("getIntegratedDiagnostics")(
   function* (app: App, state: IntegratedServerState, afterLogId?: unknown) {
     const path = yield* Path.Path;
     if (state.jcmdPath === undefined && !state.jcmdSearch) {
-      state.jcmdSearch = yield* Effect.forkIn(state.scope)(
+      const lifetime = yield* state.scope;
+      state.jcmdSearch = yield* Effect.forkIn(lifetime)(
         findJcmd(state).pipe(
           Effect.tap((executable) =>
             Effect.sync(() => {

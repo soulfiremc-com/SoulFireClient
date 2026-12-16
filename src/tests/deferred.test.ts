@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { Effect, Fiber } from "effect";
 import { deferred, pending, untilAborted } from "@/tests/deferred";
-import { effectTest, rejectionOf } from "@/tests/effect-test";
+import { effectTest, FixtureError, rejectionOf } from "@/tests/effect-test";
 
 effectTest("a resolved deferred settles its promise with the value", () =>
   Effect.gen(function* () {
@@ -54,6 +54,27 @@ effectTest(
       yield* Effect.promise(() => untilAborted(controller.signal));
     });
   },
+);
+
+effectTest(
+  "cancelled observers detach without losing the first settlement",
+  () =>
+    Effect.gen(function* () {
+      const gate = deferred<number, FixtureError>();
+      const cancelled = yield* Effect.forkChild(gate.await, {
+        startImmediately: true,
+      });
+      const waiting = yield* Effect.forkChild(gate.await, {
+        startImmediately: true,
+      });
+      yield* Fiber.interrupt(cancelled);
+      gate.resolve(4);
+      gate.reject(FixtureError.make({ message: "late rejection" }));
+      gate.resolve(8);
+      const first = yield* Fiber.join(waiting);
+      const replay = yield* gate.await;
+      expect([first, replay]).toEqual([4, 4]);
+    }),
 );
 
 effectTest("pending never settles", () =>

@@ -1,7 +1,8 @@
+import { nowMillis } from "@/lib/clock.ts";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, jest, test } from "bun:test";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
-import { DateTime, Effect, Stream } from "effect";
+import { Effect, Stream } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { InstanceLiveService } from "@/generated/soulfire/instance_live_pb";
 import { liveFeedAtom } from "./live-feed-atom.ts";
@@ -35,7 +36,7 @@ const advance = (ms: number) =>
   });
 
 /** The fake time in milliseconds. */
-const now = () => DateTime.toEpochMillis(DateTime.nowUnsafe());
+const now = () => nowMillis();
 
 /** Waits until the client cancels the stream. */
 const untilCancelled = (signal: AbortSignal) =>

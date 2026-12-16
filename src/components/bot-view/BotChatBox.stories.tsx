@@ -1,7 +1,8 @@
+import { callbackSignal } from "@/lib/callback-signal.ts";
 import { createRouterTransport } from "@connectrpc/connect";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Deferred, Effect, Exit } from "effect";
+import { Effect } from "effect";
 import { useState } from "react";
 import { expect, fn, waitFor } from "storybook/test";
 import { TransportContext } from "@/components/providers/transport-context.tsx";
@@ -35,11 +36,11 @@ let outcome: Outcome = "completed";
 let finish: (() => void) | undefined;
 const response = Effect.fn("response")(function* () {
   if (pending) {
-    const delivered = Deferred.makeUnsafe<undefined>();
+    const delivered = callbackSignal();
     finish = () => {
-      Deferred.doneUnsafe(delivered, Exit.succeed(undefined));
+      delivered.resolve(undefined);
     };
-    yield* Deferred.await(delivered);
+    yield* delivered.await;
   }
   switch (outcome) {
     case "completed": {

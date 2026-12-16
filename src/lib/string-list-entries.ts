@@ -1,4 +1,4 @@
-import { SecureRandom } from "effect/crypto";
+import { randomId } from "@/lib/runtime.ts";
 
 export interface StringListEntry {
   id: string;
@@ -6,7 +6,7 @@ export interface StringListEntry {
 }
 
 export function createStringListEntry(value: string): StringListEntry {
-  return { id: SecureRandom.uuidV4Unsafe(), value };
+  return { id: randomId(), value };
 }
 
 export function reconcileStringListEntries(

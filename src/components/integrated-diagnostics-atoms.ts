@@ -1,3 +1,4 @@
+import { millisToIso } from "@/lib/clock.ts";
 import { DateTime, Effect } from "effect";
 import { Atom } from "effect/reactivity";
 import { toast } from "sonner";
@@ -7,8 +8,7 @@ import { ExternalCallError, externalCall } from "@/lib/external-call.ts";
 import i18n from "@/lib/i18n";
 import { stringifyJson } from "@/lib/json.ts";
 
-const isoTime = (millis: number) =>
-  DateTime.formatIso(DateTime.makeUnsafe(millis));
+const isoTime = (millis: number) => millisToIso(millis);
 
 /** Reads the full diagnostics and formats them as a support report. */
 const createReport = Effect.gen(function* () {

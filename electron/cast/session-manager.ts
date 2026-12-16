@@ -1,3 +1,5 @@
+import { callbackSignal } from "../../src/lib/callback-signal.ts";
+import { serialAccess } from "../../src/lib/serial-access";
 import {
   DEFAULT_SETTINGS,
   type CastDevice,
@@ -7,15 +9,7 @@ import {
   type DisplaySettings,
   type ReceiverMessage,
 } from "@soulfiremc/cast-protocol";
-import {
-  Cause,
-  Deferred,
-  Effect,
-  Fiber,
-  Layer,
-  ManagedRuntime,
-  Semaphore,
-} from "effect";
+import { Cause, Deferred, Effect, Fiber, Layer, ManagedRuntime } from "effect";
 import { CastDiscovery, CastDiscoveryLive } from "./discovery";
 import { newCastRequestId } from "./request-id";
 import { castError, type CastError } from "./errors";
@@ -35,7 +29,7 @@ export class CastSessionManager {
   private readonly runtime: ManagedRuntime.ManagedRuntime<Service, never>;
   private readonly devices = new Map<string, CastDeviceState>();
   private readonly sessions = new Map<string, ActiveSession>();
-  private readonly lock = Semaphore.makeUnsafe(1);
+  private readonly lock = serialAccess();
   private discovery: Fiber.Fiber<void> | undefined;
   private discovering = false;
   private generation = 0;
@@ -126,32 +120,30 @@ export class CastSessionManager {
   ): Promise<void> {
     const epoch = this.sourceEpoch;
     return this.runtime.runPromise(
-      this.lock
-        .withPermit(
-          Effect.gen({ self: this }, function* () {
-            if (this.disposed || epoch !== this.sourceEpoch)
-              return yield* castError("shuttingDown", false);
-            const device = this.registerDevice(requestedDevice);
-            const previous = this.sessions.get(device.id);
-            if (previous) yield* Fiber.interrupt(previous.fiber);
-            if (epoch !== this.sourceEpoch)
-              return yield* castError("sourceChanged", false);
-            const generation = ++this.generation;
-            const ready = yield* Deferred.make<undefined, CastError>();
-            const fiber = this.runtime.runFork(
-              this.workflow(device, source, generation, relaunch, ready),
-            );
-            this.sessions.set(device.id, { generation, fiber });
-            return ready;
-          }),
-        )
-        .pipe(Effect.flatMap((ready) => Deferred.await(ready))),
+      this.lock(
+        Effect.gen({ self: this }, function* () {
+          if (this.disposed || epoch !== this.sourceEpoch)
+            return yield* castError("shuttingDown", false);
+          const device = this.registerDevice(requestedDevice);
+          const previous = this.sessions.get(device.id);
+          if (previous) yield* Fiber.interrupt(previous.fiber);
+          if (epoch !== this.sourceEpoch)
+            return yield* castError("sourceChanged", false);
+          const generation = ++this.generation;
+          const ready = yield* Deferred.make<undefined, CastError>();
+          const fiber = this.runtime.runFork(
+            this.workflow(device, source, generation, relaunch, ready),
+          );
+          this.sessions.set(device.id, { generation, fiber });
+          return ready;
+        }),
+      ).pipe(Effect.flatMap((ready) => Deferred.await(ready))),
     );
   }
 
   stop(id: string): Promise<void> {
     return this.runtime.runPromise(
-      this.lock.withPermit(
+      this.lock(
         Effect.gen({ self: this }, function* () {
           const active = this.sessions.get(id);
           if (active) yield* Fiber.interrupt(active.fiber);
@@ -176,7 +168,7 @@ export class CastSessionManager {
 
   private stopAllSessions(): Effect.Effect<void> {
     this.sourceEpoch++;
-    return this.lock.withPermit(
+    return this.lock(
       Effect.gen({ self: this }, function* () {
         for (const active of this.sessions.values()) {
           yield* Fiber.interrupt(active.fiber);
@@ -205,23 +197,26 @@ export class CastSessionManager {
    * Stops every session and the discovery, then releases the Cast services.
    * Later runs wait for the first one to finish.
    */
-  readonly dispose: Effect.Effect<undefined> = Effect.suspend(() => {
-    if (this.disposal) return Deferred.await(this.disposal);
-    const done = Deferred.makeUnsafe<undefined>();
-    this.disposal = done;
-    this.disposed = true;
-    return this.stopAllSessions().pipe(
-      Effect.andThen(
-        Effect.suspend(() =>
-          this.discovery ? Fiber.interrupt(this.discovery) : Effect.void,
+  readonly dispose: Effect.Effect<undefined> = Effect.flatMap(
+    Deferred.make<undefined>(),
+    (done) => {
+      if (this.disposal) return Deferred.await(this.disposal);
+
+      this.disposal = done;
+      this.disposed = true;
+      return this.stopAllSessions().pipe(
+        Effect.andThen(
+          Effect.suspend(() =>
+            this.discovery ? Fiber.interrupt(this.discovery) : Effect.void,
+          ),
         ),
-      ),
-      Effect.andThen(this.runtime.disposeEffect),
-      Effect.as(undefined),
-      Deferred.into(done),
-      Effect.andThen(Deferred.await(done)),
-    );
-  });
+        Effect.andThen(this.runtime.disposeEffect),
+        Effect.as(undefined),
+        Deferred.into(done),
+        Effect.andThen(Deferred.await(done)),
+      );
+    },
+  );
 
   private workflow(
     device: CastDevice,
@@ -255,31 +250,33 @@ export class CastSessionManager {
               this.devices.get(device.id) ?? device,
               relaunch && attempts === 1,
             );
-            const failure = yield* Deferred.make<never, CastError>();
+            const failure = callbackSignal<never, CastError>();
             yield* Effect.acquireRelease(
               Effect.sync(() =>
                 channel.onFailure((error) => {
-                  Deferred.doneUnsafe(failure, Effect.fail(error));
+                  failure.reject(error);
                 }),
               ),
               (unsubscribe) => Effect.sync(unsubscribe),
             );
             yield* Effect.addFinalizer(() =>
-              channel
-                .send({
-                  type: "RELEASE",
-                  requestId: newCastRequestId(),
-                  sessionId: channel.sessionId,
-                })
-                .pipe(
-                  Effect.timeout("1 second"),
-                  Effect.catch((error) =>
-                    Effect.logDebug(
-                      "Cast session cleanup did not complete",
-                      error,
+              Effect.flatMap(newCastRequestId, (requestId) =>
+                channel
+                  .send({
+                    type: "RELEASE",
+                    requestId,
+                    sessionId: channel.sessionId,
+                  })
+                  .pipe(
+                    Effect.timeout("1 second"),
+                    Effect.catch((error) =>
+                      Effect.logDebug(
+                        "Cast session cleanup did not complete",
+                        error,
+                      ),
                     ),
                   ),
-                ),
+              ),
             );
             let sequence = 0;
             let lastTimestamp = -1;
@@ -302,9 +299,10 @@ export class CastSessionManager {
             const poll = Effect.gen({ self: this }, function* () {
               if (lastSettings !== this.settings) {
                 const settings = this.settings;
+                const requestId = yield* newCastRequestId;
                 yield* channel.send({
                   type: "SETTINGS",
-                  requestId: newCastRequestId(),
+                  requestId,
                   sessionId: channel.sessionId,
                   settings,
                 });
@@ -329,9 +327,10 @@ export class CastSessionManager {
               if (frame) {
                 for (let offset = 0; offset < incoming.length; offset += 20) {
                   const snapshots = incoming.slice(offset, offset + 20);
+                  const requestId = yield* newCastRequestId;
                   yield* channel.send({
                     type: "METRICS",
-                    requestId: newCastRequestId(),
+                    requestId,
                     sessionId: channel.sessionId,
                     instanceId: source.instanceId,
                     sequence: sequence++,
@@ -343,9 +342,10 @@ export class CastSessionManager {
                   lastTimestamp = snapshots.at(-1)?.timestamp ?? lastTimestamp;
                 }
               }
+              const requestId = yield* newCastRequestId;
               const status = yield* channel.send({
                 type: "PING",
-                requestId: newCastRequestId(),
+                requestId,
                 sessionId: channel.sessionId,
               });
               updateStatus(status);
@@ -357,7 +357,7 @@ export class CastSessionManager {
             });
             return yield* poll.pipe(
               Effect.forever,
-              Effect.raceFirst(Deferred.await(failure)),
+              Effect.raceFirst(failure.await),
             );
           }),
         );
