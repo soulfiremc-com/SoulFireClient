@@ -42,6 +42,7 @@
     "effect-native/require-disable-reason": "error",
     "effect-native/no-fallible-promise": "error",
     "effect-native/no-throw": "error",
+    "effect-native/no-throw-option": "error",
     "effect-native/no-try": "error",
     "effect-native/no-promise-chain": "error",
     // Keep this off. The rule protects published libraries whose users would inherit unstable Effect
