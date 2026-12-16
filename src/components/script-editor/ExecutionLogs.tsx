@@ -1,3 +1,4 @@
+import { terminalSelection } from "@/lib/terminal-selection";
 import { TrashIcon } from "lucide-react";
 import { memo, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -162,7 +163,7 @@ export function ExecutionLogs({
             </p>
           </div>
         ) : (
-          <div className="flex flex-col">
+          <div ref={terminalSelection} className="flex flex-col">
             {logs.map((entry) => (
               <LogEntryRow
                 key={entry.id}

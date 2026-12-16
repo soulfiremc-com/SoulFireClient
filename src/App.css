@@ -309,3 +309,30 @@
     background: var(--term-selection-bg);
   }
 }
+
+/* Paint one continuous range without changing the terminal's text nodes. */
+@media (forced-colors: none) {
+  [data-row-selection] {
+    position: relative;
+  }
+
+  [data-row-selection]::selection,
+  [data-row-selection] *::selection {
+    background: transparent;
+    color: inherit;
+  }
+
+  [data-row-selection]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    user-select: none;
+    z-index: 3;
+    background: var(
+      --term-selection-bg,
+      color-mix(in oklab, var(--muted-foreground) 30%, transparent)
+    );
+    clip-path: var(--row-selection);
+  }
+}

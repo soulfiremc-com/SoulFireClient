@@ -1,3 +1,5 @@
+import { useComposedRefs } from "@/lib/compose-refs";
+import { terminalSelection } from "@/lib/terminal-selection";
 import { Fragment } from "react";
 import { useStickToBottom } from "use-stick-to-bottom";
 import type { TerminalCommandHandler } from "@/components/terminal-command-context";
@@ -23,7 +25,7 @@ export function PlainTerminalOutput({
   return (
     <div ref={scrollRef} className="absolute inset-0 overflow-auto">
       <pre
-        ref={contentRef}
+        ref={useComposedRefs(contentRef, terminalSelection)}
         data-terminal-plain
         className="p-1 font-mono text-xs break-all whitespace-pre-wrap select-text"
       >

@@ -1,4 +1,5 @@
 import { ProviderUnavailable } from "@/components/providers/provider-unavailable";
+import { terminalSelection } from "@/lib/terminal-selection";
 import { flavorEntries, flavors } from "@catppuccin/palette";
 import { WTerm } from "@wterm/dom";
 import { ArrowDownIcon } from "lucide-react";
@@ -260,6 +261,7 @@ export function TerminalView({
         if (outputRef.current) syncOutput(true);
       },
     });
+    const stopSelection = terminalSelection(host);
     terminalRef.current = terminal;
     applyTheme();
     runInit(
@@ -297,6 +299,7 @@ export function TerminalView({
       ),
     );
     return () => {
+      stopSelection?.();
       disposed = true;
       cancelAnimationFrame(scrollFrame.current);
       cancelAnimationFrame(interactionFrame.current);

@@ -357,3 +357,52 @@ export const SelectAndCopy: Story = {
 function uploadedBody(body: BodyInit | null | undefined): string {
   return body instanceof Uint8Array ? new TextDecoder().decode(body) : "";
 }
+
+export const SelectAcrossBlankRows: Story = {
+  render: () => (
+    <div className="flex h-80 flex-col">
+      <TerminalView
+        entries={[
+          toTerminalLine({
+            id: "spaced",
+            message: "first\n\n\nlast",
+            personal: false,
+          }),
+        ]}
+        theme="mocha"
+      />
+    </div>
+  ),
+  play: storyPlay(function* ({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const first = yield* perform(() => canvas.findByText("first"));
+    const last = yield* perform(() => canvas.findByText("last"));
+    const grid = first.closest(".term-grid");
+    const selection = first.ownerDocument.getSelection();
+    const start = last.firstChild;
+    const end = first.firstChild;
+    assert.exists(grid);
+    assert.exists(selection);
+    assert.exists(start);
+    assert.exists(end);
+    yield* perform(() => {
+      selection.setBaseAndExtent(start, 3, end, 1);
+    });
+    yield* perform(() =>
+      waitFor(() =>
+        expect(getComputedStyle(grid, "::after").clipPath).not.toBe("none"),
+      ),
+    );
+    yield* perform(() =>
+      expect(selection.toString().trim()).toMatch(/^irst\s+las$/u),
+    );
+    yield* perform(() => {
+      selection.removeAllRanges();
+    });
+    yield* perform(() =>
+      waitFor(() =>
+        expect(getComputedStyle(grid, "::after").clipPath).toBe("none"),
+      ),
+    );
+  }),
+};
