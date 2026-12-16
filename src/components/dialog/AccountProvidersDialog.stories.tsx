@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn } from "storybook/test";
 import AccountProvidersDialog from "./account-providers-dialog.tsx";
 import { settledDialog } from "./provider-story-helpers.ts";
-import { runStoryEffect } from "@/stories-support/run-story-effect";
+import { runStoryEffect, StoryError } from "@/stories-support/run-story-effect";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
 function requestUrl(input: RequestInfo | URL): string {
@@ -47,7 +47,9 @@ const meta = {
                 },
               ],
             });
-          return yield* Effect.die(new Error(`Unexpected request: ${url}`));
+          return yield* StoryError.make({
+            message: `Unexpected request: ${url}`,
+          });
         }),
       );
     return () => {

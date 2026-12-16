@@ -7,7 +7,7 @@ import { TerminalView } from "./terminal";
 import { assert } from "chai";
 import { Effect } from "effect";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
-import { runStoryEffect } from "@/stories-support/run-story-effect";
+import { runStoryEffect, StoryError } from "@/stories-support/run-story-effect";
 
 const writeClipboard = fn((_text: string) => runStoryEffect(Effect.void));
 const uploadLog = fn((_body: BodyInit | null | undefined) =>
@@ -103,7 +103,9 @@ const meta = {
         Effect.gen(function* () {
           const url = input instanceof Request ? input.url : input.toString();
           if (url !== "https://api.mclo.gs/1/log")
-            return yield* Effect.die(new Error(`Unexpected request: ${url}`));
+            return yield* StoryError.make({
+              message: `Unexpected request: ${url}`,
+            });
           return yield* perform(() => uploadLog(init?.body));
         }),
       );

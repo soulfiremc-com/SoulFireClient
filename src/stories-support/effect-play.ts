@@ -36,7 +36,9 @@ export const perform = <A>(
  * `runStoryEffect`.
  */
 export function storyPlay<Context>(
-  body: (context: Context) => Generator<Effect.Effect<unknown>, void, never>,
+  body: (
+    context: Context,
+  ) => Generator<Effect.Effect<unknown, Error>, void, never>,
 ): (context: Context) => Promise<void> {
   return (context) => runStoryEffect(Effect.gen(() => body(context)));
 }

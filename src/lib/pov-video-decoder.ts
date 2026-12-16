@@ -1,5 +1,6 @@
 import { consumePovFrame } from "./pov-frame";
-import { Result, Cause, Effect } from "effect";
+import { TaggedError as TaggedFailure } from "effect/Schema";
+import { Result, Cause, Effect, Schema } from "effect";
 import { t } from "i18next";
 import type { PovFrame } from "@/generated/soulfire/pov_pb";
 import { forkApp } from "@/lib/runtime.ts";
@@ -175,9 +176,9 @@ export class PovVideoDecoder {
       }
       if (this.closed || generation !== this.generation) return undefined;
       if (!support.supported) {
-        return yield* Effect.die(
-          new Error(t("instance:bots.pov.decoderUnsupported")),
-        );
+        return yield* DecoderSupportError.make({
+          message: t("instance:bots.pov.decoderUnsupported"),
+        });
       }
       this.acceleration.set(
         chunk.codec,
@@ -224,8 +225,19 @@ export class PovVideoDecoder {
   }
 }
 
+class DecoderSupportError extends TaggedFailure<
+  DecoderSupportError,
+  { readonly brand: unique symbol }
+>()("DecoderSupportError", { message: Schema.String }) {}
+
 const checkSupport = (config: VideoDecoderConfig) =>
-  Effect.promise(() => VideoDecoder.isConfigSupported(config));
+  Effect.tryPromise({
+    try: () => VideoDecoder.isConfigSupported(config),
+    catch: (cause) =>
+      DecoderSupportError.make({
+        message: cause instanceof Error ? cause.message : String(cause),
+      }),
+  });
 
 function decoderConfig(
   chunk: PovFrame,

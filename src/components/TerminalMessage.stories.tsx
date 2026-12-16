@@ -22,7 +22,7 @@ import { TerminalMessage } from "./terminal-message";
 import { assert } from "chai";
 import { Effect } from "effect";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
-import { runStoryEffect } from "@/stories-support/run-story-effect";
+import { runStoryEffect, StoryError } from "@/stories-support/run-story-effect";
 
 const copy = fn((_value: string) => runStoryEffect(Effect.void));
 const open = fn();
@@ -357,7 +357,10 @@ export const WasmFailureFallback: Story = {
     // oxlint-disable-next-line typescript/unbound-method -- the story restores this prototype method after replacing it
     const original = WTerm.prototype.init;
     WTerm.prototype.init = () =>
-      runStoryEffect(Effect.die(new Error("Fixture WASM unavailable")));
+      StoryError.make({ message: "Fixture WASM unavailable" }).pipe(
+        Effect.fail,
+        runStoryEffect,
+      );
     return () => {
       WTerm.prototype.init = original;
     };

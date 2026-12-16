@@ -1,3 +1,4 @@
+import { StoryError } from "@/stories-support/run-story-effect";
 import { Effect } from "effect";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -169,8 +170,8 @@ export const SelectAndFilter: Story = {
     yield* perform(() => expect(rowCheckboxes).toHaveLength(50));
 
     const secondRow = yield* Effect.fromNullishOr(rowCheckboxes[1]).pipe(
-      Effect.catch(() =>
-        Effect.die(new Error("The table did not render a second row")),
+      Effect.mapError(() =>
+        StoryError.make({ message: "The table did not render a second row" }),
       ),
     );
     yield* perform(() => userEvent.click(secondRow));

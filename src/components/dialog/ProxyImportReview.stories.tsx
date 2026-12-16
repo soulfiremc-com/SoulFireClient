@@ -116,7 +116,7 @@ export const FailedImportPreservesDraft: Story = {
     text: "socks5://localhost:1080",
     onImport: fn(() =>
       runStoryEffect(
-        Effect.die(new ConnectError("Denied", Code.PermissionDenied)),
+        Effect.fail(new ConnectError("Denied", Code.PermissionDenied)),
       ),
     ),
   },

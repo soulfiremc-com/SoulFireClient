@@ -5,7 +5,7 @@ import { expect, fn, type userEvent, waitFor } from "storybook/test";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import AccountProvidersDialog from "./account-providers-dialog.tsx";
 import { settledDialog } from "./provider-story-helpers.ts";
-import { runStoryEffect } from "@/stories-support/run-story-effect";
+import { runStoryEffect, StoryError } from "@/stories-support/run-story-effect";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 import { Effect } from "effect";
 
@@ -42,7 +42,9 @@ const meta = {
         Effect.gen(function* () {
           const url = requestUrl(input);
           if (!url.startsWith("https://localts.store/v1/"))
-            return yield* Effect.die(new Error(`Unexpected request: ${url}`));
+            return yield* StoryError.make({
+              message: `Unexpected request: ${url}`,
+            });
           if (url.endsWith("/products")) {
             catalogRequests.push(apiKey(options));
             // Localts puts its catalog behind the API key.

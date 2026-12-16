@@ -3,7 +3,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { SoulFireDesktopApi } from "@/lib/desktop-api";
 import { WindowControls } from "./window-titlebar";
 import { Effect } from "effect";
-import { runStoryEffect } from "@/stories-support/run-story-effect";
+import { runStoryEffect, StoryError } from "@/stories-support/run-story-effect";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
 type WindowApi = SoulFireDesktopApi["window"];
@@ -14,7 +14,7 @@ function createWindowApi({ closed = false } = {}) {
   const calls = { isMaximized: 0 };
   // A closed POV window rejects every call, like the Electron IPC bridge.
   const ensureOpen = closed
-    ? Effect.die(new Error("POV window is closed"))
+    ? Effect.fail(StoryError.make({ message: "POV window is closed" }))
     : Effect.void;
   const api: WindowApi = {
     close: () => runStoryEffect(ensureOpen),

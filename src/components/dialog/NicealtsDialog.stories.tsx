@@ -6,7 +6,7 @@ import { expect, fn, type userEvent, waitFor } from "storybook/test";
 import { AccountTypeCredentials } from "@/generated/soulfire/common_pb";
 import AccountProvidersDialog from "./account-providers-dialog.tsx";
 import { settledDialog } from "./provider-story-helpers.ts";
-import { runStoryEffect } from "@/stories-support/run-story-effect";
+import { runStoryEffect, StoryError } from "@/stories-support/run-story-effect";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 import { Effect } from "effect";
 
@@ -68,9 +68,9 @@ const meta = {
         Effect.gen(function* () {
           const url = new URL(requestUrl(input));
           if (url.origin !== "https://app.nicealts.com")
-            return yield* Effect.die(
-              new Error(`Unexpected request: ${url.href}`),
-            );
+            return yield* StoryError.make({
+              message: `Unexpected request: ${url.href}`,
+            });
           if (url.pathname === "/public/stock")
             return Response.json({
               status: "success",

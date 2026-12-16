@@ -1,4 +1,10 @@
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
+import { TaggedError as TaggedFailure } from "effect/Schema";
+
+export class StoryError extends TaggedFailure<
+  StoryError,
+  { readonly brand: unique symbol }
+>()("StoryError", { message: Schema.String }) {}
 
 /**
  * Runs one Effect step of a Storybook story. Storybook awaits the Promise that

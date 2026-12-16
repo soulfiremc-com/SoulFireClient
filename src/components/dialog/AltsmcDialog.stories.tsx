@@ -5,7 +5,7 @@ import { expect, fn, type userEvent, waitFor } from "storybook/test";
 
 import AccountProvidersDialog from "./account-providers-dialog.tsx";
 import { settledDialog } from "./provider-story-helpers.ts";
-import { runStoryEffect } from "@/stories-support/run-story-effect";
+import { runStoryEffect, StoryError } from "@/stories-support/run-story-effect";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
 type UserEvent = ReturnType<typeof userEvent.setup>;
@@ -94,9 +94,9 @@ const meta = {
         Effect.gen(function* () {
           const url = new URL(requestUrl(input));
           if (url.origin !== "https://altsmc.com")
-            return yield* Effect.die(
-              new Error(`Unexpected request: ${url.href}`),
-            );
+            return yield* StoryError.make({
+              message: `Unexpected request: ${url.href}`,
+            });
           const headers = new Headers(options?.headers);
           if (headers.get("X-API-Key") !== "amc_live_test")
             return error("INVALID_API_KEY", 401);

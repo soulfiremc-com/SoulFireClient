@@ -19,7 +19,7 @@ import { TerminalView } from "./terminal";
 import { assert } from "chai";
 import { Effect } from "effect";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
-import { runStoryEffect } from "@/stories-support/run-story-effect";
+import { runStoryEffect, StoryError } from "@/stories-support/run-story-effect";
 
 const copyToken = "terminal-test-token-not-a-secret";
 const commands = fn<(request: CommandRequest) => void>();
@@ -385,8 +385,8 @@ export const HistoryWrapAndResize: Story = {
     );
     yield* perform(() => expect(wrapped.length).toBeGreaterThan(1));
     const secondPart = yield* Effect.fromNullishOr(wrapped[1]).pipe(
-      Effect.catch(() =>
-        Effect.die(new Error("The wrapped command has no second part")),
+      Effect.mapError(() =>
+        StoryError.make({ message: "The wrapped command has no second part" }),
       ),
     );
     secondPart.focus();
@@ -417,8 +417,8 @@ export const HistoryWrapAndResize: Story = {
         name: /Run command: wrapped/u,
       })[1],
     ).pipe(
-      Effect.catch(() =>
-        Effect.die(new Error("The resized command has no second part")),
+      Effect.mapError(() =>
+        StoryError.make({ message: "The resized command has no second part" }),
       ),
     );
     const rect = next.getBoundingClientRect();

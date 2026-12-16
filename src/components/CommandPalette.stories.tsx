@@ -76,7 +76,7 @@ import { parseSettingFocusSearch } from "@/lib/settings-focus";
 import type { InstanceInfoQueryData } from "@/lib/types";
 import { assert } from "chai";
 import { appRuntime, ServerTransport } from "@/lib/atom-runtime";
-import { runStoryEffect } from "@/stories-support/run-story-effect";
+import { runStoryEffect, StoryError } from "@/stories-support/run-story-effect";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
 function InstanceSettingsStoryPage({ data }: { data: SettingsPage }) {
@@ -505,7 +505,10 @@ function Example({
       queryFn: () => {
         loadProjects();
         if (queryFailure && attempts++ === 0)
-          return runStoryEffect(Effect.die(new Error("Projects unavailable")));
+          return StoryError.make({ message: "Projects unavailable" }).pipe(
+            Effect.fail,
+            runStoryEffect,
+          );
         return manyProjects
           ? create(InstanceListResponseSchema, {
               instances: [

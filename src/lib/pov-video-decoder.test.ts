@@ -216,3 +216,43 @@ effectTest(
       assert.equal(decoder.stats.pending, 0);
     }),
 );
+
+effectTest("reports unsupported POV codecs after both capability probes", () =>
+  Effect.gen(function* () {
+    const original = globalThis.VideoDecoder;
+    const probes: (HardwareAcceleration | undefined)[] = [];
+    const errors: Error[] = [];
+    const decoder = new PovVideoDecoder(
+      () => assert.fail("Cannot render an unsupported codec"),
+      () => assert.fail("Cannot request frames for an unsupported codec"),
+      (error) => {
+        errors.push(error);
+      },
+    );
+    yield* Effect.addFinalizer(() =>
+      Effect.sync(() => {
+        decoder.close();
+        Object.defineProperty(globalThis, "VideoDecoder", {
+          configurable: true,
+          writable: true,
+          value: original,
+        });
+      }),
+    );
+    Object.defineProperty(globalThis, "VideoDecoder", {
+      configurable: true,
+      writable: true,
+      value: {
+        isConfigSupported(config: VideoDecoderConfig) {
+          probes.push(config.hardwareAcceleration);
+          return runTestPromise(Effect.succeed({ supported: false }));
+        },
+      },
+    });
+    decoder.accept(chunk(1, true));
+    yield* settle;
+    assert.deepEqual(probes, ["prefer-hardware", "no-preference"]);
+    assert.equal(errors.length, 1);
+    assert.ok(errors[0] instanceof Error);
+  }),
+);

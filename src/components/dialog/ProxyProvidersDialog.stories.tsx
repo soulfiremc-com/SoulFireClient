@@ -13,7 +13,7 @@ import {
 import { ProxyProto_Type } from "@/generated/soulfire/common_pb";
 import ProxyProvidersDialog from "./proxy-providers-dialog.tsx";
 import { settledDialog } from "./provider-story-helpers.ts";
-import { runStoryEffect } from "@/stories-support/run-story-effect";
+import { runStoryEffect, StoryError } from "@/stories-support/run-story-effect";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
 type UserEvent = ReturnType<typeof userEvent.setup>;
@@ -124,7 +124,9 @@ const meta = {
               },
             });
           }
-          return yield* Effect.die(new Error(`Unexpected request: ${url}`));
+          return yield* StoryError.make({
+            message: `Unexpected request: ${url}`,
+          });
         }),
       );
     return () => {
