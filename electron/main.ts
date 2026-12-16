@@ -859,7 +859,8 @@ function registerIpcHandlers(
   handleIpc("pov:set-captured", PovCaptureArgs, (owner, captured, target) => {
     if (captured) {
       const window = windowTarget(owner, target);
-      if (Result.isFailure(window)) return Promise.reject(window.failure);
+      if (Result.isFailure(window))
+        return Effect.fail(window.failure).pipe(runMainProcessEffect);
       povInputOwners.set(window.success.webContents.id, { owner, target });
     } else {
       for (const [id, capture] of povInputOwners) {
@@ -938,9 +939,9 @@ function registerIpcHandlers(
 
   handleIpc("shell:open-external", StringArg, (_window, target) => {
     if (!isSafeExternalUrl(target)) {
-      return Promise.reject(
+      return Effect.fail(
         IpcRequestError.make({ message: `Blocked external URL: ${target}` }),
-      );
+      ).pipe(runMainProcessEffect);
     }
     return shell.openExternal(target);
   });
@@ -956,9 +957,11 @@ function registerIpcHandlers(
         (directory) => path.resolve(directory) === resolved,
       )
     ) {
-      return Promise.reject(
-        IpcRequestError.make({ message: `Blocked opening path: ${resolved}` }),
-      );
+      return Effect.fail(
+        IpcRequestError.make({
+          message: `Blocked opening path: ${resolved}`,
+        }),
+      ).pipe(runMainProcessEffect);
     }
     return shell.openPath(resolved);
   });
@@ -980,7 +983,8 @@ function registerIpcHandlers(
   ) => {
     handleIpc(channel, WindowArgs, (sender, target) => {
       const window = windowTarget(sender, target);
-      if (Result.isFailure(window)) return Promise.reject(window.failure);
+      if (Result.isFailure(window))
+        return Effect.fail(window.failure).pipe(runMainProcessEffect);
       return action(window.success);
     });
   };

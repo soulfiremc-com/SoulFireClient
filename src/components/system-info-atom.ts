@@ -1,5 +1,5 @@
 import { deepEqual } from "@tanstack/react-router";
-import { Console, Effect, Option, Queue, Stream } from "effect";
+import { Console, Effect, Option, FiberSet, Queue, Stream } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 import type { SystemInfo } from "@/components/providers/system-info-context.tsx";
 import { desktop, isDesktopApp } from "@/lib/desktop.ts";
@@ -55,13 +55,14 @@ const loadSystemInfo = Effect.all(
 /** Emits once for every change in the profile folder. */
 const profileChanges = Stream.callback<undefined>((queue) =>
   Effect.gen(function* () {
+    const dispatch = yield* FiberSet.makeRuntime();
     const directory = yield* profileDirectory;
     yield* Effect.acquireRelease(
       externalCall(() =>
         desktop.fs.watch(
           directory,
           () => {
-            Queue.offerUnsafe(queue, undefined);
+            dispatch(Queue.offer(queue, undefined));
           },
           { delayMs: 500, recursive: true },
         ),

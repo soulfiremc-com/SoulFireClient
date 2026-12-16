@@ -1,4 +1,5 @@
 /// <reference types="bun" />
+import { failTestPromise } from "@/tests/run-test-promise";
 import { expect } from "bun:test";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
@@ -21,7 +22,9 @@ const fixture = Effect.fn(function* (code?: Code) {
       getInstanceMetrics: (request) => {
         requests.push(request);
         if (code !== undefined)
-          return Promise.reject(new ConnectError("test service failure", code));
+          return failTestPromise(
+            new ConnectError("test service failure", code),
+          );
         return {
           snapshots: [
             create(MetricsSnapshotSchema, {

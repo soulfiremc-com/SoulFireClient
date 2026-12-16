@@ -1,5 +1,5 @@
 import { Code, ConnectError, type Transport } from "@connectrpc/connect";
-import { Effect, Queue, Schedule, Stream } from "effect";
+import { Effect, FiberSet, Queue, Schedule, Stream } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 import {
   type InstanceEvent,
@@ -99,6 +99,7 @@ function liveFeed(
   return Stream.callback<LiveFeedState, ConnectError | typeof FEED_ENDED>(
     (queue) =>
       Effect.gen(function* () {
+        const dispatch = yield* FiberSet.makeRuntime();
         const buffer: FeedEntry[] = [];
         let nextId = 0;
         let reconnecting = false;
@@ -106,7 +107,9 @@ function liveFeed(
         const publish = () => {
           frame ??= requestAnimationFrame(() => {
             frame = undefined;
-            Queue.offerUnsafe(queue, { entries: [...buffer], reconnecting });
+            dispatch(
+              Queue.offer(queue, { entries: [...buffer], reconnecting }),
+            );
           });
         };
         yield* Effect.addFinalizer(() =>

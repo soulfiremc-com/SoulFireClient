@@ -1,4 +1,4 @@
-import { Effect, Queue, Stream } from "effect";
+import { Effect, FiberSet, Queue, Stream } from "effect";
 import { Atom } from "effect/reactivity";
 import type { SoulFireDesktopApi } from "@/lib/desktop-api";
 import { externalCall } from "@/lib/external-call.ts";
@@ -26,21 +26,24 @@ const readMaximized = ({ appWindow, onChange }: WindowMaximized) =>
 
 const resizes = (appWindow: AppWindow) =>
   Stream.callback<undefined>((queue) =>
-    Effect.acquireRelease(
-      externalCall(() =>
-        appWindow.onResized(() => {
-          Queue.offerUnsafe(queue, undefined);
-        }),
-      ),
-      (unlisten) =>
-        Effect.sync(() => {
-          unlisten();
-        }),
-    ).pipe(
-      Effect.catch(() =>
-        Effect.logDebug("Could not listen for POV window resizes"),
-      ),
-    ),
+    Effect.gen(function* () {
+      const dispatch = yield* FiberSet.makeRuntime();
+      yield* Effect.acquireRelease(
+        externalCall(() =>
+          appWindow.onResized(() => {
+            dispatch(Queue.offer(queue, undefined));
+          }),
+        ),
+        (unlisten) =>
+          Effect.sync(() => {
+            unlisten();
+          }),
+      ).pipe(
+        Effect.catch(() =>
+          Effect.logDebug("Could not listen for POV window resizes"),
+        ),
+      );
+    }),
   );
 
 /**

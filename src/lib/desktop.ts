@@ -1,4 +1,5 @@
-import { Result } from "effect";
+import { runAppPromise } from "@/lib/runtime";
+import { Effect, Result } from "effect";
 import type {
   CastDevice,
   CastSource,
@@ -38,18 +39,17 @@ function callDesktop<A>(
   call: (runtime: SoulFireDesktopApi) => Promise<A>,
 ): Promise<A> {
   const runtime = getDesktopRuntime();
-  if (runtime === null)
-    return Promise.reject(
-      new Error("Electron desktop runtime is not available"),
-    );
-  const attempt = Result.try({
-    try: () => call(runtime),
-    catch: (cause) =>
-      cause instanceof Error ? cause : new Error(String(cause)),
-  });
+  const attempt =
+    runtime === null
+      ? Result.fail(new Error("Electron desktop runtime is not available"))
+      : Result.try({
+          try: () => call(runtime),
+          catch: (cause) =>
+            cause instanceof Error ? cause : new Error(String(cause)),
+        });
   return Result.isSuccess(attempt)
     ? attempt.success
-    : Promise.reject(attempt.failure);
+    : Effect.fail(attempt.failure).pipe(runAppPromise);
 }
 
 /**

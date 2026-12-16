@@ -1,3 +1,4 @@
+import { failTestPromise } from "@/tests/run-test-promise";
 import assert from "node:assert/strict";
 import { expect } from "bun:test";
 import { Cause, Effect, Exit } from "effect";
@@ -25,7 +26,7 @@ effectTest(
         }),
       );
       const rejecting = yield* Effect.exit(
-        perform(() => Promise.reject(rejected)),
+        perform(() => failTestPromise(rejected)),
       );
       for (const [exit, error] of [
         [throwing, thrown],

@@ -1,3 +1,4 @@
+import { failTestPromise } from "@/tests/run-test-promise";
 import assert from "node:assert/strict";
 import { lockPovPointer } from "./pov-pointer-lock.ts";
 
@@ -22,7 +23,7 @@ function canvas(results: (Error | undefined)[]) {
       requestPointerLock: (options?: unknown) => {
         calls.push(options);
         const result = results.shift();
-        return result ? Promise.reject(result) : Promise.resolve();
+        return result ? failTestPromise(result) : Promise.resolve();
       },
     } as Pick<HTMLCanvasElement, "requestPointerLock">,
   };

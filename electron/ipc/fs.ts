@@ -1,6 +1,6 @@
 import { watch } from "chokidar";
 import {
-  Cause,
+  FiberSet,
   Effect,
   Exit,
   Fiber,
@@ -75,6 +75,7 @@ export function createFsIpc(
     options: { delayMs: number; recursive: boolean },
   ) {
     const scope = yield* Scope.make();
+    const dispatch = yield* FiberSet.makeRuntime().pipe(Scope.provide(scope));
     const changes = yield* Queue.unbounded<string, MainProcessCallError>();
     yield* Effect.acquireRelease(
       Effect.sync(() => {
@@ -85,15 +86,14 @@ export function createFsIpc(
         });
         for (const eventName of WATCH_EVENTS) {
           watcher.on(eventName, (changedPath: string) => {
-            Queue.offerUnsafe(changes, changedPath);
+            dispatch(Queue.offer(changes, changedPath));
           });
         }
         // Without a listener, chokidar's "error" event (EACCES, or the inotify
         // watch limit) would throw in the main process.
         watcher.on("error", (error) => {
-          Queue.failCauseUnsafe(
-            changes,
-            Cause.fail(MainProcessCallError.make({ cause: error })),
+          dispatch(
+            Queue.fail(changes, MainProcessCallError.make({ cause: error })),
           );
         });
         return watcher;

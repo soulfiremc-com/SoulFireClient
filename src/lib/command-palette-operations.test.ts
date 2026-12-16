@@ -1,3 +1,4 @@
+import { failTestPromise } from "@/tests/run-test-promise";
 import assert from "node:assert/strict";
 import { mock, test } from "bun:test";
 import { create } from "@bufbuild/protobuf";
@@ -424,7 +425,7 @@ effectTest(
         retry: false,
         staleTime: Infinity,
         queryFn: () =>
-          fail ? Promise.reject(failure) : Promise.resolve("updated"),
+          fail ? failTestPromise(failure) : Promise.resolve("updated"),
       });
       const unsubscribe = observer.subscribe(() => {});
       yield* Effect.addFinalizer(() =>

@@ -1,5 +1,6 @@
+import { runMainProcessEffect } from "../native/integrated-server-process";
 import { type BrowserWindow, type IpcMainInvokeEvent, ipcMain } from "electron";
-import { Schema, Result } from "effect";
+import { Effect, Schema, Result } from "effect";
 import { TaggedError as TaggedFailure } from "effect/Schema";
 
 export class IpcRequestError extends TaggedFailure<
@@ -28,15 +29,16 @@ export function createIpcRegistrar(
     const decode = Schema.decodeUnknownResult(args);
     ipcMain.handle(channel, (event, ...rawArgs: unknown[]) => {
       const sender = validateSender(event);
-      if (Result.isFailure(sender)) return Promise.reject(sender.failure);
+      if (Result.isFailure(sender))
+        return Effect.fail(sender.failure).pipe(runMainProcessEffect);
       const decoded = decode(rawArgs);
       if (Result.isFailure(decoded)) {
-        return Promise.reject(
+        return Effect.fail(
           IpcRequestError.make({
             message: `Invalid arguments for ${channel}`,
             cause: decoded.failure,
           }),
-        );
+        ).pipe(runMainProcessEffect);
       }
       return handler(sender.success, ...decoded.success);
     });

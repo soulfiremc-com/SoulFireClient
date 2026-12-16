@@ -1,3 +1,4 @@
+import { failTestPromise } from "@/tests/run-test-promise";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -69,7 +70,7 @@ effectTest(
   () =>
     Effect.gen(function* () {
       clearToasts();
-      const promise = Promise.reject(DemoReadOnlyError.make({}));
+      const promise = failTestPromise(DemoReadOnlyError.make({}));
       yield* settle(toastMutation(promise, messages));
       const shown = new Set(shownToasts().map((item) => item.title));
       assert.ok(!shown.has("Removing"));
@@ -80,7 +81,7 @@ effectTest(
 effectTest("a failed write replaces the loading toast with the reason", () =>
   Effect.gen(function* () {
     clearToasts();
-    const promise = Promise.reject(
+    const promise = failTestPromise(
       new ConnectError("socket hang up", Code.Unavailable),
     );
     yield* settle(toastMutation(promise, messages));

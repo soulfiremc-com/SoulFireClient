@@ -1,3 +1,4 @@
+import { failTestPromise } from "@/tests/run-test-promise";
 import { afterEach, expect, mock } from "bun:test";
 import { Effect, Exit } from "effect";
 import { AtomRegistry } from "effect/reactivity";
@@ -56,7 +57,7 @@ effectTest("a copy reports success", () =>
 
 effectTest("a refused copy resolves false and shows the error", () =>
   Effect.gen(function* () {
-    useClipboard(() => Promise.reject(new Error("Denied")));
+    useClipboard(() => failTestPromise(new Error("Denied")));
     const exit = yield* copy("hello");
     expect(Exit.isSuccess(exit) && exit.value).toBe(false);
     expect(lastToast()).toBe("common:clipboardCopy.error");

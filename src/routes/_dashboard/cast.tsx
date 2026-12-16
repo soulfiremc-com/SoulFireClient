@@ -1,3 +1,4 @@
+import { TaggedError as TaggedFailure } from "effect/Schema";
 import { forkApp, runAppPromise } from "@/lib/runtime";
 import { externalCall } from "@/lib/external-call";
 import {
@@ -75,6 +76,11 @@ import i18n from "@/lib/i18n";
 import { staticRouteTitle } from "@/lib/route-title";
 import { getCastSource } from "@/lib/web-rpc";
 
+class CastSourceError extends TaggedFailure<
+  CastSourceError,
+  { readonly brand: unique symbol }
+>()("CastSourceError", { message: Schema.String }) {}
+
 const Search = Schema.Struct({ instance: Schema.optional(Schema.String) });
 export const Route = createFileRoute("/_dashboard/cast")({
   validateSearch: Schema.toStandardSchemaV1(Search),
@@ -103,7 +109,10 @@ function DeviceActions({
       show: boolean;
     }) => {
       const source = getCastSource(instanceId);
-      if (!source) return Promise.reject(new Error(t("serverRequired")));
+      if (!source)
+        return Effect.fail(
+          CastSourceError.make({ message: t("serverRequired") }),
+        ).pipe(runAppPromise);
       return desktop.cast.connect(device, source, show);
     },
     retry: false,
@@ -482,7 +491,10 @@ function ManualConnection({ instance }: { instance: string | undefined }) {
   const connect = useMutation({
     mutationFn: (device: CastDevice) => {
       const source = instance ? getCastSource(instance) : null;
-      if (!source) return Promise.reject(new Error(t("chooseInstance")));
+      if (!source)
+        return Effect.fail(
+          CastSourceError.make({ message: t("chooseInstance") }),
+        ).pipe(runAppPromise);
       return desktop.cast.connect(device, source);
     },
     retry: false,
