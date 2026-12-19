@@ -66,7 +66,7 @@
     "@soulfiremc/cast-protocol": "./vendor/soulfiremc-cast-protocol-1.0.1.tgz",
     "@tanstack/match-sorter-utils": "^9.0.0",
     "@tanstack/react-form": "^1.29.0",
-    "@tanstack/react-hotkeys": "^0.38.0",
+    "@tanstack/react-hotkeys": "^1.0.0",
     "@tanstack/react-pacer": "^0.24.1",
     "@tanstack/react-query": "^5.99.0",
     "@tanstack/react-query-devtools": "5.108.8",
