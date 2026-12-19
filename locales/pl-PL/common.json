@@ -1,4 +1,14 @@
 {
+  "providerUnavailable": {
+    "editor": "",
+    "nodeTypes": "",
+    "account": "",
+    "create": "",
+    "cookies": "",
+    "about": "",
+    "theme": "",
+    "settings": ""
+  },
   "locale": "Język i region",
   "close": "Zamknij",
   "cancel": "Anuluj",

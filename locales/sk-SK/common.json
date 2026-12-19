@@ -1,4 +1,14 @@
 {
+  "providerUnavailable": {
+    "editor": "",
+    "nodeTypes": "",
+    "account": "",
+    "create": "",
+    "cookies": "",
+    "about": "",
+    "theme": "",
+    "settings": ""
+  },
   "locale": "Jazykové nastavenie",
   "close": "Zavrieť",
   "cancel": "Zrušiť",
