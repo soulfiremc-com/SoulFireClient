@@ -48,7 +48,9 @@ const fixture = Effect.gen(function* () {
     path.join(cwd, "lefthook.yml"),
   );
   yield* fs.makeDirectory(path.join(cwd, "lint"));
+  yield* fs.makeDirectory(path.join(cwd, "scripts"));
   for (const config of [
+    "scripts/check-staged-secrets.ts",
     ".oxlintrc.json",
     ".oxfmtrc.json",
     "lint/effect-native.mjs",

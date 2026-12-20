@@ -15,3 +15,39 @@ pre-commit:
     - name: knip
       glob: "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts,json,jsonc,lock,css,yml,yaml,html}"
       run: bun run knip
+    - name: whitespace
+      run: git diff --cached --check
+    - name: secrets
+      run: bun scripts/check-staged-secrets.ts
+
+pre-push:
+  commands:
+    verify-push:
+      use_stdin: true
+      run: sh .lefthook/push.sh
+
+push-checks:
+  # The pre-push wrapper overrides this default with the actual updated paths.
+  files: git ls-files
+  commands:
+    validation:
+      glob:
+        [
+          "*.ts",
+          "*.tsx",
+          "*.js",
+          "*.jsx",
+          "*.mjs",
+          "*.cjs",
+          "*.mts",
+          "*.cts",
+          "*.css",
+          "*.json",
+          "*.jsonc",
+          "bun.lock",
+          "package-lock.json",
+          "*.astro",
+          "*.vue",
+          "*.svelte",
+        ]
+      run: bun run check && bun run typecheck && bun run test

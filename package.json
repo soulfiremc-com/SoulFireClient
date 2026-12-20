@@ -127,6 +127,8 @@
     "@effect/tsgo": "0.78.0",
     "@posthog/rollup-plugin": "^1.6.2",
     "@rolldown/plugin-babel": "^0.3.0",
+    "@secretlint/core": "13.1.0",
+    "@secretlint/secretlint-rule-preset-recommend": "13.1.0",
     "@shadcn/lint": "0.2.5",
     "@storybook/addon-a11y": "^11.0.0",
     "@storybook/addon-docs": "^11.0.0",
@@ -176,13 +178,13 @@
     "postcss": "^8.5.10",
     "storybook": "^11.0.0",
     "tailwindcss": "^4.2.2",
+    "tsrs": "7.1.0-rc.3",
     "typescript": "^7.0.0",
     "vite": "^8.0.8",
     "vite-plugin-electron": "^1.0.0",
     "vite-plugin-svgr": "^5.2.0",
     "vitest": "^5.0.5",
-    "yaml": "^2.8.3",
-    "tsrs": "7.1.0-rc.3"
+    "yaml": "^2.8.3"
   },
   "build": {
     "appId": "com.soulfiremc.soulfire",
