@@ -79,7 +79,7 @@
         "@bufbuild/protoc-gen-es": "2.17.0",
         "@cloudflare/vite-plugin": "2.2.0",
         "@effect/tsgo": "0.78.0",
-        "@posthog/rollup-plugin": "^1.6.2",
+        "@posthog/rollup-plugin": "^2.0.0",
         "@rolldown/plugin-babel": "^0.3.0",
         "@secretlint/core": "13.1.0",
         "@secretlint/secretlint-rule-preset-recommend": "13.1.0",
@@ -148,7 +148,6 @@
     "electron-winstaller",
     "protobufjs",
     "electron",
-    "@posthog/cli",
     "@bufbuild/buf",
   ],
   "overrides": {
@@ -717,13 +716,27 @@
 
     "@posthog/browser-common": ["@posthog/browser-common@0.16.9", "", { "dependencies": { "@posthog/core": "^1.73.6", "@posthog/types": "^1.429.3", "dompurify": "^3.5.0", "fflate": "^0.4.8", "preact": "^10.29.3" } }, "sha512-TGN8/NRwGCA1bYBElAbJk+DLOeFSwpzK/edTfOnE8tdgH/yB+6pukHSP2OzyhzRZCEyopU756jYA/rGd1sIfXQ=="],
 
-    "@posthog/cli": ["@posthog/cli@0.18.12", "", { "dependencies": { "detect-libc": "^2.1.2" }, "bin": { "posthog-cli": "run-posthog-cli.js" } }, "sha512-/eT9riWOkBb9uwsdOxQgW3fan/T3hwT8rvwZCzPl3DAgSBEhzpP59usD0fyFS++X2967E5AQe74nrBw1rywf6A=="],
-
     "@posthog/core": ["@posthog/core@1.73.6", "", { "dependencies": { "@posthog/types": "^1.429.2" } }, "sha512-GFyJdVwoit9nQ++AAejDMfYBn8bBP3ad1rOtsIGZCFwJaAZeJ1ZF19LOALkTd1W9etytlu5UT9NvT/5gvWW9vw=="],
 
-    "@posthog/plugin-utils": ["@posthog/plugin-utils@2.0.1", "", { "dependencies": { "cross-spawn": "^7.0.6" } }, "sha512-ZiQfUcgY65EjF2vkqL4Aau6sx0aqvSWoXaGSGu9Solnmv6e6VRjQbAU0SCKbxpJxcEsCJof9vmvnrFTQIEOUAQ=="],
+    "@posthog/hog-darwin-arm64": ["@posthog/hog-darwin-arm64@1.3.4", "", { "os": "darwin", "cpu": "arm64" }, "sha512-/vgYaOHtyz9mYPE/CxltegTPYZMU+YFQWpsRhFx7dTyBmVl9RYq1Br8b2kLLmaJ+1wy0pPFPzr5wjQ2GBkFMXg=="],
 
-    "@posthog/rollup-plugin": ["@posthog/rollup-plugin@1.6.2", "", { "dependencies": { "@posthog/cli": "~0.18.11", "@posthog/plugin-utils": "^2.0.1", "magic-string": "^0.30.17" }, "peerDependencies": { "rollup": ">= 4.0.0" } }, "sha512-6aOAx34tP6M8H4+3y9ydVeM/bK06ak+UUJgEA7pQCygkdHOsPcVFI6Tnd+rV4ZWQEMQDj6ZHZy9K5X7IIWj6Tg=="],
+    "@posthog/hog-darwin-x64": ["@posthog/hog-darwin-x64@1.3.4", "", { "os": "darwin", "cpu": "x64" }, "sha512-DOFe6lxTkiFPvFVgnVSGwH90bHzCzpxhw0NE5eRFzh0CwqFmUgjX30JgrQfZJk9cjWEk5560ZhyXN0wsg+nHmA=="],
+
+    "@posthog/hog-linux-arm64": ["@posthog/hog-linux-arm64@1.3.4", "", { "os": "linux", "cpu": "arm64", "libc": "glibc" }, "sha512-aQE/tuqKA+FRVGTxbC+O/k4oboNlhp66+EfbbDnUUXyON0mMDTEyk6FAvxDN5GrseiB9YxoMCQNpN/fDUfAR7g=="],
+
+    "@posthog/hog-linux-arm64-musl": ["@posthog/hog-linux-arm64-musl@1.3.4", "", { "os": "linux", "cpu": "arm64", "libc": "musl" }, "sha512-UcXo8DYraHmXLozRf618aQ7cFdHmbMnDGZQ50uGrZoVH7y6poDhkQQ9Cy0BWPDEPFsjHsj1rVBAqCKEcoNugpw=="],
+
+    "@posthog/hog-linux-x64": ["@posthog/hog-linux-x64@1.3.4", "", { "os": "linux", "cpu": "x64", "libc": "glibc" }, "sha512-uCFsIrB3/VLWOtY2cNbLLj/TPS2gXNQxkxFstgoh2JBIS2RSCno9pS0RLftVLM/K8j+mzJrTHKWAYJdjyLzl4Q=="],
+
+    "@posthog/hog-linux-x64-musl": ["@posthog/hog-linux-x64-musl@1.3.4", "", { "os": "linux", "cpu": "x64", "libc": "musl" }, "sha512-RWE/dGPb59jd0aNdcX0S6c11JS3E5xnj+1BXQYYJ1lc63VuFIq27h5dDbTiD6ruJB4fV1DP+bp6KB3Ks9BMRTg=="],
+
+    "@posthog/hog-windows-arm64": ["@posthog/hog-windows-arm64@1.3.4", "", { "os": "win32", "cpu": "arm64" }, "sha512-f/8dPiyzNeObzDOBgXsLjJigqpC+HThCZs+yaLDsCei5m9NNFlJNqqOr4eOyl8iEcRUkbEe4tPNi1SUhhlv6nw=="],
+
+    "@posthog/hog-windows-x64": ["@posthog/hog-windows-x64@1.3.4", "", { "os": "win32", "cpu": "x64" }, "sha512-ZHUvnMybJlxU07Onp6xTVQmvBiI2zZV32V/4NtTbpdzpcNTHnk7x1EaZQLGLw3y5PiQo9kGZ2B6/FYxzjbhZFA=="],
+
+    "@posthog/plugin-utils": ["@posthog/plugin-utils@3.0.0", "", { "dependencies": { "cross-spawn": "^7.0.6", "hog": "^1.0.0" } }, "sha512-ss9BgdiAmac8C+pwCkRcgfX74M+g1iGzVm5bSjEL9xDeI7Tr1UI30kJOQelos/P3adP9mgrliEVBKc9pLt+MKg=="],
+
+    "@posthog/rollup-plugin": ["@posthog/rollup-plugin@2.0.1", "", { "dependencies": { "@posthog/plugin-utils": "^3.0.0", "magic-string": "^0.30.17" }, "peerDependencies": { "rollup": ">= 4.0.0" } }, "sha512-lwbC4jL+9sJfzthVcLYYc+8I3N1YRq5gQfd0/ccCWMTW3heSD700iZ8fKredpXKZdaL9okO9PKc5P1e8D85RlA=="],
 
     "@posthog/types": ["@posthog/types@1.429.3", "", {}, "sha512-3Zsv3DD4qnoESOfVaPBOmfvtHuQ0cfVsQaQ7kS5FkjW+mzVm3wViKwwM34LXtSXABfOX1676x33RKyKCK3UC5Q=="],
 
@@ -1862,6 +1875,8 @@
     "hermes-estree": ["hermes-estree@0.25.1", "", {}, "sha512-0wUoCcLp+5Ev5pDW2OriHC2MJCbwLwuRx+gAqMTOkGKJJiBCLjtrvy4PWUGn6MIVefecRpzoOZ/UV6iGdOr+Cw=="],
 
     "hermes-parser": ["hermes-parser@0.25.1", "", { "dependencies": { "hermes-estree": "0.25.1" } }, "sha512-6pEjquH3rqaI6cYAXYPcz9MS4rY6R4ngRgrgfDshRptUZIc3lw0MCIJIGDj9++mfySOuPTHB4nrSW99BCvOPIA=="],
+
+    "hog": ["hog@1.3.4", "", { "optionalDependencies": { "@posthog/hog-darwin-arm64": "1.3.4", "@posthog/hog-darwin-x64": "1.3.4", "@posthog/hog-linux-arm64": "1.3.4", "@posthog/hog-linux-arm64-musl": "1.3.4", "@posthog/hog-linux-x64": "1.3.4", "@posthog/hog-linux-x64-musl": "1.3.4", "@posthog/hog-windows-arm64": "1.3.4", "@posthog/hog-windows-x64": "1.3.4" }, "bin": { "hog": "bin/hog.cjs" } }, "sha512-42TGZpfgrYcLgh15lDHsu3JLLMGNHOA8I9zn9Ju9JJpUn2upy/tqmZ/lR9LMisvTSdkQxf/kOjRVRvrz302Tbw=="],
 
     "hono": ["hono@4.12.18", "", {}, "sha512-RWzP96k/yv0PQfyXnWjs6zot20TqfpfsNXhOnev8d1InAxubW93L11/oNUc3tQqn2G0bSdAOBpX+2uDFHV7kdQ=="],
 
