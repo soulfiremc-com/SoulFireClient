@@ -33,6 +33,7 @@ export interface LocalServerStartProperties extends LocalServerStartContext {
   stage?: LauncherStartupStage;
   failure_kind?: LauncherFailureKind;
   exit_code?: number;
+  http_status?: number;
 }
 
 type Diagnostics = Pick<
@@ -136,7 +137,11 @@ export function createLocalServerStartTracker({
         ).pipe(
           Effect.flatMap((latest) =>
             Effect.sync(() => {
+              const status = /Download failed \(HTTP ([45]\d{2})\)/u.exec(
+                latest?.error ?? "",
+              )?.[1];
               capture("local_server_start_failed", {
+                ...(status ? { http_status: Number(status) } : {}),
                 ...properties,
                 ...timing(latest),
                 stage: getLauncherStartupStage(latest),

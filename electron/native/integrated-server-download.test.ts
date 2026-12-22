@@ -106,3 +106,98 @@ effectTest(
     }),
   { layer: NodeHttpServer.layerTest },
 );
+
+effectTest(
+  "resumes a truncated download with a matching validator",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const dest = yield* tempDestination;
+      let attempts = 0;
+      const download = ((_url, init) => {
+        attempts++;
+        if (attempts === 1)
+          return Promise.resolve(
+            new Response("abc", {
+              headers: { "content-length": "6", etag: '"v1"' },
+            }),
+          );
+        const headers = new Headers(init?.headers);
+        assert.equal(headers.get("range"), "bytes=3-");
+        assert.equal(headers.get("if-range"), '"v1"');
+        return Promise.resolve(
+          new Response("def", {
+            status: 206,
+            headers: { "content-range": "bytes 3-5/6", etag: '"v1"' },
+          }),
+        );
+      }) as typeof fetch;
+      yield* downloadToFileEffect(
+        "https://example.com/archive",
+        dest,
+        neverAborted,
+        () => {},
+        download,
+      );
+      const contents = yield* fs.readFileString(dest);
+      assert.equal(contents, "abcdef");
+      assert.equal(attempts, 2);
+    }),
+  { layer: NodeHttpServer.layerTest },
+);
+
+effectTest(
+  "restarts instead of appending when the asset changes",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const dest = yield* tempDestination;
+      let attempts = 0;
+      const download = (() => {
+        attempts++;
+        return Promise.resolve(
+          attempts === 1
+            ? new Response("old", {
+                headers: { "content-length": "9", etag: '"old"' },
+              })
+            : new Response("replacement"),
+        );
+      }) as typeof fetch;
+      yield* downloadToFileEffect(
+        "https://example.com/archive",
+        dest,
+        neverAborted,
+        () => {},
+        download,
+      );
+      const contents = yield* fs.readFileString(dest);
+      assert.equal(contents, "replacement");
+      assert.equal(attempts, 2);
+    }),
+  { layer: NodeHttpServer.layerTest },
+);
+
+effectTest(
+  "does not retry a missing release",
+  () =>
+    Effect.gen(function* () {
+      const dest = yield* tempDestination;
+      let attempts = 0;
+      const download = (() => {
+        attempts++;
+        return Promise.resolve(new Response(null, { status: 404 }));
+      }) as typeof fetch;
+      const exit = yield* Effect.exit(
+        downloadToFileEffect(
+          "https://example.com/archive",
+          dest,
+          neverAborted,
+          () => {},
+          download,
+        ),
+      );
+      assert.ok(Exit.isFailure(exit));
+      assert.equal(attempts, 1);
+    }),
+  { layer: NodeHttpServer.layerTest },
+);

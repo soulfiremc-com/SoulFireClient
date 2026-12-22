@@ -12,6 +12,7 @@ import {
   Path,
   type PlatformError,
   Schema,
+  Schedule,
   Stream,
 } from "effect";
 import { Mac, SecureRandom } from "effect/crypto";
@@ -85,6 +86,11 @@ function fetchMetadata<S extends Schema.Decoder<unknown>>(
 ) {
   return HttpClient.get(url, headers ? { headers } : undefined).pipe(
     Effect.flatMap(HttpClientResponse.filterStatusOk),
+    Effect.retry({
+      times: 2,
+      schedule: Schedule.exponential("500 millis"),
+      while: HttpClient.isTransientError,
+    }),
     Effect.mapError(() =>
       IntegratedServerError.make({ message: errorMessage }),
     ),

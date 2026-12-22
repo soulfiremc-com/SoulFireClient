@@ -43,6 +43,8 @@ test("recognizes actionable startup failures", () => {
     ["java.lang.OutOfMemoryError: Java heap space", "out-of-memory"],
     ["Unrecognized VM option 'UseFoo'", "java"],
     ["Error: Invalid or corrupt jarfile /a.jar", "custom-jar"],
+    ["Download failed: ENOSPC", "storage"],
+    ["EACCES opening the server file", "storage"],
     ["Download failed: ETIMEDOUT", "download"],
   ] as const;
   for (const [message, kind] of cases) {

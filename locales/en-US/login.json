@@ -147,9 +147,14 @@
         "title": "The custom server jar did not run",
         "description": "Open the startup settings and select the official server, or import the jar again."
       },
+      "storage": {
+        "title": "SoulFire could not write the server files",
+        "description": "Check free disk space and write permissions for the SoulFire data folder, then retry."
+      },
       "download": {
+        "manual": "Open official server releases",
         "title": "SoulFire could not download a required file",
-        "description": "Check your internet connection and try again."
+        "description": "Check your connection and retry. If the server JAR download keeps failing, download the matching release, verify its checksum and import it under Server jar. Java still needs to download separately."
       },
       "unknown": {
         "title": "The server stopped before it was ready",

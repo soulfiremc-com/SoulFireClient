@@ -116,7 +116,13 @@ effectTest(
     Effect.gen(function* () {
       const { tracker, events } = setup();
       tracker.begin("manual", context);
-      yield* Fiber.join(tracker.fail(diagnostics({ error: "fetch failed" })));
+      yield* Fiber.join(
+        tracker.fail(
+          diagnostics({
+            error: "Download failed (HTTP 503) for https://example.com/private",
+          }),
+        ),
+      );
       tracker.begin("retry", context);
       yield* Fiber.join(tracker.fail(diagnostics()));
       tracker.begin("retry", context);
@@ -134,6 +140,8 @@ effectTest(
         ["auto", 1],
       ]);
       expect(events[1]?.[1].failure_kind).toBe("download");
+      expect(events[1]?.[1].http_status).toBe(503);
+      expect(stringifyJson(events)).not.toContain("private");
       expect(events[1]?.[1].stage).toBe("prepare");
     }),
 );

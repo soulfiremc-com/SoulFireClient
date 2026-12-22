@@ -5,6 +5,7 @@ import {
   TriangleAlertIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { ExternalLink } from "@/components/external-link.tsx";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert.tsx";
 import type {
   LauncherFailureKind,
@@ -79,6 +80,14 @@ export function StartupFailureNotice({
       <AlertTitle>{t(`integrated.failure.${failure}.title`)}</AlertTitle>
       <AlertDescription>
         {t(`integrated.failure.${failure}.description`)}
+        {failure === "download" && (
+          <ExternalLink
+            href="https://github.com/soulfiremc-com/SoulFire/releases"
+            className="underline"
+          >
+            {t("integrated.failure.download.manual")}
+          </ExternalLink>
+        )}
       </AlertDescription>
     </Alert>
   );

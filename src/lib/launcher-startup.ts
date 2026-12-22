@@ -6,6 +6,7 @@ export type LauncherFailureKind =
   | "port-in-use"
   | "out-of-memory"
   | "java"
+  | "storage"
   | "download"
   | "custom-jar"
   | "unknown";
@@ -38,6 +39,10 @@ const FAILURE_PATTERNS: readonly (readonly [LauncherFailureKind, RegExp])[] = [
   [
     "java",
     /unrecognized vm option|could not create the java virtual machine|unsupportedclassversion|java (runtime|executable).*(not found|missing)/iu,
+  ],
+  [
+    "storage",
+    /enospc|edquot|eacces|erofs|permission denied|no space left on device/iu,
   ],
   [
     "download",
