@@ -8,8 +8,8 @@ set -x
 pkg update -y && pkg upgrade -y
 pkg install -y x11-repo
 
-# Install OpenJDK 21
-pkg install -y openjdk-21
+# Install the server runtime and POV video encoder
+pkg install -y openjdk-25 ffmpeg
 
 # Create soulfire dir and set as pwd
 mkdir -p ~/soulfire
