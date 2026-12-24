@@ -125,7 +125,7 @@
     "@bufbuild/protoc-gen-es": "2.17.0",
     "@cloudflare/vite-plugin": "2.2.3",
     "@effect/tsgo": "0.78.0",
-    "@posthog/rollup-plugin": "^1.6.2",
+    "@posthog/rollup-plugin": "^2.0.0",
     "@rolldown/plugin-babel": "^0.3.0",
     "@secretlint/core": "13.1.0",
     "@secretlint/secretlint-rule-preset-recommend": "13.1.0",
