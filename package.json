@@ -127,7 +127,7 @@
     "@effect/tsgo": "0.78.0",
     "@posthog/rollup-plugin": "^1.6.2",
     "@rolldown/plugin-babel": "^0.3.0",
-    "@secretlint/core": "13.1.0",
+    "@secretlint/core": "15.2.0",
     "@secretlint/secretlint-rule-preset-recommend": "13.1.0",
     "@shadcn/lint": "0.2.5",
     "@storybook/addon-a11y": "^11.0.0",
