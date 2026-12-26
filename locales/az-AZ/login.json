@@ -145,7 +145,12 @@
         "title": "",
         "description": ""
       },
+      "storage": {
+        "title": "",
+        "description": ""
+      },
       "download": {
+        "manual": "",
         "title": "",
         "description": ""
       },
