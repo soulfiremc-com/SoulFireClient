@@ -92,9 +92,10 @@ export type AnalyticsEvents = Record<
     script_resumed: NoProperties;
     outbound_link_clicked: OutboundLinkClickedProperties;
     welcome_viewed: NoProperties;
+    welcome_server_switched: NoProperties;
     welcome_step_completed: { step: WelcomeStep; goal: WelcomeGoal };
     welcome_skipped: {
-      step: WelcomeStep | "server_failed";
+      step: WelcomeStep;
       server_ready: boolean;
     };
     welcome_completed: {

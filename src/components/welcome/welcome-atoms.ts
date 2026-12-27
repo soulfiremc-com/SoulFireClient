@@ -1,5 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { Console, Effect } from "effect";
+import { toast } from "sonner";
+import i18n from "@/lib/i18n";
 import { Atom } from "effect/reactivity";
 import {
   integratedStartup,
@@ -34,8 +36,8 @@ export const welcomeSetupAtom = appRuntime
   .pipe(Atom.keepAlive);
 
 /**
- * Stops the local server startup before the user leaves the welcome page. A
- * failed stop is logged, and `onStopped` still runs.
+ * Stops the local server startup before the user leaves the welcome page. Keep
+ * the plan on screen if the previous server cannot stop.
  */
 export const stopWelcomeStartupAtom = Atom.fn(
   ({
@@ -53,7 +55,11 @@ export const stopWelcomeStartupAtom = Atom.fn(
           );
         }),
       ),
-      Effect.catchTag("ExternalCallError", (error) => Console.error(error)),
       Effect.andThen(Effect.sync(onStopped)),
+      Effect.catchTag("ExternalCallError", () =>
+        Effect.sync(() => {
+          toast.error(i18n.t("login:integrated.cancelError"));
+        }),
+      ),
     ),
 ).pipe(Atom.keepAlive);

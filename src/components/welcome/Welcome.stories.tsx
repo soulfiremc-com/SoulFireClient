@@ -125,7 +125,18 @@ export const ServerReady: Story = {
 };
 
 export const ServerFailed: Story = {
-  args: { server: { status: "failed", failure: "download" } },
+  args: {
+    server: {
+      status: "failed",
+      failure: {
+        kind: "download",
+        operation: "runtime",
+        stage: "prepare",
+        retryable: true,
+        canResume: true,
+      },
+    },
+  },
   play: storyPlay(function* ({ args, canvasElement }) {
     const canvas = within(canvasElement);
     yield* perform(() =>
@@ -134,9 +145,26 @@ export const ServerFailed: Story = {
       ),
     );
     yield* perform(() =>
-      userEvent.click(canvas.getByRole("button", { name: "Try again" })),
+      userEvent.click(canvas.getByRole("button", { name: "Resume download" })),
     );
-    yield* perform(() => expect(args.onRetryServer).toHaveBeenCalled());
+    yield* perform(() => expect(args.onRetryServer).toHaveBeenCalledTimes(1));
+    yield* perform(() =>
+      expect(canvas.getByRole("alert")).toHaveTextContent("Prepare Java"),
+    );
+    yield* perform(() =>
+      expect(
+        canvas.queryByRole("link", { name: "Open official server releases" }),
+      ).toBeNull(),
+    );
+    yield* perform(() =>
+      userEvent.click(
+        canvas.getByRole("button", { name: "Use another SoulFire server" }),
+      ),
+    );
+    yield* perform(() =>
+      expect(args.onUseOtherServer).toHaveBeenCalledTimes(1),
+    );
+    yield* perform(() => expect(args.onSkip).not.toHaveBeenCalled());
   }),
 };
 

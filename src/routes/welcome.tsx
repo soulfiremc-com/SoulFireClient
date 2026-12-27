@@ -9,16 +9,14 @@ import { pollingInterval } from "@/lib/polling-interval";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { IntegratedServerProcessOutput } from "@/components/IntegratedServerDiagnostics.tsx";
+import { ProcessDetails } from "@/components/launcher/startup-status.tsx";
 import { CircuitBackground } from "@/components/launcher/circuit-background.tsx";
 import {
   integratedStartup,
+  trackedStartup,
   localServerStartTracker,
 } from "@/components/launcher/integrated-startup.ts";
-import {
-  AUTO_START_KEY,
-  getLocalServerStartContext,
-} from "@/components/launcher/integrated-settings.ts";
+import { AUTO_START_KEY } from "@/components/launcher/integrated-settings.ts";
 import { startIntegratedStartupAtom } from "@/components/launcher/integrated-atoms.ts";
 import { LauncherFooter } from "@/components/launcher/launcher-footer.tsx";
 import {
@@ -32,7 +30,6 @@ import {
 } from "@/components/welcome/welcome-flow.tsx";
 import { useDelayedCall } from "@/hooks/use-delayed-call.ts";
 import {
-  fetchIntegratedDiagnostics,
   readCachedIntegratedDiagnostics,
   useIntegratedDiagnostics,
 } from "@/hooks/use-integrated-diagnostics.ts";
@@ -44,7 +41,7 @@ import { nowMillis } from "@/lib/clock.ts";
 import { isDesktopApp } from "@/lib/desktop.ts";
 import i18n from "@/lib/i18n";
 import {
-  diagnoseLauncherFailure,
+  type LauncherFailure,
   getLauncherStartupStage,
 } from "@/lib/launcher-startup.ts";
 import type { LocalServerStartTrigger } from "@/lib/local-server-analytics.ts";
@@ -99,7 +96,7 @@ function WelcomePage() {
   const queryClient = useQueryClient();
   const { data: diagnostics } = useIntegratedDiagnostics();
   const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<LauncherFailure | null>(null);
   const [finish, setFinish] = useState<WelcomeFinishState>({ status: "idle" });
   const queuedPlan = useRef<WelcomePlan | null>(null);
   const progress = useRef<WelcomeSetupProgress>(EMPTY_WELCOME_PROGRESS);
@@ -119,36 +116,27 @@ function WelcomePage() {
   const startStartup = useAtomSet(startIntegratedStartupAtom);
   const launch = useCallback(
     (trigger: LocalServerStartTrigger) => {
-      if (!localServerStartTracker.running) {
-        localServerStartTracker.begin(
-          trigger,
-          getLocalServerStartContext(localStorage),
-        );
-      }
-      setFailed(false);
+      setFailure(null);
       startStartup({
         startup: integratedStartup,
-        callbacks: {
-          onReady: (credentials) => {
-            localServerStartTracker.succeed(
-              readCachedIntegratedDiagnostics(queryClient),
-            );
-            // Signs in without leaving the page. Setup uses this session.
-            setAuthentication(
-              "integrated",
-              credentials.address.trim(),
-              credentials.token.trim(),
-            );
-            setReady(true);
-            return Promise.resolve();
+        callbacks: trackedStartup(
+          localServerStartTracker,
+          trigger,
+          queryClient,
+          {
+            onReady: (credentials) => {
+              // Signs in without leaving the page. Setup uses this session.
+              setAuthentication(
+                "integrated",
+                credentials.address.trim(),
+                credentials.token.trim(),
+              );
+              setReady(true);
+              return Promise.resolve();
+            },
+            onError: setFailure,
           },
-          onError: () => {
-            setFailed(true);
-            localServerStartTracker.fail(
-              fetchIntegratedDiagnostics(queryClient),
-            );
-          },
-        },
+        ),
       });
     },
     [queryClient, startStartup],
@@ -348,24 +336,40 @@ function WelcomePage() {
         }
       : finish;
 
-  const server: WelcomeServerState = failed
-    ? { status: "failed", failure: diagnoseLauncherFailure(diagnostics) }
+  const server: WelcomeServerState = failure
+    ? { status: "failed", failure }
     : ready
       ? { status: "ready" }
-      : { status: "starting", stage: getLauncherStartupStage(diagnostics) };
+      : {
+          status: "starting",
+          stage: getLauncherStartupStage(diagnostics),
+          operation: diagnostics?.operation,
+        };
 
   const stopStartup = useAtomSet(stopWelcomeStartupAtom);
   const leave = (step: WelcomeStep | "server_failed") => {
-    markWelcomeCompleted(localStorage, "skipped");
-    captureEvent("welcome_skipped", { step, server_ready: ready });
+    const switchServer = step === "server_failed";
+    const finishLeaving = () => {
+      markWelcomeCompleted(localStorage, switchServer ? "switched" : "skipped");
+      if (switchServer) captureEvent("welcome_server_switched");
+      else captureEvent("welcome_skipped", { step, server_ready: ready });
+    };
     if (ready) {
+      finishLeaving();
       void navigate({ to: "/user", reloadDocument: true });
       return;
     }
     stopStartup({
       queryClient,
       onStopped: () => {
-        void navigate({ to: "/", search: { configure: "true" } });
+        finishLeaving();
+        void navigate({
+          to: "/",
+          search: {
+            configure: "true",
+            ...(switchServer && { connection: "existing" as const }),
+          },
+        });
       },
     });
   };
@@ -388,7 +392,7 @@ function WelcomePage() {
           <WelcomeFlow
             server={server}
             finish={shownFinish}
-            serverOutput={<IntegratedServerProcessOutput />}
+            serverOutput={<ProcessDetails />}
             onStepComplete={(step, goal) => {
               captureEvent("welcome_step_completed", { step, goal });
             }}

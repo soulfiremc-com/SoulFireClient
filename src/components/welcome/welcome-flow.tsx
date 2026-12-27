@@ -1,3 +1,4 @@
+import { IntegratedConfigureMenu } from "@/components/launcher/integrated-configure-menu.tsx";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -9,13 +10,12 @@ import {
   LoaderCircleIcon,
   type LucideIcon,
   PlayIcon,
-  RotateCcwIcon,
   ServerIcon,
 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  StartupFailureNotice,
+  StartupRecovery,
   StartupProgress,
 } from "@/components/launcher/startup-status.tsx";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert.tsx";
@@ -33,7 +33,7 @@ import { Input } from "@/components/ui/input.tsx";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group.tsx";
 import type { BotFailureKind } from "@/lib/bot-fleet.ts";
 import type {
-  LauncherFailureKind,
+  LauncherFailure,
   LauncherStartupStage,
 } from "@/lib/launcher-startup.ts";
 import {
@@ -52,9 +52,13 @@ import {
 import type { WelcomeSetupStage } from "@/lib/welcome-setup.ts";
 
 export type WelcomeServerState =
-  | { status: "starting"; stage: LauncherStartupStage }
+  | {
+      status: "starting";
+      stage: LauncherStartupStage;
+      operation?: LauncherFailure["operation"] | undefined;
+    }
   | { status: "ready" }
-  | { status: "failed"; failure: LauncherFailureKind };
+  | { status: "failed"; failure: LauncherFailure };
 
 export type WelcomeFinishState =
   | { status: "idle" }
@@ -574,6 +578,7 @@ function ServerRail({
   onSkip: () => void;
 }) {
   const { t } = useTranslation("login");
+  const [configuring, setConfiguring] = useState(false);
   return (
     <aside
       aria-labelledby="welcome-server-title"
@@ -601,7 +606,7 @@ function ServerRail({
       </div>
       <div aria-live="polite">
         {server.status === "starting" && (
-          <StartupProgress stage={server.stage} />
+          <StartupProgress stage={server.stage} operation={server.operation} />
         )}
         {server.status === "ready" && (
           <p className="flex items-center gap-2 text-sm">
@@ -615,16 +620,26 @@ function ServerRail({
       </div>
       {server.status === "failed" && (
         <div className="flex flex-col gap-3">
-          <StartupFailureNotice failure={server.failure} />
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={onRetry}>
-              <RotateCcwIcon data-icon="inline-start" />
-              {t("integrated.retry")}
-            </Button>
-            <Button size="sm" variant="outline" onClick={onUseOtherServer}>
-              {t("integrated.useExisting")}
-            </Button>
-          </div>
+          {configuring ? (
+            <IntegratedConfigureMenu
+              onBack={() => {
+                setConfiguring(false);
+              }}
+              onStart={() => {
+                setConfiguring(false);
+                onRetry();
+              }}
+            />
+          ) : (
+            <StartupRecovery
+              failure={server.failure}
+              onRetry={onRetry}
+              onConfigure={() => {
+                setConfiguring(true);
+              }}
+              onUseOtherServer={onUseOtherServer}
+            />
+          )}
           {output}
         </div>
       )}

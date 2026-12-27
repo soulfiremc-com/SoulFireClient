@@ -1,18 +1,12 @@
 import {
   ArrowLeftIcon,
-  BoxIcon,
-  ChevronRightIcon,
   LoaderCircleIcon,
-  PlayIcon,
   RotateCcwIcon,
-  ServerIcon,
-  SlidersHorizontalIcon,
   XIcon,
 } from "lucide-react";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { IntegratedServerProcessOutput } from "@/components/IntegratedServerDiagnostics";
 import {
   cancelIntegratedStartupAtom,
   startIntegratedStartupAtom,
@@ -21,7 +15,8 @@ import {
 import { IntegratedConfigureMenu } from "@/components/launcher/integrated-configure-menu.tsx";
 import type { LoginType } from "@/components/launcher/launcher-types.ts";
 import {
-  StartupFailureNotice,
+  ProcessDetails,
+  StartupRecovery,
   StartupProgress,
 } from "@/components/launcher/startup-status.tsx";
 import {
@@ -44,22 +39,17 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card.tsx";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible.tsx";
+
 import { useQueryClient } from "@tanstack/react-query";
-import { getLocalServerStartContext } from "@/components/launcher/integrated-settings.ts";
+import { trackedStartup } from "@/components/launcher/integrated-startup.ts";
 import {
-  fetchIntegratedDiagnostics,
   readCachedIntegratedDiagnostics,
   useIntegratedDiagnostics,
 } from "@/hooks/use-integrated-diagnostics.ts";
 import type { DesktopIntegratedServerCredentials } from "@/lib/desktop-api.ts";
 import type { IntegratedStartup } from "@/lib/integrated-startup.ts";
 import {
-  diagnoseLauncherFailure,
+  type LauncherFailure,
   getLauncherStartupStage,
 } from "@/lib/launcher-startup.ts";
 import type {
@@ -69,7 +59,7 @@ import type {
 
 import { Number as Num } from "effect";
 
-type IntegratedState = "configure" | "loading" | "error";
+type IntegratedState = "configure" | "loading" | LauncherFailure;
 
 export function IntegratedMenu({
   autoStart,
@@ -100,24 +90,15 @@ export function IntegratedMenu({
   // call it.
   const launch = useCallback(
     (trigger: LocalServerStartTrigger) => {
-      // A start while one runs does nothing, so it is not a new attempt.
-      if (!tracker.running) {
-        tracker.begin(trigger, getLocalServerStartContext(localStorage));
-      }
       startIntegrated({
         startup,
-        callbacks: {
-          onReady: (credentials) => {
-            tracker.succeed(readCachedIntegratedDiagnostics(queryClient));
-            return onReady(credentials);
-          },
-          onError: () => {
+        callbacks: trackedStartup(tracker, trigger, queryClient, {
+          onReady,
+          onError: (failure) => {
             setFailedAttempts(Num.increment);
-            setIntegratedState("error");
-            // Read the newest output, so the failure category sees the crash.
-            tracker.fail(fetchIntegratedDiagnostics(queryClient));
+            setIntegratedState(failure);
           },
-        },
+        }),
       });
     },
     [onReady, queryClient, startup, startIntegrated, tracker],
@@ -172,9 +153,10 @@ export function IntegratedMenu({
         />
       );
     }
-    case "error": {
+    default: {
       return (
         <IntegratedErrorMenu
+          failure={integratedState}
           failedAttempts={failedAttempts}
           setLoginType={setLoginType}
           onConfigure={() => {
@@ -187,38 +169,7 @@ export function IntegratedMenu({
         />
       );
     }
-    default: {
-      return integratedState satisfies never;
-    }
   }
-}
-
-function ProcessDetails({ defaultOpen }: { defaultOpen?: boolean }) {
-  const { t } = useTranslation("login");
-  return (
-    <Collapsible defaultOpen={defaultOpen}>
-      <CollapsibleTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="group/details w-fit"
-          />
-        }
-      >
-        <BoxIcon data-icon="inline-start" />
-        {t("integrated.details")}
-        <ChevronRightIcon
-          data-icon="inline-end"
-          className="group-data-panel-open/details:rotate-90"
-        />
-      </CollapsibleTrigger>
-      <CollapsibleContent className="mt-3">
-        <IntegratedServerProcessOutput />
-      </CollapsibleContent>
-    </Collapsible>
-  );
 }
 
 function IntegratedLoadingMenu({
@@ -242,7 +193,10 @@ function IntegratedLoadingMenu({
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div aria-live="polite">
-          <StartupProgress stage={getLauncherStartupStage(data)} />
+          <StartupProgress
+            stage={getLauncherStartupStage(data)}
+            operation={data?.operation}
+          />
         </div>
         <ProcessDetails />
       </CardContent>
@@ -257,11 +211,13 @@ function IntegratedLoadingMenu({
 }
 
 function IntegratedErrorMenu({
+  failure,
   failedAttempts,
   setLoginType,
   onConfigure,
   onRetry,
 }: {
+  failure: LauncherFailure;
   failedAttempts: number;
   setLoginType: (type: LoginType) => void;
   onConfigure: () => void;
@@ -271,8 +227,6 @@ function IntegratedErrorMenu({
   const resetData = useAtomSet(resetIntegratedDataAtom);
   const resetting = useAtomValue(resetIntegratedDataAtom).waiting;
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
-  const { data } = useIntegratedDiagnostics();
-  const failure = diagnoseLauncherFailure(data);
 
   return (
     <Card>
@@ -285,28 +239,17 @@ function IntegratedErrorMenu({
         )}
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <StartupFailureNotice key={failedAttempts} failure={failure} />
-        <div className="flex flex-wrap gap-2">
-          <Button disabled={resetting} onClick={onRetry}>
-            <PlayIcon data-icon="inline-start" />
-            {t("integrated.retry")}
-          </Button>
-          <Button variant="outline" disabled={resetting} onClick={onConfigure}>
-            <SlidersHorizontalIcon data-icon="inline-start" />
-            {t("integrated.changeSettings")}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={resetting}
-            onClick={() => {
-              setLoginType("DEDICATED");
-            }}
-          >
-            <ServerIcon data-icon="inline-start" />
-            {t("integrated.useExisting")}
-          </Button>
-        </div>
-        <ProcessDetails defaultOpen />
+        <StartupRecovery
+          key={failedAttempts}
+          failure={failure}
+          disabled={resetting}
+          onRetry={onRetry}
+          onConfigure={onConfigure}
+          onUseOtherServer={() => {
+            setLoginType("DEDICATED");
+          }}
+        />
+        <ProcessDetails />
       </CardContent>
       <CardFooter className="flex flex-wrap justify-between gap-2">
         <Button

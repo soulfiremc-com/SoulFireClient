@@ -19,6 +19,8 @@ export interface LauncherSearch {
   configure?: "true";
   /** Starts the saved local server without asking. */
   startLocal?: "true";
+  /** Open the server address form after an explicit switch from welcome. */
+  connection?: "existing";
 }
 
 /**
@@ -34,5 +36,7 @@ export function parseLauncherSearch(
     ...(isRedirectPath(redirect) && { redirect }),
     ...(isTrue(configure) && { configure }),
     ...(isTrue(startLocal) && { startLocal }),
+    ...(isTrue(configure) &&
+      search["connection"] === "existing" && { connection: "existing" }),
   };
 }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   diagnoseLauncherFailure,
+  launcherFailure,
   getLauncherStartupStage,
 } from "./launcher-startup.ts";
 
@@ -68,4 +69,100 @@ test("does not guess a fix for unrecognized output", () => {
     "unknown",
   );
   assert.equal(diagnoseLauncherFailure(undefined), "unknown");
+});
+
+test("a cache hit, successful download or interrupted transfer from earlier cannot explain a Java exit", () => {
+  for (const activity of [
+    "SoulFire already downloaded and verified",
+    "Fetching SoulFire checksum metadata...",
+    "Download failed: ETIMEDOUT",
+  ]) {
+    const failure = launcherFailure("run", "Java exited with code 1", {
+      startedAt: 100,
+      processStartedAt: 200,
+      status: "failed",
+      error: null,
+      logs: [log(activity)],
+      exitCode: 1,
+    });
+    assert.deepEqual(failure, {
+      kind: "unknown",
+      operation: "launch",
+      retryable: true,
+      stage: "start",
+      exitCode: 1,
+      prepareMs: 100,
+    });
+  }
+  assert.equal(
+    diagnoseLauncherFailure({
+      error: "Java exited with code 1",
+      logs: [log("SoulFire already downloaded and verified")],
+    }),
+    "unknown",
+  );
+});
+
+test("the failing operation takes precedence over earlier log entries", () => {
+  assert.equal(
+    launcherFailure("run", "Download failed: EACCES", {
+      status: "failed",
+      error: null,
+      logs: [log("address already in use")],
+      operation: "runtime",
+      startedAt: 0,
+      processStartedAt: null,
+      exitCode: null,
+    }).kind,
+    "storage",
+  );
+  assert.equal(
+    launcherFailure("run", "JVM checksum verification failed").kind,
+    "download",
+  );
+  assert.equal(
+    launcherFailure("run", "Download failed: ETIMEDOUT").kind,
+    "download",
+  );
+  assert.equal(
+    launcherFailure("run", "No custom server jar is selected").retryable,
+    false,
+  );
+  assert.equal(
+    launcherFailure("run", "Failed to read launcher settings").operation,
+    "settings",
+  );
+  assert.equal(
+    launcherFailure("run", "Software rendering requires SoulFire server 2.11")
+      .kind,
+    "settings",
+  );
+  assert.equal(launcherFailure("sign-in", "network error").kind, "sign-in");
+});
+
+test("resume requires a saved partial and the official server must actually exist", () => {
+  const snapshot = {
+    status: "failed",
+    error: null,
+    startedAt: 1,
+    processStartedAt: null,
+    operation: "runtime",
+    exitCode: null,
+    logs: [],
+  } as const;
+  const interrupted = launcherFailure("run", "connection closed", {
+    ...snapshot,
+    logs: [],
+    canResume: true,
+  });
+  assert.equal(interrupted.canResume, true);
+  assert.equal(interrupted.operation, "runtime");
+  assert.equal(interrupted.kind, "download");
+  assert.equal(launcherFailure("run", "Incomplete download").kind, "download");
+  const missing = launcherFailure(
+    "run",
+    "Download failed (HTTP 404) for a private URL",
+  );
+  assert.equal(missing.retryable, false);
+  assert.equal(missing.canResume, undefined);
 });

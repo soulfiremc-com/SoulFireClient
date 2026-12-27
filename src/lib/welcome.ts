@@ -93,7 +93,7 @@ export function shouldShowWelcome(input: {
 
 export function markWelcomeCompleted(
   storage: Pick<Storage, "setItem">,
-  outcome: "finished" | "skipped",
+  outcome: "finished" | "skipped" | "switched",
 ): void {
   // shouldShowWelcome treats unreadable storage as completed.
   Option.liftThrowable(() => {

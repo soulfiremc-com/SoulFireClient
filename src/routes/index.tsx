@@ -85,7 +85,11 @@ function Index() {
       getIntegratedJarSource(localStorage) !== null,
   );
   const [loginType, setLoginType] = useState<LoginType>(
-    autoStartIntegratedServer ? "INTEGRATED" : null,
+    autoStartIntegratedServer
+      ? "INTEGRATED"
+      : searchParams.connection === "existing"
+        ? "DEDICATED"
+        : null,
   );
   const [authFlowData, setAuthFlowData] = useState<AuthFlowData | null>(null);
 

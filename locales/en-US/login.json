@@ -50,6 +50,22 @@
       "error": "The local SoulFire server did not start"
     },
     "retry": "Try again",
+    "resume": "Resume download",
+    "preparing": {
+      "runtime": "Checking the Java runtime and downloading it if needed.",
+      "server": "Checking the server files and downloading them if needed."
+    },
+    "operation": {
+      "stop": "Step 1 of 3 · Stop the previous server",
+      "settings": "Step 1 of 3 · Check startup settings",
+      "runtime": "Step 1 of 3 · Prepare Java",
+      "server": "Step 1 of 3 · Prepare the server files",
+      "prepare": "Step 1 of 3 · Prepare files",
+      "launch": "Step 2 of 3 · Start the server",
+      "sign-in": "Step 3 of 3 · Sign in"
+    },
+    "diagnosticCode": "Support code {{code}}",
+    "runtimeDownload": "Check your connection and try the Java download again. The server needs Java before it can start.",
     "failedAttempts_one": "Startup failed {{count}} time in a row.",
     "failedAttempts_other": "Startup failed {{count}} times in a row.",
     "reset": {
@@ -148,17 +164,25 @@
         "description": "Open the startup settings and select the official server, or import the jar again."
       },
       "storage": {
-        "title": "SoulFire could not write the server files",
-        "description": "Check free disk space and write permissions for the SoulFire data folder, then retry."
+        "title": "SoulFire could not access local files",
+        "description": "Check free disk space and read and write permissions for SoulFire, then try again."
       },
       "download": {
         "manual": "Open official server releases",
         "title": "SoulFire could not download a required file",
         "description": "Check your connection and retry. If the server JAR download keeps failing, download the matching release, verify its checksum and import it under Server jar. Java still needs to download separately."
       },
+      "settings": {
+        "title": "The server version does not support software rendering",
+        "description": "Turn off software rendering in startup settings or select a compatible server."
+      },
+      "sign-in": {
+        "title": "The server started, but sign-in failed",
+        "description": "Check that the app can save settings on this computer, then try again."
+      },
       "unknown": {
         "title": "The server stopped before it was ready",
-        "description": "Try again. If it keeps failing, the server output below shows the cause, and you can copy it for support."
+        "description": "Try again. If this keeps happening, check the server output for details or share the support code."
       }
     }
   },

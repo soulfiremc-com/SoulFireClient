@@ -51,16 +51,3 @@ export function readCachedIntegratedDiagnostics(queryClient: QueryClient) {
     integratedDiagnosticsQueryOptions.queryKey,
   );
 }
-
-/** Reads the newest output, so a failure category sees the final crash. */
-export function fetchIntegratedDiagnostics(queryClient: QueryClient) {
-  return runAppPromise(
-    externalCall(() =>
-      queryClient.fetchQuery(integratedDiagnosticsQueryOptions),
-    ).pipe(
-      Effect.catch(() =>
-        Effect.sync(() => readCachedIntegratedDiagnostics(queryClient)),
-      ),
-    ),
-  );
-}

@@ -1,9 +1,21 @@
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
 import { externalCall, ExternalCallError } from "@/lib/external-call.ts";
-import { getIntegratedRunOptions } from "@/components/launcher/integrated-settings.ts";
+import {
+  getIntegratedRunOptions,
+  getLocalServerStartContext,
+} from "@/components/launcher/integrated-settings.ts";
 import { desktop } from "@/lib/desktop.ts";
-import { createIntegratedStartup } from "@/lib/integrated-startup.ts";
-import { createLocalServerStartTracker } from "@/lib/local-server-analytics.ts";
+import {
+  createIntegratedStartup,
+  type IntegratedStartupCallbacks,
+} from "@/lib/integrated-startup.ts";
+import {
+  createLocalServerStartTracker,
+  type LocalServerStartTrigger,
+  type LocalServerStartTracker,
+} from "@/lib/local-server-analytics.ts";
+import type { QueryClient } from "@tanstack/react-query";
+import { readCachedIntegratedDiagnostics } from "@/hooks/use-integrated-diagnostics";
 import { captureEvent } from "@/lib/posthog.ts";
 
 /**
@@ -11,6 +23,7 @@ import { captureEvent } from "@/lib/posthog.ts";
  * It outlives the launcher, so a startup cannot run twice after a remount.
  */
 export const integratedStartup = createIntegratedStartup({
+  diagnostics: externalCall(() => desktop.integratedServer.getDiagnostics()),
   kill: externalCall(() => desktop.integratedServer.kill()),
   run: Effect.gen(function* () {
     const options = yield* Effect.try({
@@ -46,3 +59,36 @@ export const localServerStartTracker = createLocalServerStartTracker({
     );
   },
 });
+
+/** Only the controller that claimed the attempt can start or finish its event. */
+export function trackedStartup(
+  tracker: LocalServerStartTracker,
+  trigger: LocalServerStartTrigger,
+  queryClient: QueryClient,
+  { onError, onReady }: Pick<IntegratedStartupCallbacks, "onError" | "onReady">,
+): IntegratedStartupCallbacks {
+  return {
+    onStart: () => {
+      const context = Result.try(() =>
+        getLocalServerStartContext(localStorage),
+      );
+      tracker.begin(
+        trigger,
+        Result.isSuccess(context)
+          ? context.success
+          : {
+              jar_source: "unavailable",
+              custom_jvm_args: false,
+            },
+      );
+    },
+    onReady,
+    onSignedIn: () => {
+      tracker.succeed(readCachedIntegratedDiagnostics(queryClient));
+    },
+    onError: (failure) => {
+      tracker.fail(failure);
+      onError(failure);
+    },
+  };
+}

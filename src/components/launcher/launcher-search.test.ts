@@ -38,3 +38,13 @@ test("drops malformed flags without losing valid values", () => {
     }),
   ).toEqual({ redirect: "/user" });
 });
+
+test("opens the address form only for an explicit switch", () => {
+  expect(
+    parseLauncherSearch({ connection: "existing", configure: "true" }),
+  ).toEqual({ connection: "existing", configure: "true" });
+  expect(parseLauncherSearch({ connection: "existing" })).toEqual({});
+  expect(
+    parseLauncherSearch({ connection: "other", configure: "true" }),
+  ).toEqual({ configure: "true" });
+});

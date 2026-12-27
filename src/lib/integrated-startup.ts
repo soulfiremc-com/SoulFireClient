@@ -1,16 +1,30 @@
-import { Cause, Console, Effect, Exit, Fiber } from "effect";
+import { Cause, Clock, Effect, Exit, Fiber } from "effect";
 import type { DesktopIntegratedServerCredentials } from "@/lib/desktop-api";
+import {
+  launcherFailure,
+  type LauncherFailure,
+  type StartupDiagnostics,
+} from "./launcher-startup";
 import { forkApp } from "@/lib/runtime.ts";
 import { externalCall, type ExternalCallError } from "@/lib/external-call.ts";
 
 export interface IntegratedStartupCallbacks {
   onReady: (credentials: DesktopIntegratedServerCredentials) => Promise<void>;
-  onError: () => void;
+  onStart?: () => void;
+  onSignedIn?: () => void;
+  onError: (failure: LauncherFailure) => void;
 }
 
 interface Attempt extends IntegratedStartupCallbacks {
   cancelled: boolean;
   fiber?: Fiber.Fiber<void>;
+}
+
+const wasCancelled = (attempt: Attempt) => attempt.cancelled;
+
+function failureMessage(cause: Cause.Cause<ExternalCallError>) {
+  const error = Cause.squash(cause);
+  return error instanceof Error ? error.message : "";
 }
 
 /**
@@ -20,6 +34,7 @@ interface Attempt extends IntegratedStartupCallbacks {
  */
 export function createIntegratedStartup(api: {
   kill: Effect.Effect<void, ExternalCallError>;
+  diagnostics?: Effect.Effect<StartupDiagnostics, ExternalCallError>;
   /** Returns null when another window or process stopped the startup. */
   run: Effect.Effect<
     DesktopIntegratedServerCredentials | null,
@@ -30,27 +45,48 @@ export function createIntegratedStartup(api: {
 
   const runAttempt = (attempt: Attempt) =>
     Effect.gen(function* () {
-      const outcome = yield* Effect.exit(
-        Effect.gen(function* () {
-          // Stop a server left over from an earlier session first.
-          yield* api.kill;
-          if (attempt.cancelled) return undefined;
-          const credentials = yield* api.run;
-          // oxlint-disable-next-line typescript/no-unnecessary-condition -- cancel() sets this while run() waits
-          if (attempt.cancelled) return undefined;
-          if (credentials === null) {
-            attempt.onError();
-            return undefined;
-          }
-          yield* externalCall(() => attempt.onReady(credentials));
-          return undefined;
-        }),
-      );
-      if (Exit.isFailure(outcome) && !attempt.cancelled) {
-        // The failure card explains this, with recovery actions.
-        yield* Console.error(outcome.cause.pipe(Cause.squash));
-        attempt.onError();
+      const startedAt = yield* Clock.currentTimeMillis;
+      attempt.onStart?.();
+      const stopped = yield* Effect.exit(api.kill);
+      if (attempt.cancelled) return;
+      if (Exit.isFailure(stopped)) {
+        attempt.onError(launcherFailure("stop", failureMessage(stopped.cause)));
+        return;
       }
+      const result = yield* Effect.exit(api.run);
+      if (wasCancelled(attempt)) return;
+      if (Exit.isFailure(result) || result.value === null) {
+        const message = Exit.isFailure(result)
+          ? failureMessage(result.cause)
+          : "";
+        // A missing diagnostics bridge must not strand the user on the spinner.
+        // Query the process once, outside the UI's polling cache, before allowing retry.
+        const diagnostics = api.diagnostics
+          ? yield* api.diagnostics.pipe(
+              Effect.timeout("1 second"),
+              Effect.orElseSucceed(() => undefined),
+            )
+          : undefined;
+        if (wasCancelled(attempt)) return;
+        const latest =
+          diagnostics?.startedAt != null && diagnostics.startedAt >= startedAt
+            ? diagnostics
+            : undefined;
+        attempt.onError(launcherFailure("run", message, latest));
+        return;
+      }
+      const credentials = result.value;
+      const signedIn = yield* Effect.exit(
+        externalCall(() => attempt.onReady(credentials)),
+      );
+      if (wasCancelled(attempt)) return;
+      if (Exit.isFailure(signedIn)) {
+        attempt.onError(
+          launcherFailure("sign-in", failureMessage(signedIn.cause)),
+        );
+        return;
+      }
+      attempt.onSignedIn?.();
     }).pipe(
       Effect.ensuring(
         Effect.sync(() => {
@@ -84,7 +120,10 @@ export function createIntegratedStartup(api: {
           attempt.cancelled = false;
           // The attempt already ended and dropped its result, so report a
           // failure instead of leaving the user on the loading screen.
-          if (current !== attempt) attempt.onError();
+          if (current !== attempt)
+            attempt.onError(
+              launcherFailure("stop", failureMessage(outcome.cause)),
+            );
         }
         return yield* Effect.failCause(outcome.cause);
       }

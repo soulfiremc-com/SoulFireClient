@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { ConnectionChoices } from "./connection-choices.tsx";
+import { launcherFailure } from "@/lib/launcher-startup";
 import { StartupFailureNotice, StartupProgress } from "./startup-status.tsx";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
@@ -108,7 +109,11 @@ export const StartingUp: Story = {
 };
 
 export const PortInUse: Story = {
-  render: () => <StartupFailureNotice failure="port-in-use" />,
+  render: () => (
+    <StartupFailureNotice
+      failure={launcherFailure("run", "Could not bind to port")}
+    />
+  ),
   play: storyPlay(function* ({ canvasElement }) {
     yield* perform(() =>
       expect(within(canvasElement).getByRole("alert")).toHaveTextContent(
@@ -119,7 +124,11 @@ export const PortInUse: Story = {
 };
 
 export const UnknownFailure: Story = {
-  render: () => <StartupFailureNotice failure="unknown" />,
+  render: () => (
+    <StartupFailureNotice
+      failure={launcherFailure("run", "Java exited with code 1")}
+    />
+  ),
   play: storyPlay(function* ({ canvasElement }) {
     yield* perform(() =>
       expect(within(canvasElement).getByRole("alert")).toHaveTextContent(

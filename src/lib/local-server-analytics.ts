@@ -1,8 +1,7 @@
-import { Effect } from "effect";
-import { forkApp } from "@/lib/runtime.ts";
+import { randomId } from "@/lib/runtime.ts";
 import type { DesktopIntegratedServerDiagnostics } from "@/lib/desktop-api";
 import {
-  diagnoseLauncherFailure,
+  type LauncherFailure,
   getLauncherStartupStage,
   type LauncherFailureKind,
   type LauncherStartupStage,
@@ -19,7 +18,7 @@ export type LocalServerStartEvent =
   | "local_server_start_abandoned";
 
 export interface LocalServerStartContext {
-  jar_source: "official" | "custom" | "missing";
+  jar_source: "official" | "custom" | "missing" | "unavailable";
   custom_jvm_args: boolean;
 }
 
@@ -27,11 +26,14 @@ export interface LocalServerStartProperties extends LocalServerStartContext {
   trigger: LocalServerStartTrigger;
   /** 1 for the first attempt, counting up while attempts keep failing. */
   attempt: number;
+  attempt_id: string;
   duration_ms?: number;
   /** Time spent checking and downloading the server and Java runtime. */
   prepare_ms?: number;
   stage?: LauncherStartupStage;
   failure_kind?: LauncherFailureKind;
+  operation?: LauncherFailure["operation"];
+  retryable?: boolean;
   exit_code?: number;
   http_status?: number;
 }
@@ -44,6 +46,7 @@ type Diagnostics = Pick<
 interface Attempt extends LocalServerStartContext {
   trigger: LocalServerStartTrigger;
   attempt: number;
+  attempt_id: string;
   startedAt: number;
 }
 
@@ -66,12 +69,14 @@ function timing(diagnostics: Diagnostics | undefined) {
 export function createLocalServerStartTracker({
   capture,
   now = Date.now,
+  makeId = randomId,
 }: {
   capture: (
     event: LocalServerStartEvent,
     properties: LocalServerStartProperties,
   ) => void;
   now?: () => number;
+  makeId?: () => string;
 }) {
   let failedInARow = 0;
   let current: Attempt | null = null;
@@ -80,6 +85,7 @@ export function createLocalServerStartTracker({
     return {
       trigger: attempt.trigger,
       attempt: attempt.attempt,
+      attempt_id: attempt.attempt_id,
       jar_source: attempt.jar_source,
       custom_jvm_args: attempt.custom_jvm_args,
       duration_ms: now() - attempt.startedAt,
@@ -101,8 +107,10 @@ export function createLocalServerStartTracker({
       trigger: LocalServerStartTrigger,
       context: LocalServerStartContext,
     ) => {
+      if (current) return;
       current = {
         ...context,
+        attempt_id: makeId(),
         trigger,
         attempt: failedInARow + 1,
         startedAt: now(),
@@ -119,41 +127,27 @@ export function createLocalServerStartTracker({
         ...timing(diagnostics),
       });
     },
-    /**
-     * Ends the attempt at once, so a quick retry counts as a new attempt, and
-     * reports it when the newest server output has arrived. Startup error
-     * callbacks call this outside any Effect, so the report runs on its own
-     * fiber, which this returns.
-     */
-    fail: (diagnostics?: Diagnostics | Promise<Diagnostics | undefined>) => {
+    /** Count the same decision the launcher shows. No error text crosses this boundary. */
+    fail: (failure: LauncherFailure) => {
       const attempt = take();
-      if (!attempt) return forkApp(Effect.void);
+      if (!attempt) return;
       failedInARow += 1;
-      const properties = base(attempt);
-      return forkApp(
-        (diagnostics instanceof Promise
-          ? Effect.promise(() => diagnostics)
-          : Effect.succeed(diagnostics)
-        ).pipe(
-          Effect.flatMap((latest) =>
-            Effect.sync(() => {
-              const status = /Download failed \(HTTP ([45]\d{2})\)/u.exec(
-                latest?.error ?? "",
-              )?.[1];
-              capture("local_server_start_failed", {
-                ...(status ? { http_status: Number(status) } : {}),
-                ...properties,
-                ...timing(latest),
-                stage: getLauncherStartupStage(latest),
-                failure_kind: diagnoseLauncherFailure(latest),
-                ...(latest?.exitCode == null
-                  ? {}
-                  : { exit_code: latest.exitCode }),
-              });
-            }),
-          ),
-        ),
-      );
+      capture("local_server_start_failed", {
+        ...base(attempt),
+        stage: failure.stage,
+        operation: failure.operation,
+        failure_kind: failure.kind,
+        retryable: failure.retryable,
+        ...(failure.httpStatus === undefined
+          ? {}
+          : { http_status: failure.httpStatus }),
+        ...(failure.prepareMs === undefined
+          ? {}
+          : { prepare_ms: failure.prepareMs }),
+        ...(failure.exitCode === undefined
+          ? {}
+          : { exit_code: failure.exitCode }),
+      });
     },
     /** The user pressed Cancel. */
     cancel: (diagnostics?: Diagnostics) => {
