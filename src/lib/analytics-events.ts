@@ -1,5 +1,6 @@
 import { Option, Schema } from "effect";
 import { encodeJson } from "@/lib/json.ts";
+import type { AnalyticsConsentStatus } from "./analytics-consent";
 import type { BotFailureKind } from "@/lib/bot-fleet.ts";
 import type {
   LocalServerStartEvent,
@@ -91,6 +92,13 @@ export type AnalyticsEvents = Record<
     script_paused: NoProperties;
     script_resumed: NoProperties;
     outbound_link_clicked: OutboundLinkClickedProperties;
+    /** First observed desktop shell render in this local profile, before server sign-in. */
+    desktop_first_launch_observed: {
+      release_version: string;
+      operating_system: "windows" | "macos" | "linux" | "other";
+      architecture: "x64" | "arm64" | "other";
+      measurement_version: 1;
+    };
     welcome_viewed: NoProperties;
     welcome_server_switched: NoProperties;
     welcome_step_completed: { step: WelcomeStep; goal: WelcomeGoal };
@@ -195,6 +203,66 @@ export function outboundLinkProperties(
     in_stock: tracking?.inStock ?? null,
     is_affiliate: tracking?.isAffiliate ?? false,
   };
+}
+
+const FIRST_DESKTOP_LAUNCH_KEY = "soulfire-desktop-launch-observed-v1";
+
+/** Record one consented observation per profile, independently of bot activation. */
+export function observeDesktopLaunch({
+  system,
+  consent,
+  storage,
+  excluded,
+  version,
+  capture,
+}: {
+  system: { platformName: string; archName: string } | null;
+  consent: AnalyticsConsentStatus;
+  storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> | undefined;
+  excluded: () => boolean;
+  version: string;
+  capture: (
+    properties: AnalyticsEvents["desktop_first_launch_observed"],
+  ) => boolean;
+}): boolean {
+  if (!system || !storage || consent === "pending") return false;
+  return Option.getOrElse(
+    Option.liftThrowable(() => {
+      if (consent === "denied") {
+        storage.removeItem(FIRST_DESKTOP_LAUNCH_KEY);
+        return false;
+      }
+      if (excluded() || storage.getItem(FIRST_DESKTOP_LAUNCH_KEY) !== null)
+        return false;
+      const { platformName, archName } = system;
+      const operatingSystem =
+        platformName === "win32"
+          ? "windows"
+          : platformName === "darwin"
+            ? "macos"
+            : platformName === "linux"
+              ? "linux"
+              : "other";
+      // Never submit an event that we cannot deduplicate. A rejected capture
+      // releases the marker so a later successful launch can still count.
+      storage.setItem(FIRST_DESKTOP_LAUNCH_KEY, "1");
+      const accepted = Option.getOrElse(
+        Option.liftThrowable(() =>
+          capture({
+            operating_system: operatingSystem,
+            architecture:
+              archName === "arm64" || archName === "x64" ? archName : "other",
+            release_version: version,
+            measurement_version: 1,
+          }),
+        )(),
+        () => false,
+      );
+      if (!accepted) storage.removeItem(FIRST_DESKTOP_LAUNCH_KEY);
+      return accepted;
+    })(),
+    () => false,
+  );
 }
 
 const FIRST_BOT_START_KEY = "soulfire-instance-first-bot-started-v1";

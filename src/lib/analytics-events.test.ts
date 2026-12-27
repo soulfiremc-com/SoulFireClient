@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   describeOutboundLink,
   markFirstBotStart,
+  observeDesktopLaunch,
   outboundLinkProperties,
   proxyBatchType,
 } from "./analytics-events";
@@ -125,4 +126,100 @@ test("proxy batches report one type or mixed", () => {
   assert.equal(proxyBatchType(["HTTP", "HTTP"]), "http");
   assert.equal(proxyBatchType(["HTTP", "SOCKS5"]), "mixed");
   assert.equal(proxyBatchType([]), "mixed");
+});
+
+test("desktop readiness counts once per consenting profile without server or account data", () => {
+  const values = new Map<string, string>();
+  const events: unknown[] = [];
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+    removeItem: (key: string) => {
+      values.delete(key);
+    },
+  };
+  const system = {
+    platformName: "darwin",
+    archName: "arm64",
+    sfServerVersion: "do not report",
+    availableProfiles: ["private"],
+  };
+  const context = {
+    system,
+    version: "2.10.9",
+    consent: "granted",
+    excluded: () => false,
+    storage,
+    capture: (properties: unknown) => {
+      events.push(properties);
+      return true;
+    },
+  } as const;
+  assert.equal(observeDesktopLaunch({ ...context, system: null }), false);
+  assert.equal(observeDesktopLaunch({ ...context, consent: "pending" }), false);
+  assert.equal(observeDesktopLaunch({ ...context, consent: "denied" }), false);
+  assert.equal(
+    observeDesktopLaunch({ ...context, excluded: () => true }),
+    false,
+  );
+  assert.equal(observeDesktopLaunch({ ...context, storage: undefined }), false);
+  assert.equal(
+    observeDesktopLaunch({
+      ...context,
+      storage: { ...storage, ...blockedStorage },
+    }),
+    false,
+  );
+  assert.equal(
+    observeDesktopLaunch({
+      ...context,
+      storage: { ...storage, setItem: blockedStorage.setItem },
+    }),
+    false,
+  );
+  assert.equal(
+    observeDesktopLaunch({ ...context, capture: () => false }),
+    false,
+  );
+  assert.equal(values.size, 0);
+  assert.equal(observeDesktopLaunch(context), true);
+  assert.equal(observeDesktopLaunch({ ...context, version: "2.11.0" }), false);
+  assert.deepEqual(events, [
+    {
+      release_version: "2.10.9",
+      operating_system: "macos",
+      architecture: "arm64",
+      measurement_version: 1,
+    },
+  ]);
+  assert.deepEqual([...values.values()], ["1"]);
+  assert.equal(observeDesktopLaunch({ ...context, consent: "denied" }), false);
+  assert.equal(values.size, 0);
+});
+
+test("desktop readiness only reports supported platform and architecture labels", () => {
+  const events: unknown[] = [];
+  for (const platformName of ["win32", "linux", "custom"]) {
+    observeDesktopLaunch({
+      version: "2.11.0",
+      consent: "granted",
+      excluded: () => false,
+      storage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+      system: {
+        platformName,
+        archName: platformName === "custom" ? "sensitive" : "x64",
+      },
+      capture: ({ operating_system, architecture }) => {
+        events.push([operating_system, architecture]);
+        return true;
+      },
+    });
+  }
+  assert.deepEqual(events, [
+    ["windows", "x64"],
+    ["linux", "x64"],
+    ["other", "other"],
+  ]);
 });

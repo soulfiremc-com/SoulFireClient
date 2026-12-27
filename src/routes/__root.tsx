@@ -36,9 +36,13 @@ import {
   WINDOW_TITLEBAR_HEIGHT,
 } from "@/hooks/use-window-titlebar.ts";
 import { desktop, isDesktopApp } from "@/lib/desktop.ts";
-import posthog from "@/lib/posthog.ts";
+import posthog, { analyticsConsent, captureEvent } from "@/lib/posthog.ts";
+import { useAnalyticsConsent } from "@/hooks/use-analytics-consent";
+import { observeDesktopLaunch } from "@/lib/analytics-events";
+import { localStorageOrUndefined } from "@/lib/browser-storage";
+import { isImpersonating } from "@/lib/web-rpc";
 import { buildDocumentTitle } from "@/lib/route-title.ts";
-import { getTerminalTheme } from "@/lib/utils.tsx";
+import { getTerminalTheme, isDemo } from "@/lib/utils.tsx";
 
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient;
@@ -185,6 +189,19 @@ function RootLayout() {
   useAtomMount(castClientAtom);
   // Suspends with RootPending until the desktop details load.
   const systemInfo = useAtomSuspense(systemInfoAtom).value;
+  const consent = useAnalyticsConsent();
+  useEffect(() => {
+    if (!systemInfo || consent === "pending") return;
+    observeDesktopLaunch({
+      system: systemInfo,
+      consent: analyticsConsent.getStatus(),
+      version: APP_VERSION,
+      storage: localStorageOrUndefined(),
+      excluded: () => isDemo() || isImpersonating(),
+      capture: (properties) =>
+        captureEvent("desktop_first_launch_observed", properties),
+    });
+  }, [systemInfo, consent]);
   const shouldShowWindowTitlebar = useShouldShowWindowTitlebar();
   const [terminalTheme, setTerminalTheme] = useState(getTerminalTheme());
   const appShellStyle = {
