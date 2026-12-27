@@ -91,6 +91,16 @@ For a protocol update, follow [the RPC binding workflow](README.md#update-rpc-bi
 Commit the remote source pin, generated bindings, and affected client code together.
 New client features must handle older servers that omit optional fields or do not implement new methods.
 
+## Desktop dependencies
+
+Vite bundles static imports into the desktop app. Put libraries that Vite bundles in `devDependencies`.
+Electron Builder also copies the production dependency tree into the archive, so each entry in `dependencies` adds files to every installer.
+
+Keep `electron-updater` in `dependencies` for the packaging version check.
+Keep modules loaded through `createRequire` there too, and add them to `scripts/check-electron-package.ts`.
+After `bun run build:electron:dir`, run `node scripts/check-electron-package.ts` to check the packaged app.
+CI runs the same check before uploading builds or sending an installer for signing.
+
 ## Translations
 
 English files in `locales/en-US/` define the source strings and keys in Crowdin.
