@@ -2,6 +2,9 @@ import { blockedStorage } from "@/tests/blocked-storage";
 import { expect, test } from "bun:test";
 import {
   firstProjectStorageKey,
+  recentProjectKey,
+  rememberProject,
+  recentProject,
   hasCreatedFirstProject,
   markFirstProjectCreated,
   shouldCreateFirstProject,
@@ -62,4 +65,34 @@ test("the flag is kept per server installation and user", () => {
 
 test("unreadable storage never creates a project", () => {
   expect(hasCreatedFirstProject(blockedStorage, "key")).toBe(true);
+});
+
+test("resume only shows the last accessible project on the signed-in installation", () => {
+  const data = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      data.set(key, value);
+    },
+  };
+  const key = recentProjectKey("installation", "one", false);
+  const projects = [{ id: "a" }, { id: "b" }];
+  rememberProject(storage, key, "a");
+  rememberProject(storage, key, "b");
+  expect(recentProject(storage, key, projects)).toEqual({ id: "b" });
+  expect(recentProject(storage, key, [{ id: "a" }])).toBeUndefined();
+  expect(
+    recentProject(
+      storage,
+      recentProjectKey("installation", "two", false),
+      projects,
+    ),
+  ).toBeUndefined();
+  expect(
+    recentProject(storage, recentProjectKey("other", "one", false), projects),
+  ).toBeUndefined();
+  expect(recentProjectKey("installation", "one", true)).toBeUndefined();
+  expect(recentProjectKey(undefined, "one", false)).toBeUndefined();
+  rememberProject(blockedStorage, key, "a");
+  expect(recentProject(blockedStorage, key, projects)).toBeUndefined();
 });

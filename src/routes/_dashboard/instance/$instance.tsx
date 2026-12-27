@@ -1,3 +1,6 @@
+import { localStorageOrUndefined } from "@/lib/browser-storage";
+import { rememberProject, recentProjectKey } from "@/lib/first-project";
+import { isDemo } from "@/lib/utils";
 import { Effect } from "effect";
 import { runAppPromise } from "@/lib/runtime";
 import { useQuery } from "@tanstack/react-query";
@@ -23,7 +26,7 @@ import { useStoredSidebarOpen } from "@/hooks/use-stored-sidebar-open.ts";
 import { instanceInfoQueryOptions as instanceInfoQueryOptionsFor } from "@/lib/instance-info-query.ts";
 import { instanceMetricsQueryOptions } from "@/lib/metrics-query.ts";
 import { isResourceUnavailable } from "@/lib/resource-errors";
-import { currentTransport } from "@/lib/web-rpc.ts";
+import { currentTransport, isImpersonating } from "@/lib/web-rpc.ts";
 
 export const Route = createFileRoute("/_dashboard/instance/$instance")({
   beforeLoad: (props) =>
@@ -120,12 +123,29 @@ function InstanceErrorComponent(props: ComponentProps<typeof ErrorComponent>) {
 }
 
 function InstanceLayout() {
-  const { instanceInfoQueryOptions } = Route.useRouteContext();
+  const { instanceInfoQueryOptions, clientDataQueryOptions } =
+    Route.useRouteContext();
+  const { data: clientInfo } = useQuery({
+    ...clientDataQueryOptions,
+    refetchInterval: false,
+  });
   // Observe errors without adding another polling timer or suspending the layout.
-  const { error } = useQuery({
+  const { error, data } = useQuery({
     ...instanceInfoQueryOptions,
     refetchInterval: false,
   });
+  const instanceId = data?.id;
+  const key =
+    clientInfo &&
+    recentProjectKey(
+      clientInfo.serverInfo?.installationId,
+      clientInfo.id,
+      isDemo() || isImpersonating(),
+    );
+  useEffect(() => {
+    if (instanceId && !error)
+      rememberProject(localStorageOrUndefined(), key, instanceId);
+  }, [instanceId, key, error]);
   if (isResourceUnavailable(error)) return <UnavailableInstance />;
   return <InstanceLayoutContent />;
 }

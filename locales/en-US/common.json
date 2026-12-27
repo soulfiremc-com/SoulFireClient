@@ -1181,6 +1181,9 @@
     "paused": "Paused"
   },
   "projectStats": {
+    "resume": "Continue with {{name}}",
+    "review_one": "Review {{count}} failed or retrying connection",
+    "review_other": "Review {{count}} failed or retrying connections",
     "projects": "Projects",
     "running_one": "{{count}} with bots set to run",
     "running_other": "{{count}} with bots set to run",

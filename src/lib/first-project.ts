@@ -54,3 +54,37 @@ export function markFirstProjectCreated(
     storage?.setItem(key, "true");
   })();
 }
+
+/** Scope the last project to one account on one installation. Never persist its name or address. */
+export function recentProjectKey(
+  installationId: string | undefined,
+  userId: string,
+  excluded: boolean,
+) {
+  return installationId && userId && !excluded
+    ? `last-project:${installationId}:${userId}`
+    : undefined;
+}
+
+export function rememberProject(
+  storage: Pick<Storage, "setItem"> | undefined,
+  key: string | undefined,
+  instanceId: string,
+) {
+  if (!key || !storage) return;
+  Option.liftThrowable(() => {
+    storage.setItem(key, instanceId);
+  })();
+}
+
+export function recentProject<T extends { id: string }>(
+  storage: Pick<Storage, "getItem"> | undefined,
+  key: string | undefined,
+  projects: readonly T[],
+) {
+  if (!key || !storage) return undefined;
+  const last = Option.getOrUndefined(
+    Option.liftThrowable(() => storage.getItem(key))(),
+  );
+  return projects.find((project) => project.id === last);
+}

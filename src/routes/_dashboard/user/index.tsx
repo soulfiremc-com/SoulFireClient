@@ -1,3 +1,7 @@
+import { localStorageOrUndefined } from "@/lib/browser-storage";
+import { recentProject, recentProjectKey } from "@/lib/first-project";
+import { isDemo } from "@/lib/utils";
+import { isImpersonating } from "@/lib/web-rpc";
 import { ProviderUnavailable } from "@/components/providers/provider-unavailable";
 import { runAppPromise } from "@/lib/runtime";
 import { useAtomAction } from "@/hooks/use-atom-action";
@@ -13,6 +17,7 @@ import {
   ClipboardCopyIcon,
   CopyPlusIcon,
   EllipsisVerticalIcon,
+  ArrowRightIcon,
   ExternalLinkIcon,
   FolderPlusIcon,
   LoaderCircleIcon,
@@ -471,6 +476,18 @@ function Content() {
     instanceListQueryKey: instanceListQueryOptions.queryKey,
   });
   // One set of items for the right-click menu and the card's actions button.
+  const lastProject = recentProject(
+    localStorageOrUndefined(),
+    recentProjectKey(
+      clientInfo.serverInfo?.installationId,
+      clientInfo.id,
+      isDemo() || isImpersonating(),
+    ),
+    instanceList.instances,
+  );
+  const failures =
+    (lastProject?.botSummary?.failedBots ?? 0) +
+    (lastProject?.botSummary?.retryingBots ?? 0);
   const renderInstanceActions = (
     instance: InstanceListResponse_Instance,
     close: () => void,
@@ -612,6 +629,29 @@ function Content() {
         </div>
       ) : (
         <div className="flex w-full flex-col gap-4">
+          {lastProject && (
+            <Item
+              variant="outline"
+              render={
+                <Link
+                  to="/instance/$instance"
+                  params={{ instance: lastProject.id }}
+                />
+              }
+            >
+              <ItemContent className="min-w-0">
+                <ItemTitle className="block w-full truncate">
+                  {t("projectStats.resume", { name: lastProject.friendlyName })}
+                </ItemTitle>
+                {failures > 0 && (
+                  <span className="text-sm text-warning-emphasis">
+                    {t("projectStats.review", { count: failures })}
+                  </span>
+                )}
+              </ItemContent>
+              <ArrowRightIcon className="size-4" aria-hidden="true" />
+            </Item>
+          )}
           <ProjectStats instances={instanceList.instances} />
           <ItemGroup className={INSTANCE_GRID_CLASS}>
             {instanceList.instances.map((instance, index) => (
