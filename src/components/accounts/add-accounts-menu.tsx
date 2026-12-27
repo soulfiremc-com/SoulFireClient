@@ -1,17 +1,12 @@
+import { ProjectReturn } from "@/components/instance-setup/project-return";
 import { useAtomSet } from "@effect/atom-react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
-  Link,
   useNavigate,
   useParams,
   useRouteContext,
 } from "@tanstack/react-router";
-import {
-  ArrowLeftIcon,
-  PlusIcon,
-  ShoppingCartIcon,
-  SparklesIcon,
-} from "lucide-react";
+import { PlusIcon, ShoppingCartIcon, SparklesIcon } from "lucide-react";
 import { use, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type ExternalToast, toast } from "sonner";
@@ -256,7 +251,7 @@ function GenerateAccountsButton({
 export function AddAccountsMenu({
   guide,
 }: {
-  guide: "setup" | "providers" | null | undefined;
+  guide: "setup" | "providers" | "connection" | null | undefined;
 }) {
   const { t } = useTranslation("instance");
   const queryClient = useQueryClient();
@@ -410,17 +405,13 @@ export function AddAccountsMenu({
   return (
     <>
       {guide && (
-        <Button
-          variant="secondary"
-          size="sm"
-          nativeButton={false}
-          render={
-            <Link to="/instance/$instance" params={{ instance: instanceId }} />
+        <ProjectReturn
+          instanceId={instanceId}
+          guide={guide}
+          ready={
+            guide !== "connection" && instanceInfo.profile.accounts.length > 0
           }
-        >
-          <ArrowLeftIcon data-icon="inline-start" />
-          {t("setup.backToSetup")}
-        </Button>
+        />
       )}
       <Button
         variant="outline"

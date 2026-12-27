@@ -1,3 +1,4 @@
+import { BOT_ATTENTION_ORDER, getBotDisplayState } from "@/lib/bot-fleet";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
@@ -41,12 +42,10 @@ export function BotListPreview({
   );
   const statusMap = new Map(data?.bots.map((bot) => [bot.profileId, bot]));
   const accounts = instanceInfo.profile.accounts;
-  const preview = [...accounts]
-    .toSorted(
-      (a, b) =>
-        Number(statusMap.get(b.profileId)?.isOnline ?? false) -
-        Number(statusMap.get(a.profileId)?.isOnline ?? false),
-    )
+  const rank = (id: string) =>
+    BOT_ATTENTION_ORDER.indexOf(getBotDisplayState(statusMap.get(id)));
+  const preview = accounts
+    .toSorted((a, b) => rank(a.profileId) - rank(b.profileId))
     .slice(0, 4);
 
   return (

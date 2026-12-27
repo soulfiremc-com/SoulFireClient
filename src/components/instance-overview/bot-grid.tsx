@@ -1,3 +1,5 @@
+import { BOT_ATTENTION_ORDER } from "@/lib/bot-fleet";
+import { botListFilters } from "@/lib/parsers";
 import { useAtomSet } from "@effect/atom-react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -79,16 +81,6 @@ import { BOT_STATE_META } from "./fleet-status-meta.ts";
 import { MinecraftHead } from "../minecraft/minecraft-head.tsx";
 
 const PAGE_SIZE = 50;
-
-/** Groups on the bots page. Bots that need attention come first. */
-const GROUP_ORDER: readonly BotDisplayState[] = [
-  "failed",
-  "retrying",
-  "starting",
-  "connected",
-  "stopping",
-  "stopped",
-];
 
 /// One status per bot, so "should run" never reads as "connected".
 export function BotStateBadge({
@@ -299,10 +291,12 @@ const BotCard = memo(function BotCard({
 /// Shares bot actions between the card grid and compact overview list.
 export function BotContextMenu({
   instanceId,
+  filters,
   children,
   canControl,
 }: {
   instanceId: string;
+  filters?: ReturnType<typeof botListFilters>;
   children: (
     onContextMenu: (event: React.MouseEvent, bot: BotWithStatus) => void,
     renderActions: BotActionsRenderer,
@@ -323,6 +317,7 @@ export function BotContextMenu({
           onClick={() => {
             void navigate({
               to: "/instance/$instance/bot/$botId",
+              search: filters ?? {},
               params: {
                 instance: instanceId,
                 botId: bot.profileId,
@@ -426,6 +421,7 @@ export function BotContextMenu({
       canControl,
       copyToClipboard,
       changeBot,
+      filters,
       instanceId,
       navigate,
       queryClient,
@@ -464,6 +460,10 @@ export function BotGrid({
   selectedId: string | null;
   onSelect: (botId: string) => void;
 }) {
+  const filters = useMemo(
+    () => botListFilters(search, status),
+    [search, status],
+  );
   const { t } = useTranslation("instance");
   const { data: botStatus } = useSuspenseQuery(
     botStatusQueryOptions(instanceInfo.id),
@@ -496,7 +496,9 @@ export function BotGrid({
         state: getBotDisplayState(statusMap.get(account.profileId)),
       }))
       .toSorted(
-        (a, b) => GROUP_ORDER.indexOf(a.state) - GROUP_ORDER.indexOf(b.state),
+        (a, b) =>
+          BOT_ATTENTION_ORDER.indexOf(a.state) -
+          BOT_ATTENTION_ORDER.indexOf(b.state),
       );
   }, [instanceInfo.profile.accounts, search, status, statusMap]);
   const groupCounts = useMemo(() => {
@@ -606,7 +608,11 @@ export function BotGrid({
 
   return (
     <>
-      <BotContextMenu instanceId={instanceInfo.id} canControl={canControl}>
+      <BotContextMenu
+        filters={filters}
+        instanceId={instanceInfo.id}
+        canControl={canControl}
+      >
         {(onContextMenu, renderActions) => (
           <div className="@container flex flex-col gap-6">
             {visibleGroups.map((group) => {

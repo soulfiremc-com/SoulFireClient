@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import type { BotListEntry } from "@/generated/soulfire/bot_pb";
 import { Link } from "@tanstack/react-router";
 import { ExternalLinkIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -13,13 +13,14 @@ import {
 } from "@/components/ui/popover.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import type { MetricsSnapshot } from "@/generated/soulfire/metrics_pb";
-import { useBotStateHistory } from "@/hooks/use-bot-state-history.ts";
+
 import type { BotDisplayState } from "@/lib/bot-fleet.ts";
 import {
   BOT_HISTORY_WINDOW_MS,
   type BotStateSegment,
+  type BotStateHistory,
 } from "@/lib/bot-state-history.ts";
-import { botStatusQueryOptions } from "@/lib/bot-status-query.ts";
+
 import { botDisplayName } from "@/lib/bot-with-status.ts";
 import { formatShortTime } from "@/lib/format.ts";
 import type { InstanceInfoQueryData } from "@/lib/types.ts";
@@ -212,20 +213,22 @@ function SegmentBlock({
 export function FleetTimeline({
   instanceInfo,
   snapshots,
+  bots,
+  history,
 }: {
+  bots: readonly BotListEntry[] | undefined;
+  history: BotStateHistory;
   instanceInfo: InstanceInfoQueryData;
   snapshots: readonly MetricsSnapshot[] | undefined;
 }) {
   const { t } = useTranslation("instance");
-  const { data } = useQuery(botStatusQueryOptions(instanceInfo.id));
-  const history = useBotStateHistory(instanceInfo.id, data?.bots);
   const accountsById = new Map(
     instanceInfo.profile.accounts.map((account) => [
       account.profileId,
       account,
     ]),
   );
-  const entriesById = new Map(data?.bots.map((bot) => [bot.profileId, bot]));
+  const entriesById = new Map(bots?.map((bot) => [bot.profileId, bot]));
   const now = history.now;
   const windowStart = now - BOT_HISTORY_WINDOW_MS;
 

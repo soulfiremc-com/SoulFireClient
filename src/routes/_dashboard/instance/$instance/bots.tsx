@@ -36,7 +36,7 @@ import {
   type BotDisplayState,
   countBotFleet,
 } from "@/lib/bot-fleet.ts";
-import { botListValidateSearch } from "@/lib/parsers.ts";
+import { botListValidateSearch, botListFilters } from "@/lib/parsers.ts";
 import { staticRouteChrome } from "@/lib/route-title.ts";
 import { isOneOf } from "@/lib/is-one-of";
 import { cn } from "@/lib/utils.tsx";
@@ -208,7 +208,11 @@ function Content() {
             className="sticky top-0 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-lg border bg-card p-4"
           >
             <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-              <DetailPaneContainer botId={selectedId} onClose={close} />
+              <DetailPaneContainer
+                filters={botListFilters(search, status)}
+                botId={selectedId}
+                onClose={close}
+              />
             </Suspense>
           </aside>
         )}
@@ -227,7 +231,10 @@ function Content() {
             <div className="p-4">
               {selectedId !== null && (
                 <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-                  <DetailPaneContainer botId={selectedId} />
+                  <DetailPaneContainer
+                    filters={botListFilters(search, status)}
+                    botId={selectedId}
+                  />
                 </Suspense>
               )}
             </div>
@@ -239,16 +246,19 @@ function Content() {
 }
 
 function DetailPaneContainer({
+  filters,
   botId,
   onClose,
 }: {
   botId: string;
+  filters: ReturnType<typeof botListFilters>;
   onClose?: () => void;
 }) {
   const { instanceInfoQueryOptions } = Route.useRouteContext();
   const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
   return (
     <BotDetailPane
+      filters={filters}
       instanceInfo={instanceInfo}
       botId={botId}
       {...(onClose && { onClose })}

@@ -1,10 +1,10 @@
+import { ProjectReturn } from "@/components/instance-setup/project-return";
 import { Result } from "effect";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import type { ColumnDef, ReactTable } from "@tanstack/react-table";
 import {
-  ArrowLeftIcon,
   CircleQuestionMarkIcon,
   ClipboardCopyIcon,
   Dice4Icon,
@@ -435,22 +435,7 @@ function AddButton({ checkProxies }: { checkProxies: CheckProxies }) {
 
   return (
     <>
-      {guide && (
-        <Button
-          variant="secondary"
-          size="sm"
-          nativeButton={false}
-          render={
-            <Link
-              to="/instance/$instance"
-              params={{ instance: instanceInfo.id }}
-            />
-          }
-        >
-          <ArrowLeftIcon data-icon="inline-start" />
-          {t("setup.backToSetup")}
-        </Button>
-      )}
+      {guide && <ProjectReturn instanceId={instanceInfo.id} guide={guide} />}
       <GetProxiesButton
         onClick={() => {
           setProviderDialogOpen(true);

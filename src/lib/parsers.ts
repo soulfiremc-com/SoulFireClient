@@ -1,3 +1,4 @@
+import { BOT_DISPLAY_STATES, type BotDisplayState } from "./bot-fleet";
 import { Schema, Result } from "effect";
 import {
   createParser,
@@ -96,13 +97,13 @@ const settingFocusPart = createParser({
 
 /**
  * Table routes that the first-bot guide links to. "guide" offers a way back to
- * the guide, and "providers" also opens the provider dialog. The focus params
+ * the guide, "providers" opens the provider dialog, and "connection" returns to the project. The focus params
  * open one field in the page's settings section without changing table state.
  */
 export const guidedTableValidateSearch = createStandardSchemaV1(
   {
     ...dataTableSearchParams,
-    guide: parseAsStringLiteral(["setup", "providers"]),
+    guide: parseAsStringLiteral(["setup", "providers", "connection"]),
     focusNamespace: settingFocusPart,
     focusKey: settingFocusPart,
   },
@@ -116,20 +117,26 @@ export const simpleSearchParams = {
   search: parseAsString,
 };
 
-/**
- * Standard Schema validator for simple search params.
- */
+const botFilters = {
+  ...simpleSearchParams,
+  status: parseAsStringLiteral(BOT_DISPLAY_STATES),
+};
+
+/** Restore the same filtered list when the detail page returns. */
+export function botListFilters(
+  search: string,
+  status: BotDisplayState | null | undefined,
+) {
+  return { ...(search && { search }), ...(status && { status }) };
+}
+
+export const botDetailValidateSearch = createStandardSchemaV1(botFilters, {
+  partialOutput: true,
+});
+
 export const botListValidateSearch = createStandardSchemaV1(
   {
-    ...simpleSearchParams,
-    status: parseAsStringLiteral([
-      "connected",
-      "starting",
-      "retrying",
-      "failed",
-      "stopping",
-      "stopped",
-    ]),
+    ...botFilters,
     bot: parseAsString,
   },
   { partialOutput: true },

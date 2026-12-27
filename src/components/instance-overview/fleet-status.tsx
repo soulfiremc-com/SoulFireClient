@@ -110,17 +110,18 @@ function FailureGroupRow({
           {fix && (
             <Button
               size="sm"
-              variant="outline"
               nativeButton={false}
               render={<Link {...fix.link} />}
             >
               {t(fix.labelKey)}
             </Button>
           )}
-          {canControl && (
+          {canControl && group.kind !== "blocked" && (
             <Button
               size="sm"
-              variant={group.severity === "failed" ? "default" : "outline"}
+              variant={
+                !fix && group.severity === "failed" ? "default" : "outline"
+              }
               disabled={botStatePending}
               onClick={() => {
                 restart({ queryClient, botIds: group.botIds });
@@ -134,7 +135,9 @@ function FailureGroupRow({
               ) : (
                 <RefreshCwIcon data-icon="inline-start" />
               )}
-              {t("fleet.restartGroup", { count: group.botIds.length })}
+              {group.severity === "failed" && group.botIds.length === 1
+                ? t("fleet.tryAgain")
+                : t("fleet.restartGroup", { count: group.botIds.length })}
             </Button>
           )}
         </ItemActions>

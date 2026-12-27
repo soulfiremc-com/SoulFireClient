@@ -434,7 +434,7 @@
     "removeEntryButton": "Remove"
   },
   "bots": {
-    "searchPlaceholder": "Search bots...",
+    "searchPlaceholder": "Filter bots in this project...",
     "noBots": "No bots yet. Each account in this project becomes one bot.",
     "noBotsFound": "No bots match your search.",
     "showingCount": "Showing {{loaded}} of {{total}}",
@@ -1719,7 +1719,7 @@
       },
       "blocked": {
         "title": "The server banned or blocked these accounts",
-        "description": "The server banned these accounts or their IP address, or they are not on its whitelist. Use other accounts or proxies, or ask the server owner for access."
+        "description": "The server banned these accounts or their IP address, or they are not on its whitelist. Ask the server owner for access before trying again."
       },
       "throttled": {
         "title": "The server limits connections",
@@ -1739,11 +1739,13 @@
       }
     },
     "fix": {
-      "checkServer": "Check server settings",
+      "address": "Check server address",
+      "version": "Choose Minecraft version",
       "slowDown": "Change join delay",
       "accounts": "Open accounts",
       "proxies": "Open proxies"
     },
+    "tryAgain": "Try connection again",
     "restartGroup_one": "Restart {{count}} bot",
     "restartGroup_other": "Restart {{count}} bots",
     "restartError": "Could not restart bots",
@@ -1765,9 +1767,8 @@
   },
   "setup": {
     "title": "Connect your first bot",
-    "description": "Four short steps. You can change everything later.",
+    "description": "Choose a Minecraft server, add an account and check the connection.",
     "later": "Set up later",
-    "optional": "Optional",
     "continue": "Continue",
     "stepDone": "Done",
     "noPermission": "You do not have permission to change this. Ask the project owner for access.",
@@ -1802,14 +1803,8 @@
       }
     },
     "proxies": {
-      "title": "Add proxies",
-      "description": "Bots can connect from this server's IP address, so you can skip this. Add proxies if the Minecraft server limits connections per IP address.",
       "summary_one": "{{count}} proxy",
-      "summary_other": "{{count}} proxies",
-      "summaryNone": "No proxies. Bots use the SoulFire server's IP address.",
-      "skip": "Continue without proxies",
-      "add": "Add my proxies",
-      "provider": "Compare providers"
+      "summary_other": "{{count}} proxies"
     },
     "start": {
       "title": "Review and start",
@@ -1845,6 +1840,8 @@
       "open": "Open Bot view",
       "done": "Go to overview"
     },
-    "backToSetup": "Back to setup"
+    "backToSetup": "Back to setup",
+    "backToProject": "Back to project",
+    "review": "Review and start"
   }
 }

@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 import { expect, within } from "storybook/test";
 import {
+  BotConnectionPhase,
   BotDesiredState,
   BotListResponseSchema,
   BotRuntimeState,
@@ -22,11 +23,21 @@ import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 const entry = (
   id: string,
   runtimeState: BotRuntimeState,
-  options: { online?: boolean; error?: string; stopped?: boolean } = {},
+  options: {
+    phase?: BotConnectionPhase;
+    online?: boolean;
+    error?: string;
+    stopped?: boolean;
+  } = {},
 ) => ({
   profileId: id,
   accountName: id,
   isOnline: options.online ?? false,
+  connectionPhase:
+    options.phase ??
+    (options.online
+      ? BotConnectionPhase.SPAWNED
+      : BotConnectionPhase.DISCONNECTED),
   status: {
     profileId: id,
     desiredState: options.stopped
@@ -115,8 +126,29 @@ export const NeedsAttention: Story = {
     );
     yield* perform(() =>
       expect(
-        canvas.getAllByRole("button", { name: /Restart 1 bot/u }),
-      ).toHaveLength(3),
+        canvas.getAllByRole("button", { name: "Try connection again" }),
+      ).toHaveLength(2),
+    );
+    yield* perform(() =>
+      expect(
+        canvas.getByRole("button", { name: "Restart 1 bot" }),
+      ).toBeVisible(),
+    );
+    const address = canvas.getByRole("button", {
+      name: "Check server address",
+    });
+    const href = new URL(
+      address.getAttribute("href") ?? "",
+      globalThis.location.href,
+    );
+    yield* perform(() =>
+      expect(href.pathname).toBe("/instance/story/settings/bot"),
+    );
+    yield* perform(() =>
+      expect(href.searchParams.get("focusKey")).toBe("address"),
+    );
+    yield* perform(() =>
+      expect(href.searchParams.get("guide")).toBe("connection"),
     );
   }),
 };
@@ -134,7 +166,9 @@ export const ViewOnly: Story = {
     );
     yield* perform(() => expect(loginRejected).toBeVisible());
     yield* perform(() =>
-      expect(canvas.queryByRole("button", { name: /Restart/u })).toBeNull(),
+      expect(
+        canvas.queryByRole("button", { name: /Restart|Try connection again/u }),
+      ).toBeNull(),
     );
   }),
 };
@@ -195,6 +229,44 @@ export const OnlineModeServer: Story = {
     yield* perform(() => expect(microsoftRequired).toBeVisible());
     yield* perform(() =>
       expect(canvas.getByText("Open accounts")).toBeVisible(),
+    );
+  }),
+};
+
+export const JoiningWorld: Story = {
+  render: () =>
+    renderFleet([
+      entry("Birch", BotRuntimeState.RUNNING, {
+        online: true,
+        phase: BotConnectionPhase.CONNECTING,
+      }),
+    ]),
+  play: storyPlay(function* ({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const heading = yield* perform(() =>
+      canvas.findByRole("heading", { name: /0 of 1/u }),
+    );
+    yield* perform(() => expect(heading).toBeVisible());
+  }),
+};
+
+export const VersionMismatch: Story = {
+  render: () =>
+    renderFleet([
+      entry("Birch", BotRuntimeState.FAILED, { error: "Outdated client" }),
+    ]),
+  play: storyPlay(function* ({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const link = yield* perform(() =>
+      canvas.findByRole("button", { name: "Choose Minecraft version" }),
+    );
+    yield* perform(() =>
+      expect(link.getAttribute("href")).toContain("focusKey=protocol-version"),
+    );
+    yield* perform(() =>
+      expect(
+        canvas.getByRole("button", { name: "Try connection again" }),
+      ).toBeEnabled(),
     );
   }),
 };

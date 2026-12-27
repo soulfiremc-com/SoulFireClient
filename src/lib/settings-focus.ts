@@ -34,6 +34,18 @@ export function parseSettingFocusSearch(search: Record<string, unknown>): {
     : {};
 }
 
+/** Only a project setting can offer a return to a failed connection. */
+export function parseInstanceSettingSearch(search: Record<string, unknown>): {
+  focusNamespace?: string;
+  focusKey?: string;
+  guide?: "connection";
+} {
+  const focus = parseSettingFocusSearch(search);
+  return search["guide"] === "connection" && focus.focusNamespace === "bot"
+    ? { ...focus, guide: "connection" as const }
+    : focus;
+}
+
 export function isFocusedSetting(
   entry: SettingFocus,
   focus: SettingFocus | undefined,

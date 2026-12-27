@@ -1,6 +1,16 @@
 import { Option } from "effect";
+import type { BotListEntry } from "@/generated/soulfire/bot_pb";
+import { groupBotFailures, isBotSpawned } from "./bot-fleet";
 
-export type FirstBotSetupStep = "server" | "accounts" | "proxies" | "start";
+export function firstBotResult(bots: readonly BotListEntry[]) {
+  const connected = bots.find((bot) => isBotSpawned(bot));
+  return {
+    connected,
+    failure: connected ? undefined : groupBotFailures(bots)[0],
+  };
+}
+
+export type FirstBotSetupStep = "server" | "accounts" | "start";
 
 const DISMISSED_PREFIX = "first-bot-setup-dismissed:";
 
@@ -55,33 +65,24 @@ export function shouldShowFirstBotSetup(input: {
   return input.accountCount === 0 || input.started;
 }
 
-/**
- * The default address stays usable for local tests, so it does not block the
- * flow. Proxies are optional, so skipping them also completes that step.
- */
+/** A returning user may have picked the default local address on purpose. */
 export function getFirstBotSetupState(input: {
   address: string;
   defaultAddress: string;
   accountCount: number;
-  proxyCount: number;
-  proxiesSkipped: boolean;
 }): {
   done: Record<FirstBotSetupStep, boolean>;
   nextStep: FirstBotSetupStep;
 } {
   const done: Record<FirstBotSetupStep, boolean> = {
     server:
-      input.address.trim() !== "" && input.address !== input.defaultAddress,
+      input.address.trim() !== "" &&
+      (input.address !== input.defaultAddress || input.accountCount > 0),
     accounts: input.accountCount > 0,
-    proxies: input.proxyCount > 0 || input.proxiesSkipped,
     start: false,
   };
-  const nextStep: FirstBotSetupStep = !done.server
-    ? "server"
-    : !done.accounts
-      ? "accounts"
-      : !done.proxies
-        ? "proxies"
-        : "start";
-  return { done, nextStep };
+  return {
+    done,
+    nextStep: !done.server ? "server" : !done.accounts ? "accounts" : "start",
+  };
 }

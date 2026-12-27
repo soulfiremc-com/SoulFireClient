@@ -14,12 +14,9 @@ import { botStateScope } from "@/lib/operation-scope.ts";
 import { ActivityTimeline } from "@/components/instance-overview/activity-timeline.tsx";
 import { BotListPreview } from "@/components/instance-overview/bot-list-preview.tsx";
 import { DetailedMetrics } from "@/components/instance-overview/detailed-metrics.tsx";
-import { FleetStatCards } from "@/components/instance-overview/fleet-stat-cards.tsx";
 import { FleetStatus } from "@/components/instance-overview/fleet-status.tsx";
-import { FleetTimeline } from "@/components/instance-overview/fleet-timeline.tsx";
 import { FirstBotSetup } from "@/components/instance-setup/first-bot-setup.tsx";
 import { LiveFeed } from "@/components/instance-overview/live-feed.tsx";
-import { PluginStatsPanel } from "@/components/instance-overview/plugin-stats-panel.tsx";
 import InstancePageLayout from "@/components/nav/instance/instance-page-layout.tsx";
 import { TerminalComponent } from "@/components/terminal.tsx";
 import { TransportContext } from "@/components/providers/transport-context";
@@ -48,7 +45,6 @@ import { isImpersonating } from "@/lib/web-rpc";
 import {
   isFirstBotSetupDismissed,
   isFirstBotSetupStarted,
-  markFirstBotSetupStarted,
   shouldShowFirstBotSetup,
 } from "@/lib/first-bot-setup.ts";
 import { hasInstancePermission } from "@/lib/utils.tsx";
@@ -63,28 +59,73 @@ export const Route = createFileRoute("/_dashboard/instance/$instance/")({
 });
 
 function Overview() {
+  const { instance } = Route.useParams();
+  return <ProjectOverview key={instance} instanceId={instance} />;
+}
+
+function ProjectOverview({ instanceId }: { instanceId: string }) {
   const { t } = useTranslation("common");
+  const { instanceInfoQueryOptions } = Route.useRouteContext();
+  const { data: instanceInfo } = useQuery({
+    ...instanceInfoQueryOptions,
+    refetchInterval: false,
+  });
+  const canReadBots =
+    !!instanceInfo &&
+    hasInstancePermission(instanceInfo, InstancePermission.READ_BOT_INFO);
+  const status = useQuery({
+    ...botStatusQueryOptions(instanceId),
+    enabled: canReadBots,
+  });
+  const [setupDismissed, setSetupDismissed] = useState(() =>
+    isFirstBotSetupDismissed(instanceId),
+  );
+  const shouldOfferSetup =
+    instanceInfo &&
+    canReadBots &&
+    status.data &&
+    shouldShowFirstBotSetup({
+      accountCount: instanceInfo.profile.accounts.length,
+      desiredCount: instanceInfo.botSummary?.desiredBots ?? 0,
+      onlineCount: status.data.bots.filter((bot) => bot.isOnline).length,
+      dismissed: setupDismissed,
+      started: isFirstBotSetupStarted(instanceId),
+    });
+  // Keep the guide open after starting so it can report the connection result.
+  const [setupActive, setSetupActive] = useState(false);
+  if (shouldOfferSetup && !setupActive) setSetupActive(true);
+  const showSetup = canReadBots && setupActive && !setupDismissed;
 
   return (
     <InstancePageLayout
       extraCrumbs={[{ id: "controls", content: t("breadcrumbs.controls") }]}
       pageName={t("pageName.overview")}
-      pageActions={<OverviewActions />}
+      pageActions={!showSetup && <OverviewActions />}
       loadingSkeleton={<OverviewSkeleton />}
     >
-      <Content />
+      {showSetup ? (
+        <div className="w-full max-w-3xl">
+          <FirstBotSetup
+            instanceInfo={instanceInfo}
+            onDismiss={() => {
+              setSetupDismissed(true);
+            }}
+          />
+        </div>
+      ) : (
+        <OverviewContentSection
+          statusReady={
+            !!status.data &&
+            !status.isError &&
+            !status.data.bots.some((bot) =>
+              ["starting", "stopping", "failed", "retrying"].includes(
+                getBotDisplayState(bot),
+              ),
+            )
+          }
+        />
+      )}
     </InstancePageLayout>
-  );
-}
-
-function Content() {
-  const { instance } = Route.useParams();
-  return (
-    <div className="flex w-full flex-col gap-5">
-      <Suspense fallback={<OverviewContentSkeleton />}>
-        <OverviewContentSection key={instance} />
-      </Suspense>
-    </div>
   );
 }
 
@@ -204,7 +245,7 @@ function OverviewActions() {
   );
 }
 
-function OverviewContentSection() {
+function OverviewContentSection({ statusReady }: { statusReady: boolean }) {
   const transport = use(TransportContext);
   const { instanceInfoQueryOptions, metricsQueryOptions } =
     Route.useRouteContext();
@@ -229,102 +270,49 @@ function OverviewContentSection() {
     ...metricsQueryOptions,
     enabled: canReadBots,
   });
-  const {
-    data: botStatus,
-    isPending: botStatusPending,
-    isError: botStatusError,
-  } = useQuery({
-    ...botStatusQueryOptions(instanceInfo.id),
-    enabled: canReadBots,
-  });
-  const [setupDismissed, setSetupDismissed] = useState(() =>
-    isFirstBotSetupDismissed(instanceInfo.id),
-  );
-  const shouldOfferSetup =
-    !botStatusPending &&
-    shouldShowFirstBotSetup({
-      accountCount: instanceInfo.profile.accounts.length,
-      desiredCount: instanceInfo.botSummary?.desiredBots ?? 0,
-      onlineCount: botStatus?.bots.filter((bot) => bot.isOnline).length ?? 0,
-      dismissed: setupDismissed,
-      started: isFirstBotSetupStarted(instanceInfo.id),
-    });
-  // Keep the guide mounted after Start so it can report the connection result.
-  const [setupActive, setSetupActive] = useState(false);
-  if (shouldOfferSetup && !setupActive) {
-    markFirstBotSetupStarted(instanceInfo.id);
-    setSetupActive(true);
-  }
-  const showSetup = setupActive && !setupDismissed;
-
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      {canReadBots && !showSetup && (
-        <div className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
+      {canReadBots && (
+        <div className="overflow-hidden rounded-xl border bg-card">
           <FleetStatus instanceInfo={instanceInfo} />
-          <FleetStatCards
-            snapshots={metricsData?.snapshots}
-            pending={isPending}
-          />
         </div>
       )}
       {transport && !isImpersonating() && (
         <SupportReminder
           ready={
             canReadBots &&
-            !showSetup &&
+            statusReady &&
             !isPending &&
-            !botStatusPending &&
             !metricsError &&
-            !botStatusError &&
-            !mutationsPending &&
-            !botStatus.bots.some((bot) =>
-              ["starting", "stopping", "failed", "retrying"].includes(
-                getBotDisplayState(bot),
-              ),
-            )
+            !mutationsPending
           }
         />
       )}
       <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,31%)]">
-        {showSetup ? (
-          <FirstBotSetup
-            instanceInfo={instanceInfo}
-            onDismiss={() => {
-              setSetupDismissed(true);
-            }}
-          />
-        ) : (
-          <div className="flex min-w-0 flex-col gap-6">
-            <LiveFeed
-              key={instanceInfo.id}
-              instanceId={instanceInfo.id}
-              canWatch={canReadBots}
-            />
-            {canReadBots && (
-              <FleetTimeline
-                instanceInfo={instanceInfo}
-                snapshots={metricsData?.snapshots}
-              />
-            )}
+        {canReadBots && (
+          <div className="min-w-0 lg:col-start-2 lg:row-start-1">
+            <BotListPreview instanceInfo={instanceInfo} />
           </div>
         )}
-        {(canReadBots || canViewAuditLog) && (
-          <div className="flex min-w-0 flex-col gap-6">
-            {canReadBots && <BotListPreview instanceInfo={instanceInfo} />}
-            <ActivityTimeline
-              instanceId={instanceInfo.id}
-              canView={canViewAuditLog}
-            />
-            <PluginStatsPanel
-              instanceId={instanceInfo.id}
-              canView={canReadBots}
-            />
+        <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <LiveFeed
+            key={instanceInfo.id}
+            instanceId={instanceInfo.id}
+            canWatch={canReadBots}
+          />
+        </div>
+        {canViewAuditLog && (
+          <div className="min-w-0 lg:col-start-2">
+            <ActivityTimeline instanceId={instanceInfo.id} canView />
           </div>
         )}
       </div>
-      {canReadBots && metricsData && metricsData.snapshots.length >= 2 && (
-        <DetailedMetrics metricsData={metricsData} />
+      {canReadBots && (
+        <DetailedMetrics
+          metricsData={metricsData}
+          instanceInfo={instanceInfo}
+          pending={isPending}
+        />
       )}
     </div>
   );

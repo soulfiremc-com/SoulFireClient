@@ -54,38 +54,48 @@ export function getFailureFix(
   const params = { instance: instanceId };
   switch (kind) {
     case "unreachable":
-    case "version": {
-      return {
-        labelKey: "fleet.fix.checkServer",
-        link: {
-          to: "/instance/$instance/settings/$pageId",
-          params: { ...params, pageId: "bot" },
-        },
-      };
-    }
+    case "version":
     case "throttled": {
+      const field = {
+        unreachable: { key: "address", label: "fleet.fix.address" },
+        version: { key: "protocol-version", label: "fleet.fix.version" },
+        throttled: { key: "join-delay", label: "fleet.fix.slowDown" },
+      }[kind];
       return {
-        labelKey: "fleet.fix.slowDown",
+        labelKey: field.label,
         link: {
           to: "/instance/$instance/settings/$pageId",
           params: { ...params, pageId: "bot" },
+          search: {
+            focusNamespace: "bot",
+            focusKey: field.key,
+            guide: "connection",
+          },
         },
       };
     }
     case "onlineAuth":
-    case "account":
-    case "blocked": {
+    case "account": {
       return {
         labelKey: "fleet.fix.accounts",
-        link: { to: "/instance/$instance/accounts", params },
+        link: {
+          to: "/instance/$instance/accounts",
+          params,
+          search: { guide: "connection" },
+        },
       };
     }
     case "proxy": {
       return {
         labelKey: "fleet.fix.proxies",
-        link: { to: "/instance/$instance/proxies", params },
+        link: {
+          to: "/instance/$instance/proxies",
+          params,
+          search: { guide: "connection" },
+        },
       };
     }
+    case "blocked":
     case "other": {
       return null;
     }

@@ -10,15 +10,13 @@ import {
   ImportIcon,
   type LucideIcon,
   LoaderCircleIcon,
-  NetworkIcon,
   PickaxeIcon,
   PlayIcon,
   ShoppingCartIcon,
-  SkipForwardIcon,
   SparklesIcon,
   UsersIcon,
 } from "lucide-react";
-import { use, useMemo, useState } from "react";
+import { use, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { generateSetupAccountsAtom } from "@/components/account-action-atoms.ts";
 import { setupStartBotsAtom } from "@/components/bot-state-atoms.ts";
@@ -45,15 +43,13 @@ import {
 } from "@/components/ui/item.tsx";
 import { InstancePermission } from "@/generated/soulfire/common_pb";
 import { getFailureFix } from "@/components/instance-overview/fleet-status-meta.ts";
-import {
-  getBotDisplayState,
-  groupBotFailures,
-  parseBotStartCount,
-} from "@/lib/bot-fleet.ts";
+import { parseBotStartCount } from "@/lib/bot-fleet.ts";
 import { botStatusQueryOptions } from "@/lib/bot-status-query.ts";
 import { botDisplayName } from "@/lib/bot-with-status.ts";
 import {
   dismissFirstBotSetup,
+  firstBotResult,
+  markFirstBotSetupStarted,
   getFirstBotSetupState,
   type FirstBotSetupStep,
 } from "@/lib/first-bot-setup.ts";
@@ -64,7 +60,6 @@ import { displayText } from "@/lib/display-text";
 const STEPS: readonly { id: FirstBotSetupStep; icon: LucideIcon }[] = [
   { id: "server", icon: PickaxeIcon },
   { id: "accounts", icon: UsersIcon },
-  { id: "proxies", icon: NetworkIcon },
   { id: "start", icon: PlayIcon },
 ];
 
@@ -103,8 +98,11 @@ function FirstBotConnecting({
   const { t } = useTranslation("instance");
   const { data } = useQuery(botStatusQueryOptions(instanceInfo.id));
   const bots = data?.bots ?? [];
-  const connected = bots.find((bot) => getBotDisplayState(bot) === "connected");
-  const [failure] = groupBotFailures(bots);
+  const { connected, failure } = firstBotResult(bots);
+  const hasJoined = !!connected;
+  useEffect(() => {
+    if (hasJoined) dismissFirstBotSetup(instanceInfo.id);
+  }, [hasJoined, instanceInfo.id]);
 
   if (connected) {
     return (
@@ -212,10 +210,12 @@ export function FirstBotSetup({
   const transport = use(TransportContext);
   // The demo cannot save, so the guide previews each step instead.
   const demo = transport === null;
+  useEffect(() => {
+    markFirstBotSetupStarted(instanceInfo.id);
+  }, [instanceInfo.id]);
   const [generateOpen, setGenerateOpen] = useState(false);
   const [starting, setStarting] = useState(false);
   const [startCount, setStartCount] = useState("1");
-  const [proxiesSkipped, setProxiesSkipped] = useState(false);
   const definitions = instanceInfo.settingsDefinitions;
   const addressDefinition = definitions.find(
     (d) => d.id?.namespace === "bot" && d.id.key === "address",
@@ -244,8 +244,6 @@ export function FirstBotSetup({
     address,
     defaultAddress,
     accountCount: accounts.length,
-    proxyCount: proxies.length,
-    proxiesSkipped,
   });
   // Pick the step once. Typing an address must not move the guide on.
   const [activeStep, setActiveStep] = useState<FirstBotSetupStep>(
@@ -288,10 +286,6 @@ export function FirstBotSetup({
       accounts.length > 0
         ? t("setup.accounts.summary", { count: accounts.length })
         : t("setup.accounts.summaryEmpty"),
-    proxies:
-      proxies.length > 0
-        ? t("setup.proxies.summary", { count: proxies.length })
-        : t("setup.proxies.summaryNone"),
     start: t("setup.start.summary"),
   };
 
@@ -379,11 +373,6 @@ export function FirstBotSetup({
                       </span>
                     )}
                   </span>
-                  {step.id === "proxies" && (
-                    <span className="ml-auto text-xs text-muted-foreground">
-                      {t("setup.optional")}
-                    </span>
-                  )}
                 </button>
                 {isActive && (
                   <div className="flex flex-col gap-4 px-3 pb-4 sm:pl-12">
@@ -408,6 +397,7 @@ export function FirstBotSetup({
                             </p>
                             <Button
                               className="w-fit"
+                              disabled={!address.trim()}
                               onClick={() => {
                                 setActiveStep("accounts");
                               }}
@@ -498,62 +488,13 @@ export function FirstBotSetup({
                           <Button
                             className="w-fit"
                             onClick={() => {
-                              setActiveStep("proxies");
+                              setActiveStep("start");
                             }}
                           >
                             {t("setup.continue")}
                             <ArrowRightIcon data-icon="inline-end" />
                           </Button>
                         )}
-                      </>
-                    )}
-                    {step.id === "proxies" && (
-                      <>
-                        <p className="text-sm text-muted-foreground">
-                          {t("setup.proxies.description")}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          <Button
-                            onClick={() => {
-                              setProxiesSkipped(true);
-                              setActiveStep("start");
-                            }}
-                          >
-                            <SkipForwardIcon data-icon="inline-start" />
-                            {t(
-                              proxies.length > 0
-                                ? "setup.continue"
-                                : "setup.proxies.skip",
-                            )}
-                          </Button>
-                          <Button
-                            variant="outline"
-                            nativeButton={false}
-                            render={
-                              <Link
-                                to="/instance/$instance/proxies"
-                                params={instanceParams}
-                                search={{ guide: "setup" }}
-                              />
-                            }
-                          >
-                            {t("setup.proxies.add")}
-                          </Button>
-                          <Button
-                            variant="outline"
-                            nativeButton={false}
-                            render={
-                              <Link
-                                to="/instance/$instance/proxies"
-                                params={instanceParams}
-                                search={{ guide: "providers" }}
-                              />
-                            }
-                          >
-                            <ShoppingCartIcon data-icon="inline-start" />
-                            {t("setup.proxies.provider")}
-                          </Button>
-                        </div>
                       </>
                     )}
                     {step.id === "start" && (
@@ -573,10 +514,18 @@ export function FirstBotSetup({
                             {t("setup.start.reviewAccounts")}
                           </dt>
                           <dd>{summaries.accounts}</dd>
-                          <dt className="text-muted-foreground">
-                            {t("setup.start.reviewProxies")}
-                          </dt>
-                          <dd>{summaries.proxies}</dd>
+                          {proxies.length > 0 && (
+                            <>
+                              <dt className="text-muted-foreground">
+                                {t("setup.start.reviewProxies")}
+                              </dt>
+                              <dd>
+                                {t("setup.proxies.summary", {
+                                  count: proxies.length,
+                                })}
+                              </dd>
+                            </>
+                          )}
                         </dl>
                         {address === defaultAddress && (
                           <Alert>
@@ -586,7 +535,16 @@ export function FirstBotSetup({
                             </AlertDescription>
                           </Alert>
                         )}
-                        {accounts.length === 0 ? (
+                        {!address.trim() ? (
+                          <Button
+                            className="w-fit"
+                            onClick={() => {
+                              setActiveStep("server");
+                            }}
+                          >
+                            {t("fleet.fix.address")}
+                          </Button>
+                        ) : accounts.length === 0 ? (
                           <Button
                             className="w-fit"
                             variant="outline"
@@ -737,7 +695,7 @@ export function FirstBotSetup({
             newAccounts,
             mode,
             onSaved: () => {
-              setActiveStep("proxies");
+              setActiveStep("start");
             },
           })
         }

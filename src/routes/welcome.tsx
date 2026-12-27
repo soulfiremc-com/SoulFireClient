@@ -35,7 +35,10 @@ import {
 } from "@/hooks/use-integrated-diagnostics.ts";
 import { getFailureFix } from "@/components/instance-overview/fleet-status-meta.ts";
 import type { BotListEntry } from "@/generated/soulfire/bot_pb";
-import { getBotDisplayState, groupBotFailures } from "@/lib/bot-fleet.ts";
+import {
+  firstBotResult,
+  markFirstBotSetupStarted,
+} from "@/lib/first-bot-setup";
 import { botStatusQueryOptions } from "@/lib/bot-status-query.ts";
 import { nowMillis } from "@/lib/clock.ts";
 import { isDesktopApp } from "@/lib/desktop.ts";
@@ -68,8 +71,7 @@ const FIRST_BOT_TIMEOUT = "1 minute";
 
 /** The first bot that joined, or the most important failure so far. */
 function summarizeFirstBot(bots: readonly BotListEntry[]) {
-  const connected = bots.find((bot) => getBotDisplayState(bot) === "connected");
-  const [failure] = groupBotFailures(bots);
+  const { connected, failure } = firstBotResult(bots);
   return {
     connectedBotId: connected?.profileId ?? null,
     failure: failure ? { kind: failure.kind, message: failure.message } : null,
@@ -171,6 +173,7 @@ function WelcomePage() {
       const destination = plan ? welcomeDestination(plan) : "overview";
       // A full load gives the dashboard a fresh session with these credentials.
       if (destination === "accounts") {
+        markFirstBotSetupStarted(instanceId);
         void navigate({
           to: "/instance/$instance/accounts",
           params: { instance: instanceId },

@@ -1,8 +1,15 @@
+import { create } from "@bufbuild/protobuf";
+import {
+  BotConnectionPhase,
+  BotListEntrySchema,
+  BotRuntimeState,
+} from "@/generated/soulfire/bot_pb";
 import { blockedStorage } from "@/tests/blocked-storage";
 import assert from "node:assert/strict";
 import { test, onTestFinished } from "bun:test";
 import {
   dismissFirstBotSetup,
+  firstBotResult,
   getFirstBotSetupState,
   isFirstBotSetupDismissed,
   isFirstBotSetupStarted,
@@ -14,8 +21,6 @@ const base = {
   address: "127.0.0.1:25565",
   defaultAddress: "127.0.0.1:25565",
   accountCount: 0,
-  proxyCount: 0,
-  proxiesSkipped: false,
 };
 
 test("a new instance starts at the Minecraft server step", () => {
@@ -30,19 +35,20 @@ test("steps advance as the instance gets configured", () => {
   );
   assert.equal(
     getFirstBotSetupState({ ...base, address, accountCount: 1 }).nextStep,
-    "proxies",
+    "start",
   );
 });
 
-test("proxies do not block a first bot", () => {
-  const state = getFirstBotSetupState({
-    ...base,
-    address: "play.example.test",
-    accountCount: 1,
-    proxiesSkipped: true,
-  });
-  assert.equal(state.nextStep, "start");
-  assert.equal(state.done.proxies, true);
+test("returning from account setup keeps a local test address and opens the review", () => {
+  assert.equal(
+    getFirstBotSetupState({ ...base, accountCount: 1 }).nextStep,
+    "start",
+  );
+  assert.equal(
+    getFirstBotSetupState({ ...base, address: "   ", accountCount: 1 })
+      .nextStep,
+    "server",
+  );
 });
 
 test("the guide shows for new instances and leaves once a bot runs", () => {
@@ -90,4 +96,25 @@ test("blocked storage does not break the guide", () => {
   });
   assert.equal(isFirstBotSetupDismissed("instance"), false);
   assert.equal(isFirstBotSetupStarted("instance"), false);
+});
+
+test("both first-bot views wait for spawn and prefer a real join to an earlier failure", () => {
+  const connecting = create(BotListEntrySchema, {
+    profileId: "new",
+    isOnline: true,
+    connectionPhase: BotConnectionPhase.CONNECTING,
+  });
+  const failed = create(BotListEntrySchema, {
+    profileId: "old",
+    status: {
+      runtimeState: BotRuntimeState.FAILED,
+      lastError: "Outdated client",
+    },
+  });
+  assert.equal(firstBotResult([connecting]).connected, undefined);
+  assert.equal(firstBotResult([failed, connecting]).failure?.kind, "version");
+  connecting.connectionPhase = BotConnectionPhase.SPAWNED;
+  const joined = firstBotResult([failed, connecting]);
+  assert.equal(joined.connected?.profileId, "new");
+  assert.equal(joined.failure, undefined);
 });

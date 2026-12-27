@@ -6,6 +6,7 @@ import {
   getSettingLabel,
   isFocusedSetting,
   parseSettingFocusSearch,
+  parseInstanceSettingSearch,
 } from "./settings-focus";
 
 test("setting deep links require a bounded namespace and key together", () => {
@@ -69,4 +70,22 @@ test("setting labels retain both labels of a numeric range and fall back to its 
     ),
     "timeout",
   );
+});
+
+test("only project bot field links restore the connection guide", () => {
+  const search = {
+    focusNamespace: "bot",
+    focusKey: "protocol-version",
+    guide: "connection",
+  };
+  assert.deepEqual(parseInstanceSettingSearch(search), search);
+  assert.deepEqual(parseInstanceSettingSearch({ guide: "connection" }), {});
+  assert.deepEqual(
+    parseInstanceSettingSearch({ ...search, guide: "https://example.test/" }),
+    { focusNamespace: "bot", focusKey: "protocol-version" },
+  );
+  assert.deepEqual(parseSettingFocusSearch(search), {
+    focusNamespace: "bot",
+    focusKey: "protocol-version",
+  });
 });

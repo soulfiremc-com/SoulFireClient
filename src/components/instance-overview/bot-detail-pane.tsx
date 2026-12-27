@@ -1,3 +1,4 @@
+import type { botListFilters } from "@/lib/parsers";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { EllipsisIcon, ExternalLinkIcon, XIcon } from "lucide-react";
@@ -48,10 +49,12 @@ function noop() {
 export function BotDetailPane({
   instanceInfo,
   botId,
+  filters,
   onClose,
 }: {
   instanceInfo: InstanceInfoQueryData;
   botId: string;
+  filters: ReturnType<typeof botListFilters>;
   onClose?: () => void;
 }) {
   const { t } = useTranslation("instance");
@@ -127,13 +130,18 @@ export function BotDetailPane({
             <Link
               to="/instance/$instance/bot/$botId"
               params={{ instance: instanceInfo.id, botId }}
+              search={filters}
             />
           }
         >
           <ExternalLinkIcon data-icon="inline-start" />
           {t("bots.detail.open")}
         </Button>
-        <BotContextMenu instanceId={instanceInfo.id} canControl={canControl}>
+        <BotContextMenu
+          filters={filters}
+          instanceId={instanceInfo.id}
+          canControl={canControl}
+        >
           {(_onContextMenu, renderActions) => (
             <DropdownMenu>
               <DropdownMenuTrigger

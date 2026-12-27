@@ -1,3 +1,4 @@
+import { ProjectReturn } from "@/components/instance-setup/project-return";
 import { runAppPromise } from "@/lib/runtime";
 import { externalCall } from "@/lib/external-call";
 import { Effect } from "effect";
@@ -13,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import i18n from "@/lib/i18n";
 import { settingsPageName } from "@/lib/page-names.ts";
 import { loaderDataString, routeChrome } from "@/lib/route-title.ts";
-import { parseSettingFocusSearch } from "@/lib/settings-focus";
+import { parseInstanceSettingSearch } from "@/lib/settings-focus";
 
 function getSettingsPageFallbackIcon(pageId: string | undefined) {
   switch (pageId) {
@@ -42,7 +43,7 @@ function getSettingsPageFallbackIcon(pageId: string | undefined) {
 export const Route = createFileRoute(
   "/_dashboard/instance/$instance/settings/$pageId",
 )({
-  validateSearch: parseSettingFocusSearch,
+  validateSearch: parseInstanceSettingSearch,
   beforeLoad: () =>
     routeChrome({
       // Translate when the title is read: translations may not be loaded yet
@@ -153,7 +154,7 @@ function ContentSkeleton() {
 function Content() {
   const { t } = useTranslation("common");
   const { pageId } = Route.useParams();
-  const { focusNamespace, focusKey } = Route.useSearch();
+  const { focusNamespace, focusKey, guide } = Route.useSearch();
   const { instanceInfoQueryOptions } = Route.useRouteContext();
   const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
   const settingsEntry = instanceInfo.instanceSettings.find(
@@ -181,6 +182,12 @@ function Content() {
             },
       ]}
       pageName={settingsPageName(settingsEntry, t)}
+      pageActions={
+        guide &&
+        pageId === "bot" && (
+          <ProjectReturn instanceId={instanceInfo.id} guide={guide} />
+        )
+      }
     >
       <div className="flex w-full flex-col gap-8">
         {plugin && (

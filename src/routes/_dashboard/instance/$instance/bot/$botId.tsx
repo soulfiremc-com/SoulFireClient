@@ -1,3 +1,4 @@
+import { botDetailValidateSearch, botListFilters } from "@/lib/parsers";
 import { runAppPromise } from "@/lib/runtime";
 import { externalCall } from "@/lib/external-call";
 import { Effect } from "effect";
@@ -109,12 +110,13 @@ import { getEnumKeyByValue, type ProfileAccount } from "@/lib/types.ts";
 import { cn, hasInstancePermission } from "@/lib/utils.tsx";
 import { isOneOf } from "@/lib/is-one-of";
 import { formatFixed } from "@/lib/format.ts";
-import { minecraftAvatarUrl } from "@/lib/minecraft-avatar.ts";
+import { MinecraftHead } from "@/components/minecraft/minecraft-head";
 import { FoodBar, HeartsBar } from "@/components/minecraft/vitals.tsx";
 
 export const Route = createFileRoute(
   "/_dashboard/instance/$instance/bot/$botId",
 )({
+  validateSearch: botDetailValidateSearch,
   beforeLoad: () => ({
     ...routeChrome({
       getTitle: (match) =>
@@ -172,6 +174,7 @@ function BotDetail() {
   const { instanceInfoQueryOptions } = Route.useRouteContext();
   const { data: instanceInfo } = useSuspenseQuery(instanceInfoQueryOptions);
   const { botId } = Route.useParams();
+  const { search, status } = Route.useSearch();
   const { error: botInfoError } = useQuery({
     ...botInfoQueryOptions(instanceInfo.id, botId),
     refetchInterval: false,
@@ -208,6 +211,7 @@ function BotDetail() {
                   <Link
                     to="/instance/$instance/bots"
                     params={{ instance: instanceInfo.id }}
+                    search={botListFilters(search ?? "", status)}
                   />
                 }
               >
@@ -272,6 +276,7 @@ function BotDetailContent({
   account: ProfileAccount;
   instanceId: string;
 }) {
+  const { search, status } = Route.useSearch();
   const { t } = useTranslation("instance");
   const { t: tCommon } = useTranslation("common");
   const typeKey = getEnumKeyByValue(
@@ -324,6 +329,10 @@ function BotDetailContent({
             <Link
               to="/instance/$instance/bots"
               params={{ instance: instanceId }}
+              search={{
+                ...botListFilters(search ?? "", status),
+                bot: account.profileId,
+              }}
             />
           }
         >
@@ -511,11 +520,10 @@ function BotDetailHeader({
       }}
     >
       <ItemMedia>
-        <img
-          src={minecraftAvatarUrl("body", liveState?.skinTextureHash)}
-          alt={account.lastKnownName}
-          className="h-24 w-auto"
-          loading="lazy"
+        <MinecraftHead
+          view="body"
+          skinTextureHash={liveState?.skinTextureHash}
+          name={account.lastKnownName}
         />
       </ItemMedia>
       <ItemContent className="gap-1">
@@ -717,7 +725,6 @@ function BotStateNotice({
             {fix && (
               <Button
                 size="sm"
-                variant="outline"
                 className="w-fit"
                 nativeButton={false}
                 render={<Link {...fix.link} />}
