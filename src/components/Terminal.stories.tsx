@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { expect, fn, waitFor, within } from "storybook/test";
 import { Button } from "@/components/ui/button";
 import { toTerminalLine } from "@/stores/terminal-log-store";
@@ -191,6 +192,45 @@ export const ScrollAndReconcile: Story = {
       waitFor(() => expect(host).toHaveTextContent("Other scope")),
     );
     yield* perform(() => expect(host).not.toHaveTextContent("Last log"));
+  }),
+};
+
+const nextFrame = Effect.callback<number>((resume) => {
+  const frame = requestAnimationFrame((time) => {
+    resume(Effect.succeed(time));
+  });
+  return Effect.sync(() => {
+    cancelAnimationFrame(frame);
+  });
+});
+
+export const ScrollDuringTrim: Story = {
+  play: storyPlay(function* ({ canvas, canvasElement }) {
+    const host = canvasElement.querySelector<HTMLElement>(
+      "[data-terminal-viewport]",
+    );
+    assert.exists(host);
+    yield* perform(() =>
+      waitFor(() => expect(host.scrollTop).toBeGreaterThan(300)),
+    );
+    host.scrollTop = 300;
+    host.dispatchEvent(new Event("scroll"));
+    yield* nextFrame;
+
+    // Trim queues a scroll adjustment. A reader can move again before it runs.
+    const trim = canvas.getByRole("button", { name: "Trim" });
+    flushSync(() => {
+      trim.click();
+    });
+    host.scrollTop = host.scrollHeight;
+    host.dispatchEvent(new Event("scroll"));
+    yield* nextFrame;
+    yield* nextFrame;
+    yield* perform(() =>
+      expect(host.scrollTop + host.clientHeight).toBeGreaterThanOrEqual(
+        host.scrollHeight - 1,
+      ),
+    );
   }),
 };
 

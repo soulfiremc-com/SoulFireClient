@@ -243,7 +243,9 @@ export function TerminalView({
       );
       cancelAnimationFrame(scrollFrame.current);
       scrollFrame.current = requestAnimationFrame(() => {
-        host.scrollTop = Math.max(0, top + update.rowShift * rowHeight);
+        // A scroll between the reset and the next paint takes precedence.
+        if (host.scrollTop === top)
+          host.scrollTop = Math.max(0, top + update.rowShift * rowHeight);
         scheduleInteractions();
       });
     }
