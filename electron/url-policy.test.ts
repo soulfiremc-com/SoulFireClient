@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isAllowedRendererUrl, isSafeExternalUrl } from "./url-policy";
+import { isAllowedRendererUrl, isSafeExternalUrl } from "./url-policy.ts";
 
 const devServer = new URL("http://localhost:1420/");
 

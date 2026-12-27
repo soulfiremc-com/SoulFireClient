@@ -1,5 +1,5 @@
 import { Option, Effect, FileSystem, Path } from "effect";
-import { APP_PROTOCOL, APP_PROTOCOL_HOST } from "./url-policy";
+import { APP_PROTOCOL, APP_PROTOCOL_HOST } from "./url-policy.ts";
 
 /**
  * Maps an app protocol request to a file in the renderer build. Paths without

@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { Effect, FileSystem, Path } from "effect";
-import { effectTest } from "@/tests/effect-test";
-import { resolveAppProtocolPath } from "./app-protocol";
-import { mainProcessLayer } from "./native/integrated-server-process";
+import { effectNodeTest } from "../scripts/effect-node-test.ts";
+import { resolveAppProtocolPath } from "./app-protocol.ts";
 
 const setup = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
@@ -27,7 +26,7 @@ const setup = Effect.gen(function* () {
   return distRoot;
 });
 
-effectTest(
+effectNodeTest(
   "build files and app routes resolve inside the dist directory",
   () =>
     Effect.gen(function* () {
@@ -52,10 +51,9 @@ effectTest(
       );
       assert.equal(missing, null);
     }),
-  { layer: mainProcessLayer },
 );
 
-effectTest(
+effectNodeTest(
   "traversal, malformed escapes, and other origins are not served",
   () =>
     Effect.gen(function* () {
@@ -79,5 +77,4 @@ effectTest(
         assert.equal(resolved, null, url);
       }
     }),
-  { layer: mainProcessLayer },
 );

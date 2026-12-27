@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { effectTest } from "@/tests/effect-test";
+import { effectNodeTest } from "../scripts/effect-node-test.ts";
 import { Effect } from "effect";
-import { createQuitFlow } from "./quit-flow";
+import { createQuitFlow } from "./quit-flow.ts";
 
 function setup() {
   const calls: string[] = [];
@@ -35,7 +35,7 @@ function setup() {
   };
 }
 
-effectTest(
+effectNodeTest(
   "quitting closes the window before cleanup and finishes after it closes",
   () =>
     Effect.gen(function* () {
@@ -51,7 +51,7 @@ effectTest(
     }),
 );
 
-effectTest("staying on the page cancels the quit without cleanup", () =>
+effectNodeTest("staying on the page cancels the quit without cleanup", () =>
   Effect.gen(function* () {
     const { flow, calls, closeWindow } = setup();
     flow.beforeQuit();
@@ -66,7 +66,7 @@ effectTest("staying on the page cancels the quit without cleanup", () =>
   }),
 );
 
-effectTest(
+effectNodeTest(
   "an update installs only after the window closes and cleanup finishes",
   () =>
     Effect.gen(function* () {
@@ -85,7 +85,7 @@ effectTest(
     }),
 );
 
-effectTest("staying on the page cancels a pending update install", () =>
+effectNodeTest("staying on the page cancels a pending update install", () =>
   Effect.gen(function* () {
     const { flow, calls, closeWindow } = setup();
     flow.quitWith(() => {

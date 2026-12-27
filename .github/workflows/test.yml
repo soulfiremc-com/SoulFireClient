@@ -48,8 +48,8 @@ jobs:
       - name: Run unit tests
         run: bun run test
 
-      - name: Test Crowdin upload preparation
-        run: node --test scripts/prepare-crowdin-upload.test.ts
+      - name: Test Electron and Crowdin helpers under Node.js
+        run: node --test electron/*.test.ts scripts/prepare-crowdin-upload.test.ts
 
       # Deploy Web uploads the source maps of the same commit, so this build
       # skips the upload.

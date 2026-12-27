@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import {
   type MainProcessServices,
   runMainProcessEffect,
-} from "./native/integrated-server-process";
+} from "./native/integrated-server-process.ts";
 
 interface ClosableWindow {
   close: () => void;

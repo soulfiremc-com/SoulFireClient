@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
-import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, FileSystem, Path } from "effect";
 import { build } from "vite";
-import { effectTest } from "@/tests/effect-test";
+import { effectNodeTest } from "../scripts/effect-node-test.ts";
 
-effectTest(
+effectNodeTest(
   "Electron preload bundle exposes the explicit bridge and no legacy desktop RPC bus",
   () =>
     Effect.gen(function* () {
@@ -44,5 +43,5 @@ effectTest(
       assert.doesNotMatch(preloadBundle, /desktop:emit/u);
       assert.doesNotMatch(preloadBundle, /sendSync\(/u);
     }),
-  { timeout: 60_000, layer: NodeServices.layer },
+  { timeout: 60_000 },
 );
