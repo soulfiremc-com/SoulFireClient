@@ -228,6 +228,7 @@
   },
   "welcome": {
     "documentTitle": "Set up SoulFire",
+    "firstStep": "Step 1",
     "stepCount": "Step {{current}} of {{total}}",
     "continue": "Continue",
     "back": "Back",

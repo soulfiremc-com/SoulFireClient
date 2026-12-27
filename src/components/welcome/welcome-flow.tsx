@@ -12,7 +12,13 @@ import {
   PlayIcon,
   ServerIcon,
 } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import {
+  type ReactNode,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   StartupRecovery,
@@ -20,6 +26,11 @@ import {
 } from "@/components/launcher/startup-status.tsx";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import {
+  Credenza,
+  CredenzaContent,
+  CredenzaTitle,
+} from "@/components/ui/credenza.tsx";
 import {
   Field,
   FieldContent,
@@ -117,6 +128,16 @@ export function WelcomeFlow({
   const [accounts, setAccounts] = useState<WelcomeAccounts>("offline");
   const [botCount, setBotCount] = useState("1");
   const [showErrors, setShowErrors] = useState(false);
+  const stepTitle = useRef<HTMLHeadingElement>(null);
+  const previousStep = useRef(step);
+  useLayoutEffect(() => {
+    // The server step focuses the address input when it mounts.
+    if (previousStep.current !== step && step !== "server") {
+      stepTitle.current?.focus();
+    }
+    previousStep.current = step;
+  }, [step]);
+
   const steps = getWelcomeSteps(goal);
   const index = steps.indexOf(step);
   const busy =
@@ -154,20 +175,24 @@ export function WelcomeFlow({
         });
 
   return (
-    <div className="grid w-full gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:gap-12">
+    <div className="grid w-full gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] lg:gap-12">
       <section
         aria-labelledby="welcome-step-title"
-        className="flex w-full max-w-2xl min-w-0 flex-col gap-8"
+        className="flex w-full max-w-2xl min-w-0 flex-col gap-6"
       >
         <div className="flex flex-col gap-2">
           <p className="text-sm text-muted-foreground tabular-nums">
-            {t("welcome.stepCount", {
-              current: index + 1,
-              total: steps.length,
-            })}
+            {goal === null
+              ? t("welcome.firstStep")
+              : t("welcome.stepCount", {
+                  current: index + 1,
+                  total: steps.length,
+                })}
           </p>
           <h1
+            ref={stepTitle}
             id="welcome-step-title"
+            tabIndex={-1}
             className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl"
           >
             {step === "review" && plan
@@ -182,7 +207,7 @@ export function WelcomeFlow({
         </div>
 
         <form
-          className="flex flex-col gap-8"
+          className="flex flex-col gap-6"
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
@@ -261,7 +286,10 @@ export function WelcomeFlow({
                 disabled={busy}
                 onClick={() => {
                   const previous = steps[index - 1];
-                  if (previous) setStep(previous);
+                  if (previous) {
+                    setShowErrors(false);
+                    setStep(previous);
+                  }
                 }}
               >
                 <ArrowLeftIcon data-icon="inline-start" />
@@ -305,7 +333,11 @@ export function WelcomeFlow({
                     : t("welcome.review.createProject")}
               </Button>
             ) : (
-              <Button type="submit" size="lg">
+              <Button
+                type="submit"
+                size="lg"
+                disabled={step === "goal" && goal === null}
+              >
                 {t("welcome.continue")}
                 <ArrowRightIcon data-icon="inline-end" />
               </Button>
@@ -582,7 +614,7 @@ function ServerRail({
   return (
     <aside
       aria-labelledby="welcome-server-title"
-      className="flex min-w-0 flex-col gap-4 lg:border-l lg:pl-8"
+      className="flex min-w-0 flex-col gap-4 md:border-l md:pl-6"
     >
       <div className="flex flex-col gap-1">
         <h2
@@ -590,21 +622,21 @@ function ServerRail({
           className="flex items-center gap-2 text-sm font-medium"
         >
           <ServerIcon aria-hidden="true" className="size-4" />
-          {t(
-            server.status === "ready"
-              ? "welcome.rail.readyTitle"
-              : "welcome.rail.title",
-          )}
+          {server.status === "failed"
+            ? t("integrated.title")
+            : server.status === "ready"
+              ? t("welcome.rail.readyTitle")
+              : t("welcome.rail.title")}
         </h2>
-        <p className="text-sm text-muted-foreground">
-          {t(
-            server.status === "ready"
-              ? "welcome.rail.readyDescription"
-              : "welcome.rail.description",
-          )}
-        </p>
+        {server.status !== "failed" && (
+          <p className="text-sm text-muted-foreground">
+            {server.status === "ready"
+              ? t("welcome.rail.readyDescription")
+              : t("welcome.rail.description")}
+          </p>
+        )}
       </div>
-      <div aria-live="polite">
+      <div aria-live="polite" className="empty:hidden">
         {server.status === "starting" && (
           <StartupProgress stage={server.stage} operation={server.operation} />
         )}
@@ -620,26 +652,30 @@ function ServerRail({
       </div>
       {server.status === "failed" && (
         <div className="flex flex-col gap-3">
-          {configuring ? (
-            <IntegratedConfigureMenu
-              onBack={() => {
-                setConfiguring(false);
-              }}
-              onStart={() => {
-                setConfiguring(false);
-                onRetry();
-              }}
-            />
-          ) : (
-            <StartupRecovery
-              failure={server.failure}
-              onRetry={onRetry}
-              onConfigure={() => {
-                setConfiguring(true);
-              }}
-              onUseOtherServer={onUseOtherServer}
-            />
-          )}
+          <StartupRecovery
+            failure={server.failure}
+            onRetry={onRetry}
+            onConfigure={() => {
+              setConfiguring(true);
+            }}
+            onUseOtherServer={onUseOtherServer}
+          />
+          <Credenza open={configuring} onOpenChange={setConfiguring}>
+            <CredenzaContent className="max-h-[calc(100dvh-5rem)] overflow-y-auto p-0 sm:max-w-lg">
+              <CredenzaTitle className="sr-only">
+                {t("integrated.changeSettings")}
+              </CredenzaTitle>
+              <IntegratedConfigureMenu
+                onBack={() => {
+                  setConfiguring(false);
+                }}
+                onStart={() => {
+                  setConfiguring(false);
+                  onRetry();
+                }}
+              />
+            </CredenzaContent>
+          </Credenza>
           {output}
         </div>
       )}

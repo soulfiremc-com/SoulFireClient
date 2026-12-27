@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { useAtomValue } from "@effect/atom-react";
 import { Duration, Effect, Stream } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useState } from "react";
+import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import type { WelcomePlan, WelcomeStep } from "@/lib/welcome.ts";
 import { getWelcomeSetupStages } from "@/lib/welcome-setup.ts";
 import {
@@ -33,6 +34,59 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const ChooseGoal: Story = {};
+
+export const BeforeCookieChoice: Story = {
+  parameters: { layout: "fullscreen" },
+  decorators: [
+    (Story) => (
+      <div className="flex h-dvh flex-col">
+        <main className="min-h-0 flex-1 overflow-y-auto p-4">
+          <Story />
+        </main>
+        <CookieConsentBanner
+          onAccept={fn<() => void>()}
+          onDecline={fn<() => void>()}
+        />
+      </div>
+    ),
+  ],
+  play: storyPlay(function* ({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const banner = canvas.getByRole("region", { name: "Analytics cookies" });
+    const main = canvas.getByRole("main");
+    const goal = canvas.getByRole("radio", { name: /Build with the SDK/u });
+    yield* perform(() =>
+      expect(main.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        banner.getBoundingClientRect().top + 1,
+      ),
+    );
+    const next = canvas.getByRole("button", { name: "Continue" });
+    yield* perform(() => expect(canvas.getByText("Step 1")).toBeVisible());
+    yield* perform(() => expect(next).toBeDisabled());
+    yield* perform(() => {
+      goal.focus();
+    });
+    yield* perform(() => userEvent.keyboard("[Space]"));
+    yield* perform(() => expect(goal).toBeChecked());
+    yield* perform(() => expect(canvas.getByText("Step 1 of 2")).toBeVisible());
+    yield* perform(() => expect(next).toBeEnabled());
+    yield* perform(() => userEvent.click(next));
+    yield* perform(() => expect(canvas.getByText("Step 2 of 2")).toBeVisible());
+    yield* perform(() =>
+      expect(canvas.getByRole("heading", { level: 1 })).toHaveFocus(),
+    );
+    yield* perform(() =>
+      expect(
+        within(banner).getByRole("button", { name: "Decline" }),
+      ).toBeVisible(),
+    );
+    yield* perform(() =>
+      expect(
+        within(banner).getByRole("button", { name: "Accept" }),
+      ).toBeVisible(),
+    );
+  }),
+};
 
 export const StressTest: Story = {
   play: storyPlay(function* ({ args, canvasElement }) {
@@ -140,10 +194,36 @@ export const ServerFailed: Story = {
   play: storyPlay(function* ({ args, canvasElement }) {
     const canvas = within(canvasElement);
     yield* perform(() =>
+      expect(canvas.queryByText("Getting SoulFire ready")).toBeNull(),
+    );
+    yield* perform(() =>
+      expect(
+        canvas.queryByText(/Answer the questions while it works/u),
+      ).toBeNull(),
+    );
+    yield* perform(() =>
       expect(canvas.getByRole("alert")).toHaveTextContent(
         "SoulFire could not download a required file",
       ),
     );
+    const goal = canvas.getByRole("radio", { name: /Build with the SDK/u });
+    const settings = canvas.getByRole("button", {
+      name: "Change startup settings",
+    });
+    const page = within(canvasElement.ownerDocument.body);
+    yield* perform(() => userEvent.click(goal));
+    yield* perform(() => userEvent.click(settings));
+    const dialog = yield* perform(() =>
+      page.findByRole("dialog", { name: "Change startup settings" }),
+    );
+    yield* perform(() =>
+      expect(dialog).toContainElement(
+        within(dialog).getByRole("button", { name: "Back" }),
+      ),
+    );
+    yield* perform(() => userEvent.keyboard("{Escape}"));
+    yield* perform(() => waitFor(() => expect(settings).toHaveFocus()));
+    yield* perform(() => expect(goal).toBeChecked());
     yield* perform(() =>
       userEvent.click(canvas.getByRole("button", { name: "Resume download" })),
     );
