@@ -75,7 +75,7 @@
     "@effect/atom-react": "4.2.1",
     "@effect/platform-node": "4.2.1",
     "@effect/tsgo": "0.79.0",
-    "@electron/asar": "3.4.1",
+    "@electron/asar": "4.3.4",
     "@icons-pack/react-simple-icons": "^13.13.0",
     "@posthog/rollup-plugin": "^1.6.2",
     "@rolldown/plugin-babel": "^0.3.0",
