@@ -69,7 +69,7 @@ export function NotFoundComponent() {
               ) : (
                 <RotateCwIcon />
               )}
-              {t("notFound.page.reloadPage")}
+              <span>{t("notFound.page.reloadPage")}</span>
             </Button>
           </ButtonGroup>
         </EmptyContent>

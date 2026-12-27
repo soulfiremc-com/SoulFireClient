@@ -274,7 +274,7 @@ function IntegratedErrorMenu({
             ) : (
               <RotateCcwIcon data-icon="inline-start" />
             )}
-            {t("integrated.reset.button")}
+            <span>{t("integrated.reset.button")}</span>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>

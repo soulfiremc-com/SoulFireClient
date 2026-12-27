@@ -156,7 +156,7 @@ function ProjectCheck({ check }: { check: CheckProject }) {
             className="motion-safe:animate-spin"
           />
         )}
-        {t(`sdk.projectCheck.${label}`)}
+        <span>{t(`sdk.projectCheck.${label}`)}</span>
       </Button>
       <output
         id={descriptionId}
@@ -422,7 +422,9 @@ export function SdkQuickstart({
                       ) : (
                         <KeyRoundIcon data-icon="inline-start" />
                       )}
-                      {t(generating ? "sdk.generating" : "sdk.generateToken")}
+                      <span>
+                        {t(generating ? "sdk.generating" : "sdk.generateToken")}
+                      </span>
                     </Button>
                   )}
                   <p className="max-w-2xl text-xs text-muted-foreground">
@@ -660,7 +662,7 @@ export function SdkQuickstart({
               ) : (
                 <SparklesIcon data-icon="inline-start" />
               )}
-              {t("sdk.copyAgentPrompt")}
+              <span>{t("sdk.copyAgentPrompt")}</span>
             </Button>
             <CollapsibleTrigger
               render={

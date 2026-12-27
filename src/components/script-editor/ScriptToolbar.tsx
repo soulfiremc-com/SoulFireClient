@@ -370,7 +370,7 @@ function ScriptToolbarView({
           ) : (
             <SaveIcon className="size-4" />
           )}
-          {!isMobile && t("scripts.editor.toolbar.save")}
+          {!isMobile && <span>{t("scripts.editor.toolbar.save")}</span>}
         </TooltipTrigger>
         <TooltipContent>
           <p>{t("scripts.editor.toolbar.saveTooltip")}</p>

@@ -173,9 +173,13 @@ function DedicatedCard(props: {
             ) : (
               <LogInIcon data-icon="inline-start" />
             )}
-            {t(
-              props.submitting ? "connection.checking" : "dedicated.form.login",
-            )}
+            <span>
+              {t(
+                props.submitting
+                  ? "connection.checking"
+                  : "dedicated.form.login",
+              )}
+            </span>
           </Button>
         </CardFooter>
       </Card>

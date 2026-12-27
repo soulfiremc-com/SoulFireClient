@@ -326,11 +326,13 @@ export function WelcomeFlow({
                 ) : (
                   <PlayIcon data-icon="inline-start" />
                 )}
-                {finish.status === "failed"
-                  ? t("welcome.review.retry")
-                  : plan.botCount > 0
-                    ? t("welcome.review.startBots", { count: plan.botCount })
-                    : t("welcome.review.createProject")}
+                <span>
+                  {finish.status === "failed"
+                    ? t("welcome.review.retry")
+                    : plan.botCount > 0
+                      ? t("welcome.review.startBots", { count: plan.botCount })
+                      : t("welcome.review.createProject")}
+                </span>
               </Button>
             ) : (
               <Button

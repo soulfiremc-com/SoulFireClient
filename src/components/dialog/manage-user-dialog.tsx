@@ -303,9 +303,11 @@ export function ManageUserDialog({
               ) : (
                 <PencilIcon />
               )}
-              {props.mode === "add"
-                ? t("users.addUserDialog.form.add")
-                : t("users.updateUserDialog.form.update")}
+              <span>
+                {props.mode === "add"
+                  ? t("users.addUserDialog.form.add")
+                  : t("users.updateUserDialog.form.update")}
+              </span>
             </Button>
           </CredenzaFooter>
         </form>

@@ -359,7 +359,7 @@ function DiagnosticsDetails() {
             ) : (
               <FileTextIcon data-icon="inline-start" />
             )}
-            {t("integratedDiagnostics.capture")}
+            <span>{t("integratedDiagnostics.capture")}</span>
           </Button>
           <Button
             variant="ghost"

@@ -126,9 +126,11 @@ export function NodeContextMenu({
           }}
         >
           {isCollapsed ? <ChevronDownIcon /> : <ChevronRightIcon />}
-          {isCollapsed
-            ? t("scripts.editor.contextMenu.expand")
-            : t("scripts.editor.contextMenu.collapse")}
+          <span>
+            {isCollapsed
+              ? t("scripts.editor.contextMenu.expand")
+              : t("scripts.editor.contextMenu.collapse")}
+          </span>
           <DropdownMenuShortcut>
             {shortcutKeys("collapse")}
           </DropdownMenuShortcut>
@@ -140,9 +142,11 @@ export function NodeContextMenu({
             }}
           >
             {isMuted ? <VolumeIcon /> : <VolumeOffIcon />}
-            {isMuted
-              ? t("scripts.editor.contextMenu.unmute")
-              : t("scripts.editor.contextMenu.mute")}
+            <span>
+              {isMuted
+                ? t("scripts.editor.contextMenu.unmute")
+                : t("scripts.editor.contextMenu.mute")}
+            </span>
             <DropdownMenuShortcut>{shortcutKeys("mute")}</DropdownMenuShortcut>
           </DropdownMenuItem>
         )}
@@ -153,9 +157,11 @@ export function NodeContextMenu({
             }}
           >
             {previewEnabled ? <EyeOffIcon /> : <EyeIcon />}
-            {previewEnabled
-              ? t("scripts.editor.contextMenu.hidePreview")
-              : t("scripts.editor.contextMenu.showPreview")}
+            <span>
+              {previewEnabled
+                ? t("scripts.editor.contextMenu.hidePreview")
+                : t("scripts.editor.contextMenu.showPreview")}
+            </span>
             <DropdownMenuShortcut>
               {shortcutKeys("preview")}
             </DropdownMenuShortcut>

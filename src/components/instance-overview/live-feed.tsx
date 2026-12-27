@@ -231,11 +231,13 @@ export function LiveFeed({
               ) : (
                 <PlayIcon data-icon="inline-start" />
               )}
-              {t(
-                pausedEntries === null
-                  ? "overview.liveFeed.pause"
-                  : "overview.liveFeed.resume",
-              )}
+              <span>
+                {t(
+                  pausedEntries === null
+                    ? "overview.liveFeed.pause"
+                    : "overview.liveFeed.resume",
+                )}
+              </span>
             </Button>
           )}
         </div>

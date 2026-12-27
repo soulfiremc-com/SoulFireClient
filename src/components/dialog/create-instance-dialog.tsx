@@ -189,7 +189,7 @@ function CreateInstanceDialog({
                     ) : (
                       <PlusIcon data-icon="inline-start" />
                     )}
-                    {t("dialog.createInstance.form.create")}
+                    <span>{t("dialog.createInstance.form.create")}</span>
                   </Button>
                 </CredenzaFooter>
               </>

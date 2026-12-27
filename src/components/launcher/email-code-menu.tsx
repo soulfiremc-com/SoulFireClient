@@ -234,7 +234,7 @@ export function EmailCodeMenu(props: {
           ) : (
             <MailIcon data-icon="inline-start" />
           )}
-          {t("emailCode.resend")}
+          <span>{t("emailCode.resend")}</span>
         </Button>
       </CardFooter>
     </Card>

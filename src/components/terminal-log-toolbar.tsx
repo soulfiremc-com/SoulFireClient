@@ -188,7 +188,9 @@ export function TerminalLogToolbar({
           ) : (
             <PauseIcon data-icon="inline-start" />
           )}
-          {t(paused ? "terminal.toolbar.resume" : "terminal.toolbar.pause")}
+          <span>
+            {t(paused ? "terminal.toolbar.resume" : "terminal.toolbar.pause")}
+          </span>
         </Button>
         <ToolbarIconButton
           label={t("terminal.toolbar.clear")}

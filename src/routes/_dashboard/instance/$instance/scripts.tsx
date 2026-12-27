@@ -485,9 +485,11 @@ function Content() {
             }}
           >
             {contextMenu.data.paused ? <PlayIcon /> : <SquareIcon />}
-            {contextMenu.data.paused
-              ? tInstance("scripts.contextMenu.resume")
-              : tInstance("scripts.contextMenu.pause")}
+            <span>
+              {contextMenu.data.paused
+                ? tInstance("scripts.contextMenu.resume")
+                : tInstance("scripts.contextMenu.pause")}
+            </span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem

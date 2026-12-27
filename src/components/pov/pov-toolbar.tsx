@@ -49,15 +49,17 @@ export function PovAudioControls({
         onClick={audio.toggle}
       >
         {enabled ? <Volume2Icon /> : <VolumeXIcon />}
-        {starting
-          ? t("bots.pov.audioStarting")
-          : enabled
-            ? t("bots.pov.mute")
-            : supported === null
-              ? t("bots.pov.audio")
-              : supported
-                ? t("bots.pov.unmute")
-                : t("bots.pov.audioUnavailable")}
+        <span>
+          {starting
+            ? t("bots.pov.audioStarting")
+            : enabled
+              ? t("bots.pov.mute")
+              : supported === null
+                ? t("bots.pov.audio")
+                : supported
+                  ? t("bots.pov.unmute")
+                  : t("bots.pov.audioUnavailable")}
+        </span>
       </Button>
       {enabled && (
         <Field className="w-24">
@@ -116,7 +118,9 @@ export function PovToolbar({
         ) : (
           <PlayIcon data-icon="inline-start" />
         )}
-        {watching ? t("bots.pov.stopWatching") : t("bots.pov.watch")}
+        <span>
+          {watching ? t("bots.pov.stopWatching") : t("bots.pov.watch")}
+        </span>
       </Button>
       <Button
         size="sm"

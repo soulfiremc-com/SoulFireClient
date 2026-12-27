@@ -1200,9 +1200,13 @@ function CommandPaletteContent({
               ) : (
                 <PinIcon aria-hidden="true" data-icon="inline-start" />
               )}
-              {t(
-                selectedPinned ? "commandPalette.unpin" : "commandPalette.pin",
-              )}
+              <span>
+                {t(
+                  selectedPinned
+                    ? "commandPalette.unpin"
+                    : "commandPalette.pin",
+                )}
+              </span>
             </Button>
             <Kbd aria-hidden="true" className="hidden text-foreground sm:flex">
               {formatShortcut("Ctrl+P")}

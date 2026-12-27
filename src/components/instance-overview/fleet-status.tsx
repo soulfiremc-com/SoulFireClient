@@ -135,9 +135,11 @@ function FailureGroupRow({
               ) : (
                 <RefreshCwIcon data-icon="inline-start" />
               )}
-              {group.severity === "failed" && group.botIds.length === 1
-                ? t("fleet.tryAgain")
-                : t("fleet.restartGroup", { count: group.botIds.length })}
+              <span>
+                {group.severity === "failed" && group.botIds.length === 1
+                  ? t("fleet.tryAgain")
+                  : t("fleet.restartGroup", { count: group.botIds.length })}
+              </span>
             </Button>
           )}
         </ItemActions>

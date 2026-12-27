@@ -606,9 +606,11 @@ export function FirstBotSetup({
                               ) : (
                                 <PlayIcon data-icon="inline-start" />
                               )}
-                              {t("setup.start.action", {
-                                count: requestedCount ?? 1,
-                              })}
+                              <span>
+                                {t("setup.start.action", {
+                                  count: requestedCount ?? 1,
+                                })}
+                              </span>
                             </Button>
                             <div className="flex w-full flex-col gap-1">
                               {validCount ? (

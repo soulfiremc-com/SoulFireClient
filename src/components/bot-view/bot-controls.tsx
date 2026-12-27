@@ -153,7 +153,7 @@ function MouseActionButton({
       {pending && (
         <LoaderIcon data-icon="inline-start" className="animate-spin" />
       )}
-      {t(`bots.actionsPanel.${actionKey}`)}
+      <span>{t(`bots.actionsPanel.${actionKey}`)}</span>
     </Button>
   );
 }

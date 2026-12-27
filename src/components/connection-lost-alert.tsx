@@ -69,7 +69,7 @@ export function ConnectionLostAlert() {
             ) : (
               <RotateCwIcon data-icon="inline-start" />
             )}
-            {t("queryStatus.retryNow")}
+            <span>{t("queryStatus.retryNow")}</span>
           </Button>
           <Button
             size="sm"

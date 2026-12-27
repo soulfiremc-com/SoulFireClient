@@ -108,7 +108,7 @@ export function DataTableFacetedFilter<
           }
         >
           {selectedValues.size === 0 && <PlusCircle />}
-          {title}
+          <span>{title}</span>
           {selectedValues.size > 0 && (
             <>
               <Separator orientation="vertical" className="mx-0.5 h-4" />

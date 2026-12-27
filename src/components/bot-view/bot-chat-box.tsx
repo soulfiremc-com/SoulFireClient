@@ -147,7 +147,7 @@ export function BotChatBox(props: {
               ) : (
                 <SendIcon />
               )}
-              {t("bots.chatPanel.send")}
+              <span>{t("bots.chatPanel.send")}</span>
             </InputGroupButton>
           </InputGroupAddon>
         </InputGroup>

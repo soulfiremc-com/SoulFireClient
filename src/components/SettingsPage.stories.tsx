@@ -20,7 +20,8 @@ import {
   SettingsPageEntryScopeType,
   StringSetting_InputType,
 } from "@/generated/soulfire/common_pb";
-import type { SettingWriteError } from "@/components/setting-atoms";
+import { callbackSignal } from "@/lib/callback-signal";
+import { translateLabel } from "@/stories-support/translate-label";
 import { DemoReadOnlyError } from "@/lib/instance-mutations";
 import type { BaseSettings } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -47,7 +48,11 @@ function SettingsFormExample({
   persisted: boolean;
   failSave: boolean;
   disabled: boolean;
-  onSave: (namespace: string, key: string, value: JsonValue) => void;
+  onSave: (
+    namespace: string,
+    key: string,
+    value: JsonValue,
+  ) => Effect.Effect<void>;
   focusKey?: string;
   invalidCombo?: boolean;
   emptyCombo?: boolean;
@@ -128,12 +133,12 @@ function SettingsFormExample({
               focusKey ? { namespace: pageId, key: focusKey } : undefined
             }
             updateConfigEntry={(namespace, key, value) =>
-              Effect.suspend((): Effect.Effect<void, SettingWriteError> => {
-                onSave(namespace, key, value);
+              Effect.gen(function* () {
+                yield* onSave(namespace, key, value);
                 // Like the app without a server, the demo stores nothing.
-                if (!persisted) return Effect.fail(DemoReadOnlyError.make({}));
+                if (!persisted) return yield* DemoReadOnlyError.make({});
                 if (failSave)
-                  return Effect.fail(
+                  return yield* Effect.fail(
                     new ConnectError(
                       "The server is unavailable",
                       Code.Unavailable,
@@ -148,7 +153,7 @@ function SettingsFormExample({
                     },
                   },
                 }));
-                return Effect.void;
+                return undefined;
               })
             }
             linkToPage={(target, label) => (
@@ -170,7 +175,7 @@ const meta = {
     persisted: true,
     failSave: false,
     disabled: false,
-    onSave: fn<() => void>(),
+    onSave: fn(() => Effect.void),
   },
 } satisfies Meta<typeof SettingsFormExample>;
 
@@ -217,6 +222,30 @@ export const Pathfinding: Story = {
         true,
       ),
     );
+  }),
+};
+
+let pendingSave = callbackSignal();
+
+export const TranslatedSave: Story = {
+  args: {
+    onSave: fn<() => Effect.Effect<void>>(() => {
+      pendingSave = callbackSignal();
+      return pendingSave.await;
+    }),
+  },
+  play: storyPlay(function* ({ args, canvas, userEvent }) {
+    const toggle = canvas.getByRole("switch", {
+      name: "Avoid Harmful Entities",
+    });
+    yield* perform(() => userEvent.click(toggle));
+    const saving = yield* perform(() => canvas.findByText("Saving..."));
+    translateLabel(saving, "Speichern...");
+    pendingSave.resolve(undefined);
+    yield* perform(() => canvas.findByText("Saved"));
+    yield* perform(() => expect(canvas.queryByText("Speichern...")).toBeNull());
+    yield* perform(() => expect(toggle).not.toBeChecked());
+    yield* perform(() => expect(args.onSave).toHaveBeenCalledOnce());
   }),
 };
 

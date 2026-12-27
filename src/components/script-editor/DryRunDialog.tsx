@@ -432,11 +432,13 @@ function DryRunDialogView({
                 ) : (
                   <FlaskConical className="size-4" />
                 )}
-                {t(
-                  isPending
-                    ? "scripts.editor.dryRun.running"
-                    : "scripts.editor.dryRun.start",
-                )}
+                <span>
+                  {t(
+                    isPending
+                      ? "scripts.editor.dryRun.running"
+                      : "scripts.editor.dryRun.start",
+                  )}
+                </span>
               </Button>
               {isPending && (
                 <Button type="button" variant="outline" onClick={cancel}>

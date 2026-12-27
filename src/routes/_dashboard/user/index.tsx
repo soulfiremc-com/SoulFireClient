@@ -272,7 +272,7 @@ function DuplicateInstanceDialog({
               ) : (
                 <CopyPlusIcon />
               )}
-              {t("dialog.duplicateInstance.form.duplicate")}
+              <span>{t("dialog.duplicateInstance.form.duplicate")}</span>
             </Button>
           </CredenzaFooter>
         </form>

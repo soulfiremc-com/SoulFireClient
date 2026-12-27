@@ -448,7 +448,7 @@ export function IntegratedConfigureMenu({
                         ) : (
                           <UploadIcon data-icon="inline-start" />
                         )}
-                        {t("integrated.form.jar.import")}
+                        <span>{t("integrated.form.jar.import")}</span>
                       </Button>
                     </div>
                   )}

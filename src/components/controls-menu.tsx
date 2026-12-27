@@ -192,7 +192,7 @@ export default function ControlsMenu() {
             ) : (
               <PlayIcon data-icon="inline-start" />
             )}
-            {t("controls.startBots")}
+            <span>{t("controls.startBots")}</span>
             <ChevronDownIcon data-icon="inline-end" />
           </PopoverTrigger>
           <PopoverContent
@@ -336,7 +336,9 @@ export default function ControlsMenu() {
           ) : (
             <SquareIcon data-icon="inline-start" />
           )}
-          {t("controls.stopCount", { count: desiredBotIds.length })}
+          <span>
+            {t("controls.stopCount", { count: desiredBotIds.length })}
+          </span>
         </Button>
         {/* Restart was the only entry in a "more" menu, which hid it behind
             an icon. A labeled button shows what it does and how many bots. */}
@@ -357,7 +359,9 @@ export default function ControlsMenu() {
             ) : (
               <RefreshCwIcon data-icon="inline-start" />
             )}
-            {t("controls.restartCount", { count: desiredBotIds.length })}
+            <span>
+              {t("controls.restartCount", { count: desiredBotIds.length })}
+            </span>
           </Button>
         )}
       </div>

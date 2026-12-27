@@ -83,7 +83,7 @@ export function ConfirmDialog(props: {
                 data-icon="inline-start"
               />
             )}
-            {props.confirmLabel}
+            <span>{props.confirmLabel}</span>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

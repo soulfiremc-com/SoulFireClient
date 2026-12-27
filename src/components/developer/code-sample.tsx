@@ -60,7 +60,7 @@ export function CodeSample({
           ) : (
             <ClipboardIcon data-icon="inline-start" />
           )}
-          {copyLabel}
+          <span>{copyLabel}</span>
         </Button>
       </figcaption>
       <pre

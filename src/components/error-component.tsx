@@ -174,7 +174,7 @@ export function ErrorComponent({ error, reset }: ErrorComponentProps) {
             ) : (
               <BugIcon className="h-8" />
             )}
-            {t(`error.page.kindTitle.${errorKind}`)}
+            <span>{t(`error.page.kindTitle.${errorKind}`)}</span>
           </CardTitle>
           <CardDescription>
             {t(`error.page.recovery.${errorKind}`)}
@@ -277,7 +277,7 @@ export function ErrorComponent({ error, reset }: ErrorComponentProps) {
             ) : (
               <LogOutIcon />
             )}
-            {t("error.page.logOut")}
+            <span>{t("error.page.logOut")}</span>
           </Button>
           <Button onClick={reloadPage} disabled={revalidating}>
             {revalidating ? (
@@ -285,7 +285,7 @@ export function ErrorComponent({ error, reset }: ErrorComponentProps) {
             ) : (
               <RotateCwIcon />
             )}
-            {t("error.page.reloadPage")}
+            <span>{t("error.page.reloadPage")}</span>
           </Button>
         </CardFooter>
       </Card>

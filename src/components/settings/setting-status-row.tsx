@@ -119,10 +119,10 @@ export function SettingStatusRow(props: {
       )}
       <span aria-live="polite" className="inline-flex items-center gap-1">
         {props.persisted && props.status === "pending" && (
-          <>
+          <span className="inline-flex items-center gap-1">
             <LoaderCircleIcon className="size-3 animate-spin" />
             {t("settingsPage.saving")}
-          </>
+          </span>
         )}
         {props.persisted && props.status === "success" && (
           <span className="inline-flex items-center gap-1 text-success-emphasis">
