@@ -26,8 +26,25 @@ export const BOT_DISPLAY_STATES: readonly BotDisplayState[] = [
   "stopped",
 ];
 
+/** Both bot lists show failures before healthy or stopped accounts. */
+export const BOT_ATTENTION_ORDER: readonly BotDisplayState[] = [
+  "failed",
+  "retrying",
+  "starting",
+  "connected",
+  "stopping",
+  "stopped",
+];
+
 type StatusFields = Pick<BotListEntry, "isOnline" | "status"> &
   Partial<Pick<BotListEntry, "connectionPhase">>;
+
+/** The server can report isOnline during the handshake, before a player exists. */
+export function isBotSpawned(
+  bot: Pick<BotListEntry, "isOnline" | "connectionPhase">,
+): boolean {
+  return bot.isOnline && bot.connectionPhase === BotConnectionPhase.SPAWNED;
+}
 
 export function getBotDisplayState(
   bot: StatusFields | undefined,
@@ -35,7 +52,16 @@ export function getBotDisplayState(
   if (!bot) return "stopped";
   const runtime = bot.status?.runtimeState;
   if (runtime === BotRuntimeState.STOPPING) return "stopping";
-  if (bot.isOnline) return "connected";
+  if (bot.isOnline) {
+    // Older servers omit the phase. Bot detail gets a live player directly.
+    if (
+      bot.connectionPhase === BotConnectionPhase.CONNECTING ||
+      bot.connectionPhase === BotConnectionPhase.CONNECTED
+    )
+      return "starting";
+    if (bot.connectionPhase !== BotConnectionPhase.DISCONNECTED)
+      return "connected";
+  }
   if (runtime === BotRuntimeState.FAILED) return "failed";
   if (runtime === BotRuntimeState.RETRYING) return "retrying";
   if (

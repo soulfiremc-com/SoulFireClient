@@ -1,15 +1,15 @@
 import { nowDate } from "@/lib/clock.ts";
 import { Option } from "effect";
 import { matchQuery, type QueryClient } from "@tanstack/react-query";
-import {
-  BotConnectionPhase,
-  type BotListEntry,
-  type BotListResponse,
+import type {
+  BotListEntry,
+  BotListResponse,
 } from "@/generated/soulfire/bot_pb";
 import {
   type BotFailureKind,
   classifyBotFailure,
   getBotDisplayState,
+  isBotSpawned,
 } from "./bot-fleet.ts";
 
 type ObservedBot = Pick<
@@ -32,10 +32,6 @@ export interface ProductMeasurementProperties {
     product_first_session_at?: string;
     product_activated_at?: string;
   };
-}
-
-function isSpawned(bot: ObservedBot) {
-  return bot.isOnline && bot.connectionPhase === BotConnectionPhase.SPAWNED;
 }
 
 export function createProductActivationTracker({
@@ -97,7 +93,7 @@ export function createProductActivationTracker({
       !userId ||
       activated.has(userId) ||
       failed.has(userId) ||
-      bots.some((bot) => isSpawned(bot))
+      bots.some((bot) => isBotSpawned(bot))
     ) {
       return false;
     }
@@ -143,7 +139,7 @@ export function createProductActivationTracker({
     if (
       !userId ||
       activated.has(userId) ||
-      !bots.some((bot) => isSpawned(bot))
+      !bots.some((bot) => isBotSpawned(bot))
     ) {
       return false;
     }

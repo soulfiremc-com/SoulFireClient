@@ -30,7 +30,11 @@ function bot(
     profileId: id,
     accountName: `Bot ${id}`,
     isOnline: options.online ?? false,
-    connectionPhase: options.phase ?? BotConnectionPhase.DISCONNECTED,
+    connectionPhase:
+      options.phase ??
+      (options.online
+        ? BotConnectionPhase.SPAWNED
+        : BotConnectionPhase.DISCONNECTED),
     status: {
       profileId: id,
       desiredState: options.desired ?? BotDesiredState.RUNNING,
@@ -49,6 +53,25 @@ test("a bot that should run is not reported as connected until it is online", ()
     getBotDisplayState(bot("a", BotRuntimeState.RUNNING, { online: true })),
     "connected",
   );
+});
+
+test("login and handshakes do not count as a joined bot", () => {
+  for (const phase of [
+    BotConnectionPhase.CONNECTING,
+    BotConnectionPhase.CONNECTED,
+  ]) {
+    const pending = bot("waiting", BotRuntimeState.RUNNING, {
+      online: true,
+      phase,
+    });
+    assert.equal(getBotDisplayState(pending), "starting");
+    assert.equal(countBotFleet([pending]).connected, 0);
+  }
+  const joined = bot("ready", BotRuntimeState.RUNNING, {
+    online: true,
+    phase: BotConnectionPhase.SPAWNED,
+  });
+  assert.equal(countBotFleet([joined]).connected, 1);
 });
 
 test("maps runtime states to what the user sees", () => {

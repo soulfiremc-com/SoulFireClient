@@ -1,3 +1,4 @@
+import { isBotSpawned } from "@/lib/bot-fleet";
 import { createRpcClient } from "@/lib/rpc";
 import { Effect } from "effect";
 
@@ -109,7 +110,7 @@ function Content() {
         return {
           id: account.profileId,
           name: botDisplayName(account, entry),
-          online: entry?.isOnline,
+          online: entry && isBotSpawned(entry),
         };
       })}
       demo={demo}

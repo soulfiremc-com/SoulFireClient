@@ -20,7 +20,9 @@ function bot(
   return create(BotListEntrySchema, {
     profileId: "bot",
     isOnline: options.online ?? false,
-    connectionPhase: BotConnectionPhase.DISCONNECTED,
+    connectionPhase: options.online
+      ? BotConnectionPhase.SPAWNED
+      : BotConnectionPhase.DISCONNECTED,
     status: {
       profileId: "bot",
       desiredState: BotDesiredState.RUNNING,
@@ -128,4 +130,19 @@ test("forgets bots that are no longer listed", () => {
     NOW,
   );
   assert.equal(advanceBotHistory(first, [], NOW + MINUTE).bots.size, 0);
+});
+
+test("the fleet timeline records the handshake separately from the player's first spawn", () => {
+  const joining = bot(BotRuntimeState.RUNNING, { online: true });
+  joining.connectionPhase = BotConnectionPhase.CONNECTING;
+  const history = advanceBotHistory(EMPTY_BOT_HISTORY, [joining], NOW);
+  const ready = advanceBotHistory(
+    history,
+    [bot(BotRuntimeState.RUNNING, { online: true })],
+    NOW + MINUTE,
+  );
+  assert.deepEqual(
+    ready.bots.get("bot")?.map((segment) => segment.state),
+    ["starting", "connected"],
+  );
 });
