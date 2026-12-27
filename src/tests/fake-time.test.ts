@@ -47,6 +47,20 @@ effectTest("lets a fiber run each step that fake time wakes", () =>
   }),
 );
 
+effectTest("leaves a timer beyond the final partial step pending", () =>
+  Effect.gen(function* () {
+    const start = yield* Clock.currentTimeMillis;
+    const timer = yield* Clock.currentTimeMillis.pipe(
+      Effect.delay(Duration.millis(16)),
+      Effect.forkChild({ startImmediately: true }),
+    );
+    yield* advance(15);
+    expect((yield* Clock.currentTimeMillis) - start).toBe(15);
+    yield* advance(1);
+    expect((yield* Fiber.join(timer)) - start).toBe(16);
+  }),
+);
+
 effectTest("stops as soon as the condition holds", () =>
   Effect.gen(function* () {
     let ticks = 0;
