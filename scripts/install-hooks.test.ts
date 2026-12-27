@@ -54,6 +54,7 @@ const fixture = Effect.gen(function* () {
     ".oxlintrc.json",
     ".oxfmtrc.json",
     "lint/effect-native.mjs",
+    "lint/promise-chain.mjs",
   ]) {
     const source = path.join(project, config);
     if (yield* fs.exists(source))
