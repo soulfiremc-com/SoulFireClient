@@ -130,7 +130,7 @@ function Index() {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <CircuitBackground />
-      <div className="relative min-h-0 flex-1 overflow-y-auto px-4 pb-(--cookie-banner-offset)">
+      <div className="relative min-h-0 flex-1 overflow-y-auto px-4">
         <main className="flex min-h-full w-full flex-col">
           <div className="m-auto flex w-full max-w-2xl flex-col gap-4 py-6">
             <ExternalLink

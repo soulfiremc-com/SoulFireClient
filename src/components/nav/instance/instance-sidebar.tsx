@@ -17,11 +17,7 @@ import {
 
 export function InstanceSidebar(props: React.ComponentProps<typeof Sidebar>) {
   return (
-    <Sidebar
-      collapsible="icon"
-      className="top-(--titlebar-height) h-[calc(100svh-var(--titlebar-height))]"
-      {...props}
-    >
+    <Sidebar collapsible="icon" {...props}>
       <SidebarHeader className="h-16">
         <InstanceSwitcher />
       </SidebarHeader>

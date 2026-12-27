@@ -16,11 +16,7 @@ export function UserSidebar({
   ...props
 }: React.ComponentProps<typeof Sidebar>) {
   return (
-    <Sidebar
-      collapsible="icon"
-      className="top-(--titlebar-height) h-[calc(100svh-var(--titlebar-height))]"
-      {...props}
-    >
+    <Sidebar collapsible="icon" {...props}>
       <ScrollArea className="min-h-0 w-full flex-1 pr-2">
         <SidebarContent className="min-h-full">
           {/* Fixed links stay usable while client data loads. */}

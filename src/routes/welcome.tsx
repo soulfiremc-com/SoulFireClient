@@ -380,8 +380,8 @@ function WelcomePage() {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <CircuitBackground />
-      <div className="relative min-h-0 flex-1 overflow-y-auto px-4 pb-(--cookie-banner-offset)">
-        <main className="mx-auto flex min-h-full w-full max-w-5xl flex-col gap-10 py-8 sm:py-12">
+      <div className="relative min-h-0 flex-1 overflow-y-auto px-4">
+        <main className="mx-auto flex min-h-full w-full max-w-5xl flex-col gap-6 py-6 sm:py-8">
           <div className="flex items-center gap-2">
             <img
               className="size-7"
