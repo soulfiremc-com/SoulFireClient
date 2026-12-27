@@ -13,12 +13,8 @@
     ".storybook/**/*.{ts,tsx}",
     "scripts/**/*.ts",
     "electron/**/*.ts",
-    "src/**/*.{ts,tsx}",
+    "src/**/*.{ts,tsx,mdx}",
     "src/**/*.css"
   ],
-  "ignoreDependencies": [
-    "@bufbuild/protoc-gen-es",
-    "@typescript/typescript6",
-    "bun-types"
-  ]
+  "ignoreDependencies": ["@typescript/typescript6", "bun-types"]
 }

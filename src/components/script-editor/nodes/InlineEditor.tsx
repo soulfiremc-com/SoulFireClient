@@ -79,7 +79,7 @@ function InlineEditorComponent({
   const inputProps = {
     "aria-label": label,
     className: cn(
-      "nodrag nopan rounded-sm border border-border/50 bg-muted/80 px-1.5 py-0.5 text-xs text-foreground",
+      "rounded-sm border border-border/50 bg-muted/80 px-1.5 py-0.5 text-xs text-foreground",
       "focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none",
       "hover:border-border",
       className,
@@ -139,7 +139,6 @@ function InlineEditorComponent({
           onKeyDown={(e) => {
             e.stopPropagation();
           }}
-          className="nodrag nopan"
         />
       );
     }
@@ -205,7 +204,7 @@ function Vector3EditorComponent({
 
   const inputProps = {
     className: cn(
-      "nodrag nopan w-10 rounded-sm border border-border/50 bg-muted/80 px-1 py-0.5 text-right text-xs text-foreground",
+      "w-10 rounded-sm border border-border/50 bg-muted/80 px-1 py-0.5 text-right text-xs text-foreground",
       "focus:ring-1 focus:ring-primary focus:outline-none",
     ),
     onClick: (e: React.MouseEvent) => {

@@ -53,6 +53,7 @@ const definitions = [
     category: "test",
     inputs: [
       port("amount", PortType.NUMBER, { defaultValue: "5" }),
+      port("enabled", PortType.BOOLEAN, { defaultValue: "false" }),
       port("position", PortType.VECTOR3, {
         defaultValue: '{"x":1,"y":2,"z":3}',
       }),
@@ -252,6 +253,34 @@ export const DragToEmptyCanvasOpensQuickAdd: Story = {
         name: "Quick add node menu",
       }),
     );
+  }),
+};
+
+function sinkNode() {
+  const sink = session.document.get().nodes.find((node) => node.id === sinkId);
+  assert.exists(sink);
+  return sink;
+}
+
+export const ToggleDoesNotMoveNode: Story = {
+  play: storyPlay(function* ({ userEvent }) {
+    yield* canvasReady();
+    const body = within(document.body);
+    const toggle = yield* perform(() =>
+      body.findByRole("checkbox", { name: "Enabled" }),
+    );
+    const position = sinkNode().position;
+    const transform = viewport();
+    yield* perform(() => userEvent.click(toggle));
+    yield* perform(() =>
+      waitFor(() => expect(sinkNode().data["enabled"]).toBe(true)),
+    );
+    yield* perform(() => userEvent.keyboard("[Space]"));
+    yield* perform(() =>
+      waitFor(() => expect(sinkNode().data["enabled"]).toBe(false)),
+    );
+    yield* perform(() => expect(sinkNode().position).toEqual(position));
+    yield* perform(() => expect(viewport()).toEqual(transform));
   }),
 };
 

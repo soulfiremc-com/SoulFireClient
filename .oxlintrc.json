@@ -305,10 +305,6 @@
             "allow": ["layout", "font-bold", "gap-1", "gap-2", "truncate"]
           },
           {
-            "pattern": "^Checkbox$",
-            "allow": ["layout", "nodrag", "nopan"]
-          },
-          {
             "pattern": "^CollapsibleContent$",
             "allow": ["layout", "gap-4", "pt-2", "pt-3"]
           },
@@ -391,10 +387,6 @@
           {
             "pattern": "^Editable$",
             "allow": ["layout", "gap-0"]
-          },
-          {
-            "pattern": "^EditableArea$",
-            "allow": ["layout", "nodrag", "nopan"]
           },
           {
             "pattern": "^EditableInput$",
@@ -583,7 +575,7 @@
           },
           {
             "pattern": "^SortableItem$",
-            "allow": ["layout", "gap-2", "nodrag", "nopan"]
+            "allow": ["layout", "gap-2"]
           },
           {
             "pattern": "^SortableItemHandle$",
@@ -593,16 +585,10 @@
               "border-border/60",
               "hover:bg-muted",
               "hover:text-foreground",
-              "nodrag",
-              "nopan",
               "rounded-sm",
               "text-muted-foreground",
               "transition-colors"
             ]
-          },
-          {
-            "pattern": "^TableCell$",
-            "allow": ["layout"]
           },
           {
             "pattern": "^TableRow$",

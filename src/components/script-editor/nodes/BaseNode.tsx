@@ -190,8 +190,9 @@ function PortRow({
         }
       />
 
+      {/* Keep field and list interactions inside the node instead of dragging the canvas. */}
       {showInlineEditor && onValueChange ? (
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+        <div className="nodrag nopan flex min-w-0 flex-1 items-center gap-1.5">
           <span className="shrink-0 text-xs text-muted-foreground">
             {translatedLabel}
           </span>
@@ -214,7 +215,7 @@ function PortRow({
             {translatedLabel}
           </span>
           {showMultiInputList && onReorderMultiInput && (
-            <div className="mt-1">
+            <div className="nodrag nopan mt-1">
               <MultiInputOrderList
                 items={multiInputItems}
                 onReorder={onReorderMultiInput}

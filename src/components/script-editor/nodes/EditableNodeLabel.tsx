@@ -67,27 +67,29 @@ function EditableNodeLabelComponent({
   );
 
   return (
-    <Editable
-      value={value}
-      editing={editing}
-      onEditingChange={handleEditingChange}
-      onSubmit={handleSubmit}
-      triggerMode="dblclick"
-      autosize
-      className="min-w-0 flex-row items-center gap-0"
-    >
-      <EditableArea className="nodrag nopan min-w-0">
-        <EditablePreview
-          className={cn("cursor-text truncate border-none p-0", labelClasses)}
-        />
-        <EditableInput
-          className={cn(
-            "border-none bg-transparent p-0 shadow-none focus-visible:ring-0",
-            labelClasses,
-          )}
-        />
-      </EditableArea>
-    </Editable>
+    <div className="nodrag nopan min-w-0">
+      <Editable
+        value={value}
+        editing={editing}
+        onEditingChange={handleEditingChange}
+        onSubmit={handleSubmit}
+        triggerMode="dblclick"
+        autosize
+        className="min-w-0 flex-row items-center gap-0"
+      >
+        <EditableArea>
+          <EditablePreview
+            className={cn("cursor-text truncate border-none p-0", labelClasses)}
+          />
+          <EditableInput
+            className={cn(
+              "border-none bg-transparent p-0 shadow-none focus-visible:ring-0",
+              labelClasses,
+            )}
+          />
+        </EditableArea>
+      </Editable>
+    </div>
   );
 }
 

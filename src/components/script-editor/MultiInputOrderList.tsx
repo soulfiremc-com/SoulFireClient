@@ -63,7 +63,7 @@ function ItemCard({
       {showHandle && (
         <SortableItemHandle
           className={cn(
-            "nodrag nopan inline-flex size-6 items-center justify-center rounded-sm border border-border/60 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+            "inline-flex size-6 items-center justify-center rounded-sm border border-border/60 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
             compact && "size-5",
           )}
           aria-label={t("scripts.editor.multiInput.reorder", {
@@ -103,11 +103,7 @@ export function MultiInputOrderList({
     >
       <SortableContent className="flex w-full flex-col gap-1.5">
         {items.map((item) => (
-          <SortableItem
-            key={item.id}
-            value={item.id}
-            className="nodrag nopan w-full"
-          >
+          <SortableItem key={item.id} value={item.id} className="w-full">
             <ItemCard
               item={item}
               compact={compact}
