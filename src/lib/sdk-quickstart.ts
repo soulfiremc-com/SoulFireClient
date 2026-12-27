@@ -2,7 +2,7 @@ import { Option } from "effect";
 import { stringifyJson } from "@/lib/json.ts";
 
 // Examples verified against the published TypeScript and Python SDKs.
-export const SDK_EXAMPLE_VERSION = "2.10.7";
+export const SDK_EXAMPLE_VERSION = "2.11.0";
 export const SDK_RECIPES = ["list-bots", "read-state", "send-chat"] as const;
 export type SdkRecipe = (typeof SDK_RECIPES)[number];
 export const SDK_LANGUAGES = ["typescript", "python"] as const;
@@ -69,7 +69,16 @@ export function buildSdkQuickstart(options: SdkQuickstartOptions) {
   if (language === "typescript") {
     const operation =
       recipe === "list-bots"
-        ? `    const bots = yield* instance.bots();\n    console.table(bots.map((bot) => ({\n      name: bot.accountName,\n      id: bot.profileId,\n      connected: bot.isOnline,\n    })));`
+        ? `    const bots = yield* instance.bots();
+    if (bots.length === 0) {
+      console.log("No bots in this project.");
+      return;
+    }
+    console.table(bots.map((bot) => ({
+      name: bot.accountName,
+      id: bot.profileId,
+      connected: bot.isOnline && bot.connectionPhase === BotConnectionPhase.SPAWNED,
+    })));`
         : `    const bot = instance.bot(${bot});\n${
             recipe === "read-state"
               ? "    const info = yield* bot.info();\n    console.log(info.liveState);"
@@ -80,7 +89,7 @@ export function buildSdkQuickstart(options: SdkQuickstartOptions) {
       install: `bun add @soulfiremc/sdk@${SDK_EXAMPLE_VERSION} "effect@^4"`,
       run: `${setToken}\nbun run example.ts`,
       script: `${demoComment ? `// ${demoComment}` : ""}import { Effect } from "effect";
-import { SoulFire } from "@soulfiremc/sdk/bun";
+import { SoulFire } from "@soulfiremc/sdk/bun";${recipe === "list-bots" ? '\nimport { BotConnectionPhase } from "@soulfiremc/sdk/generated/soulfire/bot_pb";' : ""}
 
 const token = process.env.SOULFIRE_TOKEN;
 if (!token) throw new Error("Set SOULFIRE_TOKEN before running.");
@@ -111,7 +120,12 @@ await Effect.runPromise(program);
       : "python3.14 -m venv .venv";
   const operation =
     recipe === "list-bots"
-      ? `    bots = yield from instance.bots()\n    for bot in bots:\n        print(bot.account_name, bot.profile_id, bot.is_online)`
+      ? `    bots = yield from instance.bots()
+    if not bots:
+        print("No bots in this project.")
+    for bot in bots:
+        connected = bot.is_online and bot.connection_phase == BOT_CONNECTION_PHASE_SPAWNED
+        print(bot.account_name, bot.profile_id, connected)`
       : `    bot = instance.bot(${bot})\n${
           recipe === "read-state"
             ? "    info = yield from bot.info()\n    print(info.live_state)"
@@ -125,7 +139,7 @@ await Effect.runPromise(program);
 import os
 
 from effect_py import EffectGen, Scope, gen, run_async, scoped
-from soulfire import SoulFire, SoulFireOperationError
+from soulfire import SoulFire, SoulFireOperationError${recipe === "list-bots" ? "\nfrom soulfire.bot_pb2 import BOT_CONNECTION_PHASE_SPAWNED" : ""}
 
 token = os.environ.get("SOULFIRE_TOKEN")
 if not token:

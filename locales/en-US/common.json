@@ -1062,6 +1062,20 @@
     "description": "Use this connection and project in a local script, or copy a prompt for your coding agent.",
     "docs": "SDK guide",
     "connectionTitle": "Current connection",
+    "projectCheck": {
+      "start": "Check project access",
+      "again": "Check again",
+      "retry": "Try again",
+      "checking": "Checking access…",
+      "pending": "Waiting for the SoulFire server to return the bot list.",
+      "hint": "Read the bot list with your current connection. You can check an empty project.",
+      "ready": "This app can read the bot list. Run the example below to check your script.",
+      "denied": "Ask a project administrator for permission to view bot information.",
+      "missing": "This project is unavailable. Choose another project.",
+      "reconnect": "Sign in to the SoulFire server again to check access.",
+      "timeout": "The server took too long to respond. Check that it’s running and try again.",
+      "unavailable": "Couldn’t read the bot list. Check your connection and try again."
+    },
     "connectionDescription": "Uses the SoulFire API address this app is connected to.",
     "serverUrl": "SoulFire API address",
     "noUrl": "No server address available",
@@ -1117,7 +1131,7 @@
       "list-bots": {
         "title": "List bots",
         "description": "Read the names, IDs, and connection states of the bots in this project.",
-        "expected": "Expect a list of bots in your terminal. An empty project returns an empty list."
+        "expected": "The terminal lists each bot and whether it has joined the world. An empty project prints “No bots in this project.”"
       },
       "read-state": {
         "title": "Read state",
@@ -1182,6 +1196,7 @@
   },
   "projectStats": {
     "resume": "Continue with {{name}}",
+    "resumeSdk": "Continue SDK setup in {{name}}",
     "review_one": "Review {{count}} failed or retrying connection",
     "review_other": "Review {{count}} failed or retrying connections",
     "projects": "Projects",

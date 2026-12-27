@@ -475,8 +475,7 @@ function Content() {
     userId: clientInfo.id,
     instanceListQueryKey: instanceListQueryOptions.queryKey,
   });
-  // One set of items for the right-click menu and the card's actions button.
-  const lastProject = recentProject(
+  const last = recentProject(
     localStorageOrUndefined(),
     recentProjectKey(
       clientInfo.serverInfo?.installationId,
@@ -486,8 +485,9 @@ function Content() {
     instanceList.instances,
   );
   const failures =
-    (lastProject?.botSummary?.failedBots ?? 0) +
-    (lastProject?.botSummary?.retryingBots ?? 0);
+    (last?.project.botSummary?.failedBots ?? 0) +
+    (last?.project.botSummary?.retryingBots ?? 0);
+  // One set of items for the right-click menu and the card's actions button.
   const renderInstanceActions = (
     instance: InstanceListResponse_Instance,
     close: () => void,
@@ -629,21 +629,26 @@ function Content() {
         </div>
       ) : (
         <div className="flex w-full flex-col gap-4">
-          {lastProject && (
+          {last && (
             <Item
               variant="outline"
               render={
                 <Link
-                  to="/instance/$instance"
-                  params={{ instance: lastProject.id }}
+                  to={
+                    last.sdk ? "/instance/$instance/sdk" : "/instance/$instance"
+                  }
+                  params={{ instance: last.project.id }}
                 />
               }
             >
               <ItemContent className="min-w-0">
                 <ItemTitle className="block w-full truncate">
-                  {t("projectStats.resume", { name: lastProject.friendlyName })}
+                  {t(
+                    last.sdk ? "projectStats.resumeSdk" : "projectStats.resume",
+                    { name: last.project.friendlyName },
+                  )}
                 </ItemTitle>
-                {failures > 0 && (
+                {!last.sdk && failures > 0 && (
                   <span className="text-sm text-warning-emphasis">
                     {t("projectStats.review", { count: failures })}
                   </span>

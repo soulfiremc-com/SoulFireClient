@@ -6,6 +6,7 @@ import {
   buildSdkAgentPrompt,
   isLocalSdkServer,
   SDK_RECIPES,
+  SDK_EXAMPLE_VERSION,
   sdkServerUrl,
 } from "./sdk-quickstart.ts";
 
@@ -171,7 +172,7 @@ describe("SDK starter projects", () => {
     assert.ok(result.install.includes("py -3.14 -m venv .venv"));
     assert.ok(
       result.install.includes(
-        String.raw`.venv\Scripts\python.exe -m pip install soulfire==2.10.7`,
+        String.raw`.venv\Scripts\python.exe -m pip install soulfire==${SDK_EXAMPLE_VERSION}`,
       ),
     );
     assert.equal(

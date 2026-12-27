@@ -4,11 +4,16 @@ import { useState, type ComponentProps } from "react";
 import { ConnectError } from "@connectrpc/connect";
 import { Effect } from "effect";
 import { SdkQuickstart } from "./sdk-quickstart.tsx";
+import { callbackSignal } from "@/lib/callback-signal";
+import type { SdkProjectCheckResult } from "@/lib/sdk-project-check";
 import type { GenerateApiToken } from "./sdk-token-atom.ts";
 import { runStoryEffect } from "@/stories-support/run-story-effect";
 import { perform, storyPlay } from "@/stories-support/effect-play.ts";
 
 const token = "test-api-token-not-a-secret";
+const readProject = fn<() => Effect.Effect<SdkProjectCheckResult>>(() =>
+  Effect.succeed("ready"),
+);
 const writeClipboard = fn<Clipboard["writeText"]>();
 
 const meta = {
@@ -31,6 +36,7 @@ const meta = {
       },
     ],
     integrated: true,
+    checkProject: readProject,
     generateToken: fn<GenerateApiToken>(() => Effect.succeed(token)),
     onOpenAccounts: fn<() => void>(),
     onOpenBots: fn<() => void>(),
@@ -38,6 +44,7 @@ const meta = {
   beforeEach: () => {
     const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
     // Drop queued one-time results, such as an unused rejection.
+    readProject.mockReset();
     writeClipboard.mockReset();
     writeClipboard.mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
@@ -267,9 +274,61 @@ export const EmptyInstance: Story = {
   }),
 };
 
+export const ProjectReadRecovery: Story = {
+  args: { bots: [] },
+  play: storyPlay(function* ({ canvas, userEvent, args }) {
+    const stalled = callbackSignal<SdkProjectCheckResult>();
+    readProject.mockReturnValueOnce(stalled.await);
+    yield* perform(() => expect(readProject).not.toHaveBeenCalled());
+    const check = canvas.getByRole("button", { name: "Check project access" });
+    check.focus();
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() =>
+      expect(check).toHaveAttribute("aria-disabled", "true"),
+    );
+    yield* perform(() => expect(check).toHaveFocus());
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    yield* perform(() => expect(readProject).toHaveBeenCalledTimes(1));
+    stalled.resolve("timeout");
+    const retry = yield* perform(() =>
+      canvas.findByRole("button", { name: "Try again" }),
+    );
+    yield* perform(() =>
+      expect(canvas.getByText(/The server took too long/u)).toBeVisible(),
+    );
+    yield* perform(() => expect(retry).toHaveFocus());
+    yield* perform(() => userEvent.keyboard("{Enter}"));
+    const success = yield* perform(() =>
+      canvas.findByText(/This app can read the bot list/u),
+    );
+    yield* perform(() => expect(success).toBeVisible());
+    yield* perform(() => expect(readProject).toHaveBeenCalledTimes(2));
+    yield* perform(() => expect(args.generateToken).not.toHaveBeenCalled());
+    yield* perform(() =>
+      expect(canvas.getByRole("button", { name: "Check again" })).toBeEnabled(),
+    );
+  }),
+};
+
 export const RestrictedUser: Story = {
-  render: (args) => <SdkQuickstart {...args} generateToken={undefined} />,
+  render: (args) => (
+    <SdkQuickstart
+      {...args}
+      generateToken={undefined}
+      checkProject={undefined}
+    />
+  ),
   play: storyPlay(function* ({ canvas }) {
+    yield* perform(() =>
+      expect(
+        canvas.getByText(/Ask a project administrator for permission/u),
+      ).toBeVisible(),
+    );
+    yield* perform(() =>
+      expect(
+        canvas.queryByRole("button", { name: "Check project access" }),
+      ).not.toBeInTheDocument(),
+    );
     yield* perform(() =>
       expect(
         canvas.queryByRole("button", { name: "Generate personal token" }),
@@ -295,6 +354,11 @@ export const Demo: Story = {
     instanceName: "Demo",
   },
   play: storyPlay(function* ({ canvas, args, userEvent }) {
+    yield* perform(() =>
+      expect(
+        canvas.queryByRole("button", { name: "Check project access" }),
+      ).not.toBeInTheDocument(),
+    );
     yield* perform(() =>
       expect(
         canvas.getByText(/Demo values are shown in the examples/u),
@@ -455,6 +519,17 @@ export const InstanceSelection: Story = {
   },
   render: (args) => <InstanceSelectionExample {...args} />,
   play: storyPlay(function* ({ canvas, userEvent, args }) {
+    const interrupted = fn<() => void>();
+    readProject.mockReturnValueOnce(
+      Effect.never.pipe(Effect.onInterrupt(() => Effect.sync(interrupted))),
+    );
+    yield* perform(() =>
+      userEvent.click(
+        canvas.getByRole("button", { name: "Check project access" }),
+      ),
+    );
+    yield* perform(() => expect(readProject).toHaveBeenCalledTimes(1));
+
     yield* perform(() =>
       userEvent.click(
         canvas.getByRole("button", { name: "Generate personal token" }),
@@ -474,6 +549,15 @@ export const InstanceSelection: Story = {
       within(document.body).findByRole("option", { name: "Test fleet" }),
     );
     yield* perform(() => userEvent.click(testFleetOption));
+    yield* perform(() =>
+      waitFor(() => expect(interrupted).toHaveBeenCalledTimes(1)),
+    );
+    yield* perform(() =>
+      expect(
+        canvas.getByRole("button", { name: "Check project access" }),
+      ).toBeEnabled(),
+    );
+    yield* perform(() => expect(readProject).toHaveBeenCalledTimes(1));
     yield* perform(() =>
       expect(args.onInstanceChange).toHaveBeenCalledWith(
         "44444444-4444-4444-8444-444444444444",
@@ -506,6 +590,11 @@ export const InstanceSelection: Story = {
 export const Impersonating: Story = {
   args: { impersonating: true },
   play: storyPlay(function* ({ canvas, args }) {
+    yield* perform(() =>
+      expect(
+        canvas.queryByRole("button", { name: "Check project access" }),
+      ).not.toBeInTheDocument(),
+    );
     yield* perform(() =>
       expect(
         canvas.queryByRole("button", { name: "Generate personal token" }),

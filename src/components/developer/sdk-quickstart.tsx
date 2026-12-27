@@ -13,10 +13,10 @@ import {
   SquareTerminalIcon,
   UnplugIcon,
 } from "lucide-react";
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useAtom, useAtomSet, useAtomValue } from "@effect/atom-react";
 import { Effect, Option } from "effect";
-import { AsyncResult } from "effect/reactivity";
-import { type SyntheticEvent, useId, useState } from "react";
+import { AsyncResult, Atom } from "effect/reactivity";
+import { type SyntheticEvent, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CodeSample } from "@/components/developer/code-sample.tsx";
 import {
@@ -73,6 +73,7 @@ import {
   SDK_LANGUAGES,
   SDK_RECIPES,
 } from "@/lib/sdk-quickstart.ts";
+import type { SdkProjectCheckResult } from "@/lib/sdk-project-check";
 import { isOneOf } from "@/lib/is-one-of";
 
 export interface SdkQuickstartBot {
@@ -85,6 +86,8 @@ export interface SdkQuickstartInstance {
   name: string;
 }
 
+type CheckProject = () => Effect.Effect<SdkProjectCheckResult>;
+
 interface Props {
   serverUrl: string | null;
   instanceId: string;
@@ -95,6 +98,7 @@ interface Props {
   demo?: boolean;
   integrated?: boolean;
   impersonating?: boolean;
+  checkProject?: CheckProject | undefined;
   generateToken?: GenerateApiToken | undefined;
   onOpenAccounts: () => void;
   onOpenBots: () => void;
@@ -114,6 +118,57 @@ function selectAll(event: SyntheticEvent<HTMLInputElement>) {
 
 const NO_INSTANCES: SdkQuickstartInstance[] = [];
 
+function ProjectCheck({ check }: { check: CheckProject }) {
+  const { t } = useTranslation("common");
+  const descriptionId = useId();
+  // This component is keyed by project, so switching projects cancels the read.
+  const checkAtom = useMemo(
+    () =>
+      Atom.fn(({ read }: { read: CheckProject }) => Effect.suspend(read)).pipe(
+        Atom.setIdleTTL(0),
+      ),
+    [],
+  );
+  const [result, request] = useAtom(checkAtom);
+  const outcome = AsyncResult.isSuccess(result) ? result.value : "hint";
+  const label = result.waiting
+    ? "checking"
+    : outcome === "hint"
+      ? "start"
+      : outcome === "ready"
+        ? "again"
+        : "retry";
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button
+        type="button"
+        variant="outline"
+        aria-describedby={descriptionId}
+        disabled={result.waiting}
+        focusableWhenDisabled
+        onClick={() => {
+          request({ read: check });
+        }}
+      >
+        {result.waiting && (
+          <LoaderCircleIcon
+            data-icon="inline-start"
+            className="motion-safe:animate-spin"
+          />
+        )}
+        {t(`sdk.projectCheck.${label}`)}
+      </Button>
+      <output
+        id={descriptionId}
+        aria-live="polite"
+        className="flex-1 basis-64 text-sm text-muted-foreground"
+      >
+        {t(`sdk.projectCheck.${result.waiting ? "pending" : outcome}`)}
+      </output>
+    </div>
+  );
+}
+
 export function SdkQuickstart({
   serverUrl,
   instanceId,
@@ -124,6 +179,7 @@ export function SdkQuickstart({
   demo = false,
   integrated = false,
   impersonating = false,
+  checkProject,
   generateToken,
   onOpenAccounts,
   onOpenBots,
@@ -308,6 +364,16 @@ export function SdkQuickstart({
               </FieldDescription>
             </Field>
           </FieldGroup>
+          {!demo &&
+            !impersonating &&
+            serverUrl &&
+            (checkProject ? (
+              <ProjectCheck key={instanceId} check={checkProject} />
+            ) : (
+              <FieldDescription>
+                {t("sdk.projectCheck.denied")}
+              </FieldDescription>
+            ))}
           {!demo && (
             <>
               <Separator />
@@ -414,6 +480,7 @@ export function SdkQuickstart({
           <ToggleGroup
             aria-orientation={undefined}
             variant="outline"
+            spacing={1}
             className="flex-wrap"
             aria-label={t("sdk.recipe")}
             value={[recipe]}

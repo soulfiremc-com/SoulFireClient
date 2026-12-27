@@ -21,6 +21,8 @@ import { botStatusQueryOptions } from "@/lib/bot-status-query.ts";
 import { botDisplayName } from "@/lib/bot-with-status.ts";
 import i18n from "@/lib/i18n";
 import { staticRouteChrome } from "@/lib/route-title.ts";
+import { captureEvent } from "@/lib/posthog";
+import { checkSdkProject } from "@/lib/sdk-project-check";
 import { sdkServerUrl } from "@/lib/sdk-quickstart.ts";
 import { hasGlobalPermission, hasInstancePermission } from "@/lib/utils.tsx";
 import {
@@ -74,12 +76,13 @@ function Content() {
   const { data: instanceList } = useQuery(instanceListQueryOptions);
   const transport = use(TransportContext);
   const navigate = useNavigate();
+  const canReadBots = hasInstancePermission(
+    instanceInfo,
+    InstancePermission.READ_BOT_INFO,
+  );
   const { data: statuses } = useQuery({
     ...botStatusQueryOptions(instanceInfo.id),
-    enabled: hasInstancePermission(
-      instanceInfo,
-      InstancePermission.READ_BOT_INFO,
-    ),
+    enabled: canReadBots && instanceInfo.profile.accounts.length > 0,
   });
   const statusById = new Map(statuses?.bots.map((bot) => [bot.profileId, bot]));
   const demo = transport === null;
@@ -116,6 +119,18 @@ function Content() {
       demo={demo}
       impersonating={impersonating}
       integrated={!demo && getServerType() === "integrated"}
+      checkProject={
+        transport && !impersonating && serverUrl && canReadBots
+          ? () =>
+              checkSdkProject(transport, instanceInfo.id).pipe(
+                Effect.tap((result) =>
+                  Effect.sync(() => {
+                    captureEvent("sdk_project_checked", { result });
+                  }),
+                ),
+              )
+          : undefined
+      }
       generateToken={
         !demo &&
         !impersonating &&

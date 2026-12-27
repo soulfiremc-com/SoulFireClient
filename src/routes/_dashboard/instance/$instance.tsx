@@ -4,7 +4,12 @@ import { isDemo } from "@/lib/utils";
 import { Effect } from "effect";
 import { runAppPromise } from "@/lib/runtime";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  Outlet,
+  useMatch,
+} from "@tanstack/react-router";
 import { ArrowLeftIcon, RefreshCwIcon } from "lucide-react";
 import { type ComponentProps, useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -135,6 +140,12 @@ function InstanceLayout() {
     refetchInterval: false,
   });
   const instanceId = data?.id;
+  const sdk =
+    useMatch({
+      from: "/_dashboard/instance/$instance/sdk",
+      shouldThrow: false,
+      select: (match) => match.params.instance,
+    }) === instanceId;
   const key =
     clientInfo &&
     recentProjectKey(
@@ -144,8 +155,8 @@ function InstanceLayout() {
     );
   useEffect(() => {
     if (instanceId && !error)
-      rememberProject(localStorageOrUndefined(), key, instanceId);
-  }, [instanceId, key, error]);
+      rememberProject(localStorageOrUndefined(), key, instanceId, sdk);
+  }, [instanceId, key, error, sdk]);
   if (isResourceUnavailable(error)) return <UnavailableInstance />;
   return <InstanceLayoutContent />;
 }

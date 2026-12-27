@@ -79,7 +79,10 @@ test("resume only shows the last accessible project on the signed-in installatio
   const projects = [{ id: "a" }, { id: "b" }];
   rememberProject(storage, key, "a");
   rememberProject(storage, key, "b");
-  expect(recentProject(storage, key, projects)).toEqual({ id: "b" });
+  expect(recentProject(storage, key, projects)).toEqual({
+    project: { id: "b" },
+    sdk: false,
+  });
   expect(recentProject(storage, key, [{ id: "a" }])).toBeUndefined();
   expect(
     recentProject(
@@ -95,4 +98,34 @@ test("resume only shows the last accessible project on the signed-in installatio
   expect(recentProjectKey(undefined, "one", false)).toBeUndefined();
   rememberProject(blockedStorage, key, "a");
   expect(recentProject(blockedStorage, key, projects)).toBeUndefined();
+});
+
+test("resume returns to the SDK only for an accessible project last opened there", () => {
+  const key = recentProjectKey("installation", "one", false);
+  const projects = [{ id: "a" }, { id: "b" }];
+  let value = "a";
+  const storage = {
+    getItem: () => value,
+    setItem: (_key: string, next: string) => {
+      value = next;
+    },
+  };
+  // Older clients saved just the project ID.
+  expect(recentProject(storage, key, projects)).toEqual({
+    project: { id: "a" },
+    sdk: false,
+  });
+  rememberProject(storage, key, "b", true);
+  expect(recentProject(storage, key, projects)).toEqual({
+    project: { id: "b" },
+    sdk: true,
+  });
+  expect(recentProject(storage, key, [{ id: "a" }])).toBeUndefined();
+  rememberProject(storage, key, "b", false);
+  expect(recentProject(storage, key, projects)).toEqual({
+    project: { id: "b" },
+    sdk: false,
+  });
+  value = "/instance/b/sdk";
+  expect(recentProject(storage, key, projects)).toBeUndefined();
 });

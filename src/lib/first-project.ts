@@ -1,6 +1,7 @@
 import { Option } from "effect";
 
 const CREATED_PREFIX = "first-project-created:";
+const SDK_PREFIX = "sdk:";
 
 /**
  * A new local server starts with no projects, and many people stopped at that
@@ -70,10 +71,11 @@ export function rememberProject(
   storage: Pick<Storage, "setItem"> | undefined,
   key: string | undefined,
   instanceId: string,
+  sdk = false,
 ) {
   if (!key || !storage) return;
   Option.liftThrowable(() => {
-    storage.setItem(key, instanceId);
+    storage.setItem(key, sdk ? SDK_PREFIX + instanceId : instanceId);
   })();
 }
 
@@ -86,5 +88,10 @@ export function recentProject<T extends { id: string }>(
   const last = Option.getOrUndefined(
     Option.liftThrowable(() => storage.getItem(key))(),
   );
-  return projects.find((project) => project.id === last);
+  if (!last) return undefined;
+  // Older clients saved only an ID. Always resolve it against today's projects.
+  const sdk = last.startsWith(SDK_PREFIX);
+  const id = sdk ? last.slice(SDK_PREFIX.length) : last;
+  const project = projects.find((entry) => entry.id === id);
+  return project ? { project, sdk } : undefined;
 }

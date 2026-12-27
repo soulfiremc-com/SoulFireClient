@@ -1,6 +1,7 @@
 import { Option, Schema } from "effect";
 import { encodeJson } from "@/lib/json.ts";
 import type { AnalyticsConsentStatus } from "./analytics-consent";
+import type { SdkProjectCheckResult } from "./sdk-project-check";
 import type { BotFailureKind } from "@/lib/bot-fleet.ts";
 import type {
   LocalServerStartEvent,
@@ -99,6 +100,8 @@ export type AnalyticsEvents = Record<
       architecture: "x64" | "arm64" | "other";
       measurement_version: 1;
     };
+    /** Project read in the app. A local script has its own connection. */
+    sdk_project_checked: { result: SdkProjectCheckResult };
     welcome_viewed: NoProperties;
     welcome_server_switched: NoProperties;
     welcome_step_completed: { step: WelcomeStep; goal: WelcomeGoal };
