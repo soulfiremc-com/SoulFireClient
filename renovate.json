@@ -17,14 +17,16 @@
       "groupName": "Cloudflare packages"
     },
     {
-      "description": "@effect/tsgo 0.78.0 accepts tsrs up to 7.1.0-rc.3, and its prepare patch step fails on 7.1.0-rc.4. Raise this limit when an @effect/tsgo release supports a newer tsrs, and update both together.",
-      "matchPackageNames": ["tsrs"],
-      "allowedVersions": "<=7.1.0-rc.3"
+      "description": "Effect patches specific Oxlint and tsrs builds. Test changes together and wait for a companion update before opening a PR.",
+      "matchPackageNames": ["@effect/tsgo", "oxlint", "tsrs"],
+      "groupName": "Effect toolchain",
+      "separateMajorMinor": false,
+      "minimumGroupSize": 2
     },
     {
-      "description": "@effect/tsgo 0.78.0 does not patch oxlint 1.98.0, so its prepare step fails on it (https://github.com/soulfiremc-com/video/pull/39). Raise this limit when an @effect/tsgo release supports a newer oxlint, and update both together.",
-      "matchPackageNames": ["oxlint"],
-      "allowedVersions": "<=1.97.0"
+      "description": "Oxlint 1.98 and 1.99 report private fields read inside Effect.gen as unused. Skip the affected releases and their matching patcher.",
+      "matchPackageNames": ["@effect/tsgo", "oxlint"],
+      "allowedVersions": "!/^(0\\.80\\.0|1\\.9[89]\\.0)$/"
     }
   ]
 }
