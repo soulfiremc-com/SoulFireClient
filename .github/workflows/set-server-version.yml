@@ -32,9 +32,22 @@ jobs:
           persist-credentials: true # zizmor: ignore[artipacked]
 
       - name: "Set Server Version"
+        shell: bash
         run: |
-          echo "${INPUTS_VERSION}" > soulfire-server-version.txt
+          if [[ ! "$INPUTS_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]; then
+            echo "Expected a server release tag such as 2.11.0" >&2
+            exit 1
+          fi
+          # The launcher downloads Dedicated, and the website also links CLI.
+          gh release view "$INPUTS_VERSION" -R soulfiremc-com/SoulFire --json assets,tagName,isDraft |
+            jq -e --arg version "$INPUTS_VERSION" '
+              .tagName == $version and (.isDraft | not) and (
+                [.assets[] | select(.size > 0 and .state == "uploaded") | .name] |
+                (index("SoulFireDedicated-\($version).jar") != null and index("SoulFireCLI-\($version).jar") != null)
+              )'
+          printf '%s\n' "$INPUTS_VERSION" > soulfire-server-version.txt
         env:
+          GH_TOKEN: ${{ github.token }}
           INPUTS_VERSION: ${{ inputs.version }}
 
       - name: "Commit Version"

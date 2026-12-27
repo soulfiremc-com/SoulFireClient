@@ -12,6 +12,7 @@ import {
   runTestPromise,
 } from "@/tests/effect-test";
 import {
+  getSoulFireServerVersion,
   importCustomJar,
   integratedServerEnvironment,
   listCustomSoulFireServerJars,
@@ -95,6 +96,36 @@ function errorMessage(error: unknown): string {
 
 // The fake Java is a shell script, which Windows cannot run.
 const unixTest = process.platform === "win32" ? effectTest.skip : effectTest;
+
+effectTest(
+  "a missing or invalid server override preserves the bundled server release",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { app, directory } = yield* tempApp("soulfire-pin-");
+      const file = path.join(directory, "soulfire-server-version.txt");
+      const read = () =>
+        Effect.promise(() => getSoulFireServerVersion(app, "2.11.0"));
+      const missing = yield* read();
+      assert.equal(missing, "2.11.0");
+      for (const invalid of [
+        "",
+        "  ",
+        "<html>Not found</html>",
+        "2.10.9\n2.11.0",
+        "latest",
+      ]) {
+        yield* fs.writeFileString(file, invalid);
+        const fallback = yield* read();
+        assert.equal(fallback, "2.11.0");
+      }
+      yield* fs.writeFileString(file, "2.12.0-rc.1\n");
+      const override = yield* read();
+      assert.equal(override, "2.12.0-rc.1");
+    }),
+  { layer: testLayer },
+);
 
 effectTest(
   "failed JVM extraction removes its archive and directory before startup is released",

@@ -253,34 +253,35 @@ jobs:
           name: release-windows-arm64
           path: release-artifacts/windows-arm64
 
+      - name: Check installer names used by the download site
+        id: release-files
+        shell: bash
+        env:
+          APP_VERSION: ${{ inputs.app-version }}
+        run: |
+          shopt -s nullglob
+          check_installer() {
+            local key="$1" directory="release-artifacts/$2-$3" extension="$4"
+            local expected="SoulFire-${APP_VERSION}-$3.$extension"
+            local matches=("$directory"/*."$extension")
+            if [[ ${#matches[@]} -ne 1 || "${matches[0]}" != "$directory/$expected" || ! -s "$directory/$expected" ]]; then
+              echo "Expected exactly one nonempty $extension installer named $expected in $directory" >&2
+              return 1
+            fi
+            printf '%s=%s\n' "$key" "$expected" >> "$GITHUB_OUTPUT"
+          }
+
+          check_installer windowsX64File windows x64 exe
+          check_installer windowsArm64File windows arm64 exe
+          check_installer macosX64DmgFile macos x64 dmg
+          check_installer macosArm64DmgFile macos arm64 dmg
+
       - name: Generate legacy Tauri updater manifest
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY || secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD || secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           APP_VERSION: ${{ inputs.app-version }}
         run: node scripts/generate-legacy-updater-assets.ts release-artifacts "$APP_VERSION"
-
-      - name: Collect release file names
-        id: release-files
-        shell: bash
-        run: |
-          find_single_file() {
-            local directory="$1"
-            local pattern="$2"
-            mapfile -t matches < <(find "$directory" -maxdepth 1 -type f -name "$pattern" -printf '%f\n' | sort)
-            if [ "${#matches[@]}" -ne 1 ]; then
-              echo "Expected exactly one $pattern file in $directory, found ${#matches[@]}" >&2
-              exit 1
-            fi
-            printf '%s' "${matches[0]}"
-          }
-
-          {
-            echo "windowsX64File=$(find_single_file release-artifacts/windows-x64 '*.exe')"
-            echo "windowsArm64File=$(find_single_file release-artifacts/windows-arm64 '*.exe')"
-            echo "macosX64DmgFile=$(find_single_file release-artifacts/macos-x64 '*.dmg')"
-            echo "macosArm64DmgFile=$(find_single_file release-artifacts/macos-arm64 '*.dmg')"
-          } >> "$GITHUB_OUTPUT"
 
       - name: Prepare GitHub release assets
         run: node scripts/prepare-electron-release-assets.ts release-artifacts release-upload

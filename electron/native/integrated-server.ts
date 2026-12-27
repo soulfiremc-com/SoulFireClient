@@ -240,12 +240,14 @@ const soulFireServerVersion = Effect.fn("soulFireServerVersion")(function* (
     app.getAppPath(),
     "soulfire-server-version.txt",
   );
-  // Fall back when the version file is missing, unreadable or empty.
+  // Keep the embedded server pin if the packaged override is missing or malformed.
   const contents = yield* fs
     .readFileString(versionPath)
     .pipe(Effect.orElseSucceed(() => ""));
   const version = contents.trim();
-  return version.length > 0 ? version : fallbackVersion;
+  return /^\d+\.\d+\.\d+(?:-[\da-z]+(?:[.-][\da-z]+)*)?$/iu.test(version)
+    ? version
+    : fallbackVersion;
 });
 
 export function getSoulFireServerVersion(

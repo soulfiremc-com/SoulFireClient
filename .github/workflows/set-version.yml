@@ -43,6 +43,10 @@ jobs:
 
       - name: Set package version
         run: |
+          if [[ ! "$INPUTS_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]; then
+            echo "Expected a desktop release tag such as 2.11.0" >&2
+            exit 1
+          fi
           bun pm pkg set version="${INPUTS_VERSION}"
           bun install --lockfile-only
         env:

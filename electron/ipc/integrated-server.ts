@@ -1,3 +1,4 @@
+import serverRelease from "../../soulfire-server-version.txt?raw";
 import { type App, dialog, shell } from "electron";
 import { Effect, FileSystem, Path } from "effect";
 import {
@@ -45,7 +46,7 @@ export function registerIntegratedServerIpc(
   },
 ): void {
   handleIpc("integrated-server:get-version", NoArgs, () =>
-    getSoulFireServerVersion(app, app.getVersion()),
+    getSoulFireServerVersion(app, serverRelease.trim()),
   );
 
   handleIpc(
@@ -147,7 +148,7 @@ export function registerIntegratedServerIpc(
           state,
           [...options.jvmArgs],
           options.jarSource ?? { type: "official" },
-          app.getVersion(),
+          serverRelease.trim(),
           options.forceSoftwareRendering === true,
         ).pipe(
           Effect.map((credentials) => {
