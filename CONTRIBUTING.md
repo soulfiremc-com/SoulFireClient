@@ -135,6 +135,14 @@ Report the OS and architecture. Check update, tray, launch, or integrated-server
 For UI changes, check keyboard access, focus, narrow layouts, and loading or error states.
 CI regenerates RPC bindings and checks for unexpected changes, typechecks, checks formatting and lint, and builds the web app.
 The desktop build matrix covers Windows, macOS, and Linux on the configured architectures.
+Each runner checks launcher recovery with local fixtures (`bun run test:launcher`).
+
+Before a desktop release, run **Build** manually from the Actions tab.
+The manual run downloads Java 25 into a temporary directory, verifies the archive and starts Java on each runner.
+Only pushes package and upload the Electron app.
+Windows ARM64 uses the [Azul Zulu community runtime](https://docs.azul.com/core/install/metadata-api).
+The other packages use [Eclipse Temurin](https://adoptium.net/temurin/releases/).
+Run `bun scripts/check-java-runtime.ts` to check the current machine without changing your SoulFire profile.
 
 ## Submit a pull request
 

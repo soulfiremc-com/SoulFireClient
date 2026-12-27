@@ -45,6 +45,7 @@
     "prepare": "bun scripts/install-hooks.ts && effect-tsgo patch --no-typescript --oxlint --tsrs",
     "pre-commit": "lefthook run pre-commit",
     "protocol:generate": "buf generate",
+    "test:launcher": "bun test electron/native/integrated-server.test.ts electron/native/integrated-server-download.test.ts src/lib/integrated-startup.test.ts src/lib/launcher-startup.test.ts",
     "test:cast": "bun test electron/cast src/lib/query-session.test.ts",
     "test:hooks": "node --test scripts/install-hooks.test.ts",
     "test:fs-watch": "bun test electron/native/fs-watch.test.ts",

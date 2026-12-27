@@ -2,6 +2,7 @@ name: Build
 
 on:
   push:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -70,12 +71,23 @@ jobs:
       - name: Cast regression tests
         run: bun run test:cast
 
+      - name: Launcher regression tests
+        run: bun run test:launcher
+
+      # A manual build also checks that the current JRE archive works on
+      # each native runner. A vendor outage must not block other pushes.
+      - name: Start the published Java runtime
+        if: github.event_name == 'workflow_dispatch'
+        run: bun scripts/check-java-runtime.ts ${{ matrix.arch }}
+
       - name: Build unpacked Electron app
+        if: github.event_name == 'push'
         env:
           POSTHOG_PERSONAL_API_KEY: ${{ secrets.POSTHOG_PERSONAL_API_KEY }}
         run: bun run build:electron:dir -- --${{ matrix.arch }}
 
       - name: Upload artifacts
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: electron-${{ matrix.platform }}-${{ matrix.arch }}

@@ -332,7 +332,12 @@ const prepareIntegratedServer = Effect.fn("prepareIntegratedServer")(function* (
   const onRetained = () => {
     state.diagnostics.canResume = true;
   };
-  yield* ensureJvm(jvmDir, report, signal, onRetained);
+  const { javaHomeDir, javaExecPath } = yield* ensureJvm(
+    jvmDir,
+    report,
+    signal,
+    onRetained,
+  );
 
   state.diagnostics.operation = "server";
   const { jarPath: soulFireJarPath, runDir: soulFireRunDir } =
@@ -348,8 +353,6 @@ const prepareIntegratedServer = Effect.fn("prepareIntegratedServer")(function* (
   yield* makeDirectory(soulFireRunDir);
 
   state.diagnostics.operation = "launch";
-  const javaHomeDir = getJavaHomeDir(path, jvmDir);
-  const javaExecPath = path.join(javaHomeDir, "bin", getJavaExecutableName());
   const availablePort = yield* findRandomAvailablePort;
 
   // A Java process from a crashed session would share the data directory.
@@ -377,11 +380,7 @@ const prepareIntegratedServer = Effect.fn("prepareIntegratedServer")(function* (
     ChildProcess.make(
       javaExecPath,
       [
-        // Match Minecraft's JVM defaults, including saved argument presets.
-        "-XX:StackShadowPages=32",
-        "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED",
-        "-XX:+UseStringDeduplication",
-        ...(process.platform === "darwin" ? ["-XstartOnFirstThread"] : []),
+        ...defaultJavaArgs,
         ...jvmArgs,
         ...(forceSoftwareRendering ? ["-Dsf.vulkan.software=true"] : []),
         `-Dsf.grpc.port=${availablePort}`,
@@ -707,45 +706,104 @@ function readCustomJarIndex(
   });
 }
 
-function ensureJvm(
+// Keep the runtime smoke check on the same VM options as a local start.
+export const defaultJavaArgs = [
+  "-XX:StackShadowPages=32",
+  "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED",
+  "-XX:+UseStringDeduplication",
+  ...(process.platform === "darwin" ? ["-XstartOnFirstThread"] : []),
+] as const;
+
+type JavaTarget = Pick<NodeJS.Process, "platform" | "arch">;
+
+// Temurin publishes Java 25 for Windows x64, but its Windows ARM64 feed
+// has no Java 25 runtime. Use the native Zulu community JRE on that target.
+const WindowsArmMetadata = Schema.Array(
+  Schema.Struct({
+    name: Schema.String.check(
+      Schema.isPattern(
+        /^zulu25(?:\.\d+)+-ca-jre25(?:\.\d+)+-win_aarch64\.zip$/u,
+      ),
+    ),
+    sha256_hash: Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/u)),
+  }),
+);
+
+const jvmRelease = Effect.fn("jvmRelease")(function* ({
+  platform,
+  arch,
+}: JavaTarget) {
+  const failed = "Failed to fetch JVM metadata";
+  const incomplete = "JVM metadata was incomplete";
+  if (platform === "win32" && arch === "arm64") {
+    const [release] = yield* fetchMetadata(
+      "https://api.azul.com/metadata/v1/zulu/packages/?java_version=25&os=windows&arch=aarch64&archive_type=zip&java_package_type=jre&javafx_bundled=false&release_status=ga&availability_types=CA&latest=true&include_fields=sha256_hash&page_size=1",
+      WindowsArmMetadata,
+      failed,
+      incomplete,
+    );
+    if (!release)
+      return yield* IntegratedServerError.make({ message: incomplete });
+    return {
+      checksum: release.sha256_hash,
+      downloadUrl: `https://cdn.azul.com/zulu/bin/${release.name}`,
+      directory: release.name.slice(0, -".zip".length),
+    };
+  }
+  const jvmUrl = `https://api.adoptium.net/v3/assets/latest/25/hotspot?architecture=${detectArchitecture(arch)}&image_type=jre&os=${detectOs(platform)}&vendor=eclipse`;
+  const metadata = yield* fetchMetadata(
+    jvmUrl,
+    JvmMetadata,
+    failed,
+    incomplete,
+  );
+  const release = metadata[0];
+  const checksum = release?.binary?.package?.checksum;
+  const downloadUrl = release?.binary?.package?.link;
+  const releaseName = release?.release_name;
+  if (!checksum || !downloadUrl || !releaseName)
+    return yield* IntegratedServerError.make({
+      message: incomplete,
+    });
+
+  return { checksum, downloadUrl, directory: `${releaseName}-jre` };
+});
+
+function javaLocation(
+  path: Path.Path,
+  directory: string,
+  platform: NodeJS.Platform,
+) {
+  const javaHomeDir =
+    platform === "darwin"
+      ? path.join(directory, "Contents", "Home")
+      : directory;
+  const javaExecPath = path.join(
+    javaHomeDir,
+    "bin",
+    platform === "win32" ? "java.exe" : "java",
+  );
+  return { javaHomeDir, javaExecPath };
+}
+
+export function ensureJvm(
   jvmDir: string,
   report: (message: string) => void,
   signal: AbortSignal,
   onRetained: () => void,
+  target: JavaTarget = process,
 ) {
   return Effect.scoped(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      if (
-        yield* exists(
-          path.join(
-            getJavaHomeDir(path, jvmDir),
-            "bin",
-            getJavaExecutableName(),
-          ),
-        )
-      ) {
+      const location = javaLocation(path, jvmDir, target.platform);
+      if (yield* exists(location.javaExecPath)) {
         report("JVM detected");
-        return undefined;
+        return location;
       }
-      const jvmUrl = `https://api.adoptium.net/v3/assets/latest/25/hotspot?architecture=${detectArchitecture()}&image_type=jre&os=${detectOs()}&vendor=eclipse`;
       report("Fetching JVM data...");
-      const metadata = yield* fetchMetadata(
-        jvmUrl,
-        JvmMetadata,
-        "Failed to fetch JVM metadata",
-        "JVM metadata was incomplete",
-      );
-      const release = metadata[0];
-      const checksum = release?.binary?.package?.checksum;
-      const downloadUrl = release?.binary?.package?.link;
-      const releaseName = release?.release_name;
-      if (!checksum || !downloadUrl || !releaseName)
-        return yield* IntegratedServerError.make({
-          message: "JVM metadata was incomplete",
-        });
-
+      const { checksum, downloadUrl, directory } = yield* jvmRelease(target);
       const archiveTmpPath = `${jvmDir}.download`;
       const extractTmpRoot = `${jvmDir}.extract`;
       yield* temporaryPath(archiveTmpPath);
@@ -781,11 +839,11 @@ function ensureJvm(
           message: "Unsupported JVM archive type",
         });
       }
-      const extractedJvmDir = path.join(extractTmpRoot, `${releaseName}-jre`);
-      const extractedJavaExec = path.join(
-        getJavaHomeDir(path, extractedJvmDir),
-        "bin",
-        getJavaExecutableName(),
+      const extractedJvmDir = path.join(extractTmpRoot, directory);
+      const { javaExecPath: extractedJavaExec } = javaLocation(
+        path,
+        extractedJvmDir,
+        target.platform,
       );
       if (!(yield* exists(extractedJavaExec)))
         return yield* IntegratedServerError.make({
@@ -793,7 +851,7 @@ function ensureJvm(
         });
       yield* atomicReplaceDirectory(extractedJvmDir, jvmDir);
       report("Downloaded JVM");
-      return undefined;
+      return location;
     }),
   );
 }
@@ -971,8 +1029,8 @@ function base64urlEncodeBytes(value: Uint8Array): string {
   return Buffer.from(value).toString("base64url");
 }
 
-function detectArchitecture(): string {
-  switch (process.arch) {
+function detectArchitecture(arch: NodeJS.Architecture): string {
+  switch (arch) {
     case "x64": {
       return "x64";
     }
@@ -1003,8 +1061,8 @@ function detectArchitecture(): string {
   }
 }
 
-function detectOs(): string {
-  switch (process.platform) {
+function detectOs(platform: NodeJS.Platform): string {
+  switch (platform) {
     case "linux": {
       return "linux";
     }
@@ -1026,17 +1084,6 @@ function detectOs(): string {
       return "unknown";
     }
   }
-}
-
-function getJavaExecutableName(): string {
-  return process.platform === "win32" ? "java.exe" : "java";
-}
-
-function getJavaHomeDir(path: Path.Path, baseDir: string): string {
-  if (process.platform === "darwin") {
-    return path.join(baseDir, "Contents", "Home");
-  }
-  return baseDir;
 }
 
 /** Binds a free local port, then releases it for the Java process. */

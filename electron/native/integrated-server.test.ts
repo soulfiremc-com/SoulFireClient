@@ -12,6 +12,7 @@ import {
   runTestPromise,
 } from "@/tests/effect-test";
 import {
+  ensureJvm,
   getSoulFireServerVersion,
   importCustomJar,
   integratedServerEnvironment,
@@ -83,6 +84,14 @@ const writeFailingJava = Effect.fn("writeFailingJava")(function* (
       ? path.join(localData, "jvm-25", "Contents", "Home")
       : path.join(localData, "jvm-25");
   yield* fs.makeDirectory(path.join(javaHome, "bin"), { recursive: true });
+  if (process.platform === "win32") {
+    // Use the test runner itself. Bun rejects the JVM flags with exit code 1.
+    yield* fs.copyFile(
+      process.execPath,
+      path.join(javaHome, "bin", "java.exe"),
+    );
+    return;
+  }
   yield* fs.writeFileString(
     path.join(javaHome, "bin", "java"),
     "#!/bin/sh\nexit 1\n",
@@ -95,8 +104,9 @@ function errorMessage(error: unknown): string {
   return error.message;
 }
 
-// The fake Java is a shell script, which Windows cannot run.
-const unixTest = process.platform === "win32" ? effectTest.skip : effectTest;
+const windowsArmRuntime = "zulu25.38.201-ca-jre25.0.5.1-win_aarch64";
+const windowsArmUrl = `https://cdn.azul.com/zulu/bin/${windowsArmRuntime}.zip`;
+const windowsArmTarget = { platform: "win32", arch: "arm64" } as const;
 
 effectTest(
   "a missing or invalid server override preserves the bundled server release",
@@ -178,7 +188,12 @@ effectTest(
       let downloads = 0;
       yield* useFetch((input) =>
         Effect.sync(() => {
-          if (requestUrl(input).startsWith("https://api.adoptium.net/"))
+          const url = requestUrl(input);
+          if (url.startsWith("https://api.azul.com/"))
+            return Response.json([
+              { name: `${windowsArmRuntime}.zip`, sha256_hash: checksum },
+            ]);
+          if (url.startsWith("https://api.adoptium.net/"))
             return Response.json([
               {
                 binary: {
@@ -190,9 +205,11 @@ effectTest(
                 release_name: "test-jvm",
               },
             ]);
-          assert.equal(requestUrl(input), "https://example.test/jvm.zip");
+          assert.ok(
+            url === "https://example.test/jvm.zip" || url === windowsArmUrl,
+          );
           downloads++;
-          return new Response(archive);
+          return new Response(new Uint8Array(archive));
         }),
       );
       const state = createIntegratedServerState();
@@ -226,7 +243,7 @@ effectTest(
   { layer: testLayer },
 );
 
-unixTest(
+effectTest(
   "a verified jar starts without fetching release metadata",
   () =>
     Effect.gen(function* () {
@@ -309,7 +326,7 @@ effectTest(
   { layer: testLayer },
 );
 
-unixTest(
+effectTest(
   "a jar download with the wrong checksum is removed and keeps the old jar",
   () =>
     Effect.gen(function* () {
@@ -425,6 +442,110 @@ const AdmZip = require("adm-zip") as new () => {
   addFile: (name: string, content: Buffer) => void;
   toBuffer: () => Buffer;
 };
+
+effectTest(
+  "Windows ARM64 installs a verified native JRE and reuses it without a second request",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { directory } = yield* tempApp("soulfire-arm-");
+      const jvm = path.join(directory, "Java runtime");
+      const zip = new AdmZip();
+      zip.addFile(
+        `${windowsArmRuntime}/bin/java.exe`,
+        Buffer.from("sample executable"),
+      );
+      const archive = zip.toBuffer();
+      const checksum = yield* sha256Hex(archive);
+      let requests = 0;
+      yield* useFetch((input) =>
+        Effect.sync(() => {
+          requests++;
+          const url = new URL(requestUrl(input));
+          if (requests === 1) {
+            assert.equal(url.origin, "https://api.azul.com");
+            assert.equal(url.searchParams.get("os"), "windows");
+            assert.equal(url.searchParams.get("arch"), "aarch64");
+            assert.equal(url.searchParams.get("java_version"), "25");
+            assert.equal(url.searchParams.get("java_package_type"), "jre");
+            assert.equal(url.searchParams.get("include_fields"), "sha256_hash");
+            return Response.json([
+              { name: `${windowsArmRuntime}.zip`, sha256_hash: checksum },
+            ]);
+          }
+          assert.equal(url.href, windowsArmUrl);
+          return new Response(new Uint8Array(archive));
+        }),
+      );
+      const signal = yield* Effect.abortSignal;
+      const prepare = ensureJvm(
+        jvm,
+        () => {},
+        signal,
+        () => {},
+        windowsArmTarget,
+      );
+      const installed = yield* prepare;
+      const cached = yield* prepare;
+      assert.deepEqual(cached, installed);
+      assert.equal(installed.javaHomeDir, jvm);
+      assert.equal(installed.javaExecPath, path.join(jvm, "bin", "java.exe"));
+      const contents = yield* fs.readFileString(installed.javaExecPath);
+      assert.equal(contents, "sample executable");
+      assert.equal(requests, 2);
+    }),
+  { layer: testLayer },
+);
+
+effectTest(
+  "a missing or mismatched Windows ARM64 release cannot replace the runtime",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { directory } = yield* tempApp("soulfire-arm-");
+      const jvm = path.join(directory, "jvm-25");
+      const name = `${windowsArmRuntime}.zip`;
+      const checksum = yield* sha256Hex("expected archive");
+      let metadata: unknown = [];
+      let downloads = 0;
+      yield* useFetch((input) =>
+        Effect.sync(() => {
+          if (requestUrl(input) === windowsArmUrl) {
+            downloads++;
+            return new Response("wrong archive");
+          }
+          return Response.json(metadata);
+        }),
+      );
+      const signal = yield* Effect.abortSignal;
+      const prepare = ensureJvm(
+        jvm,
+        () => {},
+        signal,
+        () => {},
+        windowsArmTarget,
+      );
+      for (const response of [
+        [],
+        [{ name }],
+        [{ name: name.replace("aarch64", "x64"), sha256_hash: checksum }],
+      ]) {
+        metadata = response;
+        const failure = yield* Effect.flip(prepare);
+        assert.equal(failure.message, "JVM metadata was incomplete");
+      }
+      assert.equal(downloads, 0);
+      metadata = [{ name, sha256_hash: checksum }];
+      const failure = yield* Effect.flip(prepare);
+      assert.equal(failure.message, "JVM checksum verification failed");
+      assert.equal(downloads, 1);
+      const files = yield* fs.readDirectory(directory);
+      assert.deepEqual(files, []);
+    }),
+  { layer: testLayer },
+);
 
 function serverJar(marker: string): Buffer {
   const archive = new AdmZip();
