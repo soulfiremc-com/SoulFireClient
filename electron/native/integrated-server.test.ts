@@ -17,6 +17,7 @@ import {
   integratedServerEnvironment,
   listCustomSoulFireServerJars,
   removeCustomSoulFireServerJar,
+  resetIntegratedData,
   runIntegratedServerEffect,
 } from "./integrated-server";
 import {
@@ -123,6 +124,44 @@ effectTest(
       yield* fs.writeFileString(file, "2.12.0-rc.1\n");
       const override = yield* read();
       assert.equal(override, "2.12.0-rc.1");
+    }),
+  { layer: testLayer },
+);
+
+effectTest(
+  "clearing downloads keeps official projects, custom projects and imported jars",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { app, directory } = yield* tempApp("soulfire-clear-downloads-");
+      const data = path.join(directory, "local-data");
+      const preserved = [
+        "soulfire/project.db",
+        "soulfire-custom/project/project.db",
+        "custom-jars/server.jar",
+      ];
+      const downloads = [
+        "jvm-25/bin/java",
+        "jars/server.jar",
+        "jvm-25.download.part",
+        "jvm-25.download.resume",
+      ];
+      for (const relative of [...preserved, ...downloads]) {
+        const file = path.join(data, relative);
+        yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+        yield* fs.writeFileString(file, relative);
+      }
+      const state = createIntegratedServerState();
+      yield* Effect.promise(() => resetIntegratedData(app, state));
+      for (const relative of preserved) {
+        const contents = yield* fs.readFileString(path.join(data, relative));
+        assert.equal(contents, relative);
+      }
+      for (const relative of downloads) {
+        const exists = yield* fs.exists(path.join(data, relative));
+        assert.equal(exists, false, relative);
+      }
     }),
   { layer: testLayer },
 );

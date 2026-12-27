@@ -29,6 +29,14 @@ export type LauncherFailureKind =
   | "sign-in"
   | "unknown";
 
+/** Each anchor is shared by all translations of the recovery guide. */
+export function launcherHelpUrl(kind: LauncherFailureKind, language: string) {
+  const locale = language.split("-")[0]?.toLowerCase();
+  const prefix =
+    locale === "de" || locale === "pl" || locale === "ru" ? `/${locale}` : "";
+  return `https://soulfiremc.com${prefix}/docs/troubleshooting/launcher#${kind}`;
+}
+
 /** Safe to show and count. The desktop error and logs never leave the classifier. */
 export interface LauncherFailure {
   readonly stage: LauncherStartupStage;

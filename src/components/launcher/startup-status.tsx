@@ -19,9 +19,10 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible.tsx";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert.tsx";
-import type {
-  LauncherFailure,
-  LauncherStartupStage,
+import {
+  launcherHelpUrl,
+  type LauncherFailure,
+  type LauncherStartupStage,
 } from "@/lib/launcher-startup.ts";
 import { cn } from "@/lib/utils.tsx";
 
@@ -94,7 +95,7 @@ export function StartupFailureNotice({
 }: {
   failure: LauncherFailure;
 }) {
-  const { t } = useTranslation("login");
+  const { t, i18n } = useTranslation("login");
   const { kind, operation } = failure;
   return (
     <Alert role="alert">
@@ -122,6 +123,12 @@ export function StartupFailureNotice({
             {t("integrated.failure.download.manual")}
           </ExternalLink>
         )}
+        <ExternalLink
+          href={launcherHelpUrl(kind, i18n.resolvedLanguage ?? i18n.language)}
+          className="underline"
+        >
+          {t("integrated.startupHelp")}
+        </ExternalLink>
       </AlertDescription>
     </Alert>
   );

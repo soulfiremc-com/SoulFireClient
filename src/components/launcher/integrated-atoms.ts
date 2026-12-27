@@ -103,7 +103,7 @@ export const removeCustomJarAtom = Atom.fn(
   { concurrent: true },
 ).pipe(Atom.keepAlive);
 
-/** Deletes the local server data, with a progress toast. */
+/** Stops the local server and clears downloaded Java and server files. */
 export const resetIntegratedDataAtom = Atom.fn(() =>
   externalCall(() => desktop.integratedServer.resetData()).pipe(
     withProgressToast({

@@ -120,6 +120,16 @@ export const PortInUse: Story = {
         "Another program is using the server port",
       ),
     );
+    yield* perform(() =>
+      expect(
+        within(canvasElement).getByRole("link", {
+          name: "View steps for this error",
+        }),
+      ).toHaveAttribute(
+        "href",
+        "https://soulfiremc.com/docs/troubleshooting/launcher#port-in-use",
+      ),
+    );
   }),
 };
 

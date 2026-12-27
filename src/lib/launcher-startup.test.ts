@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   diagnoseLauncherFailure,
   launcherFailure,
+  launcherHelpUrl,
   getLauncherStartupStage,
 } from "./launcher-startup.ts";
 
@@ -165,4 +166,24 @@ test("resume requires a saved partial and the official server must actually exis
   );
   assert.equal(missing.retryable, false);
   assert.equal(missing.canResume, undefined);
+});
+
+test("startup help links to the matching symptom in a supported docs language", () => {
+  for (const [language, prefix] of [
+    ["en-US", ""],
+    ["de-DE", "/de"],
+    ["ru-RU", "/ru"],
+    ["pl-PL", "/pl"],
+    ["fr-FR", ""],
+  ] as const) {
+    const failure = launcherFailure("run", "Could not bind to port");
+    assert.equal(
+      launcherHelpUrl(failure.kind, language),
+      `https://soulfiremc.com${prefix}/docs/troubleshooting/launcher#port-in-use`,
+    );
+  }
+  assert.equal(
+    launcherHelpUrl("sign-in", "en-US"),
+    "https://soulfiremc.com/docs/troubleshooting/launcher#sign-in",
+  );
 });

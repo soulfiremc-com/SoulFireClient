@@ -69,13 +69,13 @@
     "failedAttempts_one": "Startup failed {{count}} time in a row.",
     "failedAttempts_other": "Startup failed {{count}} times in a row.",
     "reset": {
-      "button": "Reset local data",
-      "loading": "Resetting SoulFire data...",
-      "success": "SoulFire data reset. Try starting again.",
-      "error": "Could not reset SoulFire data",
-      "confirmTitle": "Reset local SoulFire data?",
-      "confirmDescription": "This permanently deletes the data of the local SoulFire server on this computer, including its projects, accounts, proxies, and scripts.",
-      "keep": "Keep my data"
+      "button": "Clear downloaded files",
+      "loading": "Clearing downloaded files…",
+      "success": "Downloads cleared. Try again to download fresh files.",
+      "error": "Could not clear the downloaded files",
+      "confirmTitle": "Clear downloaded files?",
+      "confirmDescription": "This stops the local server and removes downloaded Java and official server files, including partial downloads. Your projects, accounts, scripts and imported JARs stay on this computer.",
+      "keep": "Keep files"
     },
     "description": "SoulFire manages a local server for you. It stays on this computer and stops when you close the app.",
     "form": {
@@ -184,7 +184,8 @@
         "title": "The server stopped before it was ready",
         "description": "Try again. If this keeps happening, check the server output for details or share the support code."
       }
-    }
+    },
+    "startupHelp": "View steps for this error"
   },
   "dedicated": {
     "description": "Enter the SoulFire server URL, then sign in. Your Minecraft server address goes in a later step.",
