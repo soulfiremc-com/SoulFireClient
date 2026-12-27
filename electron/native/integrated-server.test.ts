@@ -233,6 +233,7 @@ effectTest(
 
       assert.equal(errorMessage(failure), "JVM metadata was incomplete");
       assert.equal(state.diagnostics.error, "JVM metadata was incomplete");
+      assert.equal(state.diagnostics.operation, "runtime");
       assert.equal(state.diagnostics.status, "failed");
     }),
   { layer: testLayer },
@@ -292,6 +293,7 @@ unixTest(
       const download = yield* fs.exists(`${jarPath}.download`);
       assert.equal(download, false);
       assert.equal(state.startup, null);
+      assert.equal(state.diagnostics.operation, "server");
       assert.equal(state.diagnostics.status, "failed");
     }),
   { layer: testLayer },

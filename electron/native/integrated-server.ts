@@ -20,7 +20,10 @@ import { ChildProcess } from "effect/process";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import * as tar from "tar";
 import { getAppLocalDataDir } from "./app-paths";
-import { downloadToFileEffect } from "./integrated-server-download";
+import {
+  checkpointPaths,
+  downloadToFileEffect,
+} from "./integrated-server-download";
 import {
   recordIntegratedServerPid,
   stopStaleIntegratedServer,
@@ -86,6 +89,7 @@ function fetchMetadata<S extends Schema.Decoder<unknown>>(
 ) {
   return HttpClient.get(url, headers ? { headers } : undefined).pipe(
     Effect.flatMap(HttpClientResponse.filterStatusOk),
+    Effect.timeout("30 seconds"),
     Effect.retry({
       times: 2,
       schedule: Schedule.exponential("500 millis"),
@@ -95,8 +99,11 @@ function fetchMetadata<S extends Schema.Decoder<unknown>>(
       IntegratedServerError.make({ message: errorMessage }),
     ),
     Effect.flatMap((response) =>
-      Effect.mapError(response.json, (cause) =>
-        IntegratedServerPreparationError.make({ cause }),
+      response.json.pipe(
+        Effect.timeout("30 seconds"),
+        Effect.mapError(() =>
+          IntegratedServerError.make({ message: errorMessage }),
+        ),
       ),
     ),
     Effect.flatMap((data) =>
@@ -259,6 +266,11 @@ export function resetIntegratedData(
       const appLocalDataDir = getAppLocalDataDir(path, app);
       yield* killIntegratedServerEffect(state);
       yield* removePath(path.join(appLocalDataDir, "jvm-25"), true);
+      const checkpoint = checkpointPaths(
+        path.join(appLocalDataDir, "jvm-25.download"),
+      );
+      yield* removePath(checkpoint.partial);
+      yield* removePath(checkpoint.metadata);
       yield* removePath(path.join(appLocalDataDir, "jars"), true);
     }),
   );
@@ -280,6 +292,7 @@ const prepareIntegratedServer = Effect.fn("prepareIntegratedServer")(function* (
   const report = (message: string) => {
     if (!signal.aborted) appendIntegratedLog(state, message);
   };
+  state.diagnostics.operation = "settings";
   const blockedArg = findBlockedJvmArg(jvmArgs);
   if (blockedArg !== null) {
     return yield* IntegratedServerError.make({
@@ -313,8 +326,13 @@ const prepareIntegratedServer = Effect.fn("prepareIntegratedServer")(function* (
     jarSource.type === "custom"
       ? path.join(appLocalDataDir, "soulfire-custom", jarSource.jarId)
       : path.join(appLocalDataDir, "soulfire");
-  yield* ensureJvm(jvmDir, report, signal);
+  state.diagnostics.operation = "runtime";
+  const onRetained = () => {
+    state.diagnostics.canResume = true;
+  };
+  yield* ensureJvm(jvmDir, report, signal, onRetained);
 
+  state.diagnostics.operation = "server";
   const { jarPath: soulFireJarPath, runDir: soulFireRunDir } =
     yield* resolveSoulFireJar(
       app,
@@ -323,9 +341,11 @@ const prepareIntegratedServer = Effect.fn("prepareIntegratedServer")(function* (
       jarSource,
       report,
       signal,
+      onRetained,
     );
   yield* makeDirectory(soulFireRunDir);
 
+  state.diagnostics.operation = "launch";
   const javaHomeDir = getJavaHomeDir(path, jvmDir);
   const javaExecPath = path.join(javaHomeDir, "bin", getJavaExecutableName());
   const availablePort = yield* findRandomAvailablePort;
@@ -533,6 +553,7 @@ function resolveSoulFireJar(
   jarSource: IntegratedServerJarSource,
   report: (message: string) => void,
   signal: AbortSignal,
+  onRetained: () => void,
 ) {
   return Effect.gen(function* () {
     const path = yield* Path.Path;
@@ -568,6 +589,7 @@ function resolveSoulFireJar(
       soulFireJarPath,
       report,
       signal,
+      onRetained,
     );
 
     return {
@@ -687,6 +709,7 @@ function ensureJvm(
   jvmDir: string,
   report: (message: string) => void,
   signal: AbortSignal,
+  onRetained: () => void,
 ) {
   return Effect.scoped(
     Effect.gen(function* () {
@@ -732,6 +755,8 @@ function ensureJvm(
         (percent) => {
           report(`Downloading JVM... ${percent}%`);
         },
+        fetch,
+        { checksum, onRetained },
       );
       yield* verifyFileChecksum(archiveTmpPath, checksum, "JVM");
       report("Extracting JVM...");
@@ -777,6 +802,7 @@ function ensureSoulFireJar(
   jarPath: string,
   report: (message: string) => void,
   signal: AbortSignal,
+  onRetained: () => void,
 ) {
   return Effect.scoped(
     Effect.gen(function* () {
@@ -811,9 +837,16 @@ function ensureSoulFireJar(
       const tempJarPath = `${jarPath}.download`;
       yield* temporaryPath(tempJarPath);
       report("Fetching SoulFire data...");
-      yield* downloadToFileEffect(jarUrl, tempJarPath, signal, (percent) => {
-        report(`Downloading SoulFire... ${percent}%`);
-      });
+      yield* downloadToFileEffect(
+        jarUrl,
+        tempJarPath,
+        signal,
+        (percent) => {
+          report(`Downloading SoulFire... ${percent}%`);
+        },
+        fetch,
+        { checksum: expectedChecksum, onRetained },
+      );
       yield* verifyFileChecksum(tempJarPath, expectedChecksum, "SoulFire jar");
       // The download sits next to the jar, so the rename replaces it atomically.
       yield* renamePath(tempJarPath, jarPath);

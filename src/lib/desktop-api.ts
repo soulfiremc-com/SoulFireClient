@@ -86,6 +86,9 @@ export interface DesktopIntegratedServerDiagnosticsUpdate extends DesktopIntegra
 }
 
 export interface DesktopIntegratedServerDiagnostics {
+  canResume?: boolean;
+  /** Current operation, absent in desktop builds predating startup diagnostics. */
+  operation?: "settings" | "runtime" | "server" | "launch";
   status:
     | "idle"
     | "preparing"

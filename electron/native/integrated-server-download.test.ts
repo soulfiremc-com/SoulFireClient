@@ -11,8 +11,12 @@ import {
   Stream,
 } from "effect";
 import { HttpServer, HttpServerResponse } from "effect/http";
+import { TestClock } from "effect/testing";
 import { effectTest } from "@/tests/effect-test";
-import { downloadToFileEffect } from "./integrated-server-download";
+import {
+  checkpointPaths,
+  downloadToFileEffect,
+} from "./integrated-server-download";
 
 // The caller's signal for downloads that the test never cancels this way.
 const neverAborted = new AbortController().signal;
@@ -108,6 +112,62 @@ effectTest(
 );
 
 effectTest(
+  "a stalled response times out, closes and retries without a second click",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const destination = yield* tempDestination;
+      const started = callbackSignal();
+      let attempts = 0;
+      let closed = false;
+      const download = (() => {
+        attempts++;
+        if (attempts > 1) return Promise.resolve(new Response("replacement"));
+        return Promise.resolve(
+          new Response(
+            new ReadableStream<Uint8Array>({
+              start(controller) {
+                controller.enqueue(new Uint8Array([1]));
+              },
+              cancel() {
+                closed = true;
+              },
+            }),
+            { headers: { "content-length": "2" } },
+          ),
+        );
+      }) as typeof fetch;
+      const fiber = yield* downloadToFileEffect(
+        "https://example.com/archive",
+        destination,
+        neverAborted,
+        () => {
+          started.resolve(undefined);
+        },
+        download,
+      ).pipe(Effect.forkChild);
+      yield* started.await;
+      // File writes and closes use real I/O. Wait for the next timer before
+      // advancing simulated time through the stalled read and retry delay.
+      const advance = TestClock.testClockWith((clock) =>
+        Effect.gen(function* () {
+          while (clock.stateUnsafe().sleeps.length === 0)
+            yield* Effect.yieldNow;
+          yield* clock.adjust("60 seconds");
+        }),
+      );
+      yield* advance;
+      if (attempts === 1) yield* advance;
+      yield* Fiber.join(fiber);
+      const text = yield* fs.readFileString(destination);
+      assert.equal(text, "replacement");
+      assert.equal(attempts, 2);
+      assert.equal(closed, true);
+    }),
+  { layer: NodeHttpServer.layerTest, testServices: true },
+);
+
+effectTest(
   "resumes a truncated download with a matching validator",
   () =>
     Effect.gen(function* () {
@@ -199,5 +259,161 @@ effectTest(
       assert.ok(Exit.isFailure(exit));
       assert.equal(attempts, 1);
     }),
+  { layer: NodeHttpServer.layerTest },
+);
+
+effectTest(
+  "manual retry reopens only a matching partial and clears it after success",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const destination = yield* tempDestination;
+      const { partial, metadata } = checkpointPaths(destination);
+      let retained = 0;
+      const checkpoint = {
+        checksum: "release-1",
+        onRetained: () => {
+          retained++;
+        },
+      };
+      const first = ((_url, init) => {
+        if (new Headers(init?.headers).get("range"))
+          return Promise.resolve(new Response(null, { status: 503 }));
+        return Promise.resolve(
+          new Response("abc", {
+            headers: { "content-length": "6", etag: '"v1"' },
+          }),
+        );
+      }) as typeof fetch;
+      const exit = yield* Effect.exit(
+        downloadToFileEffect(
+          "https://example.com/archive",
+          destination,
+          neverAborted,
+          () => {},
+          first,
+          checkpoint,
+        ),
+      );
+      assert.ok(Exit.isFailure(exit));
+      assert.equal(retained, 1);
+      const destinationExists = yield* fs.exists(destination);
+      assert.equal(destinationExists, false);
+      const partialText = yield* fs.readFileString(partial);
+      assert.equal(partialText, "abc");
+      const metadataText = yield* fs.readFileString(metadata);
+      assert.equal(metadataText, 'release-1\n"v1"');
+      const next = ((_url, init) => {
+        const headers = new Headers(init?.headers);
+        assert.equal(headers.get("range"), "bytes=3-");
+        assert.equal(headers.get("if-range"), '"v1"');
+        return Promise.resolve(
+          new Response("def", {
+            status: 206,
+            headers: { "content-range": "bytes 3-5/6", etag: '"v1"' },
+          }),
+        );
+      }) as typeof fetch;
+      yield* downloadToFileEffect(
+        "https://example.com/archive",
+        destination,
+        neverAborted,
+        () => {},
+        next,
+        checkpoint,
+      );
+      const destinationText = yield* fs.readFileString(destination);
+      assert.equal(destinationText, "abcdef");
+      const partialExists = yield* fs.exists(partial);
+      assert.equal(partialExists, false);
+      const metadataExists = yield* fs.exists(metadata);
+      assert.equal(metadataExists, false);
+    }),
+  { layer: NodeHttpServer.layerTest, timeout: 10_000 },
+);
+
+effectTest(
+  "restart ignores an old digest, a malformed marker and a weak validator",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const destination = yield* tempDestination;
+      const { partial, metadata } = checkpointPaths(destination);
+      const fresh = ((_url, init) => {
+        assert.equal(new Headers(init?.headers).has("range"), false);
+        return Promise.resolve(new Response("new"));
+      }) as typeof fetch;
+      for (const saved of [
+        'old\n"v1"',
+        "current\ninvalid",
+        'current\nW/"v1"',
+      ]) {
+        yield* fs.writeFileString(partial, "old");
+        yield* fs.writeFileString(metadata, saved);
+        yield* downloadToFileEffect(
+          "https://example.com/archive",
+          destination,
+          neverAborted,
+          () => {},
+          fresh,
+          {
+            checksum: "current",
+            onRetained: () => {
+              assert.fail();
+            },
+          },
+        );
+        const destinationText = yield* fs.readFileString(destination);
+        assert.equal(destinationText, "new");
+        const partialExists = yield* fs.exists(partial);
+        assert.equal(partialExists, false);
+        const metadataExists = yield* fs.exists(metadata);
+        assert.equal(metadataExists, false);
+        yield* fs.remove(destination);
+      }
+    }),
+  { layer: NodeHttpServer.layerTest },
+);
+
+effectTest(
+  "explicit cancellation discards an interrupted checkpoint",
+  () => {
+    const controller = new AbortController();
+    return Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const destination = yield* tempDestination;
+      const { partial, metadata } = checkpointPaths(destination);
+      const first = (() =>
+        Promise.resolve(
+          new Response("abc", {
+            headers: { "content-length": "6", etag: '"tag"' },
+          }),
+        )) as typeof fetch;
+      const result = yield* Effect.exit(
+        downloadToFileEffect(
+          "https://example.com/archive",
+          destination,
+          controller.signal,
+          () => {
+            controller.abort();
+          },
+          first,
+          {
+            checksum: "release",
+            onRetained: () => {
+              assert.fail();
+            },
+          },
+        ),
+      );
+      assert.ok(Exit.isFailure(result));
+      const partialExists = yield* fs.exists(partial);
+      assert.equal(partialExists, false);
+      const metadataExists = yield* fs.exists(metadata);
+      assert.equal(metadataExists, false);
+      const destinationExists = yield* fs.exists(destination);
+      assert.equal(destinationExists, false);
+    });
+  },
   { layer: NodeHttpServer.layerTest },
 );
