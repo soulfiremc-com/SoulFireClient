@@ -16,6 +16,8 @@ permissions:
 jobs:
   test:
     uses: ./.github/workflows/test.yml
+    with:
+      signed-release: true
 
   set-server-version:
     needs: test

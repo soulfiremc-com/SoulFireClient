@@ -3,6 +3,10 @@ name: Test
 on:
   pull_request:
   workflow_call:
+    inputs:
+      signed-release:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -11,8 +15,9 @@ jobs:
   test:
     name: Build and Test
 
-    runs-on: blacksmith-2vcpu-ubuntu-2404
-    timeout-minutes: 5
+    # SignPath requires GitHub-hosted runners for every upstream release job.
+    runs-on: ${{ inputs.signed-release && 'ubuntu-24.04' || 'blacksmith-2vcpu-ubuntu-2404' }}
+    timeout-minutes: ${{ inputs.signed-release && 15 || 5 }}
     steps:
       - name: "Checkout repository"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
