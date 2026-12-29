@@ -70,7 +70,7 @@ const FAILURE_PATTERNS: readonly (readonly [LauncherFailureKind, RegExp])[] = [
   ],
   [
     "storage",
-    /enospc|edquot|eacces|eperm|erofs|permission denied|access is denied|no space left on device|failed to read launcher settings/iu,
+    /accessdeniedexception|readonlyfilesystemexception|disk is full|being used by another process|enospc|edquot|eacces|eperm|erofs|permission denied|access is denied|no space left on device|failed to read launcher settings/iu,
   ],
   [
     "custom-jar",
@@ -78,7 +78,7 @@ const FAILURE_PATTERNS: readonly (readonly [LauncherFailureKind, RegExp])[] = [
   ],
   [
     "java",
-    /unrecognized vm option|could not create the java virtual machine|unsupportedclassversion|java (runtime|executable).*(not found|missing)|jvm argument .*is not allowed/iu,
+    /unsatisfiedlinkerror|could not find or load main class|unrecognized vm option|could not create the java virtual machine|unsupportedclassversion|java (runtime|executable).*(not found|missing)|jvm argument .*is not allowed/iu,
   ],
   ["settings", /software rendering requires/iu],
   [
@@ -97,13 +97,26 @@ function classify(message: string, stage: LauncherStartupStage) {
 /** Old desktop versions only provide a message and a log buffer. Prefer the
  * actual failure over earlier progress and never use a transfer to explain a Java exit. */
 export function diagnoseLauncherFailure(
-  diagnostics: Pick<StartupDiagnostics, "error" | "logs"> | undefined,
+  diagnostics:
+    | (Pick<StartupDiagnostics, "error" | "logs"> &
+        Partial<Pick<StartupDiagnostics, "processStartedAt">>)
+    | undefined,
   stage: LauncherStartupStage = "prepare",
 ): LauncherFailureKind {
   if (!diagnostics) return "unknown";
   const direct = classify(diagnostics.error ?? "", stage);
   if (direct) return direct;
-  for (const log of diagnostics.logs.slice(-40).toReversed()) {
+  // The desktop already bounds this buffer. A Java trace can put hundreds
+  // of frames between the cause and the exit message.
+  for (let i = diagnostics.logs.length - 1; i >= 0; i--) {
+    const log = diagnostics.logs[i];
+    if (!log) continue;
+    if (
+      stage === "start" &&
+      diagnostics.processStartedAt != null &&
+      log.timestamp < diagnostics.processStartedAt
+    )
+      continue;
     const kind = classify(log.message, stage);
     if (kind) return kind;
   }

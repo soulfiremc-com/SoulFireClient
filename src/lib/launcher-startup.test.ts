@@ -187,3 +187,44 @@ test("startup help links to the matching symptom in a supported docs language", 
     "https://soulfiremc.com/docs/troubleshooting/launcher#sign-in",
   );
 });
+
+test("a long Java trace preserves the launch cause without reusing preparation errors", () => {
+  const diagnostics = {
+    error: "Java exited with code 1",
+    processStartedAt: 100,
+    logs: [
+      log("access is denied"),
+      {
+        ...log("Caused by: java.nio.file.AccessDeniedException: cache"),
+        timestamp: 101,
+      },
+      ...Array.from({ length: 100 }, () => ({
+        ...log("at example.Main.run(Main.java:7)"),
+        timestamp: 102,
+      })),
+    ],
+  };
+  assert.equal(diagnoseLauncherFailure(diagnostics, "start"), "storage");
+  assert.equal(
+    diagnoseLauncherFailure(
+      { ...diagnostics, logs: [log("access is denied")] },
+      "start",
+    ),
+    "unknown",
+  );
+  assert.equal(
+    diagnoseLauncherFailure(
+      {
+        ...diagnostics,
+        logs: [
+          {
+            ...log("java.lang.UnsatisfiedLinkError: missing library"),
+            timestamp: 102,
+          },
+        ],
+      },
+      "start",
+    ),
+    "java",
+  );
+});
