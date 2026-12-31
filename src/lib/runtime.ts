@@ -1,4 +1,11 @@
-import { Clock, type Effect, type Fiber, Layer, ManagedRuntime } from "effect";
+import {
+  Clock,
+  Random,
+  type Effect,
+  type Fiber,
+  Layer,
+  ManagedRuntime,
+} from "effect";
 import { SecureRandom } from "effect/crypto";
 import { FetchHttpClient, type HttpClient } from "effect/http";
 
@@ -23,6 +30,8 @@ function readAppValue<A>(
 }
 
 export const readClockMillis = () => readAppValue(Clock.currentTimeMillis);
+
+export const randomFraction = () => readAppValue(Random.next);
 
 export const randomId = () =>
   readAppValue(SecureRandom.SecureRandom.use((random) => random.uuidV4()));

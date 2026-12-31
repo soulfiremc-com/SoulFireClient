@@ -1,3 +1,5 @@
+import { randomFraction } from "@/lib/runtime";
+import { diagnosticSampling } from "./diagnostic-sampling";
 import { localStorageOrUndefined } from "@/lib/browser-storage";
 import { type CaptureOptions, posthog } from "posthog-js";
 import {
@@ -28,6 +30,7 @@ if (isPostHogConfigured && projectToken && host) {
     ...analyticsConsentConfig,
     api_host: host,
     ui_host: "https://eu.posthog.com",
+    ...diagnosticSampling(randomFraction()),
     capture_exceptions: true,
     before_send: prepareReport,
     defaults: "2026-01-30",
