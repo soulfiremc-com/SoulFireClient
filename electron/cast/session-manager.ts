@@ -120,6 +120,12 @@ export class CastSessionManager {
     relaunch = false,
   ): Promise<void> {
     const epoch = this.sourceEpoch;
+    const nextGeneration = () => ++this.generation;
+    const runSession = (
+      device: CastDevice,
+      generation: number,
+      ready: Deferred.Deferred<undefined, CastError>,
+    ) => this.workflow(device, source, generation, relaunch, ready);
     return this.runtime.runPromise(
       this.lock(
         Effect.gen({ self: this }, function* () {
@@ -130,10 +136,10 @@ export class CastSessionManager {
           if (previous) yield* Fiber.interrupt(previous.fiber);
           if (epoch !== this.sourceEpoch)
             return yield* castError("sourceChanged", false);
-          const generation = ++this.generation;
+          const generation = nextGeneration();
           const ready = yield* Deferred.make<undefined, CastError>();
           const fiber = this.runtime.runFork(
-            this.workflow(device, source, generation, relaunch, ready),
+            runSession(device, generation, ready),
           );
           this.sessions.set(device.id, { generation, fiber });
           return ready;
