@@ -434,7 +434,7 @@
     "removeEntryButton": "Ta bort"
   },
   "bots": {
-    "searchPlaceholder": "Sök bland botar...",
+    "searchPlaceholder": "",
     "noBots": "Inga botar konfigurerade. Lägg till konton från sidan Kontoinställningar.",
     "noBotsFound": "Inga botar matchar din sökning.",
     "showingCount": "Visar {{loaded}} av {{total}}",
@@ -1739,11 +1739,13 @@
       }
     },
     "fix": {
-      "checkServer": "",
+      "address": "",
+      "version": "",
       "slowDown": "",
       "accounts": "",
       "proxies": ""
     },
+    "tryAgain": "",
     "restartError": "",
     "startHint": "",
     "startHintNoPermission": "",
@@ -1767,7 +1769,6 @@
     "title": "",
     "description": "",
     "later": "",
-    "optional": "Valfritt",
     "continue": "",
     "stepDone": "",
     "noPermission": "",
@@ -1802,12 +1803,6 @@
       "summary_other": ""
     },
     "proxies": {
-      "title": "",
-      "description": "",
-      "summaryNone": "",
-      "skip": "",
-      "add": "",
-      "provider": "",
       "summary_one": "",
       "summary_other": ""
     },
@@ -1845,6 +1840,8 @@
       "open": "",
       "done": ""
     },
-    "backToSetup": ""
+    "backToSetup": "",
+    "backToProject": "",
+    "review": ""
   }
 }

@@ -50,11 +50,27 @@
       "error": "इंटीग्रेटेड सर्वर शुरू करने में विफल"
     },
     "retry": "पुनः प्रयास करें",
+    "resume": "",
+    "preparing": {
+      "runtime": "",
+      "server": ""
+    },
+    "operation": {
+      "stop": "",
+      "settings": "",
+      "runtime": "",
+      "server": "",
+      "prepare": "",
+      "launch": "",
+      "sign-in": ""
+    },
+    "diagnosticCode": "",
+    "runtimeDownload": "",
     "reset": {
-      "button": "डेटा रीसेट करें",
-      "loading": "SoulFire डेटा रीसेट किया जा रहा है...",
-      "success": "SoulFire डेटा सफलतापूर्वक रीसेट हो गया। पुनः प्रारंभ करने का प्रयास करें।",
-      "error": "SoulFire डेटा रीसेट करने में विफल हुआ",
+      "button": "",
+      "loading": "",
+      "success": "",
+      "error": "",
       "confirmTitle": "",
       "confirmDescription": "",
       "keep": ""
@@ -145,7 +161,20 @@
         "title": "",
         "description": ""
       },
+      "storage": {
+        "title": "",
+        "description": ""
+      },
       "download": {
+        "manual": "",
+        "title": "",
+        "description": ""
+      },
+      "settings": {
+        "title": "",
+        "description": ""
+      },
+      "sign-in": {
         "title": "",
         "description": ""
       },
@@ -154,6 +183,7 @@
         "description": ""
       }
     },
+    "startupHelp": "",
     "failedAttempts_one": "",
     "failedAttempts_other": ""
   },
@@ -198,6 +228,7 @@
   },
   "welcome": {
     "documentTitle": "",
+    "firstStep": "",
     "stepCount": "",
     "continue": "",
     "back": "वापस",

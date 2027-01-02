@@ -50,11 +50,27 @@
       "error": "Falha ao iniciar o servidor integrado"
     },
     "retry": "Tentar novamente",
+    "resume": "",
+    "preparing": {
+      "runtime": "",
+      "server": ""
+    },
+    "operation": {
+      "stop": "",
+      "settings": "",
+      "runtime": "",
+      "server": "",
+      "prepare": "",
+      "launch": "",
+      "sign-in": ""
+    },
+    "diagnosticCode": "",
+    "runtimeDownload": "",
     "reset": {
-      "button": "Redefinir dados",
-      "loading": "Redefinindo os dados do SoulFire...",
-      "success": "Dados do SoulFire redefinidos com sucesso. Tente começar novamente.",
-      "error": "Falha ao redefinir os dados do SoulFire",
+      "button": "",
+      "loading": "",
+      "success": "",
+      "error": "",
       "confirmTitle": "",
       "confirmDescription": "",
       "keep": ""
@@ -145,7 +161,20 @@
         "title": "",
         "description": ""
       },
+      "storage": {
+        "title": "",
+        "description": ""
+      },
       "download": {
+        "manual": "",
+        "title": "",
+        "description": ""
+      },
+      "settings": {
+        "title": "",
+        "description": ""
+      },
+      "sign-in": {
         "title": "",
         "description": ""
       },
@@ -154,6 +183,7 @@
         "description": ""
       }
     },
+    "startupHelp": "",
     "failedAttempts_one": "",
     "failedAttempts_other": ""
   },
@@ -198,6 +228,7 @@
   },
   "welcome": {
     "documentTitle": "",
+    "firstStep": "",
     "stepCount": "",
     "continue": "",
     "back": "Voltar",

@@ -50,11 +50,27 @@
       "error": "ɹǝʌɹǝs pǝʇɐɹƃǝʇuᴉ ʇɹɐʇs oʇ pǝlᴉɐlℲ"
     },
     "retry": "ʎɹʇǝɹ",
+    "resume": "",
+    "preparing": {
+      "runtime": "",
+      "server": ""
+    },
+    "operation": {
+      "stop": "",
+      "settings": "",
+      "runtime": "",
+      "server": "",
+      "prepare": "",
+      "launch": "",
+      "sign-in": ""
+    },
+    "diagnosticCode": "",
+    "runtimeDownload": "",
     "reset": {
-      "button": "ɐʇɐᗡ ʇǝsǝᴚ",
-      "loading": "˙˙˙ɐɹǝɟlnoS ⅁uᴉʇʇǝs ɐʇɐᗡ",
-      "success": ".uᴉɐƃɐ ƃuᴉʇɹɐʇs ʎɹ┴ .ʇǝsǝɹ ɐʇɐp ǝɹᴉℲlnoS",
-      "error": "ɐʇɐp ǝɹᴉℲlnoS ʇǝsǝɹ ʇou plnoↃ",
+      "button": "",
+      "loading": "",
+      "success": "",
+      "error": "",
       "confirmTitle": "",
       "confirmDescription": "",
       "keep": ""
@@ -145,7 +161,20 @@
         "title": "",
         "description": ""
       },
+      "storage": {
+        "title": "",
+        "description": ""
+      },
       "download": {
+        "manual": "",
+        "title": "",
+        "description": ""
+      },
+      "settings": {
+        "title": "",
+        "description": ""
+      },
+      "sign-in": {
         "title": "",
         "description": ""
       },
@@ -154,6 +183,7 @@
         "description": ""
       }
     },
+    "startupHelp": "",
     "failedAttempts_one": "",
     "failedAttempts_other": ""
   },
@@ -198,6 +228,7 @@
   },
   "welcome": {
     "documentTitle": "",
+    "firstStep": "",
     "stepCount": "",
     "continue": "",
     "back": "ʞɔɐԐ",

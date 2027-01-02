@@ -50,11 +50,27 @@
       "error": "ไม่สามารถเริ่มเซิร์ฟเวอร์ฝังตัวได้"
     },
     "retry": "ลองใหม่อีกครั้ง",
+    "resume": "",
+    "preparing": {
+      "runtime": "",
+      "server": ""
+    },
+    "operation": {
+      "stop": "",
+      "settings": "",
+      "runtime": "",
+      "server": "",
+      "prepare": "",
+      "launch": "",
+      "sign-in": ""
+    },
+    "diagnosticCode": "",
+    "runtimeDownload": "",
     "reset": {
-      "button": "รีเซ็ตข้อมูล",
-      "loading": "กำลังรีเซ็ตข้อมูล SoulFire...",
-      "success": "รีเซ็ตข้อมูล SoulFire สำเร็จ กรุณาเริ่มต้นใหม่อีกครั้ง",
-      "error": "รีเซ็ตข้อมูล SoulFire ไม่สำเร็จ",
+      "button": "",
+      "loading": "",
+      "success": "",
+      "error": "",
       "confirmTitle": "",
       "confirmDescription": "",
       "keep": ""
@@ -145,7 +161,20 @@
         "title": "",
         "description": ""
       },
+      "storage": {
+        "title": "",
+        "description": ""
+      },
       "download": {
+        "manual": "",
+        "title": "",
+        "description": ""
+      },
+      "settings": {
+        "title": "",
+        "description": ""
+      },
+      "sign-in": {
         "title": "",
         "description": ""
       },
@@ -154,6 +183,7 @@
         "description": ""
       }
     },
+    "startupHelp": "",
     "failedAttempts_other": ""
   },
   "dedicated": {
@@ -197,6 +227,7 @@
   },
   "welcome": {
     "documentTitle": "",
+    "firstStep": "",
     "stepCount": "",
     "continue": "",
     "back": "ย้อนกลับ",

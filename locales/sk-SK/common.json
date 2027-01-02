@@ -1,4 +1,14 @@
 {
+  "providerUnavailable": {
+    "editor": "",
+    "nodeTypes": "",
+    "account": "",
+    "create": "",
+    "cookies": "",
+    "about": "",
+    "theme": "",
+    "settings": ""
+  },
   "locale": "Jazykové nastavenie",
   "close": "Zavrieť",
   "cancel": "Zrušiť",
@@ -1108,6 +1118,20 @@
     "description": "",
     "docs": "",
     "connectionTitle": "",
+    "projectCheck": {
+      "start": "",
+      "again": "",
+      "retry": "Opakovať",
+      "checking": "",
+      "pending": "",
+      "hint": "",
+      "ready": "",
+      "denied": "",
+      "missing": "",
+      "reconnect": "",
+      "timeout": "",
+      "unavailable": ""
+    },
     "connectionDescription": "",
     "serverUrl": "",
     "noUrl": "",
@@ -1229,6 +1253,8 @@
     "paused": ""
   },
   "projectStats": {
+    "resume": "",
+    "resumeSdk": "",
     "projects": "Inštancie",
     "connected": "",
     "connectedShare": "",
@@ -1237,6 +1263,10 @@
     "attention": "",
     "attentionHint": "",
     "allClear": "",
+    "review_one": "",
+    "review_few": "",
+    "review_many": "",
+    "review_other": "",
     "running_one": "",
     "running_few": "",
     "running_many": "",

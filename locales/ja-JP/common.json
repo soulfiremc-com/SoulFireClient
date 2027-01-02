@@ -1,4 +1,14 @@
 {
+  "providerUnavailable": {
+    "editor": "",
+    "nodeTypes": "",
+    "account": "",
+    "create": "",
+    "cookies": "",
+    "about": "",
+    "theme": "",
+    "settings": ""
+  },
   "locale": "ロケール",
   "close": "閉じる",
   "cancel": "キャンセル",
@@ -1018,6 +1028,20 @@
     "description": "",
     "docs": "",
     "connectionTitle": "",
+    "projectCheck": {
+      "start": "",
+      "again": "",
+      "retry": "再試行する",
+      "checking": "",
+      "pending": "",
+      "hint": "",
+      "ready": "",
+      "denied": "",
+      "missing": "",
+      "reconnect": "",
+      "timeout": "",
+      "unavailable": ""
+    },
     "connectionDescription": "",
     "serverUrl": "",
     "noUrl": "",
@@ -1136,6 +1160,8 @@
     "paused": ""
   },
   "projectStats": {
+    "resume": "",
+    "resumeSdk": "",
     "projects": "インスタンス",
     "connected": "",
     "connectedShare": "",
@@ -1144,6 +1170,7 @@
     "attention": "",
     "attentionHint": "",
     "allClear": "",
+    "review_other": "",
     "running_other": ""
   },
   "botFleetConnected_other": ""

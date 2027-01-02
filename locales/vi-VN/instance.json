@@ -406,7 +406,7 @@
     "removeEntryButton": "Xóa"
   },
   "bots": {
-    "searchPlaceholder": "Tìm bot...",
+    "searchPlaceholder": "",
     "noBots": "Chưa cấu hình bot nào. Thêm tài khoản từ trang Cài đặt Tài khoản.",
     "noBotsFound": "Không có bot nào khớp với tìm kiếm của bạn.",
     "showingCount": "Đang hiển thị {{loaded}} trên tổng số {{total}}.",
@@ -1676,11 +1676,13 @@
       }
     },
     "fix": {
-      "checkServer": "",
+      "address": "",
+      "version": "",
       "slowDown": "",
       "accounts": "",
       "proxies": ""
     },
+    "tryAgain": "",
     "restartError": "",
     "startHint": "",
     "startHintNoPermission": "",
@@ -1699,7 +1701,6 @@
     "title": "",
     "description": "",
     "later": "",
-    "optional": "Tùy chọn",
     "continue": "",
     "stepDone": "",
     "noPermission": "",
@@ -1733,12 +1734,6 @@
       "summary_other": ""
     },
     "proxies": {
-      "title": "",
-      "description": "",
-      "summaryNone": "",
-      "skip": "",
-      "add": "",
-      "provider": "",
       "summary_other": ""
     },
     "start": {
@@ -1771,6 +1766,8 @@
       "open": "",
       "done": ""
     },
-    "backToSetup": ""
+    "backToSetup": "",
+    "backToProject": "",
+    "review": ""
   }
 }

@@ -434,7 +434,7 @@
     "removeEntryButton": "Scuttle"
   },
   "bots": {
-    "searchPlaceholder": "Search bots, arrr...",
+    "searchPlaceholder": "",
     "noBots": "No bots are manning the decks. Add accounts in Account Settings, ye lazy barnacle.",
     "noBotsFound": "No sea dogs match yer search.",
     "showingCount": "Showin' {{loaded}} of {{total}}, arrr!",
@@ -1739,11 +1739,13 @@
       }
     },
     "fix": {
-      "checkServer": "",
+      "address": "",
+      "version": "",
       "slowDown": "",
       "accounts": "",
       "proxies": ""
     },
+    "tryAgain": "",
     "restartError": "",
     "startHint": "",
     "startHintNoPermission": "",
@@ -1767,7 +1769,6 @@
     "title": "",
     "description": "",
     "later": "",
-    "optional": "Fer those that fancy extra trinkets",
     "continue": "",
     "stepDone": "",
     "noPermission": "",
@@ -1802,12 +1803,6 @@
       "summary_other": ""
     },
     "proxies": {
-      "title": "",
-      "description": "",
-      "summaryNone": "",
-      "skip": "",
-      "add": "",
-      "provider": "",
       "summary_one": "",
       "summary_other": ""
     },
@@ -1845,6 +1840,8 @@
       "open": "",
       "done": ""
     },
-    "backToSetup": ""
+    "backToSetup": "",
+    "backToProject": "",
+    "review": ""
   }
 }

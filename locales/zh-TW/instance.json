@@ -406,7 +406,7 @@
     "removeEntryButton": "移除"
   },
   "bots": {
-    "searchPlaceholder": "搜尋機器人...",
+    "searchPlaceholder": "",
     "noBots": "沒有已設定的機器人。請至帳戶設定頁面新增帳號。",
     "noBotsFound": "沒有符合搜尋條件的機器人。",
     "showingCount": "正在顯示 {{loaded}} / {{total}} 筆資料",
@@ -1676,11 +1676,13 @@
       }
     },
     "fix": {
-      "checkServer": "",
+      "address": "",
+      "version": "",
       "slowDown": "",
       "accounts": "",
       "proxies": ""
     },
+    "tryAgain": "",
     "restartError": "",
     "startHint": "",
     "startHintNoPermission": "",
@@ -1699,7 +1701,6 @@
     "title": "",
     "description": "",
     "later": "",
-    "optional": "可選",
     "continue": "",
     "stepDone": "",
     "noPermission": "",
@@ -1733,12 +1734,6 @@
       "summary_other": ""
     },
     "proxies": {
-      "title": "",
-      "description": "",
-      "summaryNone": "",
-      "skip": "",
-      "add": "",
-      "provider": "",
       "summary_other": ""
     },
     "start": {
@@ -1771,6 +1766,8 @@
       "open": "",
       "done": ""
     },
-    "backToSetup": ""
+    "backToSetup": "",
+    "backToProject": "",
+    "review": ""
   }
 }
