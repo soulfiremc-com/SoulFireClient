@@ -50,11 +50,27 @@
       "error": "통합 서버 시작에 실패했습니다"
     },
     "retry": "다시 시도하기",
+    "resume": "",
+    "preparing": {
+      "runtime": "",
+      "server": ""
+    },
+    "operation": {
+      "stop": "",
+      "settings": "",
+      "runtime": "",
+      "server": "",
+      "prepare": "",
+      "launch": "",
+      "sign-in": ""
+    },
+    "diagnosticCode": "",
+    "runtimeDownload": "",
     "reset": {
-      "button": "데이터 초기화",
-      "loading": "SoulFire 데이터를 초기화하는 중...",
-      "success": "SoulFire 데이터가 성공적으로 초기화되었습니다. 다시 시작해보세요.",
-      "error": "SoulFire 데이터 초기화에 실패했습니다.",
+      "button": "",
+      "loading": "",
+      "success": "",
+      "error": "",
       "confirmTitle": "",
       "confirmDescription": "",
       "keep": ""
@@ -145,7 +161,20 @@
         "title": "",
         "description": ""
       },
+      "storage": {
+        "title": "",
+        "description": ""
+      },
       "download": {
+        "manual": "",
+        "title": "",
+        "description": ""
+      },
+      "settings": {
+        "title": "",
+        "description": ""
+      },
+      "sign-in": {
         "title": "",
         "description": ""
       },
@@ -154,6 +183,7 @@
         "description": ""
       }
     },
+    "startupHelp": "",
     "failedAttempts_other": ""
   },
   "dedicated": {
@@ -197,6 +227,7 @@
   },
   "welcome": {
     "documentTitle": "",
+    "firstStep": "",
     "stepCount": "",
     "continue": "",
     "back": "뒤로",

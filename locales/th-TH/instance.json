@@ -406,7 +406,7 @@
     "removeEntryButton": "ลบ"
   },
   "bots": {
-    "searchPlaceholder": "ค้นหาบ็อต...",
+    "searchPlaceholder": "",
     "noBots": "ไม่มีบอทที่ถูกตั้งค่า เพิ่มบัญชีจากหน้าการตั้งค่าบัญชีผู้ใช้",
     "noBotsFound": "ไม่พบบอทที่ตรงกับการค้นหาของคุณ",
     "showingCount": "แสดง {{loaded}} จากทั้งหมด {{total}} ",
@@ -1676,11 +1676,13 @@
       }
     },
     "fix": {
-      "checkServer": "",
+      "address": "",
+      "version": "",
       "slowDown": "",
       "accounts": "",
       "proxies": ""
     },
+    "tryAgain": "",
     "restartError": "",
     "startHint": "",
     "startHintNoPermission": "",
@@ -1699,7 +1701,6 @@
     "title": "",
     "description": "",
     "later": "",
-    "optional": "ทางเลือก",
     "continue": "",
     "stepDone": "",
     "noPermission": "",
@@ -1733,12 +1734,6 @@
       "summary_other": ""
     },
     "proxies": {
-      "title": "",
-      "description": "",
-      "summaryNone": "",
-      "skip": "",
-      "add": "",
-      "provider": "",
       "summary_other": ""
     },
     "start": {
@@ -1771,6 +1766,8 @@
       "open": "",
       "done": ""
     },
-    "backToSetup": ""
+    "backToSetup": "",
+    "backToProject": "",
+    "review": ""
   }
 }

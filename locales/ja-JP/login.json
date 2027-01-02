@@ -50,11 +50,27 @@
       "error": "統合サーバーの起動に失敗しました"
     },
     "retry": "再試行する",
+    "resume": "",
+    "preparing": {
+      "runtime": "",
+      "server": ""
+    },
+    "operation": {
+      "stop": "",
+      "settings": "",
+      "runtime": "",
+      "server": "",
+      "prepare": "",
+      "launch": "",
+      "sign-in": ""
+    },
+    "diagnosticCode": "",
+    "runtimeDownload": "",
     "reset": {
-      "button": "データをリセット",
-      "loading": "SoulFireのデータをリセットしています...",
-      "success": "SoulFireのデータが正常にリセットされました。再度開始してください。",
-      "error": "SoulFireのデータのリセットに失敗しました",
+      "button": "",
+      "loading": "",
+      "success": "",
+      "error": "",
       "confirmTitle": "",
       "confirmDescription": "",
       "keep": ""
@@ -145,7 +161,20 @@
         "title": "",
         "description": ""
       },
+      "storage": {
+        "title": "",
+        "description": ""
+      },
       "download": {
+        "manual": "",
+        "title": "",
+        "description": ""
+      },
+      "settings": {
+        "title": "",
+        "description": ""
+      },
+      "sign-in": {
         "title": "",
         "description": ""
       },
@@ -154,6 +183,7 @@
         "description": ""
       }
     },
+    "startupHelp": "",
     "failedAttempts_other": ""
   },
   "dedicated": {
@@ -197,6 +227,7 @@
   },
   "welcome": {
     "documentTitle": "",
+    "firstStep": "",
     "stepCount": "",
     "continue": "",
     "back": "戻る",

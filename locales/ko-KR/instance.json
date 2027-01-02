@@ -406,7 +406,7 @@
     "removeEntryButton": "제거"
   },
   "bots": {
-    "searchPlaceholder": "봇 검색...",
+    "searchPlaceholder": "",
     "noBots": "설정된 봇이 없습니다. 계정 설정 페이지에서 계정을 추가하세요.",
     "noBotsFound": "검색 결과에 맞는 봇이 없습니다.",
     "showingCount": "{{total}}개 중 {{loaded}}개 표시 중",
@@ -1676,11 +1676,13 @@
       }
     },
     "fix": {
-      "checkServer": "",
+      "address": "",
+      "version": "",
       "slowDown": "",
       "accounts": "",
       "proxies": ""
     },
+    "tryAgain": "",
     "restartError": "",
     "startHint": "",
     "startHintNoPermission": "",
@@ -1699,7 +1701,6 @@
     "title": "",
     "description": "",
     "later": "",
-    "optional": "선택 사항",
     "continue": "",
     "stepDone": "",
     "noPermission": "",
@@ -1733,12 +1734,6 @@
       "summary_other": ""
     },
     "proxies": {
-      "title": "",
-      "description": "",
-      "summaryNone": "",
-      "skip": "",
-      "add": "",
-      "provider": "",
       "summary_other": ""
     },
     "start": {
@@ -1771,6 +1766,8 @@
       "open": "",
       "done": ""
     },
-    "backToSetup": ""
+    "backToSetup": "",
+    "backToProject": "",
+    "review": ""
   }
 }

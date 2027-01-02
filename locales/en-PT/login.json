@@ -50,11 +50,27 @@
       "error": "Blimey! Couldn’t start the local server."
     },
     "retry": "Try again, matey!",
+    "resume": "",
+    "preparing": {
+      "runtime": "",
+      "server": ""
+    },
+    "operation": {
+      "stop": "",
+      "settings": "",
+      "runtime": "",
+      "server": "",
+      "prepare": "",
+      "launch": "",
+      "sign-in": ""
+    },
+    "diagnosticCode": "",
+    "runtimeDownload": "",
     "reset": {
-      "button": "Blast the Data Back to Start",
-      "loading": "Resetting the SoulFire loot...",
-      "success": "Arrr! SoulFire booty be reset. Give it another go, ye scallywag.",
-      "error": "Failed to reset the SoulFire booty, matey!",
+      "button": "",
+      "loading": "",
+      "success": "",
+      "error": "",
       "confirmTitle": "",
       "confirmDescription": "",
       "keep": ""
@@ -145,7 +161,20 @@
         "title": "",
         "description": ""
       },
+      "storage": {
+        "title": "",
+        "description": ""
+      },
       "download": {
+        "manual": "",
+        "title": "",
+        "description": ""
+      },
+      "settings": {
+        "title": "",
+        "description": ""
+      },
+      "sign-in": {
         "title": "",
         "description": ""
       },
@@ -154,6 +183,7 @@
         "description": ""
       }
     },
+    "startupHelp": "",
     "failedAttempts_one": "",
     "failedAttempts_other": ""
   },
@@ -198,6 +228,7 @@
   },
   "welcome": {
     "documentTitle": "",
+    "firstStep": "",
     "stepCount": "",
     "continue": "",
     "back": "Avast",

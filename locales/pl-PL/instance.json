@@ -490,7 +490,7 @@
     "removeEntryButton": "Usuń"
   },
   "bots": {
-    "searchPlaceholder": "Szukaj botów...",
+    "searchPlaceholder": "",
     "noBots": "Brak skonfigurowanych botów. Dodaj konta na stronie Ustawienia kont.",
     "noBotsFound": "Brak botów pasujących do Twojego wyszukiwania.",
     "showingCount": "Wyświetlanie {{loaded}} z {{total}}",
@@ -1865,11 +1865,13 @@
       }
     },
     "fix": {
-      "checkServer": "",
+      "address": "",
+      "version": "",
       "slowDown": "",
       "accounts": "",
       "proxies": ""
     },
+    "tryAgain": "",
     "restartError": "",
     "startHint": "",
     "startHintNoPermission": "",
@@ -1903,7 +1905,6 @@
     "title": "",
     "description": "",
     "later": "",
-    "optional": "Opcjonalne",
     "continue": "",
     "stepDone": "",
     "noPermission": "",
@@ -1940,12 +1941,6 @@
       "summary_other": ""
     },
     "proxies": {
-      "title": "",
-      "description": "",
-      "summaryNone": "",
-      "skip": "",
-      "add": "",
-      "provider": "",
       "summary_one": "",
       "summary_few": "",
       "summary_many": "",
@@ -1993,6 +1988,8 @@
       "open": "",
       "done": ""
     },
-    "backToSetup": ""
+    "backToSetup": "",
+    "backToProject": "",
+    "review": ""
   }
 }

@@ -406,7 +406,7 @@
     "removeEntryButton": "Hapus"
   },
   "bots": {
-    "searchPlaceholder": "Cari bot...",
+    "searchPlaceholder": "",
     "noBots": "Belum ada bot yang dikonfigurasi. Tambahkan akun dari halaman Pengaturan Akun.",
     "noBotsFound": "Tidak ada bot yang cocok dengan pencarian Anda.",
     "showingCount": "Menampilkan {{loaded}} dari {{total}}",
@@ -1676,11 +1676,13 @@
       }
     },
     "fix": {
-      "checkServer": "",
+      "address": "",
+      "version": "",
       "slowDown": "",
       "accounts": "",
       "proxies": ""
     },
+    "tryAgain": "",
     "restartError": "",
     "startHint": "",
     "startHintNoPermission": "",
@@ -1699,7 +1701,6 @@
     "title": "",
     "description": "",
     "later": "",
-    "optional": "Opsional",
     "continue": "",
     "stepDone": "",
     "noPermission": "",
@@ -1733,12 +1734,6 @@
       "summary_other": ""
     },
     "proxies": {
-      "title": "",
-      "description": "",
-      "summaryNone": "",
-      "skip": "",
-      "add": "",
-      "provider": "",
       "summary_other": ""
     },
     "start": {
@@ -1771,6 +1766,8 @@
       "open": "",
       "done": ""
     },
-    "backToSetup": ""
+    "backToSetup": "",
+    "backToProject": "",
+    "review": ""
   }
 }

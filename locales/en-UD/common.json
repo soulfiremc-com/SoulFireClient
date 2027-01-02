@@ -1,4 +1,14 @@
 {
+  "providerUnavailable": {
+    "editor": "",
+    "nodeTypes": "",
+    "account": "",
+    "create": "",
+    "cookies": "",
+    "about": "",
+    "theme": "",
+    "settings": ""
+  },
   "locale": "ǝlɐɔo˥",
   "close": "ǝsolↃ",
   "cancel": "˥˥ǝɔuɐↃ",
@@ -1048,6 +1058,20 @@
     "description": "",
     "docs": "",
     "connectionTitle": "",
+    "projectCheck": {
+      "start": "",
+      "again": "",
+      "retry": "ʎɹʇǝɹ",
+      "checking": "",
+      "pending": "",
+      "hint": "",
+      "ready": "",
+      "denied": "",
+      "missing": "",
+      "reconnect": "",
+      "timeout": "",
+      "unavailable": ""
+    },
     "connectionDescription": "",
     "serverUrl": "",
     "noUrl": "",
@@ -1167,6 +1191,8 @@
     "paused": ""
   },
   "projectStats": {
+    "resume": "",
+    "resumeSdk": "",
     "projects": "sǝɔuɐʇsᴉ",
     "connected": "",
     "connectedShare": "",
@@ -1175,6 +1201,8 @@
     "attention": "",
     "attentionHint": "",
     "allClear": "",
+    "review_one": "",
+    "review_other": "",
     "running_one": "",
     "running_other": ""
   },

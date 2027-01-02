@@ -434,7 +434,7 @@
     "removeEntryButton": "हटाएँ"
   },
   "bots": {
-    "searchPlaceholder": "बॉट्स खोजें...",
+    "searchPlaceholder": "",
     "noBots": "कोई बॉट कॉन्फ़िगर नहीं है। खाते जोड़ने के लिए खाता सेटिंग्स पृष्ठ पर जाएँ।",
     "noBotsFound": "आपकी खोज से कोई बॉट नहीं मिला।",
     "showingCount": "{{loaded}} में से {{total}} दिखा रहे हैं",
@@ -1739,11 +1739,13 @@
       }
     },
     "fix": {
-      "checkServer": "",
+      "address": "",
+      "version": "",
       "slowDown": "",
       "accounts": "",
       "proxies": ""
     },
+    "tryAgain": "",
     "restartError": "",
     "startHint": "",
     "startHintNoPermission": "",
@@ -1767,7 +1769,6 @@
     "title": "",
     "description": "",
     "later": "",
-    "optional": "वैकल्पिक",
     "continue": "",
     "stepDone": "",
     "noPermission": "",
@@ -1802,12 +1803,6 @@
       "summary_other": ""
     },
     "proxies": {
-      "title": "",
-      "description": "",
-      "summaryNone": "",
-      "skip": "",
-      "add": "",
-      "provider": "",
       "summary_one": "",
       "summary_other": ""
     },
@@ -1845,6 +1840,8 @@
       "open": "",
       "done": ""
     },
-    "backToSetup": ""
+    "backToSetup": "",
+    "backToProject": "",
+    "review": ""
   }
 }

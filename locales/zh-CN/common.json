@@ -1,4 +1,14 @@
 {
+  "providerUnavailable": {
+    "editor": "",
+    "nodeTypes": "",
+    "account": "",
+    "create": "",
+    "cookies": "",
+    "about": "",
+    "theme": "",
+    "settings": ""
+  },
   "locale": "语言",
   "close": "关闭",
   "cancel": "取消",
@@ -1018,6 +1028,20 @@
     "description": "",
     "docs": "",
     "connectionTitle": "",
+    "projectCheck": {
+      "start": "",
+      "again": "",
+      "retry": "重试",
+      "checking": "",
+      "pending": "",
+      "hint": "",
+      "ready": "",
+      "denied": "",
+      "missing": "",
+      "reconnect": "",
+      "timeout": "",
+      "unavailable": ""
+    },
     "connectionDescription": "",
     "serverUrl": "",
     "noUrl": "",
@@ -1136,6 +1160,8 @@
     "paused": ""
   },
   "projectStats": {
+    "resume": "",
+    "resumeSdk": "",
     "projects": "实例",
     "connected": "",
     "connectedShare": "",
@@ -1144,6 +1170,7 @@
     "attention": "",
     "attentionHint": "",
     "allClear": "",
+    "review_other": "",
     "running_other": ""
   },
   "botFleetConnected_other": ""

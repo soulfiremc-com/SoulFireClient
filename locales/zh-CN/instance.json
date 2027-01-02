@@ -406,7 +406,7 @@
     "removeEntryButton": "删除"
   },
   "bots": {
-    "searchPlaceholder": "搜索机器人...",
+    "searchPlaceholder": "",
     "noBots": "未配置机器人。请在账户设置页面添加账户。",
     "noBotsFound": "没有与您的搜索匹配的机器人。",
     "showingCount": "已显示 {{loaded}} / {{total}}",
@@ -1676,11 +1676,13 @@
       }
     },
     "fix": {
-      "checkServer": "",
+      "address": "",
+      "version": "",
       "slowDown": "",
       "accounts": "",
       "proxies": ""
     },
+    "tryAgain": "",
     "restartError": "",
     "startHint": "",
     "startHintNoPermission": "",
@@ -1699,7 +1701,6 @@
     "title": "",
     "description": "",
     "later": "",
-    "optional": "可选",
     "continue": "",
     "stepDone": "",
     "noPermission": "",
@@ -1733,12 +1734,6 @@
       "summary_other": ""
     },
     "proxies": {
-      "title": "",
-      "description": "",
-      "summaryNone": "",
-      "skip": "",
-      "add": "",
-      "provider": "",
       "summary_other": ""
     },
     "start": {
@@ -1771,6 +1766,8 @@
       "open": "",
       "done": ""
     },
-    "backToSetup": ""
+    "backToSetup": "",
+    "backToProject": "",
+    "review": ""
   }
 }
