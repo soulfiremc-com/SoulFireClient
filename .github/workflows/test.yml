@@ -69,6 +69,11 @@ jobs:
       - name: Install Chromium for component tests
         run: bunx playwright install --only-shell chromium
 
+      - name: Check production Electron renderer startup
+        run: |
+          SF_ELECTRON=1 bun run build
+          node scripts/check-renderer-startup.ts
+
       # The test:storybook script sets VITEST_CHROMIUM_GC_DISK_THRESHOLD_GB.
       - name: Run Storybook component tests
         # Two workers overlap one file's page load with another file's tests.

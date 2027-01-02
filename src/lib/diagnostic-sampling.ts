@@ -1,9 +1,10 @@
 import type { PostHogConfig } from "posthog-js";
 
+// PostHog starts during module evaluation, before the app runtime is ready.
 // Draw once per SDK initialization so related clicks stay together.
 // Pageviews, explicit outcomes and exceptions bypass this sample.
-export function diagnosticSampling(draw: number) {
-  const sampled = draw < 0.1;
+export function diagnosticSampling(random: () => number = Math.random) {
+  const sampled = random() < 0.1;
   return {
     autocapture: sampled,
     capture_pageleave: false,
