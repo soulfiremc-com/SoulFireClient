@@ -78,7 +78,7 @@
     "@icons-pack/react-simple-icons": "^13.13.0",
     "@posthog/rollup-plugin": "^2.0.0",
     "@rolldown/plugin-babel": "^0.3.0",
-    "@secretlint/core": "13.1.0",
+    "@secretlint/core": "15.7.1",
     "@secretlint/secretlint-rule-preset-recommend": "13.1.0",
     "@shadcn/lint": "0.2.5",
     "@soulfiremc/cast-protocol": "./vendor/soulfiremc-cast-protocol-1.0.1.tgz",
